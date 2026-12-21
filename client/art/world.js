@@ -196,9 +196,16 @@ export function map(canvas,s,big=false){
    paper=document.createElement('canvas');paper.width=Math.ceil(W*1.7);paper.height=Math.ceil(H*1.7)
    const base=paper.getContext('2d');base.scale(paper.width/W,paper.height/H);drawDistrict(base,0,0,W,H,true)
  }
- const u=big?w/W:1.09,v=big?h/H:1.09
+ const scale=p.vehicle?2.08:3.11
+ const u=big?w/W:scale,v=big?h/H:scale
  const ox=big?0:w/2-p.x*u,oy=big?0:h/2-p.y*v
  c.fillStyle='#302434';c.fillRect(0,0,w,h);c.drawImage(paper,ox,oy,u*W,v*H)
+ if(!big){
+   c.fillStyle='#1425347c';c.fillRect(0,0,w,h)
+   c.strokeStyle='#ffffff14';c.lineWidth=1
+   for(let x=ox%56;x<w;x+=56){c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke()}
+   for(let y=oy%56;y<h;y+=56){c.beginPath();c.moveTo(0,y);c.lineTo(w,y);c.stroke()}
+ }
  const goal=sites[p.task?.goal]||s.pinpoint
  const dot=(x,y,r,col)=>{c.beginPath();c.arc(x*u+ox,y*v+oy,r,0,2*Math.PI);c.fillStyle=col;c.strokeStyle=ink;c.lineWidth=1.7;c.fill();c.stroke()}
  const route=guide(p,goal)
@@ -206,15 +213,15 @@ export function map(canvas,s,big=false){
   c.lineJoin='round'
   c.beginPath();c.moveTo(ox+route[0].x*u,oy+route[0].y*v)
   for(const pt of route)c.lineTo(ox+pt.x*u,oy+pt.y*v)
-  c.strokeStyle='#73122f';c.lineWidth=big?5:4;c.stroke()
-  c.strokeStyle='#ffda6c';c.lineWidth=big?2.7:2;c.stroke()
+  c.strokeStyle='#73122f';c.lineWidth=big?5:10;c.stroke()
+  c.strokeStyle='#ffda6c';c.lineWidth=big?2.7:5;c.stroke()
  }
  const used=[]
  for(const id of new Set([goal?.id,...Object.keys(s.votes||{}),...labeled])){
    const a=sites[id];if(!a)continue
    const x=a.x*u+ox,y=a.y*v+oy
    if(x<0||x>w||y<0||y>h)continue
-   dot(a.x,a.y,big?3:2,id===goal?.id?gold:'#ffe9c5')
+   dot(a.x,a.y,big?3:6,id===goal?.id?gold:'#ffe9c5')
    if(big){
      const name=({plaza:'Palm Walk',GLVCC:'Greek Village',gym:'Fitness Complex',hill:'A-Mountain',stadium:'Stadium',eng:'Engineering',lab:'Noble Library',mu:'MU',main:'Old Main',w544817159:'College Ave'}[id]||a.name)+(s.votes?.[id]?' · '+s.votes[id]:'')
      const px=Math.max(49,Math.min(w-49,x)),width=name.length*3.1+5
@@ -225,9 +232,21 @@ export function map(canvas,s,big=false){
      }
    }
  }
- if(goal)star(c,clamp(goal.x*u+ox,6,w-6),clamp(goal.y*v+oy,6,h-6),gold,big?7:5)
- for(const f of s.friends||[])star(c,f.x*u+ox,f.y*v+oy,'#ff61e9',big?7:5)
- for(const q of s.players)dot(q.x,q.y,3,'#68eaca')
- dot(p.x,p.y,big?5:4,cream)
- label(c,w-13,16,'N',cream,ink,10)
+ if(goal)star(c,clamp(goal.x*u+ox,13,w-13),clamp(goal.y*v+oy,13,h-13),gold,big?7:12)
+ for(const f of s.friends||[])star(c,f.x*u+ox,f.y*v+oy,'#ff61e9',big?7:12)
+ for(const q of s.players)dot(q.x,q.y,big?3:7,'#68eaca')
+ if(big){dot(p.x,p.y,5,cream);label(c,w-13,16,'N',cream,ink,10)}
+ else{
+   c.save()
+   c.translate(w/2,h/2)
+   c.rotate(-(s.yaw||0))
+   c.beginPath();c.moveTo(0,0);c.arc(0,0,84,-2.28,-.86);c.closePath()
+   c.fillStyle='#fff8d54f';c.fill()
+   c.beginPath();c.moveTo(0,-21);c.lineTo(14,13);c.lineTo(0,7);c.lineTo(-14,13);c.closePath()
+   c.fillStyle='#ffffff';c.lineWidth=5;c.strokeStyle='#171920';c.stroke();c.fill()
+   c.restore()
+   label(c,w-29,36,'N','#ffdc78','#181924',22)
+   c.fillStyle='#fff';c.fillRect(21,h-22,25*scale/1.6,4)
+   c.font='bold 16px Arial';c.fillText('25 m',21,h-29)
+ }
 }

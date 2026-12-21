@@ -1,3 +1,5 @@
+import {courtyards} from './courtyards.js'
+import {masonry} from './surfaces.js'
 import { group, box, cyl, bake, white, maroon, gold, metal, unit } from './geometry.js'
 import { materials } from './materials.js'
 import { architecture } from './architecture.js'
@@ -12,6 +14,7 @@ const glass=0x385468
 export function buildCampus(scene){
  const root=group(scene),m=materials()
  root.scale.setScalar(unit)
+ masonry(m)
  const ground=terrain(root),facades=blocks(root),waves=lake(root)
  ground(...geo.spawn)
  architecture(root,geo,elevation,m)
@@ -19,9 +22,10 @@ export function buildCampus(scene){
  const fountain=court(basin,m)
  groves(root,elevation)
  furnishing(root)
+ const gardens=courtyards(root)
  function update(t,day,focus,clock=t){
    const x=focus.x/unit,z=focus.z/unit
-   ground(x,z);facades(day);waves(t)
+   gardens(x,z);ground(x,z);facades(day);waves(t)
    m.lit.emissiveIntensity=.018+(1-day)*1.36
    if(Math.hypot(geo.fountain[0]-x,geo.fountain[1]-z)<65)fountain(t)
    const q=tram(clock)

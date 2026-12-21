@@ -51,6 +51,45 @@ export function safePoint(x,y,pathsOnly=false){
  return {x:g.spawn[0],y:g.spawn[1]}
 }
 export const benches=g.seats.map(([x,y],index)=>({x,y,index}))
+// Street furniture shares one layout between simulation and rendering.
+// Only selected sites alongside the mapped date-palm rows receive furniture.
+export const palmCourt=trees.filter(t=>t.row && Math.abs(t.x-877)<4.5 && t.y>1030 && t.y<1280)
+  .map(({x,y},i)=>({x,y,side:x<877?-1:1,slot:(Math.floor(i/2)+(x<877?2:0))%5}))
+export const bikeStands=[],walkLamps=[]
+function footprint(x,y,w,d){
+ const rect=[[x-w,y-d],[x+w,y-d],[x+w,y+d],[x-w,y+d]]
+ collision.add([rect],rect)
+}
+// Keep intersections (including East Orange Street) open for east-west travel.
+const crossings=[]
+for(const [type,w,name,pts] of g.lines){
+ if(name==='Palm Walk'||!['walk','road','steps'].includes(type))continue
+ for(let i=1;i<pts.length;i++){
+  const [x,z]=pts[i-1],[X,Z]=pts[i]
+  if(Math.min(x,X)>884||Math.max(x,X)<871||Math.min(z,Z)>1284||Math.max(z,Z)<1028)continue
+  crossings.push([x,z,X-x,Z-z,w/2])
+ }
+}
+function crosses(x,z,r){
+ return crossings.some(([a,b,u,v,w])=>{
+   const k=Math.min(1,Math.max(0,((x-a)*u+(z-b)*v)/(u*u+v*v||1)))
+   return Math.hypot(x-a-k*u,z-b-k*v)<w+r
+ })
+}
+for(const t of palmCourt){
+ const x=t.x+t.side*.27,y=t.y+2.48
+ if(crosses(x,y,.65)||blocked({x,y})||blocked({x:x+.63,y})||blocked({x:x-.63,y}))continue
+ if(t.slot===1){
+   benches.push({x,y,index:benches.length})
+   footprint(x,y,.66,.26)
+ } else if(t.slot===2) {
+   walkLamps.push([x,y])
+   footprint(x,y,.115,.115)
+ } else if(t.slot===3) {
+   bikeStands.push({x,y})
+   footprint(x,y,.51,.62)
+ }
+}
 // Bilinear sampling of pixel-centred DEM. Height in simulation units relative to NAVD88 355 m.
 export function elevation(x,z){
  const u=Math.min(566.99999,Math.max(0,x/g.W*568-.5)), v=Math.min(596.99999,Math.max(0,z/g.H*598-.5))

@@ -40,6 +40,7 @@ export function show(heading, html) {
 export function close() {
   $('#dialog').close()
 }
+let previousStats
 export function hud(p) {
   let parts = `<strong>$${p.cash}</strong><strong>${p.gpa.toFixed(2)} GPA</strong>`
   for (const [key, color] of [
@@ -48,9 +49,18 @@ export function hud(p) {
     ['Vibes', '#db88ff'],
     ['Heat', '#ff5568'],
   ])
-    parts += `<span>${key}<span class="track"><i style="background:${color};width:${p[key.toLowerCase()]}%"></i></span></span>`
+    parts += `<span>${key}<span class="track"><i style="background:${color};width:${Math.round(p[key.toLowerCase()])}%"></i></span></span>`
   parts += `<span>Attention</span><b>${'★'.repeat(p.stars) + '☆'.repeat(5 - p.stars)}</b>`
-  $('#stats').innerHTML = parts
+  const stats = $('#stats')
+  if (parts !== previousStats) {
+    stats.innerHTML = parts
+    previousStats = parts
+  }
+  const speed = $('#speed')
+  speed.hidden = !p.vehicle
+  if (p.vehicle)
+    speed.innerHTML =
+      String(Math.round(Math.hypot(p.vx, p.vy) * 1.6 * 3.6)).padStart(2, '0') + ' <small>KM/H</small>'
   const q = $('#quest'),
     m = p.task
   q.hidden = !m

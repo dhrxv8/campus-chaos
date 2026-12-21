@@ -1,3 +1,4 @@
+import {fiber} from './surfaces.js'
 import * as T from 'three'
 import { group, cyl, rod, texture, bake } from './geometry.js'
 import { surface } from './materials.js'
@@ -39,7 +40,7 @@ function palmLeaf() {
     roughness: 0.84,
   })
 }
-function crown(rand, fronds = 26) {
+function crown(rand, fronds = 34) {
   const points = [],
     uv = [],
     colors = [],
@@ -53,7 +54,7 @@ function crown(rand, fronds = 26) {
       sway = rand() * 0.84 - 0.42
     const size = (0.84 + 0.32 * rand()) * 0.547
     const base = points.length / 3
-    const segments = 8
+    const segments = 6
     for (let j = 0; j <= segments; j++) {
       const t = j / segments
       for (let k = -1; k <= 1; k++) {
@@ -122,8 +123,8 @@ function trunk() {
       c.fillRect(r() * 512, r() * 512, r() * 2, r() * 6)
     }
   })
-  bark.map.repeat.set(1, 1.66)
-  const g = new T.CylinderGeometry(0.237, 0.302, 1, 14, 42)
+  fiber(bark)
+  const g = new T.CylinderGeometry(0.186, 0.236, 1, 13, 19)
   const p = g.attributes.position
   for (let i = 0; i < p.count; i++) {
     const t = p.getY(i) + 0.5
@@ -226,7 +227,7 @@ export function groves(root, elevation) {
   for (const { x, y: z, type, row, garden, h } of trees) {
     const y = elevation(x, z)
     if (row) {
-      palm(x, z, 5.45 + rand() * 1.25, 0.966 + rand() * 0.121)
+      palm(x, z, 4.28 + rand() * 1.43, 0.93 + rand() * 0.217)
       continue
     }
     if (garden) {

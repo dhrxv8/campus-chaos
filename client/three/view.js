@@ -1,14 +1,16 @@
-import {imagery} from '../geo/imagery.js'
+import { grading, preference, presets } from './grading.js'
+import { imagery } from '../geo/imagery.js'
 import { blocked } from '../geo/navigation.js'
 import * as T from 'three'
 import { readingRoom } from './reading-room.js'
+import { approach } from './architecture.js'
 import { lights } from './district.js'
 import { sites, door } from '../core/world.js'
 import { dist, clamp, EMOTES } from '../core/config.js'
 import { group, unit, release, texture } from './geometry.js'
 import { buildCampus, interior, elevation } from './campus.js'
 import { student, vehicle } from './actors.js'
-export const cameraSettings = { distance: 5.83, pitch: 0.163, fov: 58, shadows: 2048, maxDPR: 1.55 }
+export const cameraSettings = { distance: 4.42, pitch: 0.125, fov: 56, shadows: 2048, maxDPR: 1.55 }
 export function rotateInput(x, y, angle) {
   return { x: x * Math.cos(angle) + y * Math.sin(angle), y: y * Math.cos(angle) - x * Math.sin(angle) }
 }
@@ -20,7 +22,7 @@ export function cameraDistance(p, angle, desired) {
     if (
       p.zone
         ? Math.abs(x - d.x) > 7.7 || Math.abs(y - d.y) > 5.2 || (p.zone === 'hayden' && y - d.y > 4.69)
-        : blocked({x,y})
+        : blocked({ x, y })
     )
       return Math.max(0.19, (k - 0.14) * unit)
   }
@@ -55,11 +57,11 @@ function nightLights(campus) {
   const pool = new T.PlaneGeometry(7, 7)
   for (const [x, z] of lights) {
     const light = new T.Sprite(warm)
-    light.position.set(x, elevation(x,z)+3.24, z)
+    light.position.set(x, elevation(x, z) + 3.24, z)
     light.scale.setScalar(2.65)
     campus.add(light)
     const floor = new T.Mesh(pool, pavement)
-    floor.position.set(x, elevation(x,z)+0.045, z)
+    floor.position.set(x, elevation(x, z) + 0.045, z)
     floor.rotation.x = -Math.PI / 2
     campus.add(floor)
   }
@@ -70,10 +72,10 @@ function nightLights(campus) {
     depthWrite: false,
     blending: T.AdditiveBlending,
   })
-  for (const id of ['bar', 'loft', 'taco', 'cafe', 'pizza','GLVA','GLVCC','GLVB']) {
+  for (const id of ['bar', 'loft', 'taco', 'cafe', 'pizza', 'GLVA', 'GLVCC', 'GLVB']) {
     const a = sites[id],
       floor = new T.Mesh(pool, neon)
-    floor.position.set(a.x, elevation(a.x,a.y)+0.038, a.y)
+    floor.position.set(a.x, elevation(a.x, a.y) + 0.038, a.y)
     floor.rotation.x = -Math.PI / 2
     campus.add(floor)
   }
@@ -93,27 +95,27 @@ function skyDome(scene) {
     },
     depthWrite: false,
     side: T.BackSide,
-    vertexShader: `varying vec3 ray;void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+    vertexShader: `varying vec3 ray;void main(){ray=position;gl_Position=(projectionMatrix*modelViewMatrix*vec4(position,1.0)).xyww;}`,
     fragmentShader: `varying vec3 ray;uniform float time,light,sunset;uniform vec3 sun;
   float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
   float noise(vec2 p){vec2 a=floor(p),b=fract(p);b=b*b*(3.-2.*b);return mix(mix(hash(a),hash(a+vec2(1,0)),b.x),mix(hash(a+vec2(0,1)),hash(a+1.),b.x),b.y);}
   void main(){
    vec3 v=normalize(ray);
    float h=clamp(v.y,0.,1.),g=max(0.,dot(v,normalize(sun)));
-   vec3 horizon=mix(vec3(.76,.814,.815),vec3(1.,.477,.245),sunset);
-   vec3 col=mix(horizon,mix(vec3(.042,.262,.55),vec3(.094,.143,.29),sunset),pow(smoothstep(.0,.577,h),.54));
+   vec3 horizon=mix(vec3(.82,.864,.89),vec3(1.,.477,.245),sunset);
+   vec3 col=mix(horizon,mix(vec3(.029,.18,.49),vec3(.094,.143,.29),sunset),pow(smoothstep(.0,.577,h),.54));
    vec2 pos=v.xz/(.12+h)*2.3+vec2(time*.006,0.);
    float cloud=.5*noise(pos)+.24*noise(pos*2.31)+.135*noise(pos*4.59)+.083*noise(pos*9.12)+.042*noise(pos*22.);
    col=mix(col,vec3(1.,.876-.27*sunset,.79-.36*sunset),smoothstep(.585,.766,cloud)*smoothstep(.023,.22,h)*.736);
-   col+=vec3(1.,.59,.198)*(.62*pow(g,18.)+1.3*pow(g,132.))+vec3(1.,.87,.58)*smoothstep(.9984,.9989,g);
+   col+=vec3(1.,.59,.198)*(.45*pow(g,18.)+3.9*pow(g,230.))+vec3(17.,13.,8.)*smoothstep(.99957,.9998,g);
    vec3 night=mix(vec3(.066,.029,.104),vec3(.006,.011,.04),smoothstep(0.,.5,h));
    night+=step(.9989,hash(floor(v.xz/(h+.25)*420.)))*smoothstep(.05,.65,h)*.77;
    gl_FragColor=vec4(mix(night,col,light),1.);
    #include <colorspace_fragment>
   }`,
   })
-  const sky = new T.Mesh(new T.SphereGeometry(300, 32, 16), shader)
-  sky.renderOrder = -10
+  const sky = new T.Mesh(new T.SphereGeometry(155, 32, 16), shader)
+  sky.renderOrder = 100
   sky.frustumCulled = false
   scene.add(sky)
   return sky
@@ -151,7 +153,20 @@ function rig(p) {
   return { root, person, halo, mode }
 }
 function key(p) {
-  return [p.look,p.skin,p.features,p.shoes,p.pack,p.outfit, p.hat, p.hair, p.extra, p.vehicle, p.ride, p.kind].join(':')
+  return [
+    p.look,
+    p.skin,
+    p.features,
+    p.shoes,
+    p.pack,
+    p.outfit,
+    p.hat,
+    p.hair,
+    p.extra,
+    p.vehicle,
+    p.ride,
+    p.kind,
+  ].join(':')
 }
 function label(ctx, x, y, text, fg = '#fff', bg = '#0e111cde', size = 13) {
   ctx.font = 'bold ' + size + 'px Arial'
@@ -177,6 +192,10 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
   renderer.shadowMap.type = T.PCFShadowMap
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(42, 1, 0.055, 390)
+  let quality = preference(),
+    fov = 56,
+    boom = 0,
+    zoom = cameraSettings.distance
   const sky = skyDome(scene),
     sun = new T.DirectionalLight(0xffd09b, 2.22),
     ambient = new T.HemisphereLight(0xfff1e4, 0x9e8392, 1.7)
@@ -190,11 +209,13 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
   sun.shadow.normalBias = 0.031
   scene.add(sun, sun.target, ambient, fill)
   scene.fog = new T.FogExp2(0xe5decf, 0.0058)
+  const grade = grading(renderer, scene, camera, sun)
   let shot = null,
     reading
   const { root: campus, update } = buildCampus(scene),
     commonRoom = interior(scene)
-  const spawn=sites.plaza, floorY=elevation(spawn.x,spawn.y)*unit
+  const spawn = sites.plaza,
+    floorY = elevation(spawn.x, spawn.y) * unit
   const partyLight = new T.PointLight(0xc723ff, 0, 15)
   scene.add(partyLight)
   const hearing = ring(0x81ffbf, 1, 0.008),
@@ -219,6 +240,8 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
     tmp = new T.Vector3(),
     focus = new T.Vector3()
   let yaw = 0,
+    orbit = 0,
+    tilt = 0,
     pitch = cameraSettings.pitch,
     distance = cameraSettings.distance,
     drag = null,
@@ -240,10 +263,10 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
   )
   contact.rotation.x = -Math.PI / 2
   scene.add(contact)
-  const streamTiles=imagery(scene,camera,renderer)
+  const streamTiles = imagery(scene, camera, renderer)
   const parking = new Map(),
     showcase = vehicle(5, 0x9c1435)
-  showcase.position.set((spawn.x-1.75)*unit, floorY, (spawn.y-3.2)*unit)
+  showcase.position.set((spawn.x - 1.75) * unit, floorY, (spawn.y - 3.2) * unit)
   showcase.rotation.y = 1
   scene.add(showcase)
   const fx = [],
@@ -276,9 +299,9 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
     drag = null
   })
   canvas.addEventListener('pointermove', (e) => {
-    if (!drag) return
-    yaw -= (e.clientX - drag[0]) * 0.006
-    pitch = clamp(pitch + (e.clientY - drag[1]) * 0.004, -0.08, 1.23)
+    if (!drag || !e.buttons) return
+    orbit -= (e.clientX - drag[0]) * 0.005
+    tilt = clamp(tilt + (e.clientY - drag[1]) * 0.0035, -0.08 - pitch, 1.23 - pitch)
     drag = [e.clientX, e.clientY]
   })
   canvas.addEventListener(
@@ -297,11 +320,15 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
     }
   }
   function draw(state, t, look, keys) {
-    const dt = clamp(t - prev, 0, 0.06)
+    const dt = clamp(t - prev, 0, 0.08)
     prev = t
     const w = innerWidth,
       h = innerHeight,
-      ratio = Math.min(devicePixelRatio || 1, cameraSettings.maxDPR)
+      ratio = Math.min(
+        devicePixelRatio || 1,
+        cameraSettings.maxDPR,
+        Math.sqrt(presets[quality].pixels / (w * h)),
+      )
     if (overlay.width !== Math.round(w * ratio) || overlay.height !== Math.round(h * ratio)) {
       renderer.setPixelRatio(ratio)
       renderer.setSize(w, h, false)
@@ -317,7 +344,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
       party = insideRoom && (zone.startsWith('party:') || zone === 'bar')
     if (library && !reading) reading = readingRoom(scene)
     const room = library ? reading : commonRoom
-    const height = (x, z) => (insideRoom ? 0 : elevation(x, z) * unit)
+    const height = (x, z) => (insideRoom ? 0 : approach(x, z, elevation) * unit)
     const hour = state?.hour ?? shot?.hour ?? 15.34,
       phase = ((hour - 6) * Math.PI) / 12
     const brightness = clamp(Math.sin(phase) * 4 + 0.46, 0, 1),
@@ -335,11 +362,13 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
     partyLight.intensity = party ? 59 + 9 * Math.sin(t * 9) : 0
     partyLight.color.setHSL((t * 0.095) % 1, 1, 0.59)
     camera.aspect = w / h
-    camera.fov = p
-      ? cameraSettings.fov + (p.vehicle === 5 ? 7 : 0)
+    const desiredFov = p
+      ? cameraSettings.fov + Math.min(12, Math.hypot(p.vx, p.vy) * 1.38)
       : shot
         ? Math.min(86, shot.fov * Math.max(1, 1.21 / camera.aspect))
         : 47
+    fov = p ? fov + (desiredFov - fov) * (1 - Math.exp(-dt * 7)) : desiredFov
+    camera.fov = fov
     camera.updateProjectionMatrix()
     if (!p && shot) {
       if (hero) hero.visible = false
@@ -359,19 +388,24 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
         scene.add(hero)
       }
       hero.visible = true
-      hero.position.set((spawn.x-.07)*unit, floorY, spawn.y*unit)
+      hero.position.set((spawn.x - 0.07) * unit, floorY, spawn.y * unit)
       hero.rotation.y = 0.24 + Math.sin(t * 0.55) * 0.13
       hero.userData.animate(t, 0, 0, 0)
       const portrait = w < h
       focus.copy(hero.position)
       camera.position.set(
         spawn.x * unit + 0.107 * Math.sin(t * 0.34),
-        floorY+(portrait ? 1.48 : 1.04),
+        floorY + (portrait ? 1.48 : 1.04),
         spawn.y * unit + (portrait ? 5.12 : 3.68),
       )
-      camera.lookAt(spawn.x * unit, floorY+(portrait ? 0.288 : 1.132), spawn.y * unit)
+      camera.lookAt(spawn.x * unit, floorY + (portrait ? 0.288 : 1.132), spawn.y * unit)
     } else {
       if (hero) hero.visible = false
+      const follow = 1 - Math.exp(-dt * 34)
+      yaw += orbit * follow
+      pitch += tilt * follow
+      orbit *= 1 - follow
+      tilt *= 1 - follow
       yaw += dt * 1.958 * (Number(keys.has('ArrowLeft')) - Number(keys.has('ArrowRight')))
       pitch = clamp(
         pitch + dt * (Number(keys.has('ArrowDown')) - Number(keys.has('ArrowUp'))),
@@ -383,8 +417,13 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
       if (lastZone !== p.zone || focus.distanceTo(tmp) > 5) focus.copy(tmp)
       else focus.lerp(tmp, 1 - Math.exp(-dt * 23))
       lastZone = p.zone
-      const back = cameraDistance(p, yaw, (distance + (p.vehicle >= 4 ? 2.42 : 0)) * Math.cos(pitch))
-      const atY = focus.y + 1.34
+      zoom += (distance + (p.vehicle >= 4 ? 2.78 : 0) - zoom) * (1 - Math.exp(-dt * 6.2))
+      const clearance = cameraDistance(p, yaw, zoom * Math.cos(pitch))
+      boom = boom
+        ? Math.min(clearance, boom + (clearance - boom) * (1 - Math.exp(-dt * 7.4)))
+        : clearance
+      const back = boom
+      const atY = focus.y + (p.vehicle >= 4 ? 1.34 : 1.18)
       camera.position.set(
         focus.x + back * Math.sin(yaw),
         atY + Math.tan(pitch) * back + shake * Math.sin(t * 133),
@@ -395,7 +434,10 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
         height(camera.position.x / unit, camera.position.z / unit) + 0.4,
       )
       if (library) camera.position.y = Math.min(camera.position.y, 2.76 * unit)
-      camera.lookAt(focus.x, atY, focus.z)
+      const shoulder = p.vehicle >= 4 || back < 2 ? 0.0 : 0.347
+      camera.position.x += Math.cos(yaw) * shoulder
+      camera.position.z -= Math.sin(yaw) * shoulder
+      camera.lookAt(focus.x + Math.cos(yaw) * shoulder, atY, focus.z - Math.sin(yaw) * shoulder)
       if (back < 0.92)
         camera.lookAt(focus.x - Math.sin(yaw) * 3, atY - 0.32, focus.z - Math.cos(yaw) * 3)
       camera.updateMatrixWorld()
@@ -407,6 +449,12 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
           if (model) release(model.root)
           model = rig(q)
           model.key = key(q)
+          if (q !== p) {
+            const feet = contact.clone()
+            feet.position.set(0, 0.025, 0)
+            feet.scale.setScalar(0.76)
+            model.root.add(feet)
+          }
           scene.add(model.root)
           rigs.set(q.id, model)
           model.root.position.set(q.x * unit, height(q.x, q.y), q.y * unit)
@@ -423,14 +471,19 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
           const delta = Math.atan2(q.vx, q.vy) - root.rotation.y
           root.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 16))
         }
-        const age=state.time-(q.jumpAt??-1)
- const lift=age>=0&&age<.74?4.905*age*(.74-age):0
- person.userData.animate(t + (q.look || 0) * 0.472, speed, q.emote, mode,q.seated!=null,lift)
- if(q.seated!=null)root.rotation.y=q.sitSide===-1?Math.PI:0
- if(!mode){
-   person.position.y=lift-(q.seated!=null?.34:0)
-   person.position.z=q.seated!=null?-.5:0
- }
+        if (mode) {
+          const angle = Math.atan2(q.vx, q.vy) - root.rotation.y
+          const roll = -Math.sin(angle) * Math.min(1, speed / 5) * (mode >= 4 ? 0.048 : 0.24)
+          root.rotation.z += (roll - root.rotation.z) * (1 - Math.exp(-9 * dt))
+        }
+        const age = state.time - (q.jumpAt ?? -1)
+        const lift = age >= 0 && age < 0.74 ? 4.905 * age * (0.74 - age) : 0
+        person.userData.animate(t + (q.look || 0) * 0.472, speed, q.emote, mode, q.seated != null, lift)
+        if (q.seated != null) root.rotation.y = q.sitSide === -1 ? Math.PI : 0
+        if (!mode) {
+          person.position.y = lift - (q.seated != null ? 0.34 : 0)
+          person.position.z = q.seated != null ? -0.5 : 0
+        }
         halo.visible = q.speaking || !!(state.radius && q.audible)
         halo.scale.setScalar(q.speaking ? 1.18 + 0.18 * Math.sin(t * 18) : 1)
         const a = project(root.position.x / unit, root.position.y + 2.32, root.position.z / unit)
@@ -504,7 +557,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
           if (a.visible) label(ctx, a.x, a.y, '✦ Memory · N', '#73ffcb')
         }
       for (const note of state.notes || []) {
-        const a = project(note.x, height(note.x,note.y)+0.71, note.y)
+        const a = project(note.x, height(note.x, note.y) + 0.71, note.y)
         if (a.visible)
           label(ctx, a.x, a.y, note.coffee ? '☕' : 'F', note.coffee ? '#65ffad' : '#ff7c68')
       }
@@ -517,7 +570,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
     contact.position.y += 0.023
     contact.scale.setScalar(p?.vehicle >= 4 ? 2.1 : 1)
     lightPools(brightness, t)
-    if (!insideRoom) update(t, brightness, focus,state?.time)
+    if (!insideRoom) update(t, brightness, focus, state?.time)
     shake *= Math.exp(-dt * 9)
     for (let i = fx.length - 1; i >= 0; i--) {
       const a = fx[i]
@@ -535,35 +588,48 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
     un.time.value = t
     un.light.value = brightness
     un.sunset.value = warm
-    const lightDir = tmp.set(Math.cos(phase) * 54, Math.max(10, Math.sin(phase) * 67), 25)
+    const lightDir = tmp.set(Math.cos(phase) * 54, Math.max(12, Math.sin(phase) * 48), 31)
     un.sun.value.copy(lightDir)
-    ambient.intensity = insideRoom ? 1.93 : 0.91 + brightness * 1.04
+    ambient.intensity = insideRoom ? 1.93 : 0.55 + brightness * 0.73
     fill.intensity = insideRoom ? 0.81 : p || shot ? 0.36 : 0.97
     fill.color.set(insideRoom ? 0xffeacc : 0xffedce)
-    ambient.color.set(0x808acf).lerp(new T.Color(0xe2f1ff), brightness)
-    ambient.groundColor.set(insideRoom ? 0xb39390 : 0xa88c76)
-    sun.intensity = insideRoom ? 0.5 : 0.24 + brightness * 2.586
-    sun.color.set(0xffefdc).lerp(new T.Color(0xffa368), warm)
+    ambient.color.set(0x808acf).lerp(new T.Color(0xb6d8ff), brightness)
+    ambient.groundColor.set(insideRoom ? 0xb39390 : 0xb68a66)
+    sun.intensity = insideRoom ? 0.5 : 0.27 + brightness * 3.48
+    sun.color.set(0xffe3bd).lerp(new T.Color(0xffa368), warm)
     sun.target.position.copy(focus)
     sun.position.copy(focus).add(lightDir)
-    const haze = new T.Color(0xe6ebec).lerp(new T.Color(0xffb47e), warm)
-    scene.fog.density=shot?.eye[1]>16?.00275:.0058;scene.fog.color.set(0x1b2035).lerp(haze, brightness)
+    const haze = new T.Color(0xd8e1e6).lerp(new T.Color(0xffb47e), warm)
+    scene.fog.density = shot?.eye[1] > 16 ? 0.00275 : quality === 'low' ? 0.009 : 0.0064
+    scene.fog.color.set(0x1b2035).lerp(haze, brightness)
 
-    streamTiles(!insideRoom&&!!(p||shot)&&!document.querySelector?.("#big"),campus)
-    renderer.render(scene, camera)
+    streamTiles(!insideRoom && !!(p || shot) && !document.querySelector?.('#big'), campus)
+    grade.draw(lightDir, brightness, t)
   }
   return {
     draw,
+    quality: () => quality,
+    preset: (q) => {
+      if (Object.hasOwn(presets, q)) {
+        quality = q
+        grade.set(q)
+      }
+    },
     shot: (s) => {
       shot = s
     },
+    center: () => {
+      yaw = orbit = tilt = 0
+      pitch = cameraSettings.pitch
+      distance = cameraSettings.distance
+      boom = 0
+    },
     burst,
     turn: (x, y) => {
-      yaw += x
-      pitch = clamp(pitch + y, -0.08, 1.23)
+      orbit += x
+      tilt = clamp(tilt + y, -0.08 - pitch, 1.23 - pitch)
     },
     input: (x, y) => rotateInput(x, y, yaw),
     yaw: () => yaw,
   }
 }
-

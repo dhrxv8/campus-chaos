@@ -35,6 +35,9 @@ export function hitsFurniture(p) {
   })
 }
 export const door = (z) => sites[z] || sites.loft
+// Acceleration, lift-off, corner grip and braking rates in inverse seconds.
+// Indexed like SPEED. Longboards coast and cars take time to change direction.
+export const handling=[null,[4.5,3.9,8,9],[3.6,1.7,5.1,6],[3.2,2.5,7.1,8],[2.6,3.4,5.5,7.5],[1.87,2.1,3.75,6.2]]
 export function move(p, input, dt) {
   if (p.ride) return
  if(p.seated!=null){if(!input.x&&!input.y)return; p.seated=null}
@@ -49,9 +52,16 @@ export function move(p, input, dt) {
   let vx = (input.x / mag) * speed,
     vy = (input.y / mag) * speed
   if (p.vehicle) {
-    const k = 1 - Math.exp(-dt * (p.vehicle === 5 ? 4 : 7))
-    vx = p.vx + (vx - p.vx) * k
-    vy = p.vy + (vy - p.vy) * k
+    const [throttle,drag,grip,brake]=handling[p.vehicle]||handling[1]
+    const desired=Math.hypot(vx,vy)
+    const nx=desired?vx/desired:0,ny=desired?vy/desired:0
+    const forward=nx*p.vx+ny*p.vy
+    const slow=input.run||forward<0
+    const retain=Math.exp(-dt*(slow?brake:desired?grip:drag))
+    const drive=(input.run?0:desired)+(forward-(input.run?0:desired))*Math.exp(-dt*(slow?brake:throttle))
+    vx=nx*drive+(p.vx-forward*nx)*retain
+    vy=ny*drive+(p.vy-forward*ny)*retain
+    if((!desired||input.run)&&Math.hypot(vx,vy)<.04)vx=vy=0
   }
   p.vx = vx
   p.vy = vy

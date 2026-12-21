@@ -1,7 +1,11 @@
 <!doctype html><meta charset="utf-8"><title>Campus Chaos • Review</title>
 <style>body{margin:0;background:#251b25;color:white;font:16px system-ui} canvas{position:fixed;inset:0;width:100%;height:100%}aside{position:fixed;top:10px;left:10px;max-width:92%;background:#120916cf;padding:12px;border-radius:8px;z-index:3}button{padding:10px 14px;margin:3px;border-radius:5px;border:0;background:#ffce43;color:black}pre{font:14px monospace;white-space:pre-wrap}</style>
 <canvas id="scene"></canvas><canvas id="labels"></canvas><aside>
-<button id="run">Run 1080p comparison</button><button id="mic">Join with synthetic mic</button><button id="leave">Leave voice</button>
+<button id="run">Run 1080p comparison</button><button id="mic">Join with synthetic mic</button><button id="leave">Leave voice</button><span id="walk-test" hidden>
+<button id="ptt">Release talk</button>
+<button data-tile="7">Walk 7 tiles</button>
+<button data-tile="14">Walk 14 tiles</button>
+<button data-tile="0">Return to spawn</button></span>
 <pre id="log">Local testing • No microphone access</pre></aside>
 <script type="importmap">{"imports":{"three":"/vendor/three.module.min.js"}}</script>
 <script type="module">
@@ -13,7 +17,7 @@ import {Voice} from '/voice.js'
 import {connect} from '/network.js'
 import {context} from '/audio.js'
 import {SPAWN} from '/core/config.js'
-const $=s=>document.querySelector(s),log=$('#log'), params=new URLSearchParams(location.search),name=params.get('label')||'before'
+const $=s=>document.querySelector(s),log=$('#log'), params=new URLSearchParams(location.search),name=params.get('label')||'after'
 const frame=()=>new Promise(requestAnimationFrame)
 const save=(tag,ext,body)=>fetch('/'+name+'-'+tag+'.'+ext,{method:'POST',body}).then(r=>{if(!r.ok)throw Error('Save failed')})
 function capture(canvas,label){
@@ -35,6 +39,7 @@ const test=async()=>{
  const canvas=$('#scene')
  let renderer
  const app=view(canvas,$('#labels'),options=>renderer=new T.WebGLRenderer(options))
+ renderer.info.autoReset=false
  const g=new Game(()=>{}),p=g.add('bench',{name:'Bench',look:1}),keys=new Set()
  g.tick(.05)
  const marks=[['palm',1],['main',0],['hayden',2],['mu',4],['walk',-1]]
@@ -49,6 +54,7 @@ const test=async()=>{
       while(step>=50){g.action(p,{t:'input',x:0,y:-1,run:true});g.tick(.05);step-=50;ticks++}
       state=g.snapshot(p);state.bubbles=new Map();state.hour=16.17
     }
+    renderer.info.reset()
     app.draw(state,now,1,keys)
    }
    for(let k=0;k<warm;k++){await frame();draw(k/60,0)}
@@ -70,7 +76,13 @@ const test=async()=>{
  log.textContent+='\nComplete'
 }
 $('#run').onclick=()=>test().catch(e=>log.textContent+=e.stack)
-let net,voice,osc,interval,state
+let net,voice,osc,interval,state,target
+$('#ptt').onclick=()=>{
+ voice.press(!voice.held)
+ $('#ptt').textContent=voice.held?'Release talk':'Press talk'
+}
+for(const b of document.querySelectorAll('[data-tile]'))b.onclick=()=>{target=Number(b.dataset.tile)}
+
 $('#mic').onclick=async()=>{
  $('#mic').disabled=true
  const ctx=context()
@@ -83,13 +95,23 @@ $('#mic').onclick=async()=>{
  voice=new Voice(send)
  const name='Tone'+Math.floor(Math.random()*10000)
  net=connect({name,guest:name},m=>{
-  if(m.t==='state'){state=m;voice.tick(m)}
+  if(m.t==='state'){
+    state=m
+    if(target!=null){
+      const gap=SPAWN.y-target-m.me.y
+      if(Math.abs(gap)<.155)target=null
+      send('input',{x:0,y:target==null?0:Math.sign(gap),run:true})
+    }
+    voice.tick(m)
+   }
   else if(m.t==='welcome'){
    voice.id=m.id;voice.ctx=ctx;voice.stream=stream.stream
    voice.track=voice.stream.getAudioTracks()[0]
    voice.source=ctx.createMediaStreamSource(voice.stream)
    voice.analyser=ctx.createAnalyser();voice.source.connect(voice.analyser)
    voice.press(true)
+   $('#ptt').textContent='Release talk'
+   $('#walk-test').hidden=false
    voice.analyser.fftSize=512
    send('voice',{on:true})
   }else voice.message(m)
@@ -112,8 +134,8 @@ $('#mic').onclick=async()=>{
       const info=await a.pc.getStats()
       info.forEach(t=>{if(t.type==='inbound-rtp'&&t.kind==='audio')peers.push([a.pc.connectionState,'packets',t.packetsReceived,'energy',t.totalAudioEnergy?.toFixed(6),'gain',a.value].join(' '))})
     }
-    log.textContent=[name,'Room '+net.room,'Nearby '+state.players.map(p=>p.name).join(', '),'Synthetic push-to-talk '+voice.track?.enabled, ...peers].join('\n')
+    log.textContent=[name,'Room '+net.room,'Walked '+(SPAWN.y-state.me.y).toFixed(1)+' tiles · '+voice.people.size+' links','Nearby '+state.players.map(p=>p.name).join(', '),'Synthetic push-to-talk '+voice.track?.enabled, ...peers].join('\n')
  },380)
 }
-$('#leave').onclick=()=>{clearInterval(interval);osc?.stop();voice?.stop();net?.stop();log.textContent='Disconnected';$('#mic').disabled=false}
+$('#leave').onclick=()=>{$('#walk-test').hidden=true;state=target=undefined;clearInterval(interval);osc?.stop();voice?.stop();net?.stop();log.textContent='Disconnected';$('#mic').disabled=false}
 </script>

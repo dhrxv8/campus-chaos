@@ -1,14 +1,15 @@
+import {bays} from './surfaces.js'
 import * as T from 'three'
 import {geo} from '../geo/tempe.js'
-import {elevation,benches} from '../geo/navigation.js'
+import {elevation,benches,walkLamps} from '../geo/navigation.js'
 import {sites,places} from '../core/world.js'
-import {box,group,mesh,bake,sign,texture,maroon,metal,gold} from './geometry.js'
+import {box,group,cyl,mesh,bake,sign,texture,maroon,metal,gold} from './geometry.js'
 import {rng} from '../core/config.js'
 // Each surface is one atlas of architectural bays, repeated in world metres.
-function skin(style){
+function skin(style,local=false){
  const brick=style===0, glass=style===2, parking=style===3
  const rand=rng(314+style)
- const face=texture(512,512,c=>{
+ const face=texture(local?1024:512,local?1024:512,c=>{
   c.fillStyle=['#af6449','#d3b79c','#40525f','#ac9987','#e2d4bf'][style]
   c.fillRect(0,0,512,512)
   if(brick)for(let y=0;y<512;y+=5)for(let x=-9;x<512;x+=16){
@@ -32,6 +33,7 @@ function skin(style){
     c.fillStyle='#fff7dc60';c.fillRect(x,y+123,128,5)
   }
  })
+ if(local)bays(face,style)
  const night=texture(128,128,c=>{
    c.fillStyle='#000';c.fillRect(0,0,128,128)
    if(!parking)for(let i=0;i<16;i++)if(rand()>.46){
@@ -45,6 +47,7 @@ function skin(style){
 const models = new Set([30406665,28822655,30407398,15635252])
 export function blocks(root){
  const skins=Array.from({length:5},(_,i)=>skin(i)), roof=new T.MeshStandardMaterial({color:0xc7b7a6,side:T.DoubleSide})
+ const core=Array.from({length:5},(_,i)=>skin(i,true))
  const bins=new Map()
  function batch(x,y,mat){
   const key=[Math.floor(x/96),Math.floor(y/96),mat.uuid].join()
@@ -61,7 +64,12 @@ export function blocks(root){
    const [x,y]=rings[0][0]
    const style=/parking|garage/i.test(name)?3:/pavilion|glass|coor|brickyard|commons|manzanita|engineering|centerpoint|fulton/i.test(name+material)?2:
    /brick|union|murdo|greek|tooker|old |hall/i.test(name+material)?0:[0,1,4,1,0,4][id%6]
-   const b=batch(x,y,skins[style]),r=batch(x,y,roof)
+   const local=rings[0].some(([east,south])=>
+     (Math.abs(east-877)<27 && south>1030&&south<1280)||
+     (Math.abs(east-805)<36 && Math.abs(south-1034)<31)||
+     (Math.abs(east-769)<37 && Math.abs(south-1182)<29)||
+     (Math.abs(east-757)<31 && Math.abs(south-1243)<28))
+   const b=batch(x,y,(local?core:skins)[style]),r=batch(x,y,roof)
    const contours=rings.map(ring=>ring.map(([x,y])=>new T.Vector2(x,y))),flat=contours.flat()
    const floor=flat.map(p=>elevation(p.x,p.y))
    const base=Math.min(...floor)-.39,top=Math.max(...floor)+height
@@ -89,23 +97,36 @@ export function blocks(root){
    g.computeVertexNormals()
    mesh(root,g,mat,0,0,0)
  }
- return day=>{for(const s of skins)s.emissiveIntensity=(1-day)*1.05}
+ return day=>{for(const s of [...skins,...core])s.emissiveIntensity=(1-day)*1.05}
 }
 export const lights=places.filter(a=>a.job||a.id==='GLVCC'||a.id==='GLVA').map(s=>[s.x+1.7,s.y+1.7])
+lights.push(...walkLamps)
 export function furnishing(root){
- const furniture=group(root)
+ const zones=new Map()
+ function furniture(x,z){
+  const sector=Math.floor(x/64)+Math.floor(z/64)*64
+  if(!zones.has(sector))zones.set(sector,group(root))
+  return zones.get(sector)
+ }
  for(const {x,y:z} of benches){
-  const o=group(furniture,x,elevation(x,z),z)
+  const o=group(furniture(x,z),x,elevation(x,z),z)
   for(let j=-1;j<2;j++)box(o,0,.295,.094*j,1.19,.046,.082,0x9a5f39)
   for(let j=0;j<3;j++)box(o,0,.46+j*.09,-.15,1.18,.072,.045,0xb4774c)
   for(const k of [-1,1]){
     box(o,k*.47,.16,0,.052,.34,.29,metal)
+    box(o,k*.515,.44,0,.043,.036,.374,metal)
+    box(o,k*.515,.358,.153,.029,.169,.031,metal)
+    box(o,k*.47,.028,0,.129,.05,.385,metal)
+    for(const y of [.46,.55,.64])cyl(o,k*.47,y,-.124,.01,.01,.011,0xbcb5ae,6).rotation.x=Math.PI/2
     box(o,k*.47,.42,-.17,.044,.47,.049,metal)
   }
  }
  for(const [x,z] of lights){
-   const o=group(furniture,x,elevation(x,z),z)
-   box(o,0,1.5,0,.062,3,.062,metal)
+   const o=group(furniture(x,z),x,elevation(x,z),z)
+   cyl(o,0,1.5,0,.031,.054,3,metal)
+   cyl(o,0,.16,0,.081,.112,.32,metal)
+   for(const y of [.31,2.68,2.95])cyl(o,0,y,0,.07,.07,.066,0x997752)
+   for(const k of [-1,1])for(const j of [-1,1])box(o,k*.162,3.09,j*.162,.027,.203,.027,metal)
    box(o,0,3.08,0,.34,.14,.34,0xffedbe)
    box(o,0,3.2,0,.46,.08,.46,metal)
  }
@@ -123,7 +144,7 @@ export function furnishing(root){
    }
    bake(o)
  }
- bake(furniture)
+ for(const o of zones.values())bake(o)
 }
 export function lake(root){
  const [,rings]=geo.land.find(([k,,n])=>k==='water'&&n==='Tempe Town Lake')

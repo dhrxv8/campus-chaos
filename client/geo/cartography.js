@@ -20,6 +20,18 @@ export function drawDistrict(c,x,y,w,h,map=false){
  if(!overview)for(let j=Math.floor(y/16);j<=(y+h)/16;j++)for(let i=Math.floor(x/16);i<=(x+w)/16;i++)for(const f of shapes.at(i*16,j*16))list.add(f)
  c.fillStyle=map?'#cdbf9f':'#c8ad83'
  c.fillRect(x,y,w,h)
+ // Ground finishes only. Draw mapped circulation over them so paths stay clear.
+ if(!map){
+   c.fillStyle=colors.park
+   c.fillRect(748,1183.76,40,21)
+   c.fillRect(785.5,1018.9,39.1,12.2)
+   c.fillRect(742,1223,12.8,39.3)
+   c.fillStyle='#bcaa97'
+   c.fillRect(747.3,1232.8,8.5,16.25)
+   c.fillRect(750.9,1179.3,35.3,4.67)
+   c.fillRect(762.6,1182,19,8.06)
+   c.fillRect(802,1021,5.3,12)
+ }
  c.lineCap='butt';c.lineJoin='round'
  for(const {kind,rings,width,name} of overview?all:list){
    if(!map&&kind==='house')continue

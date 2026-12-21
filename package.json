@@ -12,6 +12,8 @@
     "test": "node --test tests/*.test.js",
     "load": "node tests/load.js",
     "browser": "node tests/browser.js",
+    "review": "node tests/review.js",
+    "assets": "node tools/pack-assets.js && node tools/render-deps.js",
     "offline": "node server/standalone.js",
     "build": "node server/standalone.js",
     "smoke": "npm run build && node tests/offline.js",

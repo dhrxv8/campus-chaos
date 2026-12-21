@@ -158,7 +158,24 @@ export function oldMain(o, s, m) {
   box(o, 0, 2.029, 0.069, 0.69, 1.234, 0.069, wood)
   box(o, 0, 2.011, 0.115, 0.561, 1.05, 0.081, 0x794328)
   arch(o, 0, 2.544, 0.166, 0.299, 0.064, 0.089, ledge)
-  lettering(o, 'OLD MAIN', 0, 2.046, 0.163, 0.492, 0.101, '#ddbc8e', '', true)
+  // Paired glazed doors with sidelights, timber stiles and brass pulls.
+  for(const side of sides){
+    const X=.136*side
+    box(o,X,2.227,.161,.218,.451,.016,glass)
+    box(o,X,1.737,.164,.204,.324,.019,wood)
+    for(const row of [2.094,2.25,2.389])box(o,X,row,.177,.234,.018,.023,wood)
+    rod(o,[.047*side,1.802,.198],[.047*side,2.002,.198],.011,0xc59963)
+    box(o,side*.318,2.006,.175,.042,1.142,.056,wood)
+    for(const h of [1.864,2.15]) box(o,side*.508,h,.151,.086,.046,.117,iron)
+    box(o,side*.508,2.007,.151,.073,.247,.094,lit)
+    rod(o,[side*.92,1.737,1.38],[side*.92,.504,3.599],.015,iron)
+    for(let i=0;i<=4;i++){
+      const h=1.74-i*.306
+      cyl(o,side*.92,h-.235,1.38+i*.553,.012,.012,.475,iron)
+    }
+  }
+  box(o,0,2.568,.179,.673,.18,.053,wood)
+  lettering(o,'OLD MAIN',0,2.572,.211,.631,.155,'#ffe4a1','',true)
   for (const [y, height, mat] of [
     [0.646, 1.286, clay],
     [1.3, 0.065, rock],

@@ -57,3 +57,66 @@ const banter = [
   ],
 ]
 export const radio = (station, n) => banter[station][n % 2]
+
+// Free-running engine harmonics plus filtered rolling noise. This bus only
+// feeds local speakers. It is kept separate from peer audio and mic sources.
+let drive
+function powertrain() {
+  const output = ac.createGain(),
+    wind = ac.createGain(),
+    tone = ac.createBiquadFilter()
+  const throttle = ac.createGain(),
+    rumble = ac.createOscillator(),
+    whine = ac.createOscillator()
+  const tire = ac.createBufferSource(),
+    hiss = ac.createBiquadFilter()
+  tire.buffer = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate)
+  const data = tire.buffer.getChannelData(0)
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
+  tire.loop = true
+  output.gain.value = wind.gain.value = throttle.gain.value = 0
+  rumble.type = 'triangle'
+  whine.type = 'sine'
+  tone.type = 'lowpass'
+  hiss.type = 'bandpass'
+  hiss.Q.value = 0.71
+  tire.connect(hiss).connect(wind).connect(output)
+  rumble.connect(tone)
+  whine.connect(tone)
+  tone.connect(throttle).connect(output)
+  output.connect(ac.destination)
+  tire.start()
+  rumble.start()
+  whine.start()
+  return { output, wind, throttle, tone, hiss, rumble, whine }
+}
+export function motor(p) {
+  if (!ac) return
+  const mode = p?.vehicle || 0
+  const target = (param, v, tau = 0.058) => param.setTargetAtTime(v, ac.currentTime, tau)
+  if (!enabled || !mode || document.hidden) {
+    if (drive?.live) {
+      drive.live = false
+      target(drive.output.gain, 0, 0.024)
+    }
+    return
+  }
+  drive ??= powertrain()
+  drive.live = true
+  const { output, wind, throttle, tone, hiss, rumble, whine } = drive
+  const speed = Math.hypot(p.vx, p.vy),
+    rate = Math.min(1, speed / (p.speed || 12))
+  const engine = mode === 5
+  const base = engine
+    ? 44 + rate * 84 - (rate > 0.54 ? 19 : 0)
+    : mode === 4
+      ? 72 + rate * 97
+      : 118 + rate * 202
+  target(rumble.frequency, base)
+  target(whine.frequency, base * (engine ? 2.017 : 1.502))
+  target(tone.frequency, 140 + rate * 310)
+  target(throttle.gain, engine ? 0.033 + rate * 0.022 : mode === 4 || mode === 1 ? 0.018 * rate : 0)
+  target(hiss.frequency, (mode === 2 ? 910 : 420) + rate * 518)
+  target(wind.gain, rate * (mode === 2 ? 0.09 : 0.055))
+  target(output.gain, 1)
+}

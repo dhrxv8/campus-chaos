@@ -9,6 +9,19 @@ const bronze = 0x623f2c,
   steel = 0x495258,
   dark = 0x28272b
 const sides = [-1, 1]
+// Walk the visible treads without modifying authoritative plan coordinates.
+export function approach(x, z, height) {
+  const base = height(x, z)
+  if (z > 1027.95 && z < 1033.1 && Math.abs(x - 805) < 2.28) {
+    const up = T.MathUtils.clamp((z - 1027.98) / 3.196, 0, 1)
+    return Math.max(base, height(805, 1033.1) - 0.08 + 1.28 * 1.49 * up)
+  }
+  if (z > 1180 && z < 1184 && Math.abs(x - 768.535) < 18.18) {
+    const up = T.MathUtils.clamp((1183.89 - z) / 1.61, 0, 1)
+    return Math.max(base, height(768.535, 1180.17) - 0.12 + (up * 0.42 * 9.38) / 8.25)
+  }
+  return base
+}
 function faces(o, w, d, fn) {
   for (let i = 0; i < 4; i++) {
     const side = group(o, 0, 0, -d / 2)
@@ -78,8 +91,19 @@ function hayden(o, s, m) {
     box(entry, k * 1.072, 2.131, 0.78, 1.147, 0.092, 2.082, cream).rotation.z =
       k % 2 === 0 ? 0.278 : -0.278
   }
-  box(entry, 0, 2.596, 0.315, 3.04, 0.343, 0.153, dark)
-  lettering(entry, 'HAYDEN LIBRARY', 0, 2.603, 0.405, 2.58, 0.234)
+  box(entry, 0, 2.596, 0.315, 3.04, 0.389, 0.153, dark)
+  lettering(entry, 'HAYDEN LIBRARY', 0, 2.603, 0.405, 2.38, 0.336)
+  for (const k of sides) {
+    // Narrow posts, brass kick plates and a second rail on the broad south stair.
+    box(entry, k * 0.935, 0.95, 0.097, 0.066, 1.9, 0.104, steel)
+    box(entry, k * 0.43, 0.102, 0.127, 0.775, 0.146, 0.015, bronze)
+    for (const z of [0.31, 1.53]) cyl(entry, 2.09 * k, 1.028, z, 0.02, 0.027, 2.05, steel)
+    for (const x of [2.31 * k, 4.538 * k]) {
+      rod(o, [x, 0.802, 1.313], [x, 0.418, 2.532], 0.013, steel)
+      for (let j = 0; j < 4; j++)
+        cyl(o, x, 0.585 - j * 0.068, 1.57 + j * 0.234, 0.009, 0.009, 0.54, steel)
+    }
+  }
   box(o, 0, 0.192, 0.485, 13.61, 0.412, 2.158, m.concrete)
   for (let j = 0; j < 6; j++) {
     const h = 0.42 - j * 0.07
@@ -170,6 +194,23 @@ function union(o, s, m) {
         box(f, j - width / 2 + 0.19, y, 0.151, 0.311, 2.279, 0.341, m.brick)
     }
   })
+  // Recessed vestibule, folded metal brow, shade fins and parapet.
+  for (const side of sides) {
+    for (let i = 0; i < 6; i++) {
+      const x = side * (2.8 + i * 1.13)
+      box(o, x, 3.59, 0.44, 0.044, 1.73, 0.67, bronze).rotation.y = side * 0.24
+      box(o, x, 3.59, 0.79, 0.049, 1.737, 0.045, 0xbf8960)
+    }
+    for (const y of [2.18, 4.67, 4.87]) {
+      box(o, side * 5.58, y, 0.42, 6.41, 0.096, 0.847, 0x8b6d56)
+      box(o, side * 5.58, y + 0.06, 0.84, 6.41, 0.046, 0.044, 0xd6c3ad)
+    }
+    box(o, side * 1.84, 1.08, 0.159, 1.93, 2.16, 0.113, dark)
+    doors(o, m, side * 1.84, 0.22)
+  }
+  box(o, 0, 5.024, 0, w + 0.47, 0.176, 0.564, cream)
+  box(o, 0, 2.144, 0.58, 5.72, 0.092, 1.38, steel)
+  box(o, 0, 2.138, 1.262, 5.72, 0.048, 0.042, 0xeec084)
   doors(o, m, 0, 0.079)
   box(o, 0, 2.516, 0.426, w, 0.572, 0.381, 0x613624)
   lettering(o, 'Memorial Union', 0, 2.517, 0.63, 4.853, 0.56, '#fff2d9')
@@ -273,7 +314,7 @@ function stadium(o, s, m) {
 }
 function gammage(root, m) {
   const o = group(root)
-  o.rotation.y = 3*Math.PI/4
+  o.rotation.y = (3 * Math.PI) / 4
   o.name = 'ASU Gammage'
   const coral = 0xc68060
   cyl(o, 0, 3.482, 0, 5.544, 5.544, 6.968, coral, 96)
@@ -334,42 +375,54 @@ function gammage(root, m) {
 }
 
 // Anchor each custom model in the local frame of its measured OSM envelope.
-export function architecture(root,geo,elevation,m){
- const definitions=[
-   [30406665,'Old Main',13,7,Math.PI],
-   [28822655,'Hayden Library',13,7,0],
-   [28822637,'Memorial Union',12,7,-Math.PI/2],
-   [15635252,'Mountain America Stadium',18,10,Math.PI/2],
-   [30407398,'ASU Gammage',13,13,0]
- ]
- for(const [id,name,w,h,rotation] of definitions){
-   const row=geo.buildings.find(r=>r[0]===id)
-   if(!row)continue
-   const pts=row[1][0],xs=pts.map(a=>a[0]),zs=pts.map(a=>a[1])
-   const L=Math.min(...xs),R=Math.max(...xs),N=Math.min(...zs),S=Math.max(...zs)
-   const x=(L+R)/2,z=(N+S)/2
-   const model=group(root,x,elevation(x,z)-.2,z)
-   model.rotation.y=rotation; model.name=name
-   const s={w,h,name}
-   if(id===30407398){
-    model.scale.set((R-L)/12.9,2.1,(S-N)/12.9)
-    gammage(model,m)
-   }else if(id===30406665){
-    model.position.set(x,elevation(x,N)-.08,N)
-    model.scale.set((R-L)/13,1.49,1.42)
-    oldMain(group(model),{...s,y:2.11,h:(S-N)*.7/1.42+2.26},m)
-   }else if(id===28822655){
-    model.position.set(x,elevation(x,S)-.12,S)
-    model.scale.set((R-L)/13,row[2]/8.25,1.45)
-    const o=group(model)
-    hayden(o,{...s,h:(S-N)/1.45+.7},m);finish(o)
-   }else if(id===28822637){
-    // Keep MU's stepped footprint. The shaded terrace faces the west access path.
-    model.position.set(L+.4,elevation(L,z)-.04,z)
-    const o=group(model);union(o,s,m);finish(o)
-   }else{
-    model.scale.set((S-N)/16.9,4.15,(R-L)/9.2)
-    const o=group(model,0,0,4.615);stadium(o,s,m);finish(o)
-   }
- }
+export function architecture(root, geo, elevation, m) {
+  const definitions = [
+    [30406665, 'Old Main', 13, 7, Math.PI],
+    [28822655, 'Hayden Library', 13, 7, 0],
+    [28822637, 'Memorial Union', 12, 7, -Math.PI / 2],
+    [15635252, 'Mountain America Stadium', 18, 10, Math.PI / 2],
+    [30407398, 'ASU Gammage', 13, 13, 0],
+  ]
+  for (const [id, name, w, h, rotation] of definitions) {
+    const row = geo.buildings.find((r) => r[0] === id)
+    if (!row) continue
+    const pts = row[1][0],
+      xs = pts.map((a) => a[0]),
+      zs = pts.map((a) => a[1])
+    const L = Math.min(...xs),
+      R = Math.max(...xs),
+      N = Math.min(...zs),
+      S = Math.max(...zs)
+    const x = (L + R) / 2,
+      z = (N + S) / 2
+    const model = group(root, x, elevation(x, z) - 0.2, z)
+    model.rotation.y = rotation
+    model.name = name
+    const s = { w, h, name }
+    if (id === 30407398) {
+      model.scale.set((R - L) / 12.9, 2.1, (S - N) / 12.9)
+      gammage(model, m)
+    } else if (id === 30406665) {
+      model.position.set(x, elevation(x, N) - 0.08, N)
+      model.scale.set((R - L) / 13, 1.49, 1.42)
+      oldMain(group(model), { ...s, y: 2.11, h: ((S - N) * 0.7) / 1.42 + 2.26 }, m)
+    } else if (id === 28822655) {
+      model.position.set(x, elevation(x, S) - 0.12, S)
+      model.scale.set((R - L) / 13, row[2] / 8.25, 1.45)
+      const o = group(model)
+      hayden(o, { ...s, h: (S - N) / 1.45 + 0.7 }, m)
+      finish(o)
+    } else if (id === 28822637) {
+      // Keep MU's stepped footprint. The shaded terrace faces the west access path.
+      model.position.set(L - 0.15, elevation(L, z) - 0.04, z)
+      const o = group(model)
+      union(o, s, m)
+      finish(o)
+    } else {
+      model.scale.set((S - N) / 16.9, 4.15, (R - L) / 9.2)
+      const o = group(model, 0, 0, 4.615)
+      stadium(o, s, m)
+      finish(o)
+    }
+  }
 }

@@ -49,7 +49,7 @@ export const painted = new T.MeshStandardMaterial({
   side: T.DoubleSide,
 })
 // Bake rigid pieces into one draw call. Meshes with custom maps stay separate.
-export function bake(root, mat = painted) {
+export function bake(root, mat = painted, bones = null) {
   root.updateWorldMatrix(true, true)
   const inv = root.matrixWorld.clone().invert(),
     parts = []
@@ -74,6 +74,8 @@ export function bake(root, mat = painted) {
     normals = new Float32Array(n * 3),
     colors = new Float32Array(n * 3),
     indices = new (n > 65535 ? Uint32Array : Uint16Array)(k)
+  const joints = bones && new Uint16Array(n * 4),
+    weights = bones && new Float32Array(n * 4)
   const v = new T.Vector3(),
     m = new T.Matrix4(),
     norm = new T.Matrix3()
@@ -85,10 +87,26 @@ export function bake(root, mat = painted) {
       index = part.geometry.index
     m.multiplyMatrices(inv, part.matrixWorld)
     norm.getNormalMatrix(m)
+    let bone = part.parent
+    if (bones) while (!bone.isBone) bone = bone.parent
+    const id = bones?.indexOf(bone),
+      parent = bones?.indexOf(bone.parent)
+    const blend = bones && (bone.name.startsWith('elbow') || bone.name.startsWith('knee'))
+    const hinge = blend ? bone.matrixWorld.elements[13] : 0
     for (let i = 0; i < position.count; i++) {
       v.fromBufferAttribute(position, i)
         .applyMatrix4(m)
         .toArray(positions, (start + i) * 3)
+      if (bones) {
+        const off = (start + i) * 4,
+          back = blend ? T.MathUtils.clamp((v.y - hinge + 0.076) * 2.7, 0, 0.39) : 0
+        joints[off] = id
+        weights[off] = 1 - back
+        if (back) {
+          joints[off + 1] = parent
+          weights[off + 1] = back
+        }
+      }
       v.fromBufferAttribute(normal, i)
         .applyNormalMatrix(norm)
         .toArray(normals, (start + i) * 3)
@@ -103,13 +121,24 @@ export function bake(root, mat = painted) {
   for (const [name, arr] of Object.entries({ position: positions, normal: normals, color: colors }))
     g.setAttribute(name, new T.BufferAttribute(arr, 3))
   g.setIndex(new T.BufferAttribute(indices, 1))
-  const baked = mesh(root, g, mat, 0, 0, 0)
+  let baked
+  if (bones) {
+    g.setAttribute('skinIndex', new T.BufferAttribute(joints, 4))
+    g.setAttribute('skinWeight', new T.BufferAttribute(weights, 4))
+    baked = new T.SkinnedMesh(g, mat)
+    root.add(baked)
+    baked.bind(new T.Skeleton(bones))
+    baked.castShadow = baked.receiveShadow = true
+    // Bound every pose including raised hands. No per-frame vertex readback.
+    baked.boundingSphere = new T.Sphere(new T.Vector3(0, 1, 0), 1.63)
+  } else baked = mesh(root, g, mat, 0, 0, 0)
   baked.userData.baked = true
   return baked
 }
 export function release(group) {
   group.traverse((o) => {
     if (o.userData.baked) o.geometry.dispose()
+    if (o.isSkinnedMesh) o.skeleton.dispose()
     if (o.userData.temporary) {
       o.geometry.dispose()
       o.material.dispose()

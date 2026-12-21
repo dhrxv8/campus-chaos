@@ -1,3 +1,4 @@
+import {paving} from './surfaces.js'
 import * as T from 'three'
 import {geo} from '../geo/tempe.js'
 import {drawDistrict} from '../geo/cartography.js'
@@ -26,16 +27,20 @@ export function terrain(root){
   const a=plane.attributes.position
   for(let k=0;k<a.count;k++)a.setY(k,elevation(x+size/2+a.getX(k),z+size/2+a.getZ(k))-.018)
   plane.computeVertexNormals()
-  const ground=new T.Mesh(plane,new T.MeshStandardMaterial({map:canvas,roughness:.93}))
+  const ground=new T.Mesh(plane,paving(canvas))
   ground.position.set(x+size/2,0,z+size/2);ground.receiveShadow=true;ground.name='USGS terrain'
   root.add(ground)
   return {ground,detail}
  }
- let last=''
+ let last='',pending=[]
  return function refresh(x,z){
   const i=Math.floor(x/size),j=Math.floor(z/size)
   const key=i+j*100
-  if(last===key)return
+  if(last===key){
+   const e=pending.shift()
+   if(e)chunks.set(e[0],patch(...e[1]))
+   return
+  }
   last=key
   const want=new Map()
   for(let a=i-3;a<=i+3;a++)for(let b=j-3;b<=j+3;b++){
@@ -43,10 +48,15 @@ export function terrain(root){
    const d=Math.max(Math.abs(a-i),Math.abs(b-j))
    want.set(a+b*100,[a,b,d===0?1024:d===1?512:128])
   }
-  for(const [k,{ground,detail}] of chunks)if(want.get(k)?.[2]!==detail){
+  // Retain the higher resolution mesh when it moves one ring out.
+  for(const [k,{ground,detail}] of chunks)if(!want.has(k)||want.get(k)[2]>detail){
     ground.removeFromParent();ground.geometry.dispose();ground.material.map.dispose();ground.material.dispose();chunks.delete(k)
   }
-  for(const [k,args] of want)if(!chunks.has(k))chunks.set(k,patch(...args))
+  pending=[]
+  for(const [k,args] of want)if(!chunks.has(k)){
+    if(args[2]>128)chunks.set(k,patch(...args))
+    else pending.push([k,args])
+  }
  }
 }
 

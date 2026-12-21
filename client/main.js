@@ -1,7 +1,7 @@
 import {benches} from './geo/navigation.js'
 import { controls } from './controls.js'
 import { invite, communityMenu } from './social-ui.js'
-import { music, beep, toggle, win, radio } from './audio.js'
+import { motor, music, beep, toggle, win, radio } from './audio.js'
 import { tourUI } from './three/tour.js'
 import { view } from './three/view.js'
 import { Voice } from './voice.js'
@@ -94,6 +94,7 @@ function receive(m) {
     bubbles.clear()
   }
   if (m.t === 'reject') {
+    motor(null)
     state = null
     net = null
     $('#game').hidden = true
@@ -174,6 +175,7 @@ window.addEventListener('pagehide', () => {
 })
 $('#join').onsubmit = (e) => {
   e.preventDefault()
+  scene3?.center()
   beep(600)
   beep(850, 0.08)
   const name = $('#nick').value.trim() || nickname()
@@ -198,8 +200,8 @@ const help = () =>
   show(
     'How to play',
     `<p>Hang out on Palm Walk, beat the bell and find your people. Murdock Lecture Hall is west of Palm Walk.</p>
-<div class="tile"><div><kbd>WASD</kbd> Move · <kbd>Shift</kbd> Sprint</div><div><kbd>E</kbd> Enter or leave · <kbd>Space</kbd> Action</div>
-<div><kbd>Q</kbd> Jump · <kbd>F</kbd> Sit on a bench</div><div>Drag to look · Arrow keys to orbit · Scroll to zoom</div><div><kbd>Enter</kbd> Nearby · Shift + Enter campus chat</div><div><kbd>V</kbd> Talk · <kbd>M</kbd> Mute · <kbd>P</kbd> People</div><div><kbd>C</kbd> Social · <kbd>N</kbd> Notes · <kbd>1–6</kbd> Emotes</div><div><kbd>B</kbd> Map · <kbd>J</kbd> Missions · <kbd>Esc</kbd> Menu</div></div><p>Follow the gold marker. Cool off under palms or duck inside when your heat meter fills.</p>` +
+<div class="tile"><div><kbd>WASD</kbd> Move · <kbd>Shift</kbd> Sprint or brake</div><div><kbd>E</kbd> Enter or leave · <kbd>Space</kbd> Action</div>
+<div><kbd>Q</kbd> Jump · <kbd>F</kbd> Sit on a bench</div><div>Drag to look · Arrow keys to orbit · Scroll to zoom · H to reset</div><div><kbd>Enter</kbd> Nearby · Shift + Enter campus chat</div><div><kbd>V</kbd> Talk · <kbd>M</kbd> Mute · <kbd>P</kbd> People</div><div><kbd>C</kbd> Social · <kbd>N</kbd> Notes · <kbd>1–6</kbd> Emotes</div><div><kbd>B</kbd> Map · <kbd>J</kbd> Missions · <kbd>Esc</kbd> Menu</div></div><p>Follow the gold marker. Cool off under palms or duck inside when your heat meter fills.</p>` +
       btn('close', 'Got it', 'primary'),
   )
 function people() {
@@ -331,6 +333,19 @@ function menu(a) {
       save()
       location.reload()
       break
+    case 'graphics':
+      if(!scene3) return toast("WebGL is unavailable")
+      if(arg){
+        scene3.preset(arg)
+        try{localStorage.setItem('cc:quality',arg)}catch{}
+      }
+      show('Graphics', '<p>Render at up to 1920 × 1080. Your choice is saved on this device.</p>'+
+        ['low','medium','high'].map((label,i)=>btn('graphics:'+label,(scene3.quality()===label?'✓  ':'')+['Low · 720p, soft shadows','Medium · 1080p, ambient occlusion, bloom','High · 1080p, sharper shadows, deeper contrast'][i],scene3.quality()===label?'primary':'')).join('')+btn('meter',store('meter')?'Hide frame rate':'Show frame rate')+btn('close','Back'))
+      break
+    case 'meter':
+      sampleAt=0;$('#performance').textContent='Measuring…'
+      store('meter',!store('meter')); $('#performance').hidden=!store('meter'); close()
+      break
     case 'pause':
       show(
         'Campus menu',
@@ -338,7 +353,7 @@ function menu(a) {
           btn('social', 'Campus life') +
           btn('missions', 'Missions') +
           btn('map', 'Campus map') +
-          btn('scores', 'Leaderboards') +
+          btn('scores', 'Leaderboards') + (scene3?btn('graphics','Graphics · '+scene3.quality()):'') +
           btn('help', 'How to play') +
           btn('sound', 'Toggle sound') +
           btn('quit', 'Leave campus'),
@@ -485,6 +500,7 @@ window.addEventListener('keydown', (e) => {
   if (k === 'KeyZ' || k === 'KeyX') send('answer', { value: k === 'KeyZ' })
   if(k==='KeyQ')send('jump')
   if(k==='KeyF')send('sit')
+  if(k==='KeyH')scene3?.center()
   if (k === 'KeyE') send('use')
   if (k === 'Space') {
     e.preventDefault()
@@ -500,16 +516,31 @@ window.addEventListener('keydown', (e) => {
 setInterval(() => {
   if (!net) return
   if (!state || open() || !$('#chatbox').hidden) return send('input', { x: 0, y: 0 })
-  const { x, y, run } = axes(keys, scene3)
+  const { x, y, run,touchSprint } = axes(keys, scene3)
   const steer = state.me.vehicle >= 3 && !state.me.ride && Math.abs(y) > 0.4 && scene3
-  if (steer) scene3.turn((-x * 1.86) / TICK, 0)
-  send('input', { ...(scene3?.input(steer ? 0 : x, y) || { x, y }), run })
+  if(steer){
+   const p=state.me
+   const v=Math.min(1,Math.hypot(p.vx,p.vy)/(p.speed||1))
+   const turn=p.vehicle===3?2.26:p.vehicle===4?1.98:1.71
+   scene3.turn(-x*turn*(1-.38*v)/TICK,0)
+  }
+  send('input', { ...(scene3?.input(steer ? 0 : x, y) || { x, y }), run:run||(!state.me.vehicle&&touchSprint) })
 }, 1000 / TICK)
 setInterval(save, 2000)
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) voice.press(false)
+  if (document.hidden) {voice.press(false); motor(null)}
 })
+let sampleAt=0,frameCount=0
+$('#performance').hidden=!store('meter')||!scene3
 function frame(ms) {
+  if(scene3&&!$('#performance').hidden){
+   if(!sampleAt){sampleAt=ms;frameCount=0}
+   frameCount++
+   if(ms-sampleAt>1000){
+    $('#performance').textContent= Math.round(frameCount*1000/(ms-sampleAt))+' fps · '+scene3.quality()+' · '+$('#perspective').width+' × '+$('#perspective').height
+    sampleAt=ms;frameCount=0
+   }
+  }
   requestAnimationFrame(frame)
   const t = ms / 1000
   if (!state) {
@@ -540,6 +571,7 @@ function frame(ms) {
           ' · ' +
           [...voice.people.values()].filter((a) => a.gain).length
     $('#voice').classList.toggle('live', !!voice.track?.enabled)
+    motor(open()?null:p)
     music(state.music || (p.vehicle ? station : 0), state.time)
     if (p.vehicle && station && Math.floor(state.time / 18) !== lastRadio) {
       lastRadio = Math.floor(state.time / 18)
@@ -566,7 +598,7 @@ function frame(ms) {
     $('#hint').innerHTML = p.seated!=null?'<kbd>F</kbd> Stand up':!p.zone&&!p.task&&!p.vehicle&&seat&&dist(p,seat)<1.62?'<kbd>F</kbd> Sit on bench':p.zone
       ? '<kbd>E</kbd> Exit ' + region(p) + (act ? ' · <kbd>Space</kbd> ' + act : '')
       : p.vehicle
-        ? MODES[p.vehicle] + ' · <kbd>E</kbd> Leave · <kbd>R</kbd> Radio'
+        ? MODES[p.vehicle] + ' · <kbd>E</kbd> Leave · <kbd>R</kbd> Radio · <kbd>Shift</kbd> Brake'
         : v
           ? '<kbd>E</kbd> Ride ' + MODES[v.mode]
           : passenger

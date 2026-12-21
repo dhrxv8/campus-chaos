@@ -125,7 +125,7 @@ export class Game {
       )
       p.energy = clamp(
         p.energy +
-          dt * ((p.input.run && Math.hypot(p.vx, p.vy) > 3 ? -1.6 : 1) - (p.heat > 85 ? 1.3 : 0)),
+          dt * ((!p.vehicle && p.input.run && Math.hypot(p.vx, p.vy) > 3 ? -1.6 : 1) - (p.heat > 85 ? 1.3 : 0)),
         0,
         100,
       )

@@ -1,15 +1,61 @@
 import { unpack } from './core/wire.js'
 import { Game } from './core/game.js'
-import { TICK, clamp, dist } from './core/config.js'
+import { TICK, TIMERS, clamp, dist } from './core/config.js'
 import { move } from './core/world.js'
 export const SERVER = '' // e.g. https://your-app.onrender.com for split hosting
+// Draw between simulation ticks. Mid-frame predictions are discarded and
+// never advance the authoritative player or the reconciliation queue.
+export function renderPlayer(p, command, f) {
+  if (
+    !command ||
+    !f ||
+    p.ride ||
+    p.seated != null ||
+    p.following ||
+    p.task?.hp === 0 ||
+    (p.task?.i === 4 && p.task.left > TIMERS[4] - 9)
+  )
+    return p
+  const next = { ...p }
+  move(next, command, clamp(f, 0, 1) / TICK)
+  return next
+}
+function animateSnapshot(latest, old, received, me) {
+  const f = clamp(((performance.now() - received) * TICK) / 1000, 0, 1)
+  const mix = (q) => {
+    const prev = old?.get(q.id)
+    if (!prev || prev.zone !== q.zone || dist(prev, q) > 3) return q
+    return { ...q, x: prev.x + (q.x - prev.x) * f, y: prev.y + (q.y - prev.y) * f }
+  }
+  return {
+    ...latest,
+    time: latest.time + f / TICK,
+    me,
+    players: latest.players.map(mix),
+    npcs: latest.npcs.map(mix),
+  }
+}
+function previousActors(s) {
+  return s && new Map([...s.players, ...s.npcs].map((q) => [q.id, q]))
+}
 export function local(profile, notify) {
   const g = new Game((p, msg) => notify(msg)),
     p = g.add('solo', profile)
   const { cash, gpa, score } = profile.save || {}
   if (Number.isFinite(cash) && Number.isFinite(gpa)) Object.assign(p, { cash, gpa, score: score || 0 })
   if (profile.save?.style && profile.save.look === p.look) Object.assign(p, profile.save.style)
-  const tick = () => notify(g.snapshot(p))
+  let latest, old, received
+  const tick = () => {
+    old = previousActors(latest)
+    received = performance.now()
+    latest = g.snapshot(p)
+    notify(latest)
+  }
+  function sample() {
+    if (document.querySelector('dialog').open) return latest
+    const me = renderPlayer(latest.me, p.input, ((performance.now() - received) * TICK) / 1000)
+    return animateSnapshot(latest, old, received, me)
+  }
   g.tick(0)
   tick()
   const timer = setInterval(() => {
@@ -18,7 +64,7 @@ export function local(profile, notify) {
       tick()
     }
   }, 1000 / TICK)
-  return { send: (a) => g.action(p, a), stop: () => clearInterval(timer), online: false }
+  return { sample, send: (a) => g.action(p, a), stop: () => clearInterval(timer), online: false }
 }
 export function connect(profile, notify) {
   if (
@@ -36,6 +82,8 @@ export function connect(profile, notify) {
     latest,
     old,
     received = 0,
+    command,
+    commandAt = 0,
     queue = [],
     predicted
   function fallback() {
@@ -53,6 +101,8 @@ export function connect(profile, notify) {
       if (backup) return backup.send(m)
       if (!net.room || ws.readyState !== 1 || ws.bufferedAmount > 65536) return
       if (m.t === 'input') {
+        command = m
+        commandAt = performance.now()
         m.seq = ++seq
         queue.push(m)
         if (queue.length > 12) queue.shift()
@@ -67,14 +117,10 @@ export function connect(profile, notify) {
       ws?.close()
     },
     sample() {
-      if (!latest || backup) return
-      const f = clamp(((performance.now() - received) * TICK) / 1000, 0, 1)
-      const mix = (q) => {
-        const prev = old?.get(q.id)
-        if (!prev || prev.zone !== q.zone || dist(prev, q) > 3) return q
-        return { ...q, x: prev.x + (q.x - prev.x) * f, y: prev.y + (q.y - prev.y) * f }
-      }
-      return { ...latest, me: predicted, players: latest.players.map(mix), npcs: latest.npcs.map(mix) }
+      if (backup) return backup.sample()
+      if (!latest) return
+      const me = renderPlayer(predicted, command, ((performance.now() - commandAt) * TICK) / 1000)
+      return animateSnapshot(latest, old, received, me)
     },
   }
   try {
@@ -112,7 +158,7 @@ export function connect(profile, notify) {
     if (m.t === 'state') {
       unpack(m, cache)
       received = performance.now()
-      old = latest && new Map([...latest.players, ...latest.npcs].map((q) => [q.id, q]))
+      old = previousActors(latest)
       latest = m
       queue = queue.filter((a) => a.seq > (m.me.seq || 0))
       predicted = { ...m.me }

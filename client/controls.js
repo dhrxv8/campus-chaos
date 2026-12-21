@@ -73,11 +73,11 @@ export function controls(send, voice, menu) {
     return {
       x,
       y,
+      touchSprint: Math.hypot(touchX,touchY)>.92,
       run:
         keys.has('ShiftLeft') ||
         keys.has('ShiftRight') ||
-        !!pad?.buttons[5]?.pressed ||
-        Math.hypot(touchX, touchY) > 0.92,
+        !!pad?.buttons[5]?.pressed,
     }
   }
 }

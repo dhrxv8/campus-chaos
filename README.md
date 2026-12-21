@@ -24,9 +24,47 @@ Install Node.js 22 or newer. In the directory containing this README, run
 npm install && npm run dev
 ```
 
-Open [localhost:3210](http://localhost:3210) in a current desktop browser with hardware acceleration. The same Node process serves the client and the WebSocket endpoint. Pick a student and a name, then enter campus. Choose the room code at bottom left to copy the session link. A friend can also select **Join a friend** on the title screen and enter the six-character code. The first guest becomes room host. When that guest leaves, the next guest inherits the role.
+Open [localhost:3210](http://localhost:3210) in a current desktop browser with hardware acceleration. The same Node process serves the client and the WebSocket endpoint. Pick a student and a name, then enter campus. Choose the room code in the social controls to copy the session link. A friend can also select **Join a friend** on the title screen and enter the six-character code. The first guest becomes room host. When that guest leaves, the next guest inherits the role.
 
 For solo play, open **Tempe-Simulator.html** directly or visit [solo mode](http://localhost:3210/?solo). A failed connection or a dropped server also starts a fresh local campus with NPCs. WebGL 2 is the default. A compatibility renderer uses a 2D view if WebGL 2 is unavailable. Browser storage keeps nickname and avatar preferences, plus solo cash, GPA, earned points and wardrobe. The Node host remembers cash, GPA, points and cosmetics using a one-year HttpOnly guest cookie. A second simultaneous tab on the same identity uses a temporary profile. The server never imports a local wallet. A browser may restrict storage for local files.
+
+## Four-location graphics preview
+
+Open **Graphics** on the title screen or from Esc. Medium is the default. **Show frame rate** adds a live display of the actual rendering dimensions and recent frame rate. Settings persist on that browser. The renderer fits the pixel budget to the viewport and its device pixel ratio. A wide window may have more horizontal pixels and fewer vertical pixels.
+
+| Setting | Internal budget at 16∶9 | Shadow maps | Finishing |
+| --- | --- | --- | --- |
+| Low | 1280 × 720 | Two 1024² maps | Direct rendering with native antialiasing and tone mapping |
+| Medium | 1920 × 1080 | Two 1280² maps | Depth-based ambient occlusion, quarter-resolution bloom, directional edge smoothing and filmic grading |
+| High | 1920 × 1080 | Two 1536² maps | Longer view and shadow distance, stronger occlusion and bloom |
+
+**Try the block.** Explore Tempe opens the existing landmark tour. Compare views 1, 2, 3 and 5. Enter campus and face north with H. Sprint on Palm Walk and press F near a bench. Start a dance with 2, then watch the transition back to idle. From spawn, the cart and delivery car are southeast at East Orange Street. Drive with WASD, release the throttle to coast, and hold Shift to brake. R switches the radio. Turn sound on before listening for wheel noise and engine pitch. To see the south entrance of Hayden Library, west patio of the Memorial Union or north steps of Old Main, use B and choose the destination.
+
+**Scope.** The four locations use the existing geographic data. Façade bays, surface finishes, architectural proportions, clothing, plants and street furniture are art-directed estimates. Close-up models remain visibly stylized. No other landmark has had a dedicated reconstruction in this preview. The shared lighting, camera, people, interface and controls apply throughout the game. The existing optional imagery adapter was left off for all comparisons. These captures use no streamed imagery or extracted Google geometry.
+
+### Local assets and implementation
+
+- The two original, AI-generated material sheets are `client/assets/surfaces.jpg` and `client/assets/windows.jpg`. They supply masonry, bark, aggregate, grass and window surfaces. Their embedded copies keep the offline build self-contained.
+- Original geometry includes a ten-joint student rig with skin weights, joint-space animation blending, spoked bikes, courtyard plants, benches, signs, lighting and vehicle details. The sky and half-float environment, noise, engine tones, tire sounds and radio are synthesized locally. No licensed game characters, real people, voice recordings or third-party music are included.
+- Three.js 0.180.0 and its cascaded shadow helper are MIT licensed. See LICENSE-THREE.txt. Run `npm run assets` to regenerate the two embedded modules after changing the material sheets or the helper. Source data credits are listed above.
+- The lighting pass lives in client/three/grading.js. The near cascade updates every frame. The farther map is reused for one frame unless a camera jump requires a refresh. Small props use distance culling and plants use instances. Surface textures are shared. The WebGL 2 renderer requests a half-float color buffer where supported. Browser or graphics driver limits can affect the appearance.
+- Movement and road handling are shared by the game server and solo simulation. The client predicts a fraction of the next tick only for rendering and discards the result. Vehicle response coefficients live in client/core/world.js. The main voice and simulation controls remain in client/core/config.js.
+
+### Reproduce the checks
+
+With dependencies installed, run `npm run review` and open [the local review](http://localhost:3211/review?label=after&quality=high). Keep the tab visible. Set the browser content viewport to 1920 × 1080 at 100% zoom. Select **Run 1080p comparison**. Change the quality query value to medium or low for those settings. Use a fresh page for each run. Each scene warms up for 42 frames, measures roughly 3.6 seconds of animation frames and saves a JPEG plus a JSON record under test-results. The first four shots use the landmark cameras and fixed times of day. The last runs the actual local simulation at 20 Hz with a 3.6-second sprint. This measures the renderer and the sprint simulation with local students. It omits the live network, DOM HUD, audio and crowd load. The review adds location and attribution captions to each capture. Draw counters are single-frame samples, and the original renderer and post-processed renderer count passes differently.
+
+| Chrome on M2 MacBook Air | Original 1080p | Low 720p | Medium 1080p | High 1080p |
+| --- | ---: | ---: | ---: | ---: |
+| Palm Walk | 60.0 | 59.7 | 58.9 | 60.0 |
+| Old Main | 60.0 | 55.0 | 60.0 | 59.7 |
+| Hayden Library | 60.0 | 60.0 | 60.0 | 60.0 |
+| Memorial Union | 60.0 | 60.0 | 60.0 | 60.0 |
+| Palm Walk sprint | 60.0 | 60.0 | 60.0 | 60.0 |
+
+These are the final short runs for this preview, in frames per second. The original game was already at the display limit in those samples. High registered 17.1–17.6 ms at the 95th percentile in the final run. Earlier builds showed large spikes, including a 14.9 fps High sprint before culling and shadow changes. Timing varies with warm-up and other activity. A long multiplayer session, thermal stability, TURN, mobile and cross-browser performance still need separate testing. The unscaled game frames and timing records are under test-results in the review archive. Run `swift tools/comparison.swift` on macOS with the original and High captures present to reproduce the sheet.
+
+Open the review page in two tabs and choose **Join with synthetic mic** in both. Check that the same room appears, both sides say connected, the packet counts increase and the decoded peaks are above zero. **Release talk** should silence just the opposite receiver. **Press talk** resumes. Select **Walk 7 tiles** in one tab, then **Walk 14 tiles**, then **Return to spawn**. Look for gain around 0.5, zero links, then one link at full gain. Leave voice on each side. This local-only test uses Web Audio test tones with real WebRTC signaling. The review server disables microphone and camera permission. It keeps no audio.
 
 ## Geographic playtest
 
@@ -56,13 +94,13 @@ Restart the Node process after updating shared world data so all players use the
 
 | Action | Input |
 | --- | --- |
-| Walk and sprint | WASD and Shift |
-| Look around and zoom | Drag on the scene or use the arrow keys. Scroll to zoom. |
+| Walk, sprint, jump and sit | WASD, Shift, Q and F |
+| Look around and zoom | Drag on the scene or use the arrow keys. Scroll to zoom. H resets the view. |
 | Enter or leave a building, drive, ride along, read the plaza board | E when close |
-| Drive a bike, cart or delivery car | W or S with A and D for steering. R changes station. |
+| Drive a bike, cart or delivery car | W or S with A and D for steering. Shift brakes. R changes station. |
 | Interact, repair, hand off, distract, decorate or revive | Space |
 | Talk or mute yourself | V to open voice settings, then hold V to talk. M mutes. |
-| Nearby text and people controls | Enter and P |
+| Nearby text and people controls | Enter and P. Shift + Enter opens room chat. |
 | Campus life, pins and map | C, N and B. Select a map destination to navigate. |
 | Wave, dance, forks up, shrug, facepalm, heart | 1 to 6 |
 | Missions and exam answers | J, then Z for yes or X for no during Finals |
@@ -74,7 +112,7 @@ Touch devices have a virtual stick, drag camera, V, E, action and exam buttons. 
 
 | Milestone | Playtest |
 | --- | --- |
-| 1. Campus | Start Be On Time with J. From the initial camera, go south past the lecture building edge, then east. Expect $120 and 3.30 GPA. Reload in solo mode. |
+| 1. Campus | Start Be On Time with J. From the initial camera, go south past the lecture building edge, then west and north to Murdock. Expect $120 and 3.30 GPA. Reload in solo mode. |
 | 2. Multiplayer | Join a second browser with the room code, move independently and use Enter. Separate by 13 tiles to check nearby chat isolation. |
 | 3. Voice | Run the two-player checks below, including mute, block, permission denial and an indoor wall. |
 | 4. Social | C starts a tour. P lets the second guest follow. Visit Old Main, press N to save a note, report or delete it and vote on the plaza board. Watch the live map totals. Start an apartment from C, share its private link and switch the music as host. |
@@ -104,6 +142,14 @@ Crews take up to six players. Each mission can also be completed alone. Start th
 | Finals Week Boss | Stay in the plaza. Dodge red F marks, grab caffeine and answer quick true-or-false math with Z or X. Get two correct answers in each phase. Stand near a downed player and use Space to revive. |
 
 ## Voice and safety
+
+**Two devices on the same trusted Wi-Fi network.** Use a certificate trusted by both devices that covers the Mac’s LAN hostname. With the normal dev server stopped, start the game on a LAN interface using your own absolute certificate paths. You can also use a different PORT to keep the loopback server running.
+
+```sh
+HOST=0.0.0.0 PORT=3443 TLS_CERT=/path/to/fullchain.pem TLS_KEY=/path/to/privkey.pem npm run dev
+```
+
+Visit https://your-mac-hostname:3443 on both devices with the same hostname as the certificate. Do not bypass a certificate warning. Join one room and follow the listening checks below. The full-volume and silent radii are about 3.2 and 19.2 metres. A phone can hold the V touch button. Testing across restrictive networks may also require a reachable TURN service.
 
 The implementation uses native RTCPeerConnection and browser Web Audio. It implements the bounded peer mesh directly. The Node server exchanges offers, answers and ICE candidates only for authorized pairs. It never receives or records the microphone stream. The app does not store voice. WebRTC peers may learn one another’s network addresses. Other people can independently capture what they hear.
 
