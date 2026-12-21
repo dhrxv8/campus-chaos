@@ -1,0 +1,119 @@
+<!doctype html><meta charset="utf-8"><title>Campus Chaos • Review</title>
+<style>body{margin:0;background:#251b25;color:white;font:16px system-ui} canvas{position:fixed;inset:0;width:100%;height:100%}aside{position:fixed;top:10px;left:10px;max-width:92%;background:#120916cf;padding:12px;border-radius:8px;z-index:3}button{padding:10px 14px;margin:3px;border-radius:5px;border:0;background:#ffce43;color:black}pre{font:14px monospace;white-space:pre-wrap}</style>
+<canvas id="scene"></canvas><canvas id="labels"></canvas><aside>
+<button id="run">Run 1080p comparison</button><button id="mic">Join with synthetic mic</button><button id="leave">Leave voice</button>
+<pre id="log">Local testing • No microphone access</pre></aside>
+<script type="importmap">{"imports":{"three":"/vendor/three.module.min.js"}}</script>
+<script type="module">
+import * as T from 'three'
+import {view,cameraSettings} from '/three/view.js'
+import {views} from '/three/tour.js'
+import {Game} from '/core/game.js'
+import {Voice} from '/voice.js'
+import {connect} from '/network.js'
+import {context} from '/audio.js'
+import {SPAWN} from '/core/config.js'
+const $=s=>document.querySelector(s),log=$('#log'), params=new URLSearchParams(location.search),name=params.get('label')||'before'
+const frame=()=>new Promise(requestAnimationFrame)
+const save=(tag,ext,body)=>fetch('/'+name+'-'+tag+'.'+ext,{method:'POST',body}).then(r=>{if(!r.ok)throw Error('Save failed')})
+function capture(canvas,label){
+ const c=document.createElement('canvas')
+ c.width=canvas.width;c.height=canvas.height
+ const ctx=c.getContext('2d')
+ ctx.drawImage(canvas,0,0)
+ ctx.drawImage($('#labels'),0,0,c.width,c.height)
+ ctx.font='16px Arial'
+ ctx.fillStyle='#121018bc'
+ ctx.fillRect(0,c.height-34,c.width,34)
+ ctx.fillStyle='#ffffff'
+ ctx.fillText(label+'     •     © OpenStreetMap contributors   /   USGS 3DEP     •     Unofficial fan project, not affiliated with Arizona State University.',16,c.height-11)
+ return new Promise(done=>c.toBlob(done,'image/jpeg',.94))
+}
+const test=async()=>{
+ $('#run').disabled=true
+ cameraSettings.maxDPR=1
+ const canvas=$('#scene')
+ let renderer
+ const app=view(canvas,$('#labels'),options=>renderer=new T.WebGLRenderer(options))
+ const g=new Game(()=>{}),p=g.add('bench',{name:'Bench',look:1}),keys=new Set()
+ g.tick(.05)
+ const marks=[['palm',1],['main',0],['hayden',2],['mu',4],['walk',-1]]
+ for(const [tag,index] of marks){
+   const shot=views[index]
+   app.shot(shot||null)
+   let warm=42,previous=0,ms=0,samples=[],ticks=0,state,step=0
+   log.textContent+='\nRunning '+tag
+   function draw(now,dt){
+    if(!shot){
+      step+=dt
+      while(step>=50){g.action(p,{t:'input',x:0,y:-1,run:true});g.tick(.05);step-=50;ticks++}
+      state=g.snapshot(p);state.bubbles=new Map();state.hour=16.17
+    }
+    app.draw(state,now,1,keys)
+   }
+   for(let k=0;k<warm;k++){await frame();draw(k/60,0)}
+   previous=await frame()
+   while(ms<3600){
+    const now=await frame(),dt=now-previous
+    previous=now
+    if(document.hidden){log.textContent+='\nFocus this tab and rerun';return}
+    samples.push(dt);ms+=dt
+    draw(1+ms/1000,dt)
+   }
+   const captureBlob=capture(canvas,shot?.name||'Palm Walk • Sprint')
+   const fps=+(samples.length*1000/ms).toFixed(1)
+   samples.sort((a,b)=>a-b)
+   const stats={name,tag,fps,width:canvas.width,height:canvas.height,ms,frames:samples.length,p95ms:+samples[Math.floor(samples.length*.95)].toFixed(2),calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,ticks,travel:+(SPAWN.y-p.y).toFixed(1)}
+   await Promise.all([save(tag,'jpg',await captureBlob),save(tag,'json',JSON.stringify(stats))])
+   log.textContent+='   '+fps+' fps   '+canvas.width+' × '+canvas.height+'   '+stats.p95ms+' ms p95'
+ }
+ log.textContent+='\nComplete'
+}
+$('#run').onclick=()=>test().catch(e=>log.textContent+=e.stack)
+let net,voice,osc,interval,state
+$('#mic').onclick=async()=>{
+ $('#mic').disabled=true
+ const ctx=context()
+ await ctx.resume()
+ const stream=ctx.createMediaStreamDestination()
+ osc=ctx.createOscillator();osc.frequency.value=490
+ const amp=ctx.createGain();amp.gain.value=.048
+ osc.connect(amp).connect(stream);osc.start()
+ const send=(t,m)=>net.send({t,...m})
+ voice=new Voice(send)
+ const name='Tone'+Math.floor(Math.random()*10000)
+ net=connect({name,guest:name},m=>{
+  if(m.t==='state'){state=m;voice.tick(m)}
+  else if(m.t==='welcome'){
+   voice.id=m.id;voice.ctx=ctx;voice.stream=stream.stream
+   voice.track=voice.stream.getAudioTracks()[0]
+   voice.source=ctx.createMediaStreamSource(voice.stream)
+   voice.analyser=ctx.createAnalyser();voice.source.connect(voice.analyser)
+   voice.press(true)
+   voice.analyser.fftSize=512
+   send('voice',{on:true})
+  }else voice.message(m)
+ })
+ interval=setInterval(async()=>{
+    if(!state)return
+    const peers=[]
+    for(const a of voice.people.values()){
+      if(!a.gain)continue
+      if(!a.meter){
+        a.meter=ctx.createAnalyser()
+        a.meter.fftSize=512
+        const quiet=ctx.createGain()
+        quiet.gain.value=0
+        a.gain.disconnect()
+        a.gain.connect(a.meter).connect(quiet).connect(ctx.destination)
+      }
+      const peak=node=>{const samples=new Float32Array(512);node.getFloatTimeDomainData(samples);return Math.max(...samples).toFixed(4)}
+      peers.push('Decoded peak '+peak(a.meter)+' local tone '+peak(voice.analyser)+' '+ctx.state)
+      const info=await a.pc.getStats()
+      info.forEach(t=>{if(t.type==='inbound-rtp'&&t.kind==='audio')peers.push([a.pc.connectionState,'packets',t.packetsReceived,'energy',t.totalAudioEnergy?.toFixed(6),'gain',a.value].join(' '))})
+    }
+    log.textContent=[name,'Room '+net.room,'Nearby '+state.players.map(p=>p.name).join(', '),'Synthetic push-to-talk '+voice.track?.enabled, ...peers].join('\n')
+ },380)
+}
+$('#leave').onclick=()=>{clearInterval(interval);osc?.stop();voice?.stop();net?.stop();log.textContent='Disconnected';$('#mic').disabled=false}
+</script>
