@@ -1,0 +1,179 @@
+# Tempe Simulator • Campus Chaos
+
+A shared third-person student playground in Tempe, Arizona. Spawn on Palm Walk, find classmates, tour the library and head downtown. The geography uses metres. The campus stories, characters and activities are original.
+
+## Design notes before implementation
+
+I reviewed the [Miami OH Simulator public start screen](https://miamiohsimulator.com/) and [public gameplay description](https://aigame.news/en/games/miami-oh-simulator). The guest and character buttons, online count, location facts and live rankings make it easy to decide where to meet. A continuous walk from campus into town, public conversation and notes give people reasons to stay. Tempe applies those ideas with proximity voice, collaborative activities and landmark votes. No code, artwork, layouts or character designs were imported from that game.
+
+**Architecture.** Keep the existing ES modules, Three.js camera, Web Audio and Node WebSockets. The browser and server import one immutable geographic dataset and the same movement code. The server simulates rooms at 20 Hz. Clients predict locally and interpolate peers. A guest can also run the simulation entirely locally. Terrain, path navigation and collisions come from independent public sources. A streaming renderer may replace the exterior visuals without affecting anyone's position. A static snapshot keeps geometry consistent across players and removes the need for a runtime spatial database. See [the staged plan and test gates](ROADMAP.md).
+
+## Geospatial sources and limits
+
+* © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). The adapted OSM geographic database in client/geo and the OSM-derived landmark data are available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The snapshot covers 33.4087–33.4356 N and 111.9478–111.9173 W. Overpass supplied ways, relations and tagged points. Keep the credit and share adapted databases under the same terms.
+* The [ASU facilities directory](https://gis.m.asu.edu/server/rest/services/FDM/UniversityFacilities/MapServer/0) supplies names, codes and approximate centres. [The village directory](https://eoss.asu.edu/sites/g/files/litvpz141/files/2025-10/2025-FSL-GLV-map-102925-2.pdf) informs estimated chapter bays. See Tempe-Landmarks.csv for uncertainty by row. [Gordon Commons](https://cfo.asu.edu/capstone-student-housing), formerly Taylor Place, stays in the Phoenix inventory only. A directory entry does not guarantee an accessible building, current tenancy or surveyed front door.
+* [USGS 3DEP](https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer) supplies the ground raster. [NOAA GEOID18](https://geodesy.noaa.gov/api/geoid/ght?lat=33.42&lon=-111.933&model=14) supplies an approximate local geoid separation. Both are US government data. The local projection uses WGS84 scale at mid-latitude with east to the right and north up. The game uses 1.6 metres per simulation tile.
+* Google Maps Platform Photorealistic 3D Tiles are optional for deployments with an eligible account and coverage. Use a browser key restricted to the Map Tiles API and allowed website origins. [Follow the display policy](https://developers.google.com/maps/documentation/tile/policies) and [renderer guidance](https://developers.google.com/maps/documentation/tile/create-renderer). Stream directly with provider attribution. No tile archive, extraction, tracing, collision generation or offline copy. The offline edition uses open-data geometry only.
+* This is a geographic prototype. Heights without tags, visual details, vegetation, interiors and gameplay entrances are estimates. Source omissions, changes on campus and vertical offsets can affect alignment. This game is unsuitable for real-world directions.
+
+## Play locally
+
+Install Node.js 22 or newer. In the directory containing this README, run
+
+```sh
+npm install && npm run dev
+```
+
+Open [localhost:3210](http://localhost:3210) in a current desktop browser with hardware acceleration. The same Node process serves the client and the WebSocket endpoint. Pick a student and a name, then enter campus. Choose the room code at bottom left to copy the session link. A friend can also select **Join a friend** on the title screen and enter the six-character code. The first guest becomes room host. When that guest leaves, the next guest inherits the role.
+
+For solo play, open **Tempe-Simulator.html** directly or visit [solo mode](http://localhost:3210/?solo). A failed connection or a dropped server also starts a fresh local campus with NPCs. WebGL 2 is the default. A compatibility renderer uses a 2D view if WebGL 2 is unavailable. Browser storage keeps nickname and avatar preferences, plus solo cash, GPA, earned points and wardrobe. The Node host remembers cash, GPA, points and cosmetics using a one-year HttpOnly guest cookie. A second simultaneous tab on the same identity uses a temporary profile. The server never imports a local wallet. A browser may restrict storage for local files.
+
+## Geographic playtest
+
+**Start here.** Join at Palm Walk and press B to find a building or facility code. Hit J and try Be On Time. Head south a few steps to East Orange Mall, turn west and go north at Murdock. Keep going west along the mall for Hayden. A map line is displayed when the local path mesh connects the two markers. A gold marker is a destination, even if a continuous route cannot be found. Distances on markers are straight-line distances. One minute at normal pace covers about 96 metres.
+
+**Movement and voice.** WASD moves, Shift sprints, Q jumps, F sits beside a mapped bench, E uses a door or vehicle, Space performs an activity. Drag to look, scroll to zoom and press B for directions. Press C for the wardrobe and activities, 1–6 for gestures, P for nearby students and Esc for the menu. Enter sends nearby messages, Shift + Enter addresses your whole room. Voice is opt-in. With two headphones, join the same code in two tabs, enable the mic in both, speak while holding V and walk apart. Confirm the ring, pan and fade beyond 19.2 m. Check M, blocking, permission denial and a private party. Off localhost use HTTPS and WSS and test TURN over two networks.
+
+**Where to tune it.** client/core/config.js holds TICK, CAP, VIEW, VOICE, TIMERS, SPEED and DAY. client/geo/navigation.js handles the collision grid. The public path mesh consists of triangles cut from buffered OSM footways after removing obstacles. Open areas also permit free walking. Student clearance is 0.30 m. A height grid follows USGS terrain with approximate five-metre sampling. Vertically stacked walkways share the same horizontal collision plane. OSM objects without dimensions use estimated widths and floor heights. The five custom hero models and other renderings are visual approximations. Furniture coverage, bus stops, apartments, chapter assignments and signage are incomplete. Distinct in-world zones can refer to the same campus feature, including two areas on Palm Walk. A scripted train follows the light rail centreline without a timetable. Generic academic and store interiors are shared templates.
+
+**Data refresh.** The included snapshot works offline. From the project root, install the packages listed in tools/requirements.txt into a Python virtual environment and run sh tools/fetch-geo.sh to refresh OSM and terrain. Reconcile the dated directory CSV separately before refreshing it. Keep the OSM credit and offer the derived database under ODbL. Avoid frequent Overpass downloads. A new snapshot needs a server restart and client reload.
+
+**Optional Google layer.** Run npm run tiles after changing tools/stream.js or its dependencies. With Node 22.9 or later, set GOOGLE_MAPS_API_KEY in .env for npm run dev or use environment variables at deployment. This browser key is public. Restrict to allowed website referrers and the Map Tiles API. Configure billing, quotas and permitted uses with your provider before enabling it. The three-dimensional layer uses the Google cloud auth plugin for session handling and visible-tile credits, with the official logo. TILES_HEIGHT_OFFSET adjusts the vertical alignment in metres. Use ?openmap to force the local open-data scene. Missing keys and tile errors leave open geometry available. Test licensing, live attribution, geographic registration, coverage and low-end devices before launch. Solo files have no tile connection.
+
+**Storage and launch.** Guest profiles and leaderboard records use DATA_DIR on one host. Store this on a persistent volume and exclude it from source bundles. Anonymous browser profiles have no account recovery. The first active tab saves progress. Friends, parties, votes, reports and room memberships have separate session lifetimes. A cleared cookie starts another profile. Give ALLOWED_ORIGINS explicit HTTPS origins, use a TLS reverse proxy or TLS_CERT and TLS_KEY, and keep TURN_SECRET private. Run npm test, npm run smoke and npm run load -- 100 360 before publishing. The latter exercises simulated sessions on one machine. Live WebRTC, public deployment and full campus accuracy require separate validation.
+
+## Explore Tempe
+
+Choose **Explore Tempe** on the WebGL title screen. Left and right cycle through ten live views. Esc returns to player select. The tour uses the same scene as gameplay and works offline.
+
+Start on Palm Walk. Hayden Library and Memorial Union are to the west. Mill Avenue is farther west and downtown lies northwest. Use E at a marked entrance, Space to study and E to return.
+
+The buildings, landscaping and surface textures are original, generated locally. Visual references include [ASU’s photo of Old Main](https://www.asu.edu/sites/default/files/2022-03/210618-CollegeSchool-InfoTempe_0.jpeg), [Palm Walk](https://campus.asu.edu/sites/g/files/litvpz616/files/2025-03/palm-walk-gallery.jpg), [ASU’s Hayden renovation coverage](https://news.asu.edu/20200110-sun-devil-life-new-doors-open-hayden-library) and [Ayers Saint Gross’s exterior and reading room photos](https://ayerssaintgross.com/work/project/asu-hayden-library-reinvention/). Hayden has a dedicated reading room. Other accessible buildings use shared simplified interiors.
+
+Restart the Node process after updating shared world data so all players use the same collision and shade rules. Refresh open game tabs after the restart.
+
+## Controls
+
+| Action | Input |
+| --- | --- |
+| Walk and sprint | WASD and Shift |
+| Look around and zoom | Drag on the scene or use the arrow keys. Scroll to zoom. |
+| Enter or leave a building, drive, ride along, read the plaza board | E when close |
+| Drive a bike, cart or delivery car | W or S with A and D for steering. R changes station. |
+| Interact, repair, hand off, distract, decorate or revive | Space |
+| Talk or mute yourself | V to open voice settings, then hold V to talk. M mutes. |
+| Nearby text and people controls | Enter and P |
+| Campus life, pins and map | C, N and B. Select a map destination to navigate. |
+| Wave, dance, forks up, shrug, facepalm, heart | 1 to 6 |
+| Missions and exam answers | J, then Z for yes or X for no during Finals |
+| Menu | Esc. Solo pauses while a dialog is open. Online time continues. |
+
+Touch devices have a virtual stick, drag camera, V, E, action and exam buttons. The standard gamepad mapping uses the left and right sticks, A for interaction, X for action, Y for missions, Start for the menu, LB for talk and RB for sprint. The keyboard remains useful for chat and menus.
+
+## What to try first
+
+| Milestone | Playtest |
+| --- | --- |
+| 1. Campus | Start Be On Time with J. From the initial camera, go south past the lecture building edge, then east. Expect $120 and 3.30 GPA. Reload in solo mode. |
+| 2. Multiplayer | Join a second browser with the room code, move independently and use Enter. Separate by 13 tiles to check nearby chat isolation. |
+| 3. Voice | Run the two-player checks below, including mute, block, permission denial and an indoor wall. |
+| 4. Social | C starts a tour. P lets the second guest follow. Visit Old Main, press N to save a note, report or delete it and vote on the plaza board. Watch the live map totals. Start an apartment from C, share its private link and switch the music as host. |
+| 5. Co-op | Start a crew with J. Have the next guest join the named crew through J. Try a relay, then board the same cart with E. Check the room and all-time standings under Esc. |
+| 6. Deployment | Run the tests below, check the public /health endpoint and repeat the voice test on two different networks with a configured relay. |
+
+Tour followers move toward the guide until they steer, enter a different room or the guide stops. Friends require mutual acceptance. Teleports are disabled for private rooms, active missions and riders. The social menu has announcements and wardrobe options. Paid cosmetics cost $45 each. A public note stays in the current instance until deleted, evicted from the latest 50 or the instance closes. Each connected guest has one replaceable vote per Tempe day. Private party invitations are bearer links. Anyone with the link can join until the host leaves or nine people are inside. Keep them private.
+
+### Campus loop
+
+- Eat at Memorial Union, the taco shop or Slice Shop. Get coffee at Bean There, nap in the dorms and cool off under palms or indoors. Use Space inside.
+- Solve short problems at Hayden or the lecture hall to raise GPA. Work an Engineering shift for $22. Heat above 85 drains energy outdoors. Empty hunger prevents sprinting.
+- Fast sidewalk driving attracts up to five stars of attention. Lose the patrol in a building or a crowd. Getting caught costs up to $8 and some vibes. Pedestrians dodge vehicles.
+- Flash mobs, free pizza and the tabling gauntlet pay $25 once per guest per event. Click the event notice for a waypoint.
+
+### Missions
+
+Crews take up to six players. Each mission can also be completed alone. Start the crew before collecting the first objective. The race has a nine-second join window.
+
+| Mission | How to finish |
+| --- | --- |
+| Be On Time | Reach the outside of Lecture Hall before roll call. |
+| Throw The Party | Visit Memorial Union and Midnight Tacos in either order. Regroup outside Mill Apartments. The crew enters together. Press Space to solve complaints, loose cables and overcrowding. Dance between disruptions and finish 30 seconds at 45% vibes or better. |
+| Late Night Delivery | Pick up at Midnight Tacos. Space hands the bag to a nearby teammate. The carrier must reach Desert Dorms. |
+| Rivalry Week Prank | Use Space away from the door but near the guard to distract them. Approach Old Main and use Space three times, more than a second apart, to hang removable banners. Solo players can lure and decorate in succession. |
+| Scooter Rampage | Ride through the five gold gates in order. Finish before time runs out. Placements use checkpoint points and remaining seconds. |
+| Finals Week Boss | Stay in the plaza. Dodge red F marks, grab caffeine and answer quick true-or-false math with Z or X. Get two correct answers in each phase. Stand near a downed player and use Space to revive. |
+
+## Voice and safety
+
+The implementation uses native RTCPeerConnection and browser Web Audio. It implements the bounded peer mesh directly. The Node server exchanges offers, answers and ICE candidates only for authorized pairs. It never receives or records the microphone stream. The app does not store voice. WebRTC peers may learn one another’s network addresses. Other people can independently capture what they hear.
+
+A room-wide edge list prioritizes shared rides and private parties, then proximity, with a small preference for existing connections. Both ends are limited to eight connections. A busy plaza can have more people in the radius than active links. The voice button shows the number of incoming audio streams. Volume stays full within two tiles, falls smoothly to zero at twelve, and pans with the camera. An ordinary indoor boundary activates an 850 Hz low-pass filter. Study Rooms and invited apartments are isolated. Apartment and ride peers hear full volume. The receiving gain ramps down when a link closes.
+
+1. Use two **windows** on localhost with headphones or two devices on the same HTTPS deployment. A localhost link on a second device points back to that device.
+2. Join the same instance with different names. On both clients, open Voice, read the community notice, enable the mic, and grant permission. Wait for the connection count to reach one. Hold V on just one client, check the speaking ring, then trade roles. Try open mic and M. Avoid two open microphones in the same physical room.
+3. Move from two to twelve tiles apart. Toggle the hearing radius, orbit the camera to reverse stereo, cross a normal doorway and then try the private study room. Check the private party link from C.
+4. In P, test volume, mute, report and block. The room host can kick or ban from that same list. A block hides both peers from each other for this session. Player reports contain identifiers and a nickname. Pin reports include the reported text. Both go to the server log. The host can remove reported pins. Guest bans use a browser identifier in server memory and can be evaded by clearing storage. Room data and bans reset on process restart.
+5. Deny permission or disconnect the microphone. Enter still sends nearby messages. The server filters common profanity, limits chat to one message per second and rejects oversized frames.
+
+## Deploy on Render
+
+The repository includes a [Render Blueprint](https://render.com/docs/blueprint-spec) for a single Node web service. The client and server can share the same origin. Render terminates HTTPS and the game selects WSS automatically. No certificate file belongs in the repository.
+
+1. Put the source in your own Git repository, keeping `render.yaml` in its root. Leave the generated build, credentials, node_modules and player data out of Git.
+2. In Render choose **New → Blueprint**, connect that repository, inspect the service plan and apply the Blueprint. It runs `npm ci --omit=dev` and `npm start` on the supplied port with HOST set to 0.0.0.0.
+3. Open the assigned HTTPS URL. Verify that `/health` returns `ok` and that the browser connects to `wss://YOUR-HOST/play`. Keep one process per service. Shards are independent in-memory rooms in that process, without a shared room registry across machines.
+4. Set the TURN environment values below for restrictive networks. Test from separate networks before inviting a group.
+5. Use a persistent disk mounted at DATA_DIR to retain the top ten across restarts. The included free preview plan has ephemeral storage and may sleep. An all-time score is the best session score per nickname on this server, which is a casual guest ranking. Duplicate names share a row.
+
+For a separate static host, set `SERVER` in `client/network.js` to the server’s HTTPS origin without a trailing slash. Run `npm run build`, upload `dist/` to any HTTPS static host and set ALLOWED_ORIGINS on Node to include that host’s exact origin. The generated HTML bundles Three.js locally. Rebuild after changing client code. The hosted game uses WebSockets, while opening the same HTML via the file protocol selects solo mode.
+
+For direct Node TLS, provide a trusted certificate chain and private key as paths in TLS_CERT and TLS_KEY. Both must be set together. On a LAN, use a hostname covered by the certificate. A plain HTTP LAN IP is unsuitable for voice. Local development uses localhost.
+
+References include [Render web services and TLS](https://render.com/docs/web-services), [WebSockets](https://render.com/docs/websocket), [free instance limitations](https://render.com/docs/free), [microphone permissions](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia) and [coturn configuration](https://github.com/coturn/coturn/blob/master/examples/etc/turnserver.conf).
+
+### Environment
+
+No environment values are required for local play. To load a local file, copy `.env.example` to `.env` and run `node --env-file=.env server/index.js`.
+
+| Variable | Purpose |
+| --- | --- |
+| HOST, PORT | Bind address and port. Defaults to 127.0.0.1 and 3210. |
+| DATA_DIR | Server score directory, default ./data. |
+| ALLOWED_ORIGINS | Comma-separated list of exact trusted page origins. Defaults to matching the request host. |
+| STUN_URL | Optional STUN override. Defaults to stun:stun.l.google.com:19302. |
+| TURN_URLS | Comma-separated relay URLs, for example turn:turn.example.org:3478?transport=udp,turns:turn.example.org:5349?transport=tcp |
+| TURN_SECRET | Server-only shared secret for the coturn REST authentication mechanism. Both TURN settings are required to activate relay candidates. |
+| TLS_CERT, TLS_KEY | Optional paths for direct HTTPS. Leave unset behind Render. |
+
+For a coturn host, enable `use-auth-secret`, set `static-auth-secret` to the same private value as TURN_SECRET, set the realm to the relay domain and configure the relay’s public address, firewall, TLS certificate and relay ports for that host. Use a managed TURN provider supporting this credential scheme as an alternative. The game hands out expiring credentials. Keep the master secret off the client. Set relay quotas and monitor bandwidth before public launch. Without relay credentials, some networks will have text chat only.
+
+## Code and tuning
+
+| File | Main controls |
+| --- | --- |
+| client/core/config.js | TICK 20 Hz, CAP 50, VIEW 31 tiles, TEXT 12, VOICE full 2, range 12, peers 8, fade 0.045 seconds, cutoff 850 Hz. TIMERS in menu order are 75, 180, 100, 115, 105 and 135 seconds. DAY lasts 600 seconds. |
+| client/core/world.js | Door coordinates, landmark trivia, shade, walk speed and collision. |
+| client/core/streets.js and missions.js | Vehicle spawns, action costs, attention, mission stages and checkpoints. |
+| client/three/view.js | Camera distance, pitch, field of view, shadow resolution and pixel ratio. |
+| client/three/tour.js | Landmark cameras, lighting time and field of view. Interior shots use local coordinates. |
+| client/three/actors.js and campus.js | Character profiles, vehicles and scene assembly. A tile is 1.6 scene units. |
+| client/three/architecture.js, old-main.js and reading-room.js | Buildings, the tiered fountain and Hayden’s interior. |
+| client/three/grounds.js, desert.js and groves.js | Paths, elevation, lake, bridge, vegetation and distant terrain. |
+| client/three/materials.js and reflections.js | Texture generation, window reflections and the lake’s mirrored camera. |
+| client/core/wire.js and client/network.js | Cached snapshot fields, input replay, reconciliation, interpolation and offline fallback. |
+| server/hub.js and server/voice.js | Instance allocation, moderation, voice edge selection and signaling. |
+| client/voice.js and audio.js | Web Audio routing, microphone controls, synthesized music and DJ banter. |
+
+### Verification commands
+
+```sh
+npm test
+npm run smoke
+npm run load -- 100 360
+npx playwright-core install chromium
+npm run browser
+```
+
+The unit suite checks mission and social logic, server authority, filtering, WebSocket frames, voice math and the 3D scene graph. The smoke harness runs the bundled script with test doubles for browser APIs. The load harness simulates clients, voice pairing and serialization in memory. It excludes internet latency, microphone media, TURN throughput and GPU frame rates. The optional browser test launches an isolated localhost server and two Chromium sessions with synthetic microphones. It requires permission to bind a port and launch Chromium. Confirm audio quality with actual headphones and a second person.
+
+Unofficial fan project, not affiliated with Arizona State University.

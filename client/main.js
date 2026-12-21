@@ -1,0 +1,587 @@
+import {benches} from './geo/navigation.js'
+import { controls } from './controls.js'
+import { invite, communityMenu } from './social-ui.js'
+import { music, beep, toggle, win, radio } from './audio.js'
+import { tourUI } from './three/tour.js'
+import { view } from './three/view.js'
+import { Voice } from './voice.js'
+import { title, portrait } from './art/title.js'
+import { renderer, map } from './art/world.js'
+import { connect } from './network.js'
+import { closest, region, sites,places } from './core/world.js'
+import { W, H, TICK, dist, MODES } from './core/config.js'
+import { options, curb } from './core/streets.js'
+import { missions } from './core/missions.js'
+import { $, initIcons, show, close, hud, btn, toast, escape, icon } from './ui.js'
+const store = (key, v) => {
+  try {
+    if (v === undefined) return JSON.parse(localStorage.getItem('cc:' + key))
+    localStorage.setItem('cc:' + key, JSON.stringify(v))
+  } catch {
+    return null
+  }
+}
+const scene3 = view($('#perspective'), $('#labels'))
+document.body.classList.add(scene3 ? 'three' : 'flat')
+if (scene3) tourUI(scene3, $)
+const keys = new Set(),
+  scene = scene3 ? null : title(),
+  portraitCtx = $('#student').getContext('2d')
+let station = 1,
+  lastRadio = -1
+let look = store('look') || 0,
+  state,
+  net,
+  draw,
+  point,
+  lastHud = 0
+const bubbles = new Map(),
+  url = new URLSearchParams(location.search)
+if (url.get('room')) {
+  $('#room').value = url.get('room')
+  $('#inviteField').hidden = false
+}
+if (!scene3) toast('WebGL 2 unavailable. Using the 2D compatibility mode.')
+if (location.protocol !== 'file:' && !url.has('solo'))
+  $('#status').innerHTML = '<span class="led"></span>Multiplayer'
+$('#channel').onchange=()=>{$('#message').placeholder=$('#channel').value==='all'?'Message everyone in this room…':'Say something nearby…'}
+$('#chatbox').onsubmit = (e) => {
+  e.preventDefault()
+  const text = $('#message').value.trim()
+  if (text) send('chat', { text,global:$('#channel').value==='all' })
+  $('#message').value = ''
+  $('#chatbox').hidden = true
+  $('#message').blur()
+}
+const open = () => $('#dialog').open,
+  send = (t, props = {}) => net?.send({ t, ...props })
+const voice = new Voice(send)
+const axes = controls(send, voice, menu)
+const guest =
+  store('guest') || globalThis.crypto?.randomUUID?.() || String(Math.random()).slice(2) + Date.now()
+store('guest', guest)
+const nickname = () =>
+  ['Snack', 'Cactus', 'Sunny', 'Latte', 'Fork', 'Disco', 'Library', 'Taco'][(Math.random() * 8) | 0] +
+  ['Bandit', 'Legend', 'Goblin', 'Wizard', 'Scout', 'Shark', 'Hero', 'Fan'][(Math.random() * 8) | 0] +
+  Math.floor(Math.random() * 90 + 10)
+initIcons()
+$('[data-do=sound]').innerHTML = icon('sound')
+$('#nick').value = store('name') || ''
+function choose(i) {
+  look = (i + 6) % 6
+  $('#outfit').textContent =
+    ['Maroon', 'Gold', 'Lagoon', 'Lilac', 'Cobalt', 'Coral'][look] + '  /  0' + (look + 1)
+  $('#swatches').innerHTML = Array.from(
+    { length: 6 },
+    (_, i) =>
+      `<button type="button" aria-label="Avatar ${i + 1}" data-do="look:${i}" class="${i === look ? 'chosen' : ''}"></button>`,
+  ).join('')
+}
+choose(look)
+function receive(m) {
+  if(m.t==='welcome'&&!m.saving)toast('Guest session · Progress is temporary in this tab.')
+  if (m.t === 'state') {
+    state = m
+    state.yaw = scene3?.yaw() || 0
+    if (document.hidden) voice.tick(state)
+    return
+  }
+  voice.message(m)
+  if (['offline', 'reject'].includes(m.t)) {
+    voice.stop()
+    close()
+    keys.clear()
+    bubbles.clear()
+  }
+  if (m.t === 'reject') {
+    state = null
+    net = null
+    $('#game').hidden = true
+    $('#lobby').hidden = false
+    toast(m.text)
+    return
+  }
+  if (m.t === 'offline' || m.t === 'tip') toast(m.text)
+  if (m.t === 'chat') {
+    for (const [id, b] of bubbles) if (b.end < performance.now() / 1000) bubbles.delete(id)
+    if(!m.global)bubbles.set(m.id, { text: m.text, end: performance.now() / 1000 + 6 })
+    const line = document.createElement('p')
+    line.textContent = (m.global?'Campus · ':'')+m.name + ' • ' + m.text
+    $('#feed').append(line)
+    if ($('#feed').children.length > 4) $('#feed').firstChild.remove()
+    setTimeout(() => line.remove(), 8000)
+  }
+  if (m.t === 'ranking') {
+    const rows = (items) =>
+      items
+        .map((v, j) => '<div>' + (j + 1) + ' · ' + escape(v.name) + ' <b> $' + v.score + '</b></div>')
+        .join('') || '<p>Finish a mission to get on the board.</p>'
+    show(
+      'Leaderboards',
+      '<b>Campus · flex earned</b>' +
+        rows(m.room) +
+        '<b>' +
+        (net.online ? 'All-time' : 'Solo best') +
+        '</b>' +
+        rows(net.online ? m.all : [{ name: state.me.name, score: state.me.score }]),
+    )
+  }
+  if (m.t === 'board') menu('poll')
+  if (m.t === 'quiz')
+    show(
+      'Study break',
+      '<b>' +
+        m.a +
+        ' + ' +
+        m.b +
+        ' = ?</b><div class="row">' +
+        [0, 1, 2]
+          .map((i) => {
+            const n = m.a + m.b + i - (m.a % 3)
+            return btn('study:' + n, n)
+          })
+          .join('') +
+        '</div>',
+    )
+  if (m.t === 'news') toast('Campus Announcements · ' + m.text)
+  if (m.t === 'trivia') toast(m.title + '  /  ' + m.text)
+  if (m.t === 'hosted') {
+    if (net.online) invite(net.room, m.key)
+    else toast('Party started. Use Campus life to change music.')
+  }
+  if (m.t === 'result') {
+    save()
+    scene3?.burst()
+    win()
+    show(
+      m.title,
+      `<strong style="font-size:55px;color:var(--gold);text-align:center">${m.grade}</strong><p>You earned $${m.reward} in flex dollars.</p>` +
+        btn('missions', 'More missions', 'primary') +
+        btn('close', 'Back to campus'),
+    )
+  }
+}
+function save() {
+  if (net && !net.online && state) {
+    const { cash, gpa, score, outfit, hair, hat, extra, owned, look, skin, shoes, features, pack } = state.me
+    store('solo', { cash, gpa, score, look, style: { outfit, hair, hat, extra, owned, skin, shoes, features, pack } })
+  }
+}
+window.addEventListener('pagehide', () => {
+  save()
+  voice.stop()
+  net?.stop()
+})
+$('#join').onsubmit = (e) => {
+  e.preventDefault()
+  beep(600)
+  beep(850, 0.08)
+  const name = $('#nick').value.trim() || nickname()
+  store('name', name)
+  store('look', look)
+  $('#lobby').hidden = true
+  $('#game').hidden = false
+  if (!scene3) draw = renderer($('#world'))
+  net = connect(
+    {
+      name,
+      look,
+      guest,
+      room: $('#inviteField').hidden ? '' : $('#room').value,
+      party: url.get('party'),
+      save: store('solo'),
+    },
+    receive,
+  )
+}
+const help = () =>
+  show(
+    'How to play',
+    `<p>Hang out on Palm Walk, beat the bell and find your people. Murdock Lecture Hall is west of Palm Walk.</p>
+<div class="tile"><div><kbd>WASD</kbd> Move · <kbd>Shift</kbd> Sprint</div><div><kbd>E</kbd> Enter or leave · <kbd>Space</kbd> Action</div>
+<div><kbd>Q</kbd> Jump · <kbd>F</kbd> Sit on a bench</div><div>Drag to look · Arrow keys to orbit · Scroll to zoom</div><div><kbd>Enter</kbd> Nearby · Shift + Enter campus chat</div><div><kbd>V</kbd> Talk · <kbd>M</kbd> Mute · <kbd>P</kbd> People</div><div><kbd>C</kbd> Social · <kbd>N</kbd> Notes · <kbd>1–6</kbd> Emotes</div><div><kbd>B</kbd> Map · <kbd>J</kbd> Missions · <kbd>Esc</kbd> Menu</div></div><p>Follow the gold marker. Cool off under palms or duck inside when your heat meter fills.</p>` +
+      btn('close', 'Got it', 'primary'),
+  )
+function people() {
+  const cards = state.players
+    .map((q) => {
+      const prefs = voice.settings(q.id)
+      return `<div class="tile"><strong>${escape(q.name)} · ${Math.ceil(dist(q, state.me))} tiles ${q.speaking ? ' · talking' : ''}</strong>
+  <div class="row">${btn('friend:' + q.id, state.me.friends.includes(q.id) ? 'Remove friend' : state.me.requests.includes(q.id) ? 'Accept friend' : 'Add friend') + (q.guide ? btn('follow:' + q.id, 'Follow tour') : '')}</div>
+  <label>Volume <input type="range" min="0" max="150" value="${prefs.volume * 100}" data-volume="${q.id}"></label>
+  <div class="row">${btn('mute:' + q.id, prefs.muted ? 'Unmute' : 'Mute') + btn('block:' + q.id, 'Block') + btn('report:' + q.id, 'Report')}</div>
+  ${state.host === state.me.id ? '<div class="row">' + btn('kick:' + q.id, 'Kick') + btn('ban:' + q.id, 'Ban') + '</div>' : ''}</div>`
+    })
+    .join('')
+  const list = state.friends.map((f) => btn('teleport:' + f.id, 'Jump to ' + escape(f.name))).join('')
+  show(
+    'People nearby',
+    list + cards ||
+      '<p>Nobody nearby yet. Share a room link to meet here.</p>' + btn('invite', 'Room invite'),
+  )
+}
+document.addEventListener('input', (e) => {
+  const id = e.target.dataset.volume
+  if (id) voice.settings(id).volume = e.target.value / 100
+})
+function menu(a) {
+  const [cmd, arg] = a.split(':'),
+    p = state?.me
+  switch (cmd) {
+    case 'look':
+      choose(+arg)
+      break
+    case 'next':
+      choose(look + 1)
+      break
+    case 'prev':
+      choose(look - 1)
+      break
+    case 'dice':
+      $('#nick').value = nickname()
+      break
+    case 'code':
+      $('#inviteField').hidden = !$('#inviteField').hidden
+      $('#room').focus()
+      break
+    case 'sound':
+      $('[data-do=sound]').innerHTML = icon(toggle() ? 'sound' : 'off')
+      break
+    case 'people':
+      people()
+      break
+    case 'voice':
+      voice.panel(net.online)
+      break
+    case 'enable':
+      voice.enable()
+      break
+    case 'micMute':
+      voice.mute = !voice.mute
+      voice.update()
+      voice.panel(net.online)
+      break
+    case 'openMic':
+      voice.open = !voice.open
+      voice.update()
+      voice.panel(net.online)
+      break
+    case 'voiceStop':
+      voice.stop()
+      close()
+      break
+    case 'circle':
+      voice.circle = !voice.circle
+      close()
+      break
+    case 'mute':
+      voice.settings(arg).muted = !voice.settings(arg).muted
+      people()
+      break
+    case 'block':
+      voice.settings(arg).muted = true
+      voice.drop(arg)
+      bubbles.delete(arg)
+      send(cmd, { id: arg })
+      close()
+      break
+    case 'report':
+    case 'kick':
+    case 'ban':
+      send(cmd, { id: arg })
+      close()
+      break
+    case 'chat':
+      close()
+      keys.clear()
+      voice.press(false)
+      $('#channel').onchange()
+      $('#chatbox').hidden = false
+      $('#message').focus()
+      break
+    case 'invite': {
+      if (!net.online) {
+        show(
+          'Solo campus',
+          '<p>Play from the Node server to join friends. If the server was unreachable, retry from the title screen.</p>' +
+            btn('quit', 'Title screen'),
+        )
+        break
+      }
+      invite(net.room)
+      break
+    }
+    case 'copy':
+      $('#link').select()
+      navigator.clipboard
+        ?.writeText($('#link').value)
+        .then(() => {
+          close()
+          toast('Link copied')
+        })
+        .catch(() => $('#link').select())
+      break
+    case 'help':
+      help()
+      break
+    case 'close':
+      close()
+      break
+    case 'quit':
+      save()
+      location.reload()
+      break
+    case 'pause':
+      show(
+        'Campus menu',
+        btn('close', 'Resume', 'primary') +
+          btn('social', 'Campus life') +
+          btn('missions', 'Missions') +
+          btn('map', 'Campus map') +
+          btn('scores', 'Leaderboards') +
+          btn('help', 'How to play') +
+          btn('sound', 'Toggle sound') +
+          btn('quit', 'Leave campus'),
+      )
+      break
+    case 'study':
+      send('study', { value: +arg })
+      close()
+      break
+    case 'scores':
+      send('scores')
+      break
+    case 'joinTask':
+      send('joinTask', { id: arg })
+      close()
+      break
+    case 'missions':
+      show(
+        'Missions',
+        p.task
+          ? '<div class="tile"><b>' +
+              missions[p.task.i][0] +
+              '</b><p>' +
+              escape(p.task.hint) +
+              '</p></div>' +
+              btn('close', 'Back to mission', 'primary') +
+              btn('cancel', 'Leave mission')
+          : btn('scores', 'Leaderboards') +
+              state.runs
+                .map((r) =>
+                  btn(
+                    'joinTask:' + r.id,
+                    'Join ' + escape(r.name) + ' · ' + missions[r.i][0] + ' (' + r.count + '/6)',
+                    'primary',
+                  ),
+                )
+                .join('') +
+              missions
+                .map(
+                  ([title, info], i) =>
+                    `<section class="tile"><b>${title}</b><p>${info}</p>${btn('start:' + i, i ? 'Start crew • 1–6' : 'Start tutorial')}</section>`,
+                )
+                .join(''),
+      )
+      break
+    case 'start':
+      send('start', { i: +arg })
+      close()
+      break
+    case 'cancel':
+      send('leaveTask')
+      close()
+      break
+    case 'map':
+      show(
+        'Campus map',
+        '<label for="finder">Find a place</label><input id="finder" placeholder="Search 314 locations or building codes" autocomplete="off"><div id="matches"></div><canvas id="big" width="610" height="642"></canvas><p>Select a landmark to set a waypoint.</p>' +
+          btn('clear', 'Clear waypoint'),
+      )
+      map($('#big'), state, true)
+      const finder=$('#finder')
+      finder.oninput=()=>{
+        const val=finder.value.trim().toLowerCase()
+        const results=val?places.filter(a=>(a.name+' '+a.code).toLowerCase().includes(val)).sort((a,b)=>dist(a,state.me)-dist(b,state.me)).slice(0,8):[]
+        $('#matches').innerHTML=results.map(a=>'<button data-site="'+escape(a.id)+'">'+escape(a.name)+' · '+Math.round(dist(a,state.me)*1.6)+' m</button>').join('')||(val?'<p>No matches</p>':'')
+      }
+      $('#matches').onclick=e=>{const s=sites[e.target.dataset.site];if(s){point=s;close();toast(s.name+' · Follow the gold marker')}}
+      $('#big').onclick = (e) => {
+        point = closest({
+          x: (e.offsetX * W) / e.target.clientWidth,
+          y: (e.offsetY * H) / e.target.clientHeight,
+        })
+        toast(point.info)
+        close()
+      }
+      break
+    case 'event':
+      if (state.event) point = sites[state.event.site]
+      break
+    case 'clear':
+      point = null
+      close()
+      break
+    default:
+      communityMenu(cmd, arg, state, net, send)
+  }
+}
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('[data-do]')
+  if (a) {
+    beep()
+    menu(a.dataset.do)
+    a.blur()
+  }
+})
+$('#dialog').addEventListener('close', () => keys.clear())
+window.addEventListener('blur', () => {
+  keys.clear()
+  voice.press(false)
+})
+window.addEventListener('keyup', (e) => {
+  keys.delete(e.code)
+  if (e.code === 'KeyV') voice.press(false)
+})
+window.addEventListener('keydown', (e) => {
+  if (!state || open()) return
+  if (!$('#chatbox').hidden) {
+    if (e.code === 'Escape') {
+      $('#message').value = ''
+      $('#chatbox').hidden = true
+    }
+    return
+  }
+  if (e.code === 'Enter') {
+    e.preventDefault()
+    $('#channel').value=e.shiftKey?'all':'near'
+    menu('chat')
+    return
+  }
+  const k = e.code
+  keys.add(k)
+  if (e.repeat) return
+  if (k === 'KeyV') {
+    if (!voice.stream) menu('voice')
+    else voice.press(true)
+  }
+  if (k === 'KeyM') {
+    if (!voice.stream) menu('voice')
+    else {
+      voice.mute = !voice.mute
+      voice.update()
+      toast(voice.mute ? 'Mic muted' : 'Mic ready')
+    }
+  }
+  if (k === 'KeyC') menu('social')
+  if (k === 'KeyN') menu('pins')
+  if (/^Digit[1-6]$/.test(k)) send('emote', { i: +k.at(-1) })
+  if (k === 'KeyP') menu('people')
+  if (k === 'KeyR' && state.me.vehicle) {
+    station = (station + 1) % 4
+    lastRadio = -1
+    toast(station ? 'Station ' + station : 'Radio off')
+  }
+  if (k === 'KeyZ' || k === 'KeyX') send('answer', { value: k === 'KeyZ' })
+  if(k==='KeyQ')send('jump')
+  if(k==='KeyF')send('sit')
+  if (k === 'KeyE') send('use')
+  if (k === 'Space') {
+    e.preventDefault()
+    send('action')
+  }
+  if (k === 'KeyB') menu('map')
+  if (k === 'KeyJ') menu('missions')
+  if (k === 'Escape') {
+    e.preventDefault()
+    menu('pause')
+  }
+})
+setInterval(() => {
+  if (!net) return
+  if (!state || open() || !$('#chatbox').hidden) return send('input', { x: 0, y: 0 })
+  const { x, y, run } = axes(keys, scene3)
+  const steer = state.me.vehicle >= 3 && !state.me.ride && Math.abs(y) > 0.4 && scene3
+  if (steer) scene3.turn((-x * 1.86) / TICK, 0)
+  send('input', { ...(scene3?.input(steer ? 0 : x, y) || { x, y }), run })
+}, 1000 / TICK)
+setInterval(save, 2000)
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) voice.press(false)
+})
+function frame(ms) {
+  requestAnimationFrame(frame)
+  const t = ms / 1000
+  if (!state) {
+    if (scene3) scene3.draw(null, t, look, keys)
+    else {
+      scene(t)
+      portrait(portraitCtx, look, t)
+    }
+    return
+  }
+  state = net?.sample?.() || state
+  state.bubbles = bubbles
+  const p = state.me
+  if (point && dist(p, point) < 1.75) point = null
+  state.yaw = scene3?.yaw() || 0
+  voice.tick(state)
+  state.pinpoint = point
+  if (scene3) scene3.draw(state, t, look, keys)
+  else draw(state, t)
+  if (ms - lastHud > 140) {
+    lastHud = ms
+    $('#campus').textContent = net?.online ? net.room + ' · ' + state.count + ' online' : 'Solo'
+    $('#mode').textContent = !voice.stream
+      ? 'Voice'
+      : voice.mute
+        ? 'Muted'
+        : (voice.open ? 'Live mic' : 'Hold V') +
+          ' · ' +
+          [...voice.people.values()].filter((a) => a.gain).length
+    $('#voice').classList.toggle('live', !!voice.track?.enabled)
+    music(state.music || (p.vehicle ? station : 0), state.time)
+    if (p.vehicle && station && Math.floor(state.time / 18) !== lastRadio) {
+      lastRadio = Math.floor(state.time / 18)
+      toast(radio(station, lastRadio))
+    }
+    hud(p)
+    $('#answers').hidden = p.task?.i !== 5
+    if (state.race)
+      $('#quest').innerHTML +=
+        '<div>' + state.race.map((a) => escape(a.name) + ' ' + a.points).join(' · ') + '</div>'
+    map($('#radar'), state)
+    if (open() && $('#big')) map($('#big'), state, true)
+    $('#location').textContent =
+      region(p) +
+      ' · ' +
+      String(Math.floor(state.hour)).padStart(2, '0') +
+      ':' +
+      String(Math.floor((state.hour % 1) * 60)).padStart(2, '0')
+    const s = closest(p)
+    const v = curb(state, p),
+      act = options[sites[p.zone]?.job]
+    const passenger = state.players.find((a) => a.vehicle && !a.ride && dist(a, p) < 1.75)
+    const seat=closest(p,benches)
+    $('#hint').innerHTML = p.seated!=null?'<kbd>F</kbd> Stand up':!p.zone&&!p.task&&!p.vehicle&&seat&&dist(p,seat)<1.62?'<kbd>F</kbd> Sit on bench':p.zone
+      ? '<kbd>E</kbd> Exit ' + region(p) + (act ? ' · <kbd>Space</kbd> ' + act : '')
+      : p.vehicle
+        ? MODES[p.vehicle] + ' · <kbd>E</kbd> Leave · <kbd>R</kbd> Radio'
+        : v
+          ? '<kbd>E</kbd> Ride ' + MODES[v.mode]
+          : passenger
+            ? '<kbd>E</kbd> Ride with ' + escape(passenger.name)
+            : dist(p, s) < 3.3 && s.id === 'plaza'
+              ? ' <kbd>E</kbd> Plaza vote · <kbd>J</kbd> Missions · <kbd>C</kbd> Social'
+              : dist(p, s) < 2.35 && s.w
+                ? '<kbd>E</kbd> Enter ' + s.name
+                : p.task
+                  ? 'Hold <kbd>Shift</kbd> to sprint'
+                  : dist(p,s)<2.45?'<kbd>E</kbd> '+escape(s.name):'<kbd>WASD</kbd> Move · <kbd>J</kbd> Missions · <kbd>C</kbd> Social'
+    $('#event').hidden = !state.event
+    if (state.event)
+      $('#event').textContent =
+        state.event.name + ' • ' + sites[state.event.site].name + ' · ' + state.event.hint
+  }
+}
+requestAnimationFrame(frame)

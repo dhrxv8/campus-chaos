@@ -1,0 +1,29 @@
+{
+  "name": "campus-chaos-tempe",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env server/index.js",
+    "start": "node server/index.js",
+    "test": "node --test tests/*.test.js",
+    "load": "node tests/load.js",
+    "browser": "node tests/browser.js",
+    "offline": "node server/standalone.js",
+    "build": "node server/standalone.js",
+    "smoke": "npm run build && node tests/offline.js",
+    "tiles": "node tools/bundle-tiles.js"
+  },
+  "dependencies": {
+    "3d-tiles-renderer": "^0.5.5",
+    "three": "0.180.0",
+    "ws": "8.22.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.27.3",
+    "playwright-core": "1.62.1"
+  }
+}

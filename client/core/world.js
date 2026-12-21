@@ -1,0 +1,112 @@
+import {clamp,dist,rng} from './config.js'
+import {geo} from '../geo/tempe.js'
+import {blocked,safePoint,inShade,path} from '../geo/navigation.js'
+export {blocked,path,trees} from '../geo/navigation.js'
+const activities={"plaza":["Club recruitment season is all twelve months.",""],"mu":["The lunch line is a three-credit seminar.","food"],"hayden":["Four silent floors. One very loud bag of chips.","study"],"main":["A cap tossed here in May is still waiting to land.","study"],"palm":["The palms have perfect attendance.",""],"stadium":["The student section registers on local seismographs.","gym"],"lake":["Home to the undefeated duck rowing team.",""],"hill":["The A stands for Almost caught the bus.",""],"dorm":["Quiet hours begin approximately never.","rest"],"eng":["The vending machine accepts pull requests.","gig"],"gym":["The squat rack has a waitlist until graduation.","gym"],"mill":["The neon signs are powered by group chat drama.",""],"bar":["Every night is open mic. Even finals night.","dance"],"taco":["The salsa comes with a liability waiver.","food"],"loft":["The upstairs neighbor is training a bowling team.","party"],"cafe":["Espresso counts toward your lab requirement.","coffee"],"hall":["Seats in the back cost extra.","study"],"lab":["Somebody reserved Room B for a nap.","private"],"pizza":["The pizza is cut into irrational numbers.","food"],"gammage":["Even the ramps have a flair for the dramatic.",""],"stage":["A suspicious number of DJs major in accounting.",""]}
+export const places=geo.sites.map(([id,name,code,cx,cy,x,y],i)=>{
+ const [info,job]=activities[id]||[name+' · '+code,'']
+ if(id==='hill')name='A-Mountain · Hayden Butte'
+ if(id==='plaza')name='Palm Walk · Campus board'
+ if(id==='mill')name='Mill Avenue'
+ if(id==='stadium')name='Mountain America Stadium'
+ return {id,name,code,cx,cy,x,y,i,info,job,w:job?14:0,h:job?9:0}
+})
+export const sites = Object.fromEntries(places.map((s) => [s.id, s]))
+export const buildings = places.filter((p) => p.w)
+export const closest = (p, list = places) =>
+  list.reduce((a, b) => (!a || dist(p, b) < dist(p, a) ? b : a), null)
+export const privateZone = (z) => !!z && (z.startsWith('party:') || z === 'lab')
+export function barrier(a, b) {
+  return a.zone !== b.zone && (privateZone(a.zone) || privateZone(b.zone))
+}
+export function region(p) {
+  return p.zone ? sites[p.zone]?.name || 'Apartment party' : closest(p).name
+}
+export const fountain = { x: geo.fountain[0], z: geo.fountain[1], r: geo.fountain[2] }
+export const readingTables = [-2, -1, 0, 1, 2].map((i) => ({ x: 3.061 * i, z: -3.029 }))
+export function hitsFurniture(p) {
+  if (p.zone !== 'hayden') return false
+  const x = p.x - sites.hayden.x,
+    z = p.y - sites.hayden.y
+  return readingTables.some((q) => {
+    const d = x - q.x,
+      y = z - q.z
+    return d * d + y * y < 0.713 ** 2 || (Math.abs(d) - 0.96) ** 2 + (y + 0.15) ** 2 < 0.53 ** 2
+  })
+}
+export const door = (z) => sites[z] || sites.loft
+export function move(p, input, dt) {
+  if (p.ride) return
+ if(p.seated!=null){if(!input.x&&!input.y)return; p.seated=null}
+  const mag = Math.max(1, Math.hypot(input.x, input.y))
+  const speed = p.zone
+    ? 1.45
+    : p.vehicle
+      ? p.speed
+      : input.run && p.energy > 2 && p.hunger !== 0
+        ? 3.45
+        : 1
+  let vx = (input.x / mag) * speed,
+    vy = (input.y / mag) * speed
+  if (p.vehicle) {
+    const k = 1 - Math.exp(-dt * (p.vehicle === 5 ? 4 : 7))
+    vx = p.vx + (vx - p.vx) * k
+    vy = p.vy + (vy - p.vy) * k
+  }
+  p.vx = vx
+  p.vy = vy
+  if (Math.abs(vx) > 0.25) p.face = Math.sign(vx)
+  const d = door(p.zone)
+  const steps=Math.max(1,Math.ceil(Math.max(Math.abs(vx),Math.abs(vy))*dt/.18)); for(let i=0;i<steps;i++)for (const a of ['x', 'y']) {
+    const v = a === 'x' ? 'vx' : 'vy',
+      old = p[a]
+    p[a] += p[v] * dt /steps
+    if (p.zone) p[a] = clamp(p[a], d[a] - (a === 'x' ? 7 : 4.5), d[a] + (a === 'x' ? 7 : 4.5))
+    if (p.zone ? hitsFurniture(p) : blocked(p)) {
+      p[a] = old
+      p[v] = 0
+    }
+  }
+}
+export const shaded=p=>p.zone||inShade(p)
+export const students = [
+  'Kai',
+  'Mo',
+  'Nia',
+  'Rey',
+  'Sunny',
+  'Bea',
+  'Ash',
+  'Max',
+  'Jay',
+  'Pip',
+  'River',
+  'Sky',
+  'Remy',
+  'Bo',
+  'Zee',
+  'Kit',
+]
+export function crowd() {
+  const r = rng(2026)
+const anchors=['plaza','palm','mu','hayden','main','stage','mill','bar','pizza','GLVCC','GLVA','dorm','stadium','gym','hill','lake','hall','eng','lab','w544817159','gammage','taco','loft']
+ return Array.from({length:238},(_,i)=>{
+  const a=sites[anchors[i%anchors.length]],angle=r()*6.28,d=i===0?5:3+r()*19
+  const {x,y}=safePoint(a.x+Math.cos(angle)*d,a.y+Math.sin(angle)*d,true)
+    return {
+      id: 'npc' + i,
+      name: students[i % 16],
+      look: i % 6,
+      outfit: (i * 5) % 6,
+      x,
+      y,
+      home: { x, y }, nightlife: ["mill","bar","GLVCC","GLVA","pizza"].includes(a.id),
+      face: 1,
+      kind: i % 13 === 0 ? 'mascot' : i % 9 === 0 || i===23 ? 'skater' : i % 15 === 0 || i===46 ? 'club' : 'student',
+      vx: 0,
+      vy: 0,
+      energy: 100,
+      npc: true,
+    }
+  }).filter((p) => !blocked(p))
+}

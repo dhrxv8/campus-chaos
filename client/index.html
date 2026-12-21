@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#21172f">
+<title>Campus Chaos • Tempe</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<canvas id="perspective"></canvas><canvas id="labels"></canvas>
+<main id="lobby">
+ <canvas id="scene" width="640" height="360"></canvas>
+ <header><div class="status" id="status"><span class="led"></span>Solo campus</div><nav><button class="square" data-do="sound" aria-label="Toggle sound"></button><button data-do="help"><i data-icon="help"></i>How to play</button></nav></header>
+ <section id="title3"><div class="over">TEMPE &nbsp; / &nbsp; ARIZONA</div><h1>CAMPUS<br><em>CHAOS</em></h1><strong>THE SEMESTER IS YOURS.</strong></section><section id="brand"><h1><canvas id="logo" width="252" height="100" aria-label="Campus Chaos">Campus Chaos</canvas></h1><div class="ribbon"><span>★</span> TEMPE EDITION <span>★</span></div></section>
+ <button id="tour" type="button"><i data-icon="map"></i> Explore Tempe</button>
+ <form id="join" class="panel">
+  <h2><i data-icon="pad"></i> Player select</h2>
+  <div class="portrait"><span id="outfit"></span><canvas id="student" width="160" height="64"></canvas>
+   <button type="button" aria-label="Previous avatar" class="square" data-do="prev"><i data-icon="left"></i></button>
+   <button type="button" aria-label="Next avatar" class="square" data-do="next"><i data-icon="right"></i></button>
+  </div>
+  <div id="swatches"></div>
+  <label for="nick">Nickname</label>
+  <div class="field"><input id="nick" maxlength="18" placeholder="Your nickname" autocomplete="off"><button type="button" aria-label="Random nickname" class="square" data-do="dice"><i data-icon="dice"></i></button></div>
+  <div id="inviteField" hidden><label for="room">Room code</label><input id="room" maxlength="10" placeholder="Enter code" autocomplete="off"></div>
+  <button class="primary" id="play"><i data-icon="play"></i> Enter campus</button>
+  <button type="button" id="code" data-do="code"><i data-icon="people"></i>Join a friend</button>
+ </form>
+</main>
+<aside id="tourbar" hidden aria-label="Campus views"><div><small id="tourcount"></small><strong id="sight" aria-live="polite"></strong></div>
+<nav><button id="prevsight" aria-label="Previous view"><i data-icon="left"></i></button><button id="nextsight" aria-label="Next view"><i data-icon="right"></i></button><button id="endtour">Back to game</button></nav>
+</aside>
+<main id="game" hidden>
+ <canvas id="world"></canvas>
+ <header>
+  <div id="stats" class="dark"></div>
+  <nav id="tools"><button data-do="social" aria-label="Campus life"><i data-icon="people"></i><span>Campus life</span></button><button data-do="missions"><i data-icon="star"></i><span>Missions</span></button><button data-do="map" aria-label="Map"><i data-icon="map"></i></button><button data-do="pause" aria-label="Menu"><i data-icon="menu"></i></button></nav>
+ </header>
+ <button id="event" class="dark" data-do="event" hidden></button>
+ <div id="quest" class="dark" hidden></div>
+ <button id="mini" class="dark" data-do="map"><canvas width="158" height="119" id="radar"></canvas><span id="location"></span></button>
+ <nav id="comms"><button id="campus" data-do="invite"></button><button data-do="people" aria-label="People"><i data-icon="people"></i></button><button id="voice" data-do="voice" aria-label="Voice"><i data-icon="mic"></i><span id="mode">Voice</span></button><button data-do="chat" aria-label="Chat"><i data-icon="chat"></i><span>Chat</span></button></nav>
+ <form id="chatbox" hidden><select aria-label="Chat channel" id="channel"><option value="near">Nearby</option><option value="all">Campus</option></select><input id="message" placeholder="Say something nearby…" maxlength="120" autocomplete="off"><button>Send</button></form>
+ <div id="touch"><div id="stick"><span></span></div><div id="actions"><button data-touch="V">V</button><button data-touch="E">E</button><button data-touch="Space">Act</button></div>
+ <div id="answers" hidden><button data-touch="Z">Yes</button><button data-touch="X">No</button></div></div>
+ <div id="hint"></div><div id="feed"></div>
+</main>
+<aside id="map-provider" hidden><img src="./geo/google.svg" alt="Google Maps"><span id="provider-source"></span></aside><aside id="credit"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · USGS 3DEP</aside><footer>Unofficial fan project, not affiliated with Arizona State University.</footer>
+<div id="toast" role="status" hidden></div>
+<dialog id="dialog"><button aria-label="Close" class="square" data-do="close">×</button><h2 id="heading"></h2><div id="content"></div></dialog>
+<script type="importmap">{"imports":{"three":"/vendor/three.module.min.js"}}</script>
+<script type="module" src="./main.js"></script>
+</body></html>
