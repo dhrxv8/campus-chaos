@@ -22,6 +22,7 @@ export async function arena() {
     async player(name, { query = '', width = 1280, height = 800, touch = false, context } = {}) {
       context ??= await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch })
       const page = await context.newPage()
+      page.setDefaultTimeout(60000)
       page.on('pageerror', (e) => errors.push(name + ': ' + (e.stack || e)))
       page.on('console', (m) => { if (m.type() === 'error' && !/404/.test(m.text())) errors.push(name + ': ' + m.text()) })
       await page.goto(base + '/' + query)

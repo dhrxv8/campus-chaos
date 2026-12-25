@@ -9,7 +9,7 @@ const css = `
 #aura .pot{display:block;margin-top:4px;color:var(--mint);font-weight:800}#aura .pot.risky{color:#ff8d6b}
 #aura-pops{position:fixed;left:50%;top:24%;transform:translateX(-50%);z-index:12;pointer-events:none;text-align:center;display:grid;justify-items:center}
 #aura-pops div{grid-area:1/1;animation:aura-pop 2.6s cubic-bezier(.2,1.1,.4,1) forwards;text-shadow:0 3px 14px #000c}
-#aura-pops strong{display:block;font-size:46px;line-height:1.05;font-weight:900;color:#ffd360}#aura-pops .down strong{color:#9db0ff}#aura-pops span{font-size:17px}
+#aura-pops strong{display:block;white-space:nowrap;font-size:min(46px,10vw);line-height:1.05;font-weight:900;color:#ffd360}#aura-pops .down strong{color:#9db0ff}#aura-pops span{font-size:17px}
 @keyframes aura-pop{0%{transform:scale(.4);opacity:0}12%{transform:scale(1.12);opacity:1}22%{transform:none}78%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-34px)}}
 #aura-pops .down{animation-name:aura-drop}@keyframes aura-drop{0%{transform:translateY(-40px) rotate(0);opacity:0}15%{transform:none;opacity:1}60%{transform:rotate(-3deg);opacity:1}100%{transform:translateY(90px) rotate(-11deg);opacity:0}}
 .gaming #aura,.clean #aura-pops{display:none!important}
