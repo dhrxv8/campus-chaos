@@ -127,5 +127,9 @@
  {"id": "st2-lot-eye", "name": "Parking lot at eye level", "eye": [33.424809, -111.928008, 1.7], "aim": [33.425185, -111.928068, 0.8], "fov": 65, "clear": false},
  {"id": "st2-rio", "name": "Rio Salado Parkway", "eye": [33.42865, -111.934, 1.7], "aim": [33.429, -111.932, 2.5], "fov": 65, "clear": false},
  {"id": "st2-mall", "name": "Orange Mall furniture", "eye": [33.417972, -111.93519, 1.7], "aim": [33.418058, -111.934726, 1.5], "fov": 65, "clear": false},
- {"id": "st2-night", "name": "Rural Road at University Drive at night", "eye": [33.42253, -111.926072, 1.7], "aim": [33.422934, -111.926416, 3], "fov": 65, "clear": false, "hour": 21}
+ {"id": "st2-night", "name": "Rural Road at University Drive at night", "eye": [33.42253, -111.926072, 1.7], "aim": [33.422934, -111.926416, 3], "fov": 65, "clear": false, "hour": 21},
+ {"id": "cx-noble-n", "name": "Noble Library north entrance", "eye": [33.420424, -111.930734, 1.7], "aim": [33.420193, -111.930889, 6.0], "fov": 75.0, "clear": false},
+ {"id": "cx-noble-nw", "name": "Noble Library from the north-west", "eye": [33.420453, -111.931285, 22.0], "aim": [33.42002, -111.930769, 3.0], "fov": 60.0, "clear": false},
+ {"id": "cx-noble-se", "name": "Noble Library from the south-east", "eye": [33.419414, -111.930012, 24.0], "aim": [33.419948, -111.930597, 3.0], "fov": 60.0, "clear": false},
+ {"id": "cx-noble-s", "name": "Noble Library south plaza", "eye": [33.419558, -111.930769, 1.7], "aim": [33.419732, -111.930562, 5.0], "fov": 75.0, "clear": false}
 ]
