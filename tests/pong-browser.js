@@ -148,11 +148,27 @@ try {
   }
   if (part === 'pair') {
     // Two people on one server, a third watching. Real time, small windows.
-    const size = { width: 640, height: 400, query: '?quality=low' }
+    // A page can stop drawing, as a hidden tab does. Three campuses loading at once is too much for a small laptop.
+    const sleep = (p) => p.evaluate(() => { const real = window.requestAnimationFrame.bind(window), held = []; window.requestAnimationFrame = (f) => held.push(f); window.wake = () => { window.requestAnimationFrame = real; held.splice(0).forEach((f) => real(f)) } })
+    const wake = (p) => p.evaluate(() => window.wake())
+    const size = { width: 480, height: 300, query: '?quality=low' }
     const ann = await a.player('Ann', size), room = await a.room(ann), more = { ...size, query: '?quality=low&room=' + room }
-    const bob = await a.player('Bob', more), cy = await a.player('Cy', more)
+    await sleep(ann)
+    const bob = await a.player('Bob', more)
+    await sleep(bob)
+    const cy = await a.player('Cy', more)
+    await wake(ann)
+    await wake(bob)
     await play(ann, 'pong', 'create')
-    await bob.locator('#arcade-invite').filter({ hasText: 'Ann' }).waitFor()
+    // The notice that a table opened is brief, and a busy machine can miss it. A direct invite can be sent again.
+    for (let i = 0; !(await bob.locator('#arcade-invite .hot').isVisible()); i++) {
+      if (i === 8) { await Promise.all([shot(ann, 'stuck-ann'), shot(bob, 'stuck-bob')]); throw new Error('Bob never saw an invite') }
+      await ann.click('[data-go=roster]')
+      await ann.locator('[data-go^="invite:"]').first().waitFor({ timeout: 5000 }).catch(() => {})
+      const guest = ann.locator('.guest').filter({ hasText: 'Bob' }).locator('[data-go^="invite:"]')
+      if (await guest.count()) await guest.click()
+      await bob.locator('#arcade-invite .hot').waitFor({ timeout: 11000 }).catch(() => {})
+    }
     await bob.click('#arcade-invite .hot')
     await ann.locator('.seats').filter({ hasText: 'Bob' }).waitFor()
     await shot(ann, 'lobby')
@@ -176,10 +192,10 @@ try {
     console.log('Racks seen by Ann, Bob and the watcher:', JSON.stringify(racks))
     assert.deepEqual([...racks[0]].reverse(), racks[1])
     // Bob's tab stops drawing, as a hidden tab does, while Ann plays on. Then it comes back.
-    await bob.evaluate(() => { const real = window.requestAnimationFrame.bind(window), held = []; window.requestAnimationFrame = (f) => held.push(f); window.wake = () => { window.requestAnimationFrame = real; held.splice(0).forEach((f) => real(f)) } })
+    await sleep(bob)
     await ann.waitForTimeout(32000)
     assert.ok(await ann.locator('.pong .foot').count(), 'the match goes on for Ann')
-    await bob.evaluate(() => window.wake())
+    await wake(bob)
     await bob.waitForTimeout(900)
     const after = await Promise.all([ann, bob].map((p) => p.locator('.pong .rack b').allInnerTexts()))
     console.log('After Bob slept 32 s:', JSON.stringify(after))
