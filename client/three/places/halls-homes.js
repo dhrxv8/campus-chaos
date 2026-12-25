@@ -34,6 +34,7 @@ function vista(root, m) {
       const corner = { mat: 'stucco', hex: id === 256986550 ? 0x8b8780 : 0xd2bf97 }
       return level ? [corner] : [{ h: 4.6, type: 'curtain', col: 1.6, lines: [0.35, 0.7], frame: 0x3d3b3a }, corner]
     }
+    if (id === 256986553 && e.n[1] > 0.9 && e.l > 10 && e.mid[1] > 1497) return level ? [{ type: 'none' }] : [{ h: 4.6, type: 'curtain', col: 1.6, lines: [0.7], frame: 0x4d4a47, bands: { at: 'top', h: 0.45, out: 1.2, hex: 0xf4efe4 } }, { type: 'none' }]
     if (e.l < 2.6) return [{ mat: 'stucco', hex }]
     if (tall && level) return [rooms]
     if (flat) return [{ ...rooms, bay: hex === olive ? 3.2 : 5.5, win: { ...rooms.win, w: hex === olive ? 1.9 : 1, h: hex === olive ? 2 : 1.6, in: hex === olive ? 0.45 : 0.15, cols: hex === olive ? 2 : 1 }, bands: { h: 0.04, out: 0.012, hex: hex === olive ? 0x7d7d49 : 0xb9b0a2, first: 1 } }]
@@ -59,7 +60,8 @@ function vista(root, m) {
       const n = Math.round(e.l / 3.9)
       for (let i = 0; i <= n; i++) k.on(e, Math.min(e.l - 0.35, Math.max(0.35, i * e.l / n)), (y0 + y1) / 2, 0.42, 0.62, y1 - y0, 0.84, 0xf0e6d4, 'frl')
       k.on(e, e.l / 2, y1 + 0.1, 0.7, e.l + 1.2, 0.2, 1.4, 0xe6dccb, 'frltu')
-    } else if (e.n[1] < -0.9 && e.l > 10 && e.mid[1] < 1466) towerFront(k, e, y0, y1, e.id === 256986550)
+    } else if (e.id === 256986553 && e.n[1] > 0.9 && e.l > 10 && e.mid[1] > 1497) towerBack(k, e, y0, y1)
+    else if (e.n[1] < -0.9 && e.l > 10 && e.mid[1] < 1466) towerFront(k, e, y0, y1, e.id === 256986550)
   }
   // Red kiosk roofs at the mouth of the walk.
   for (const x of [1081.2, 1087.2]) {
@@ -129,6 +131,28 @@ function towerFront(k, e, y0, y1, west) {
     if (side) k.signDown(side, side.l / 2, y1 - 3.4, 0.02, 6, 0.75, nameOf('VDSCC').replace(/ (community )?cent(er|re)/i, '').toUpperCase(), '#f2eee6', '#6d6862')
   }
 }
+// South end of the east tower, from the photo taken across the dome lawn: cream slabs standing forward of
+// tan and slate bays, with a taller blank slab at the east corner.
+function towerBack(k, e, y0, y1) {
+  const L = e.l, floors = 5, h = (y1 - y0) / floors, cream = 0xefe6d3, tan = 0xa99c86, slate = 0x6d6c6c, frame = 0x4d4a47
+  // [from, to, forward, colour, window width]
+  for (const [a, b, d, hex, w] of [[0, 0.18, 0.45, cream, 0.8], [0.18, 0.25, 0, tan, 0.7], [0.25, 0.46, 0.45, cream, 0], [0.46, 0.61, 0, tan, 1.75], [0.61, 0.72, 0.45, cream, 0], [0.72, 0.86, 0, slate, 0.85], [0.86, 0.93, 0, slate, 0]]) {
+    const u = a * L, v = b * L, c = (u + v) / 2, r = w / 2
+    if (d) for (const x of [u, v]) k.on(e, x, (y0 + y1) / 2, d / 2, 0.02, y1 - y0, d, hex, 'lr')
+    for (let j = 0; j < floors; j++) {
+      const y = y0 + j * h, lo = y + h * 0.3, hi = y + h * 0.78
+      if (!w) k.face(e, u, v, y, y + h, 'stucco', hex, d)
+      else {
+        k.face(e, u, c - r, y, y + h, 'stucco', hex, d); k.face(e, c + r, v, y, y + h, 'stucco', hex, d)
+        k.face(e, c - r, c + r, y, lo, 'stucco', hex, d); k.face(e, c - r, c + r, hi, y + h, 'stucco', hex, d)
+        k.hole(e, c - r, c + r, lo, hi, d, { in: 0.18, cols: w > 1 ? 3 : 2, frame, reveal: hex })
+      }
+      if (j && d) k.face(e, u, v, y - 0.015, y + 0.015, 'paint', 0xc9bda6, d + 0.006)
+    }
+  }
+  k.on(e, L * 0.36, y1 + 0.1, 0.5, L * 0.74, 0.2, 1.5, 0xf4efe4, 'frltu')
+  k.on(e, L * 0.965, (y0 + y1) / 2 + 0.9, 0.3, L * 0.07, y1 - y0 + 1.8, 0.6, cream, 'frltu')
+}
 // Community centre, from photos and the 2025 aerial: a rust wall with a round north-east corner stands
 // well inside a broad flat roof on tall white columns. A yellow box hangs at each end of the rust wall,
 // a tall glass entry faces the palms, and a low green wing runs east.
@@ -183,8 +207,8 @@ function centreHall(k) {
 const post2 = (k, x, z, y) => k.post(x, z, elevation(x, z) - 0.1, y, 0.2, 0xefede7, 14)
 // The old bank dome: a faceted gold shell, open at the sides. Size and crown are from the survey.
 function goldDome(k) {
-  const X = 1102.2, Z = 1514.1, R = 8.5, y = elevation(X, Z), N = 10, rings = [[1, 2.35], [0.88, 3.4], [0.68, 4.35], [0.42, 5], [0.14, 5.32]]
-  const P = (j, i) => { const a = ((i + (j % 2) / 2) * Math.PI * 2) / N, [r, h] = rings[j]; return [X + R * r * Math.sin(a), y + h, Z + R * r * Math.cos(a)] }
+  const X = 1102.2, Z = 1514.1, R = 8.5, y = elevation(X, Z), N = 10, rings = [[1, 2.35], [0.88, 3.55], [0.68, 4.35], [0.42, 5], [0.14, 5.32]]
+  const P = (j, i) => { const a = Math.PI + ((i + (j % 2) / 2) * Math.PI * 2) / N, [r, h] = rings[j]; return [X + R * r * Math.sin(a), y + h + (j || i % 2 === 0 ? 0 : 0.62), Z + R * r * Math.cos(a)] }
   // Every triangle becomes a shallow pyramid pressed outwards.
   const facet = (a, b, c, i) => {
     const o = [0, 1, 2].map((q) => (a[q] + b[q] + c[q]) / 3), l = Math.hypot(o[0] - X, o[1] - y + 4, o[2] - Z), d = [X, y - 4, Z], t = o.map((v, q) => v + ((v - d[q]) / l) * 0.34)
@@ -194,14 +218,20 @@ function goldDome(k) {
     const a = P(j, i), b = P(j, i + 1), c = P(j + 1, i), d = P(j + 1, i + 1)
     if (j % 2) { facet(a, b, d, i); facet(a, d, c, i + 1) } else { facet(a, b, c, i); facet(b, d, c, i + 1) }
   }
-  // Dark steel ring and splayed plate legs at every second corner, with open air between.
+  // The rim bows up between five pyramid legs of blue-green plate, over a straight tie beam on struts.
+  const steelBlue = 0x3c5257, tube = (a, b, w, hex = steelBlue) => { const d = [0, 1, 2].map((q) => (b[q] - a[q]) / 2), l = Math.hypot(d[0], d[2]) || 1; k.brick([0, 1, 2].map((q) => (a[q] + b[q]) / 2), d, [0, w, 0], [(-d[2] / l) * w, 0, (d[0] / l) * w], hex) }
   for (let i = 0; i < N; i++) {
-    const a = P(0, i), b = P(0, i + 1), c = [(a[0] + b[0]) / 2, y + 2.28, (a[2] + b[2]) / 2], t = Math.atan2(a[2] - b[2], b[0] - a[0]), l = Math.hypot(b[0] - a[0], b[2] - a[2])
-    k.box(c[0], c[1], c[2], l + 0.1, 0.28, 0.2, 0x3f4449, t)
-    for (let q = -2; q <= 2; q++) k.box(c[0] + Math.cos(t) * q * l / 5, y + 1.98, c[2] - Math.sin(t) * q * l / 5, 0.05, 0.4, 0.05, 0x3f4449, t, 'fbrl')
+    const a = P(0, i), b = P(0, i + 1)
+    tube(a, b, 0.09)
     if (i % 2) continue
+    const c = P(0, i + 2), at = (t) => [0, 1, 2].map((q) => a[q] + (c[q] - a[q]) * t), low = (t) => { const v = at(t); return [v[0], y + 2.22, v[2]] }
+    tube(low(0), low(1), 0.08)
+    for (const t of [0.25, 0.5, 0.75]) { const v = low(t), u = t === 0.5 ? b : at(t); k.box((v[0] + u[0]) / 2, y + 2.22 + (t === 0.5 ? 0.38 : 0.2), (v[2] + u[2]) / 2, 0.07, t === 0.5 ? 0.76 : 0.4, 0.07, steelBlue) }
     const w = Math.atan2(a[0] - X, a[2] - Z), ox = Math.sin(w), oz = Math.cos(w)
-    if (clear(a[0] + ox * 0.5, a[2] + oz * 0.5, 0.35)) for (const s of [-1, 1]) k.brick([a[0] + ox * 0.35, y + 1.1, a[2] + oz * 0.35], [oz * 0.09, 0, -ox * 0.09], [-ox * 0.42 + oz * s * 0.34, 1.15, -oz * 0.42 - ox * s * 0.34], [ox * 0.3, 0, oz * 0.3], 0x3f4449)
+    const V = (out, side, h) => [a[0] + ox * out + oz * side, y + h, a[2] + oz * out - ox * side]
+    const foot = [V(1.05, -0.62, -0.15), V(1.05, 0.62, -0.15), V(-0.25, 0.62, -0.15), V(-0.25, -0.62, -0.15)], head = [V(0.2, -0.17, 2.3), V(0.2, 0.17, 2.3), V(-0.15, 0.17, 2.3), V(-0.15, -0.17, 2.3)]
+    for (let q = 0; q < 4; q++) { const n = (q + 1) % 4; k.quad('paint', foot[q], foot[n], head[n], head[q], [0x3c5257, 0x33474c, 0x3c5257, 0x2c3e43][q]) }
+    k.box(a[0], y + 2.36, a[2], 0.6, 0.14, 0.34, 0x8f9996, w)
   }
 }
 // Published photo: grey block towers with a glass lantern under a thin dark roof, upper rooms clad in dark
