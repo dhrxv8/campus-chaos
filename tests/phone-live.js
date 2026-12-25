@@ -22,11 +22,11 @@ try {
         HTMLCanvasElement.prototype.getContext = function (kind, ...rest) { return /webgl/.test(kind) ? null : get.call(this, kind, ...rest) }
       })
     const page = await ctx.newPage()
-    page.setDefaultTimeout(60000)
+    page.setDefaultTimeout(30000)
     page.on('pageerror', (e) => errors.push(name + ': ' + e.stack))
     await page.goto(link)
     if (name === 'Alex') await page.locator('body.three').waitFor({ state: 'attached' })
-    if (!link.includes('?')) await page.click('#bypass')
+    if (name === 'Alex') await page.click('#bypass')
     await page.locator('#nick').fill(name)
     if (priv) await page.click('label:has(#pickPrivate)')
     await shot(page, 'join-' + name)

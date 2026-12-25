@@ -93,7 +93,7 @@
 .ph-msg p{padding:8px 12px;border-radius:16px 16px 16px 5px;background:#fff;box-shadow:0 1px 2px #2a1c2a2b;user-select:text}
 .ph-msg small,#phone .ph-name{font-size:12px!important;color:#6d5c69;padding-left:4px}
 .ph-msg.mine{align-self:flex-end;margin-left:auto}
-.ph-msg.mine p{background:var(--clay);color:#fff;border-radius:16px 16px 5px 16px}
+#phone .ph-msg.mine p{background:var(--clay);color:#fff;border-radius:16px 16px 5px 16px}
 .ph-foot{display:flex;gap:7px;padding:8px 11px 2px;border-top:1px solid var(--line)}
 .ph-foot[hidden]{display:none}
 #phone .ph-foot button{flex:none;width:39px;height:39px;border-radius:14px 14px 14px 5px;background:var(--clay);color:#fff}
@@ -148,7 +148,7 @@
 #pocketBadge{position:absolute;top:-7px;right:-6px}
 .phone-up #feed{right:362px!important;bottom:36px!important}
 .phone-up #comms{visibility:hidden}
-#campusPick{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:11px 0;flex:none}
+#campusPick{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:10px 0 0;flex:none}
 #inviteField:not([hidden])+#campusPick{display:none}
 #campusPick label,.three #campusPick label{margin:0;padding:9px 11px;border-radius:7px;border:1px solid #ffffff30;background:#ffffff12;display:grid;gap:1px;cursor:pointer;color:#fff;font-size:14px;line-height:1.25}
 #campusPick b{color:inherit}
@@ -156,6 +156,8 @@
 #campusPick input{position:absolute;opacity:0;width:1px;height:1px;padding:0}
 #campusPick label:has(:checked){border-color:var(--gold);background:#ffc33726}
 #campusPick label:has(:focus-visible){outline:3px solid #ffda64;outline-offset:2px}
+/* The longer campus button would otherwise run under the centred hint. */
+@media(min-width:761px) and (max-width:1560px){.three #hint{translate:0 -52px}}
 @media(max-width:760px),(max-height:520px){
  #phone{right:50%;bottom:6px;width:min(346px,96vw);height:min(680px,calc(100dvh - 12px));translate:50% 0}
  .phone-up #touch{visibility:hidden}
