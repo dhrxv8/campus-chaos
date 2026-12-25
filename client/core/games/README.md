@@ -29,3 +29,16 @@ Default export: `id, title, blurb, how, tint, seats: [min, max], even?, options?
 - Flag your own one-off geometry with `geometry.userData.own = true` so it is freed on leave.
 - Kinds of event `left`, `back` and `cheer` come from the match core. The rest are yours.
 - Send live aim at most 8 times a second. The socket closes on floods.
+
+# Challenging someone from outside the panel (phone, chat, profile card)
+
+In the client, `games` in `client/main.js` is the object `arcade()` returns:
+
+- `games.games`: `[{ id, title, blurb, tint, seats }]` for a list to pick from.
+- `games.challenge(playerId, gameId)`: makes a match only the two of them see and asks the other player, at any distance on the same campus. It starts the moment they accept. Close your own screen first.
+
+The raw message is `{ t: 'match', op: 'challenge', id, game }`. The other player gets `{ t: 'match', kind: 'invite', duel: true, code, game, from, id, seconds }`, and the shared popup already handles it. To answer from your own screen, send `op: 'join'` or `op: 'decline'` with that `code`.
+
+The challenger sees `state.match.asked`: `[{ id, name, state, until }]`, where `state` is `waiting`, `no`, `busy`, `gone` or `quiet`. Two people who challenge each other to the same game land in one match.
+
+A friend on another campus cannot be challenged this way. Send them the link from "Copy invite link" (`?room=…&match=…`).

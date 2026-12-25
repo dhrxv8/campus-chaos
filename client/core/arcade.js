@@ -12,6 +12,7 @@ export { games }
 export const WATCHERS = 12
 export const CHEERS = ['😂', '💀', '🔥', '👏', '🍅', '🧍']
 const TURNOVER = 9 // seconds a finished match waits for the rest to press rematch
+export const ANSWER = 30 // seconds an invite stays open
 const bots = [
   'Curve Wrecker', 'Dorm RA Greg', 'Parking Ticket', 'Group Project', 'Syllabus Steve', '8 AM Survivor',
   'Free Pizza Guy', 'Office Hours', 'Wi-Fi Pending', 'Extra Credit',
@@ -56,6 +57,7 @@ function enter(g, p, m) {
   if (p.task) return (g.tip(p, 'Finish or leave your mission first.'), false)
   if (p.match) leaveMatch(g, p)
   drop(g, p)
+  m.asked = m.asked.filter((q) => q.id !== p.id)
   m.homes.set(p.id, { x: p.x, y: p.y, zone: p.zone })
   Object.assign(p, {
     match: m.code, zone: 'game:' + m.code, seated: null, following: null, guide: false, vx: 0, vy: 0,
@@ -134,12 +136,29 @@ function finish(g, m) {
   }
   m.seats = m.seats.map((s) => (s.id || s.bot ? s : { ...s, bot: true, away: false, key: null }))
 }
+// Every invite ends in an answer the sender can see: in, no, busy, gone or quiet.
+function ask(g, p, m, q) {
+  p.invites ??= {}
+  if (p.invites[q.id] > g.time) return (g.tip(p, 'Give them a second to answer.'), false)
+  p.invites[q.id] = g.time + 10
+  const busy = q.task || matchOf(g, q)?.phase === 'play', until = +(g.time + ANSWER).toFixed(2)
+  m.asked = [...m.asked.filter((a) => a.id !== q.id), { id: q.id, name: q.name, state: busy ? 'busy' : 'waiting', until }].slice(-8)
+  if (busy) return true
+  g.send(q, { t: 'match', kind: 'invite', code: m.code, game: m.game, from: p.name, id: p.id, duel: m.duel, seconds: ANSWER })
+  return true
+}
+function answer(g, m, id, state) {
+  const a = m.asked.find((a) => a.id === id && a.state === 'waiting')
+  if (a) a.state = state
+  return !!a
+}
 export function joinMatch(g, p, key, watch = false) {
   const m = g.matches.get(typeof key === 'string' ? key.toUpperCase() : '')
   if (!m) return g.tip(p, 'That game has ended.')
   if (crew(g, m).some((q) => q !== p && blocks(p, q))) return g.tip(p, 'You can’t join that game.')
   if (crew(g, m).length >= WATCHERS + games[m.game].seats[1]) return g.tip(p, 'That game is packed.')
   if (!enter(g, p, m)) return
+  if (!watch && m.duel && m.phase === 'lobby' && sit(g, p, m)) return void (humans(m).length > 1 && begin(g, m))
   if (watch || !sit(g, p, m)) g.tip(p, m.phase === 'play' ? 'Watching. Grab a seat at the rematch.' : 'Watching.')
 }
 // A dropped player who comes back to the same room gets the same seat.
@@ -152,11 +171,20 @@ export function resume(g, p) {
 }
 export function matchAction(g, p, a) {
   const m = matchOf(g, p)
-  if (a.op === 'create') {
+  if (a.op === 'create' || a.op === 'challenge') {
     if (typeof a.game !== 'string' || !Object.hasOwn(games, a.game)) return
     if (p.task) return g.tip(p, 'Finish or leave your mission first.')
+    const duel = a.op === 'challenge', rival = duel && g.players.get(a.id)
+    if (duel) {
+      if (!rival || rival === p || blocks(p, rival)) return g.tip(p, 'They are not on this campus right now.')
+      if (m?.phase === 'play') return g.tip(p, 'Finish this game first.')
+      // They already challenged you to the same thing: that is a yes, not a second lobby.
+      const theirs = matchOf(g, rival)
+      if (theirs?.duel && theirs.game === a.game && theirs.asked.some((q) => q.id === p.id && q.state === 'waiting')) return joinMatch(g, p, theirs.code)
+      if (p.invites?.[rival.id] > g.time) return g.tip(p, 'Give them a second to answer.')
+    }
     const now = {
-      code: code(g), game: a.game, host: p.id, phase: 'lobby', open: !a.solo, seats: [], homes: new Map(), rounds: 0,
+      code: code(g), game: a.game, host: p.id, phase: 'lobby', open: !a.solo && !duel, duel, asked: [], seats: [], homes: new Map(), rounds: 0,
       options: Object.fromEntries((games[a.game].options || []).map((o) => [o.key, 0])),
       events: [], count: 0, again: [], play: {}, memo: {}, rand: rng((Math.random() * 1e9) | 0),
     }
@@ -166,6 +194,7 @@ export function matchAction(g, p, a) {
     g.matches.set(now.code, now)
     if (!enter(g, p, now)) return
     sit(g, p, now)
+    if (duel) return void ask(g, p, now, rival)
     if (a.solo) return begin(g, now)
     if (!(p.nextOpen > g.time)) {
       p.nextOpen = g.time + 30
@@ -176,6 +205,14 @@ export function matchAction(g, p, a) {
     return
   }
   if (a.op === 'join' || a.op === 'watch') return joinMatch(g, p, a.code, a.op === 'watch')
+  if (a.op === 'decline') {
+    const theirs = g.matches.get(a.code)
+    if (theirs && answer(g, theirs, p.id, 'no')) {
+      const from = g.players.get(theirs.host)
+      if (from) (from.invites ??= {})[p.id] = g.time + 60
+    }
+    return
+  }
   if (a.op === 'roster') {
     const list = [...g.players.values()].filter((q) => q !== p && !blocks(p, q) && q.match !== p.match)
       .map((q) => ({ id: q.id, name: q.name, busy: !!q.match || !!q.task, friend: p.friends.includes(q.id) }))
@@ -190,11 +227,7 @@ export function matchAction(g, p, a) {
   if (a.op === 'invite') {
     const q = g.players.get(a.id)
     if (!q || q === p || blocks(p, q) || q.match === m.code) return
-    p.invites ??= {}
-    if (p.invites[q.id] > g.time) return g.tip(p, 'Give them a second to answer.')
-    p.invites[q.id] = g.time + 10
-    g.send(q, { t: 'match', kind: 'invite', code: m.code, game: m.game, from: p.name })
-    return g.tip(p, 'Invited ' + q.name + '.')
+    return void ask(g, p, m, q)
   }
   if (a.op === 'cheer') {
     if (!Number.isInteger(a.i) || !CHEERS[a.i] || p.nextCheer > g.time) return
@@ -231,6 +264,8 @@ export function arcadeTick(g, dt) {
   for (const m of g.matches.values()) {
     m.now = g.time
     const game = games[m.game]
+    for (const a of m.asked)
+      if (a.state === 'waiting') a.state = !g.players.has(a.id) ? 'gone' : g.time > a.until ? 'quiet' : 'waiting'
     if (m.phase === 'play') {
       if (m.turn && g.time > m.turn.until) {
         const s = m.seats[m.turn.seat],
@@ -271,7 +306,7 @@ export function arcadeState(g, p) {
       code: m.code, game: m.game, phase: m.phase, host: m.host, open: m.open, options: m.options, rounds: m.rounds,
       seats: m.seats.map(({ id, bot, away, name, wins, style }) => ({ id, bot, away: !!away, name, wins, style })),
       watchers: crew(g, m).filter((q) => seatOf(m, q) < 0).map((q) => ({ id: q.id, name: q.name })),
-      you: seatOf(m, p), turn: m.turn, again: m.again, againAt: m.againAt, result: m.result,
+      you: seatOf(m, p), turn: m.turn, again: m.again, againAt: m.againAt, result: m.result, duel: m.duel, asked: m.asked,
     },
     play: { ...m.play, events: m.events },
   }

@@ -58,13 +58,14 @@ export function arcade(scene3, send, { url, toast }) {
     else if (cmd === 'solo') { op('create', { game: a, solo: true }); shut = true }
     else if (cmd === 'create') { op('create', { game: a }); shut = true }
     else if (cmd === 'join' || cmd === 'watch') { op(cmd, { code: a }); shut = true; invites = [] }
-    else if (cmd === 'refuse') invites.shift()
+    else if (cmd === 'refuse') { const no = invites.shift(); if (no?.kind === 'invite') op('decline', { code: no.code }) }
+    else if (cmd === 'again?') op('invite', { id: a })
     else if (cmd === 'leave') { op('leave'); quitting = false; shut = true }
     else if (cmd === 'stay') quitting = false
     else if (cmd === 'quit') quitting = true
     else if (cmd === 'cheer') op('cheer', { i: +a })
     else if (cmd === 'option') op('option', { key: a, i: +b })
-    else if (cmd === 'invite') { op('invite', { id: a }); roster = roster.map((q) => (q.id === a ? { ...q, asked: true } : q)) }
+    else if (cmd === 'invite') op('invite', { id: a })
     else if (cmd === 'roster') op('roster')
     else if (cmd === 'link') copy(m)
     else op(cmd)
@@ -90,14 +91,27 @@ export function arcade(scene3, send, { url, toast }) {
       <div class="row">${button('solo:' + g.id, 'Play bots')}${net?.online ? button('create:' + g.id, 'Play friends', 'hot') : ''}</div></article>`).join('')}</div>`
   }
   const face = (s) => `<i class="face" style="--c:${hex(colors[s.style.outfit ?? s.style.look] || 0xffffff)}">${escape(s.name[0] || '?')}</i>`
+  const said = { waiting: 'has been asked', no: 'said not now', busy: 'is busy right now', gone: 'left the campus', quiet: 'did not answer' }
+  function asked(m) {
+    return m.asked.map((q) => `<div class="guest ${q.state}"><b>${escape(q.name)}</b><span>${said[q.state]}${q.state === 'waiting' ? `, ${Math.max(0, Math.ceil(q.until - state.time))} s` : ''}</span>${['busy', 'quiet'].includes(q.state) ? button('again?:' + q.id, 'Ask again') : ''}</div>`).join('')
+  }
+  // One rival, one question. Nobody is left staring at a Cancel button.
+  function duel(m) {
+    const waiting = m.asked.some((q) => q.state === 'waiting')
+    return `<header><h2>${rules[m.game].title}</h2>${button('leave', 'Leave', 'x')}</header><p class="rule">${rules[m.game].how}</p>
+      <div class="invite">${asked(m)}</div>
+      ${m.host === state.me.id ? button('start', waiting ? 'Start with a bot instead' : 'Play a bot', waiting ? 'big' : 'hot big') + `<div class="row">${button('open', m.open ? 'Listed for campus' : 'Let anyone join')}${button('link', 'Copy invite link')}</div>` : ''}
+      <p class="fine">It starts the moment they accept.</p>`
+  }
   function lobby(m) {
+    if (m.duel && m.seats.length < 2) return duel(m)
     const g = rules[m.game], host = m.host === state.me.id, seated = m.you >= 0
     const empty = Math.max(0, g.seats[1] - m.seats.length)
     return `<header><h2>${g.title}</h2>${button('leave', 'Leave', 'x')}</header><p class="rule">${g.how}</p>
       <ol class="seats">${m.seats.map((s) => `<li>${face(s)}<b>${escape(s.name)}</b><span>${s.bot ? 'Bot' : s.id === m.host ? 'Host' : 'Ready'}</span></li>`).join('')}${'<li class="empty"><i class="face">+</i><b>Open seat</b></li>'.repeat(empty)}</ol>
       ${host ? (g.options || []).map((o) => `<div class="opt"><span>${o.label}</span>${o.values.map((v, i) => button(`option:${o.key}:${i}`, v, m.options[o.key] === i ? 'on' : '')).join('')}</div>`).join('') : ''}
       ${host ? `<div class="row">${empty ? button('bot', 'Add bot') : ''}${m.seats.some((s) => s.bot) ? button('unbot', 'Remove bot') : ''}${button('open', m.open ? 'Listed for campus' : 'Invite only')}</div>` : ''}
-      ${net?.online ? `<div class="invite"><div class="row">${button('link', 'Copy invite link')}${button('roster', 'Who’s online?')}</div>${roster.map((q) => `<div class="guest"><b>${escape(q.name)}</b>${q.busy ? '<span>busy</span>' : ''}${button('invite:' + q.id, q.asked ? 'Asked' : 'Invite')}</div>`).join('')}</div>` : ''}
+      ${net?.online ? `<div class="invite"><div class="row">${button('link', 'Copy invite link')}${button('roster', 'Who’s online?')}</div>${asked(m)}${roster.filter((q) => !m.asked.some((a) => a.id === q.id)).map((q) => `<div class="guest"><b>${escape(q.name)}</b>${q.busy ? '<span>busy</span>' : ''}${button('invite:' + q.id, 'Invite')}</div>`).join('')}</div>` : ''}
       ${host ? button('start', 'Start', 'hot big') : seated ? '<p class="wait">Waiting for the host to start</p>' : button('sit', 'Take a seat', 'hot big')}
       <p class="fine">Bots fill any seat still open${g.even ? ' and even up the teams' : ''}.</p>`
   }
@@ -161,11 +175,18 @@ export function arcade(scene3, send, { url, toast }) {
     bubbles.set(near.id, { text: gossip[(Math.random() * gossip.length) | 0], end: t + 5 })
   }
   function popup() {
-    const i = invites[0], html = i && !state.match ? `<span><b>${escape(i.from)}</b> ${i.kind === 'invite' ? 'wants you in' : 'opened'} ${rules[i.game].title}</span>${button('join:' + i.code, 'Join', 'hot')}${button('refuse', 'Not now')}` : ''
+    const i = invites[0], html = i && !state.match ? `<span><b>${escape(i.from)}</b> ${i.duel ? 'challenges you to' : i.kind === 'invite' ? 'wants you in' : 'opened'} ${rules[i.game].title}</span>${button('join:' + i.code, 'Join', 'hot')}${button('refuse', 'Not now')}` : ''
     if (layer.invite.innerHTML !== html) { layer.invite.innerHTML = html; layer.invite.hidden = !html }
   }
   return {
     open,
+    // For the phone and anything else outside this panel. Works at any distance on the same campus.
+    challenge(id, game) {
+      if (!scene3) return toast('Mini games need WebGL 2, which this browser does not have.')
+      shut = true
+      op('challenge', { id, game })
+    },
+    games: Object.values(rules).map(({ id, title, blurb, tint, seats }) => ({ id, title, blurb, tint, seats })),
     menu(s, n) {
       if (!scene3) return toast('Mini games need WebGL 2, which this browser does not have.')
       state = s; net = n
@@ -181,7 +202,7 @@ export function arcade(scene3, send, { url, toast }) {
       invites = [m, ...invites.filter((i) => i.code !== m.code)].slice(0, 3)
       sfx.tone(880, { d: 0.12 }); sfx.tone(1175, { at: 0.12, d: 0.2 })
       const mine = invites[0]
-      setTimeout(() => { invites = invites.filter((i) => i !== mine) }, m.kind === 'invite' ? 20000 : 9000)
+      setTimeout(() => { invites = invites.filter((i) => i !== mine) }, m.kind === 'invite' ? (m.seconds || 30) * 1000 : 9000)
     },
     key(e) {
       if (!layer || !state) return false
