@@ -1,103 +1,93 @@
-import {bays} from './surfaces.js'
 import * as T from 'three'
 import {geo} from '../geo/tempe.js'
-import {elevation,benches,walkLamps} from '../geo/navigation.js'
+import {elevation,benches,walkLamps,contains} from '../geo/navigation.js'
+import {massing} from '../geo/massing.js'
+import {finish,onMill} from '../geo/finishes.js'
+import {facade} from './facades.js'
+import {owned,looks} from './places/index.js'
 import {sites,places} from '../core/world.js'
-import {box,group,cyl,mesh,bake,sign,texture,maroon,metal,gold} from './geometry.js'
-import {rng} from '../core/config.js'
-// Each surface is one atlas of architectural bays, repeated in world metres.
-function skin(style,local=false){
- const brick=style===0, glass=style===2, parking=style===3
- const rand=rng(314+style)
- const face=texture(local?1024:512,local?1024:512,c=>{
-  c.fillStyle=['#af6449','#d3b79c','#40525f','#ac9987','#e2d4bf'][style]
-  c.fillRect(0,0,512,512)
-  if(brick)for(let y=0;y<512;y+=5)for(let x=-9;x<512;x+=16){
-    c.fillStyle=rand()<.5?'rgba(87,40,25,.21)':'rgba(240,192,161,.19)'
-    c.fillRect(x+(y%2)*8,y,15.4,4.5)
-  }
-  for(let j=0;j<4;j++)for(let i=0;i<4;i++){
-    const x=i*128,y=j*128,margin=glass?1:parking?3:style===4?29:11,top=glass?2:parking?31:18
-    const w=128-2*margin,h=glass?123:parking?69:81
-    c.fillStyle='#302e2e';c.fillRect(x+margin,y+top,w,h)
-    const shade=c.createLinearGradient(0,y+top,0,y+top+h)
-    shade.addColorStop(0,'#1c262c');shade.addColorStop(.45,rand()>.47?'#8095a1':'#597384')
-    shade.addColorStop(.65,'#394958');shade.addColorStop(1,'#192735')
-    c.fillStyle=parking?'#393739':shade;c.fillRect(x+margin+3,y+top+3,w-6,h-6)
-    if(!parking){
-      c.fillStyle='#19191d';c.fillRect(x+63,y+top,3,h)
-      c.fillRect(x+margin,y+top+16,w,2)
-      c.fillStyle='#efdfc0';c.fillRect(x+margin-1,y+top+h,w+2,3)
-    }
-    c.fillStyle='#30211e44';c.fillRect(x,y,128,7)
-    c.fillStyle='#fff7dc60';c.fillRect(x,y+123,128,5)
-  }
- })
- if(local)bays(face,style)
- const night=texture(128,128,c=>{
-   c.fillStyle='#000';c.fillRect(0,0,128,128)
-   if(!parking)for(let i=0;i<16;i++)if(rand()>.46){
-    c.fillStyle=rand()>.5?'#f7cb86':'#928265'
-    for(let j=0;j<2;j++)c.fillRect((i%4)*32+5+j*12,Math.floor(i/4)*32+8,10,15)
-   }
- })
- for(const t of [face,night])t.wrapS=t.wrapT=T.RepeatWrapping
- return new T.MeshStandardMaterial({map:face,emissiveMap:night,emissive:0xffe0ab,emissiveIntensity:0,roughness:glass?.29:.79,side:T.DoubleSide})
-}
-const models = new Set([30406665,28822655,30407398,15635252])
+import {box,group,cyl,mesh,bake,sign,maroon,metal,gold} from './geometry.js'
+// Landmarks with their own models: Old Main, Hayden, Gammage, stadium, arena, City Hall.
+const models = new Set([30406665,28822655,30407398,15635252,28753079,182798022])
+const area=ring=>Math.abs(ring.reduce((s,[x,y],i)=>{const [u,v]=ring[(i+1)%ring.length];return s+x*v-u*y},0))/2*2.56
+// Outlines come from OpenStreetMap, roof planes from the USGS lidar survey.
 export function blocks(root){
- const skins=Array.from({length:5},(_,i)=>skin(i)), roof=new T.MeshStandardMaterial({color:0xc7b7a6,side:T.DoubleSide})
- const core=Array.from({length:5},(_,i)=>skin(i,true))
- const bins=new Map()
+ const skins=new Map(),bins=new Map(),tint=new T.Color(),dust=new T.Color(0xe2cdb2)
+ const skin=style=>{if(!skins.has(style))skins.set(style,facade(style));return skins.get(style)}
+ const flat=new T.MeshStandardMaterial({vertexColors:true,roughness:.93,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:2})
  function batch(x,y,mat){
   const key=[Math.floor(x/96),Math.floor(y/96),mat.uuid].join()
-  if(!bins.has(key))bins.set(key,{pos:[],uv:[],mat})
+  if(!bins.has(key))bins.set(key,{pos:[],uv:[],color:[],mat})
   return bins.get(key)
  }
- const simple=new T.MeshStandardMaterial({side:T.DoubleSide,color:0x897d71})
- function panel(b,a,d,base,top,u,v){
+ function paint(b,n,hex,shade=1){tint.setHex(hex).lerp(dust,.2).multiplyScalar(shade);for(let i=0;i<n;i++)b.color.push(tint.r,tint.g,tint.b)}
+ function panel(b,a,d,base,top,u,v0,v1,hex,shade){
   b.pos.push(a[0],base,a[1],d[0],base,d[1],a[0],top,a[1],d[0],base,d[1],d[0],top,d[1],a[0],top,a[1])
-  b.uv.push(0,0,u,0,0,v,u,0,u,v,0,v)
+  b.uv.push(0,v0,u,v0,0,v1,u,v0,u,v1,0,v1)
+  paint(b,6,hex,shade)
  }
- for(const [id,rings,height,name,material] of geo.buildings){
-   if(models.has(id))continue
-   const [x,y]=rings[0][0]
-   const style=/parking|garage/i.test(name)?3:/pavilion|glass|coor|brickyard|commons|manzanita|engineering|centerpoint|fulton/i.test(name+material)?2:
-   /brick|union|murdo|greek|tooker|old |hall/i.test(name+material)?0:[0,1,4,1,0,4][id%6]
-   const local=rings[0].some(([east,south])=>
-     (Math.abs(east-877)<27 && south>1030&&south<1280)||
-     (Math.abs(east-805)<36 && Math.abs(south-1034)<31)||
-     (Math.abs(east-769)<37 && Math.abs(south-1182)<29)||
-     (Math.abs(east-757)<31 && Math.abs(south-1243)<28))
-   const b=batch(x,y,(local?core:skins)[style]),r=batch(x,y,roof)
-   const contours=rings.map(ring=>ring.map(([x,y])=>new T.Vector2(x,y))),flat=contours.flat()
-   const floor=flat.map(p=>elevation(p.x,p.y))
-   const base=Math.min(...floor)-.39,top=Math.max(...floor)+height
+ function cap(b,rings,y,hex){
+   const contours=rings.map(ring=>ring.map(([x,y])=>new T.Vector2(x,y))),all=contours.flat()
    for(const tri of T.ShapeUtils.triangulateShape(contours[0],contours.slice(1)))for(const i of tri){
-     const a=flat[i];r.pos.push(a.x,top,a.y);r.uv.push(0,0)
+     b.pos.push(all[i].x,y,all[i].y);b.uv.push(0,0)
    }
-   for(const ring of rings){
-     for(let i=0;i<ring.length;i++){
-       const a=ring[i],d=ring[(i+1)%ring.length]
-       const n=Math.max(1,Math.round(Math.hypot(a[0]-d[0],a[1]-d[1])/1.79))
-       panel(b,a,d,base,top,n/4,Math.max(1,Math.round((top-base)/2.3))/4)
-       panel(r,a,d,top,top+.17,0,0)
-     }
-   }
+   paint(b,b.pos.length/3-b.color.length/3,hex)
  }
+ const edges=(rings,fn)=>{for(const ring of rings)for(let i=0;i<ring.length;i++){
+   const a=ring[i],d=ring[(i+1)%ring.length];fn(a,d,Math.max(1,Math.round(Math.hypot(a[0]-d[0],a[1]-d[1])/1.79))/4)
+ }}
+ geo.buildings.forEach(([id,rings,height,name],index)=>{
+   if(models.has(id)||owned.has(id))return
+   const [x,y]=rings[0][0],floor=rings.flat().map(([x,y])=>elevation(x,y))
+   const low=Math.min(...floor),high=Math.max(...floor),size=area(rings[0])
+   const [main,tiers]=massing[index]||[high+height,[]]
+   const look=finish(id,name,size,(main-low)*1.6,x,y,rings[0].some(([x,y])=>onMill(x,y)),looks)
+   const b=batch(x,y,skin(look.style)),r=batch(x,y,flat)
+   const storeys=Math.max(1,Math.round((main-high)/2.3)),floorHeight=Math.max(1.5,(main-high)/storeys)
+   let base=high
+   edges(rings,(a,d)=>panel(r,a,d,low-.39,high,0,0,0,look.wall,.72))
+   if(look.shop&&main-high>2){
+     const front=Math.min(floorHeight,2.5),shop=batch(x,y,skin('shop'))
+     edges(rings,(a,d,u)=>panel(shop,a,d,high,high+front,u,0,.25,look.wall))
+     // A cloth awning or metal canopy over the pavement on every shopfront longer than 4 m.
+     edges(rings,(a,d)=>{
+       const l=Math.hypot(a[0]-d[0],a[1]-d[1])
+       if(l<2.5||(!onMill(a[0],a[1])&&!onMill(d[0],d[1])))return
+       const n=[(d[1]-a[1])/l,(a[0]-d[0])/l],mid=[(a[0]+d[0])/2,(a[1]+d[1])/2]
+       const side=contains(mid[0]+n[0]*.1,mid[1]+n[1]*.1,rings)?-.75:.75
+       const q=p=>[p[0]+n[0]*side,p[1]+n[1]*side],A=q(a),D=q(d),hi=high+front*.86,lo=hi-.28
+       r.pos.push(a[0],hi,a[1],d[0],hi,d[1],A[0],lo,A[1],d[0],hi,d[1],D[0],lo,D[1],A[0],lo,A[1])
+       for(let i=0;i<6;i++)r.uv.push(0,0)
+       paint(r,6,[0x7d2b36,0x3f5a4c,0x4a4744,0xb58a45][id%4])
+     })
+     base=high+front
+   }
+   const row=h=>(h-high)/floorHeight/4
+   if(main>base)edges(rings,(a,d,u)=>panel(b,a,d,base,main,u,row(base),row(main),look.wall))
+   edges(rings,(a,d)=>panel(r,a,d,main,main+(size>330?.4:.08),0,0,0,look.wall,.93))
+   cap(r,rings,main,look.roof)
+   const levels=[main,...new Set(tiers.map(t=>t[0]))]
+   for(const [top,shape] of tiers){
+     const from=levels[levels.indexOf(top)-1],cover=area(shape[0])/size,plant=cover<.16||(cover<.5&&top-from<2)
+     edges(shape,(a,d,u)=>panel(plant?r:b,a,d,from,top,plant?0:u,plant?0:row(from),plant?0:row(top),plant?look.roof:look.wall,plant?.82:1))
+     if(!plant)edges(shape,(a,d)=>panel(r,a,d,top,top+.3,0,0,0,look.wall,.93))
+     cap(r,shape,top,look.roof)
+   }
+ })
  for(const [path,,h] of geo.walls)for(let i=1;i<path.length;i++){
    const a=path[i-1],d=path[i],y=elevation(...a)
-   panel(batch(...a,simple),a,d,y-.3,y+h,0,0)
+   panel(batch(...a,flat),a,d,y-.3,y+h,0,0,0,0x897d71)
  }
- for(const {pos,uv,mat} of bins.values()){
+ for(const {pos,uv,color,mat} of bins.values()){
    if(!pos.length)continue
    const g=new T.BufferGeometry()
    g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
    g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+   g.setAttribute('color',new T.Float32BufferAttribute(color,3))
    g.computeVertexNormals()
    mesh(root,g,mat,0,0,0)
  }
- return day=>{for(const s of [...skins,...core])s.emissiveIntensity=(1-day)*1.05}
+ return day=>{for(const s of skins.values())s.emissiveIntensity=(1-day)*1.05}
 }
 export const lights=places.filter(a=>a.job||a.id==='GLVCC'||a.id==='GLVA').map(s=>[s.x+1.7,s.y+1.7])
 lights.push(...walkLamps)

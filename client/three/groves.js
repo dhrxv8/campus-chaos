@@ -4,9 +4,10 @@ import { group, cyl, rod, texture, bake } from './geometry.js'
 import { surface } from './materials.js'
 import { rng } from '../core/config.js'
 import { trees } from '../core/world.js'
+import { inMall } from '../geo/planting.js'
 
 // Separate leaflets on a bent ribbon give each palm a feathered silhouette.
-function palmLeaf() {
+export function palmLeaf() {
   const map = texture(1024, 256, (c) => {
     const r = rng(247)
     c.fillStyle = '#c7b678'
@@ -40,7 +41,7 @@ function palmLeaf() {
     roughness: 0.84,
   })
 }
-function crown(rand, fronds = 34) {
+export function crown(rand, fronds = 34, segments = 6) {
   const points = [],
     uv = [],
     colors = [],
@@ -54,7 +55,6 @@ function crown(rand, fronds = 34) {
       sway = rand() * 0.84 - 0.42
     const size = (0.84 + 0.32 * rand()) * 0.547
     const base = points.length / 3
-    const segments = 6
     for (let j = 0; j <= segments; j++) {
       const t = j / segments
       for (let k = -1; k <= 1; k++) {
@@ -85,7 +85,7 @@ function crown(rand, fronds = 34) {
   g.computeVertexNormals()
   return g
 }
-function trunk() {
+export function trunk() {
   const bark = surface('date bark', '#51372b', null, (c, r) => {
     c.save()
     c.scale(1, 1.05)
@@ -94,7 +94,7 @@ function trunk() {
       for (let j = -1; j < 11; j++) {
         const x = (j + (i % 2) * 0.5) * 51.2
         const size = 18 + 6 * r()
-        c.fillStyle = ['#82593c', '#8b6748', '#986744', '#72624a', '#906c54'][Math.floor(r() * 5)]
+        c.fillStyle = ['#7d6450', '#857059', '#8d7259', '#6f6353', '#88715f'][Math.floor(r() * 5)]
         c.beginPath()
         c.moveTo(x, y - size)
         c.lineTo(x + 25, y - 3)
@@ -225,6 +225,8 @@ export function groves(root, elevation) {
     shadows.push([x, y + 0.019, z, a, 2.46 * size])
   }
   for (const { x, y: z, type, row, garden, h } of trees) {
+    if (row && !inMall({ row, x })) continue
+    if (!row && !garden) continue // drawn by places/canopy.js at the measured size
     const y = elevation(x, z)
     if (row) {
       palm(x, z, 4.28 + rand() * 1.43, 0.93 + rand() * 0.217)

@@ -77,7 +77,7 @@ export function fiber(mat) {
   bark.repeat.set(1.35, 6.6)
   mat.bumpMap = bark
   mat.bumpScale = 0.045
-  mat.color.set(0xc9bba6)
+  mat.color.set(0xb4b0a6)
 }
 export function bays(tex, style) {
   if (style === 3) return
@@ -104,29 +104,58 @@ export function bays(tex, style) {
 }
 // The low-resolution district mask defines OSM roads and paths. Sample fine
 // albedo independently, anchored in metres across tile borders.
+// Pink evening light turns grass almost black, so lawns get a little of their own colour back.
+export const dusk = { value: 0 }
 export function paving(canvas) {
   const m = new T.MeshStandardMaterial({ map: canvas, roughness: 0.88 })
   const [, , aggregate, grass] = textures()
   m.onBeforeCompile = (shader) => {
     shader.uniforms.aggregateMap = { value: aggregate }
     shader.uniforms.grassMap = { value: grass }
+    shader.uniforms.dusk = dusk
     shader.fragmentShader =
-      'uniform sampler2D aggregateMap; uniform sampler2D grassMap;\n' +
-      shader.fragmentShader.replace(
+      'uniform float dusk;uniform sampler2D aggregateMap; uniform sampler2D grassMap;\n' +
+      shader.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vec3(.75,1.,.7)*dusk*lawn*.34;').replace(
         '#include <map_fragment>',
         `
      #include <map_fragment>
      vec2 tile=vMapUv*42.;
+     float near=1.-smoothstep(.01,.05,fwidth(vMapUv.x)*64.);
      vec3 stone=texture2D(aggregateMap,tile).rgb;
-     float lawn=smoothstep(.003,.066,diffuseColor.g-diffuseColor.r);
-     vec3 blades=texture2D(grassMap,vMapUv*33.).rgb;
-     float rough=smoothstep(.04,.18,diffuseColor.r-diffuseColor.g);
-     vec2 joint=abs(fract(vMapUv*64.)-.5);
-     vec2 edge=smoothstep(vec2(.47),vec2(.495),joint);
-     float seam=max(edge.x,edge.y)*.18*(1.-smoothstep(.003,.034,fwidth(vMapUv.x)*64.));
-     vec3 dust=clamp((stone-vec3(.52,.38,.27))*.7+1.,vec3(.58),vec3(1.32));
-     vec3 base=diffuseColor.rgb*dust*(1.-seam*rough);
-     vec3 turf=mix(vec3(.062,.109,.026),blades*vec3(1.3,.86,.89),.68);
+     float grain=texture2D(aggregateMap,vMapUv*17.3+.37).g-.42;
+     // The mask is soft. Cut it to a crisp edge that wobbles a little, like real turf and gravel.
+     float lawn=smoothstep(.022,.04,diffuseColor.g-diffuseColor.r+grain*.03);
+     vec3 blades=texture2D(grassMap,vMapUv*33.).rgb,wide=texture2D(grassMap,vMapUv*3.1+.2).rgb;
+     float warmth=diffuseColor.b/max(diffuseColor.r,.001);
+     // Loose ground: desert gravel, and dark mulch in the planted beds.
+     float loose=(1.-smoothstep(.55,.62,warmth))*smoothstep(.02,.05,diffuseColor.r-diffuseColor.b)*(1.-lawn);
+     // Fired brick is much redder than sand of the same brightness.
+     float brick=smoothstep(.3,.36,(diffuseColor.r-diffuseColor.g)/max(diffuseColor.r,.001))*(1.-lawn);loose*=1.-brick;
+     float paved=(1.-loose)*(1.-lawn)*smoothstep(.02,.05,diffuseColor.r-diffuseColor.b);
+     // Large light concrete slabs with a saw-cut joint. Each slab has a tone of its own.
+     vec2 slab=vMapUv*vec2(40.),cell=floor(slab),gap=abs(fract(slab)-.5),px=fwidth(slab);
+     vec2 cut=smoothstep(vec2(.488)-px,vec2(.494),gap),lip=smoothstep(vec2(.47)-px,vec2(.486),gap);
+     float seam=max(cut.x,cut.y)*near,round=max(lip.x,lip.y)*near;
+     float own=fract(sin(dot(cell,vec2(12.9898,78.233)))*43758.5453)-.5;
+     vec3 dust=clamp((stone-vec3(.52,.38,.27))*.34+1.,vec3(.8),vec3(1.16));
+     vec3 base=diffuseColor.rgb*dust;
+     base=mix(base,mix(base,vec3(dot(base,vec3(.33)))*vec3(1.1,1.02,.9),.45)*(1.04+own*.1)*(1.-round*.04)*(1.-seam*.3),paved*(1.-brick));
+     if(brick>.01){
+       vec2 b=vMapUv*64./vec2(.3,.15);b.x+=.5*mod(floor(b.y),2.);
+       vec2 id=floor(b),e=abs(fract(b)-.5),w=fwidth(b);float seen=1.-smoothstep(.3,.9,max(w.x,w.y));
+       float tone=fract(sin(dot(id,vec2(41.3,289.1)))*43758.5453),line=max(smoothstep(.455-w.x,.485,e.x),smoothstep(.41-w.y,.47,e.y));
+       base=mix(base,base*mix(vec3(.84,.8,.78),vec3(1.16,1.13,1.1),tone)*(1.-line*.36),brick*seen);
+     }
+     // Pebbles: rounded cells, each with its own colour, dark in the gaps.
+     if(loose>.01){
+       vec2 q=vMapUv*1500.,at=floor(q);float best=9.;vec2 id=at;
+       for(int a=-1;a<=1;a++)for(int b=-1;b<=1;b++){vec2 c=at+vec2(a,b),o=fract(sin(vec2(dot(c,vec2(127.1,311.7)),dot(c,vec2(269.5,183.3))))*43758.5453);float d=length(c+.2+.6*o-q);if(d<best){best=d;id=c;}}
+       float tone=fract(sin(dot(id,vec2(41.3,289.1)))*43758.5453),fine=1.-smoothstep(.25,.9,fwidth(q.x));
+       vec3 pebble=mix(vec3(.8,.76,.72),vec3(1.2,1.15,1.1),tone)*(1.08-.34*smoothstep(.3,.7,best));
+       base*=mix(vec3(1.),pebble,loose*fine);
+     }
+     float mow=.94+.16*(wide.g-.4)+grain*.22;
+     vec3 turf=mix(vec3(.088,.15,.036),vec3(.135,.19,.05),smoothstep(.3,.62,wide.g))*mow*mix(vec3(1.),blades*vec3(2.5,1.9,2.6)+.32,.42);
      diffuseColor.rgb=mix(base,turf,lawn);
    `,
       )

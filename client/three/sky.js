@@ -10,7 +10,7 @@ export const air = {
   airToward: { value: v3(0.95, 0.85, 0.7) },
   airHigh: { value: v3(0.2, 0.34, 0.6) },
   // 1 / haze height, density scale, distance at which the world closes, how low the sun is
-  airShape: { value: { x: 0.018, y: 0.27, z: 235, w: 0 } },
+  airShape: { value: { x: 0.018, y: 0.15, z: 235, w: 0 } },
 }
 const inner = {
   // relative air mass of the sun, strength, dusk fade, night amount
@@ -18,6 +18,8 @@ const inner = {
   key: { value: v3(4, 3.8, 3.3) },
   moon: { value: v3(-0.4, 0.7, 0.5) },
   bounce: { value: v3(0.3, 0.24, 0.18) },
+  // Painted sunset, 0 to 1
+  glow: { value: 0 },
 }
 
 // Vertical optical depths at roughly 650, 550 and 450 nm for clean desert air.
@@ -78,8 +80,8 @@ const put = (o, a) => {
   o.z = a[2]
 }
 const gray = (a) => a[0] * 0.2126 + a[1] * 0.7152 + a[2] * 0.0722
-const nightHigh = [0.007, 0.0115, 0.026],
-  nightLow = [0.034, 0.029, 0.041],
+const nightHigh = [0.013, 0.021, 0.047],
+  nightLow = [0.04, 0.04, 0.066],
   cityGlow = [0.085, 0.054, 0.036]
 
 // The view keeps its shadow light at least 11 degrees above the horizon.
@@ -100,12 +102,16 @@ export function solve(direction, day, state = {}) {
   const strength = 6.6
   put(air.airSun.value, [sun.x, sun.y, sun.z])
   Object.assign(inner.sunMass.value, { x: m, y: strength, z: dusk, w: night })
+  // Painted evening: orange at the horizon, pink above it, violet overhead. Strongest at sunset.
+  const glow = Math.exp(-(((up - 0.01) / 0.17) ** 2))
+  inner.glow.value = glow
   // Sunlight after its trip through the air, softened toward white the way a
   // camera balanced for the scene would show it.
   let key = total.map((tau) => Math.exp(-tau * m))
   const g = gray(key),
     low = 1 - step(0.05, 0.42, up)
-  key = key.map((k) => lerp(k, g, lerp(0.3, 0.44, low)) / Math.max(g, 1e-3))
+  key = key.map((k) => lerp(k, g, lerp(0.12, 0.2, low)) / Math.max(g, 1e-3))
+  key = key.map((k, i) => lerp(k, [1.62, 0.9, 0.5][i], glow * 0.6))
   const force = lerp(1.9, 4.75, step(0.0, 0.4, up)) * step(-0.045, 0.07, up)
   put(inner.key.value, key.map((k) => (k * force) / Math.PI))
   // A nearly full moon stands opposite the sun.
@@ -117,9 +123,10 @@ export function solve(direction, day, state = {}) {
     lift = 0.055
   const at = (a, b, e = lift) => skyLight([a * Math.sqrt(1 - e * e), e, b * Math.sqrt(1 - e * e)], sun, m, strength, low).map((c) => c * dusk)
   const dark = (a, city) => a.map((c, i) => c * 0.86 + night * lerp(nightLow[i], cityGlow[i], city))
-  const back = dark(at(-sx, -sz).map((c, i) => c * 0.65 + at(-sz, sx)[i] * 0.35), 0.35),
-    front = dark(at(sx, sz), 0.6),
-    high = at(-sz, sx, 0.62).map((c, i) => c + night * nightHigh[i])
+  const dye = (a, b) => a.map((c, i) => lerp(c, b[i], glow * 0.8))
+  const back = dye(dark(at(-sx, -sz).map((c, i) => c * 0.65 + at(-sz, sx)[i] * 0.35), 0.35), [0.5, 0.25, 0.23]),
+    front = dye(dark(at(sx, sz), 0.6), [0.9, 0.42, 0.17]),
+    high = dye(at(-sz, sx, 0.62).map((c, i) => c + night * nightHigh[i]), [0.24, 0.17, 0.33])
   air.airShape.value.w = low
   put(air.airAway.value, back)
   // Looking into the sun the haze glows, but it must never clip to white.
@@ -147,6 +154,7 @@ export function solve(direction, day, state = {}) {
   state.night = night
   state.low = low
   state.dusk = dusk
+  state.glow = glow
   state.sun = sun
   return state
 }
@@ -200,8 +208,15 @@ function noise() {
 
 const vertexShader = `varying vec3 ray;void main(){ray=position;gl_Position=(projectionMatrix*modelViewMatrix*vec4(position,1.0)).xyww;}`
 const pars = `varying vec3 ray;
-uniform vec4 sunMass;uniform vec3 key,moon,bounce;
+uniform vec4 sunMass;uniform vec3 key,moon,bounce;uniform float glow;
 ${airPars}${scatter}
+vec3 evening(vec3 col,vec3 v){
+  if(glow<.004)return col;
+  float h=max(v.y,0.),toward=.5+.5*dot(normalize(v.xz+1e-5),normalize(airSun.xz+1e-5));
+  vec3 low=mix(vec3(.86,.31,.17),vec3(1.12,.42,.09),toward*toward),mid=mix(vec3(.4,.14,.3),vec3(.72,.22,.2),toward),top=vec3(.085,.075,.29);
+  vec3 paint=mix(mix(low,mid,smoothstep(.0,.3,h)),top,smoothstep(.2,.85,h));
+  return mix(col,paint,glow*.86);
+}
 vec3 nightSky(vec3 v){
   float h=max(v.y,0.);
   // Phoenix lies to the west and north-west of Tempe.
@@ -227,12 +242,15 @@ uniform float time;uniform sampler2D noiseMap;
 float hash(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
 float heap(vec2 p){
   float a=texture2D(noiseMap,p).r,b=texture2D(noiseMap,p*2.7+.31).g,c=texture2D(noiseMap,p*8.3-.17).g;
-  return a*.62+b*.27+c*.11;
+  return a*.76+b*.17+c*.07;
 }
 void main(){
   vec3 v=normalize(ray);
   float h=max(v.y,0.),night=sunMass.w,c=dot(v,airSun);
   vec3 col=skyLight(vec3(v.x,h,v.z));
+  // A clearer painted blue overhead, for the friendly film look.
+  col=max(mix(vec3(dot(col,vec3(.2126,.7152,.0722))),col,1.+.42*(1.-night)*smoothstep(0.,.3,h)),0.);
+  col=evening(col,v);
   if(night>.001){
     vec3 dark=nightSky(v);
     vec3 cell=floor(v*92.),at=normalize(cell+.28+.44*vec3(hash(cell),hash(cell+7.),hash(cell+19.)));
@@ -252,12 +270,12 @@ void main(){
   }
   // Fair-weather cumulus under thin cirrus, both lit from the side of the sun.
   if(v.y>.015){
-    vec2 p=v.xz/(v.y+.11)*.105+vec2(time*.00042,time*.00016);
+    vec2 p=v.xz/(v.y+.42)*.21+vec2(time*.0009,time*.00034);
     vec2 toSun=normalize((night>.9?moon.xz:airSun.xz)+1e-5);
-    float d=heap(p),cover=smoothstep(.525,.655,d-night*.055);
+    float d=heap(p),cover=smoothstep(.592,.642,d-night*.055);
     float fade=smoothstep(.02,.17,v.y);
     float wisp=texture2D(noiseMap,v.xz/(v.y+.7)*mat2(.97,.24,-.24,.97)*vec2(.3,.42)+(texture2D(noiseMap,p*.9).rg-.5)*.22+vec2(time*.0002,.2)).b;
-    wisp=smoothstep(.44,.84,wisp)*.3*(1.-night*.6)*smoothstep(.4,.62,texture2D(noiseMap,p*.31+.6).r)*fade;
+    wisp=smoothstep(.44,.84,wisp)*.14*(1.-night*.6)*smoothstep(.4,.62,texture2D(noiseMap,p*.31+.6).r)*fade;
     vec3 lit=key*(night>.9?0.:1.)*.72+airHigh*.42+airAway*.16;
     float rim=pow(max(c,0.),9.);
     col=mix(col,lit*.62+airToward*(.16+rim*.55),wisp);
@@ -265,6 +283,7 @@ void main(){
       float thick=max(0.,heap(p+toSun*.021)-.47)*4.2;
       float shade=exp(-thick*1.55)*mix(1.,.72,cover)+.16;
       vec3 body=key*(night>.9?0.:1.)*(.24+shade*.86)+airHigh*.5+airAway*.2+night*vec3(.03,.028,.035);
+      body+=glow*mix(vec3(.3,.12,.17),vec3(.7,.26,.12),max(c,0.))*(.35+shade*.5);
       body+=key*rim*(1.-cover)*1.6;
       col=mix(col,body,cover*fade*mix(.93,1.,night));
     }
@@ -310,7 +329,7 @@ export function lightDome() {
       fragmentShader: `${pars}
 void main(){
   vec3 v=normalize(ray);
-  vec3 col=min(skyLight(vec3(v.x,max(v.y,0.),v.z)),vec3(2.2))+nightSky(v)*sunMass.w;
+  vec3 col=evening(min(skyLight(vec3(v.x,max(v.y,0.),v.z)),vec3(2.2)),v)+nightSky(v)*sunMass.w;
   gl_FragColor=vec4(mix(bounce+.012*sunMass.w,col,smoothstep(-.06,.03,v.y)),1.);
 }`,
     }),

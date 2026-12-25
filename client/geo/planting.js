@@ -1,0 +1,50 @@
+// Corrections to the surveyed trees, read by hand from public-domain USDA NAIP 2025 photography.
+// The lidar trace cannot tell a date palm from a small tree, and it reads roof edges as tall trunks.
+import { canopy as surveyed } from './landscape.js'
+const row = (xs, zs, h, r) => xs.flatMap((x) => zs.map((z) => [x, z, h, r, 1, 'date']))
+const at = (list, h, r, type) => list.map(([x, z]) => [x, z, h, r, 1, type])
+const planted = [
+  // Lawn between Hassayampa and Barrett: date palms on all four sides.
+  ...at([[1092.2, 1366], [1096.5, 1366], [1101, 1366], [1104.8, 1366], [1109.8, 1366], [1113.3, 1365.6]], 6.4, 1.85, 'date'),
+  ...at([[1088.5, 1369.4], [1088.5, 1372.9], [1088.4, 1376.9], [1088.5, 1380.6], [1088.4, 1385.1], [1088.5, 1388.6]], 6.4, 1.85, 'date'),
+  ...at([[1092.7, 1388.3], [1097.1, 1388.3], [1100.5, 1388.3], [1104.4, 1388.3], [1109.1, 1388.3]], 6.4, 1.85, 'date'),
+  ...at([[1112.7, 1373.9], [1112.7, 1378.1], [1112.7, 1381.1], [1112.7, 1385.3]], 6, 1.7, 'date'),
+  // Bed at the south-east side of the W. P. Carey C Wing.
+  ...at([[825.8, 1326.6], [822.6, 1329.9], [818.9, 1332.9], [816, 1336.5]], 6.2, 1.9, 'date'),
+  // Palm court by the Orange Street shade roofs.
+  ...row([815.4, 818.4, 821.2, 824.8, 828, 831.4], [1193.3, 1199.1, 1202.8, 1206], 7.2, 1.7),
+  // University Drive side of the Psychology and Palo Verde drive.
+  ...at([[1008, 1201.5], [1043.8, 1208.7], [1057.9, 1202.5]], 6, 1.9, 'date'),
+  // Vista del Sol: the double row between the two tall blocks, then both sides of the path past the gold dome.
+  ...row([1083, 1086.1], [1463, 1467.4, 1471.8, 1476.2, 1480.6, 1485, 1489.4, 1493.8], 7.2, 1.6), ...at([[1079.2, 1457.9], [1082.2, 1457]], 7.2, 1.7, 'date'),
+  ...at([[1087.5, 1503.2], [1090.7, 1509.7], [1092.3, 1515], [1094, 1519], [1095.7, 1523], [1097.5, 1528], [1099, 1532], [1100.3, 1536.5]], 6.8, 1.75, 'date'),
+  ...at([[1083.3, 1502], [1084.9, 1506.5], [1086.4, 1511.5], [1088.3, 1516], [1090.1, 1520], [1091.4, 1525], [1093.6, 1529.5], [1095.3, 1533.5], [1097.3, 1538]], 6.8, 1.75, 'date'),
+  ...at([[1100.1, 1544.5], [1103.6, 1542.8], [1101.4, 1548.3], [1103.2, 1552], [1104.9, 1556.5], [1106.2, 1560.5], [1108.8, 1554]], 6.4, 1.7, 'date'),
+  // Two short rows of fan palms north of the Fulton Center block.
+  ...at([[659.2, 1240.5], [659.2, 1244.5], [659, 1249], [659.2, 1251.5], [663.2, 1238], [676.3, 1240], [676.5, 1243], [676.5, 1249], [676.6, 1252]], 8.6, 1.5, 'fan'),
+  [667.6, 1247, 7.6, 1.8, 1, 'date'],
+]
+// Groves of shade trees where the survey guessed palms: [x0, z0, x1, z1, fine-leaved].
+const groves = [
+  [1040, 1336, 1082, 1368, true], [1138, 1357, 1204, 1370], [783, 1283, 818, 1345],
+  [1215, 1402, 1240, 1435], [1168, 1395, 1200, 1420], [1140, 1462, 1172, 1502], // around Barrett
+  [1064, 1192, 1080, 1205], [1122, 1178, 1150, 1186], [1168, 1160, 1232, 1184, true], [1106, 1240, 1146, 1268], // Tyler Mall east
+  [1125, 1503, 1150, 1545], [1133, 1572, 1173, 1640], [1175, 1572, 1243, 1622], // south of Apache
+  [644, 1087, 656.5, 1107], [726, 1090, 742, 1105], [737, 1042, 748, 1054], [639, 1040, 648, 1055], // Forest and Cady Malls
+  [697, 1282, 733, 1312], [724, 1233, 753, 1249], [678, 1234, 703, 1266], [890, 1082, 933, 1097], [815, 1016, 823, 1032], // central courts
+  [607, 1300, 645, 1338], [602, 1262, 618, 1270], [624, 1292, 629, 1298], [636, 1280, 642, 1288], // Gammage park
+]
+const inside = ([a, b, c, d], x, z) => x > a && x < c && z > b && z < d
+// Rows of date palms along the malls. The palms mapped by College Avenue are fan palms in a garden,
+// so they are listed above instead.
+export const inMall = (t) => t.row && t.x > 700
+export const canopy = [
+  ...surveyed.filter(([x, z]) => !planted.some((p) => Math.abs(p[0] - x) < 2.3 && Math.abs(p[1] - z) < 2.3)).map(([x, z, h, r, kind]) => {
+    const g = kind < 2 && groves.find((b) => inside(b, x, z))
+    if (g) { kind = 0; r = Math.max(r, 1.5) }
+    // A broad tree is never a pole: its height follows from its crown.
+    if (kind === 0) h = Math.min(h, 3.2 + 2.2 * r)
+    return [x, z, h, r, kind, g && g[4] ? 'fine' : undefined]
+  }),
+  ...planted,
+]

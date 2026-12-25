@@ -66,11 +66,11 @@ swap(
   x=clamp((log2(max(x,1e-6))+12.47393)/16.5,0.,1.);
   vec3 y=x*x,z=y*y;
   x=15.5*z*y-40.14*z*x+31.96*z-6.868*y*x+.4298*y+.1191*x-.00232;
-  x=1.06*pow(max(x,vec3(0.)),vec3(1.56));
+  x=1.05*pow(max(x,vec3(0.)),vec3(1.42));
   float l=dot(x,vec3(.2126,.7152,.0722));
-  x=l+(x-l)*1.3;
+  x=l+(x-l)*1.24;
   // Cool the deep shadows, warm the highlights, by a hair.
-  x*=mix(vec3(.985,.998,1.03),vec3(1.012,1.002,.982),smoothstep(.05,.7,l));
+  x*=mix(vec3(1.07,1.0,.89),vec3(1.03,1.005,.955),smoothstep(.05,.7,l));
   return pow(clamp(back*x,0.,1.),vec3(2.2));
 }`,
 )
@@ -446,8 +446,10 @@ export function grading(renderer, scene, camera, sun) {
         h = air.airHigh.value,
         b = 0.16
       ambient.intensity = 1
-      ambient.color.setRGB(h.x * 0.6 + a.x * b, h.y * 0.6 + a.y * b, h.z * 0.6 + a.z * b)
-      ambient.groundColor.setRGB(0.17, 0.125, 0.09).multiplyScalar(0.12 + day)
+      // Evenings and nights stay readable: soft rose light at sunset, blue after dark.
+      const g = sky.glow, n = sky.night * (1 - g)
+      ambient.color.setRGB(h.x * 0.6 + a.x * b + g * 0.3 + n * 0.09, h.y * 0.6 + a.y * b + g * 0.4 + n * 0.15, h.z * 0.6 + a.z * b + g * 0.44 + n * 0.24)
+      ambient.groundColor.setRGB(0.17, 0.125, 0.09).multiplyScalar(0.12 + day + g * 0.9)
     }
     if (fill) {
       // Portrait light on the select screen, a trace of bounce elsewhere.
@@ -457,7 +459,7 @@ export function grading(renderer, scene, camera, sun) {
     const s = sky.up
     // Fixed exposure for each hour: open up as the light goes.
     renderer.toneMappingExposure =
-      1.8 + 0.5 * sky.low * (1 - sky.night) + 1.6 * sky.night * (s < 0 ? 1 : 0.5)
+      1.95 + 0.5 * sky.low * (1 - sky.night) + 1.6 * sky.night * (s < 0 ? 1 : 0.5)
     return sky
   }
   function draw(direction, day) {

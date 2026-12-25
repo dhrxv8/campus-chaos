@@ -1,8 +1,9 @@
 import * as T from 'three'
-import { group, box, cyl, rod, mesh, metal, maroon, gold, white } from './geometry.js'
+import { group, box, cyl, rod, mesh, maroon, gold } from './geometry.js'
 import { rng } from '../core/config.js'
 import { finish, lettering } from './materials.js'
 import { oldMain } from './old-main.js'
+import { landmarks } from './landmarks.js'
 const bronze = 0x623f2c,
   cream = 0xeadfc8,
   chalk = 0xf3ebdb,
@@ -55,33 +56,31 @@ function hayden(o, s, m) {
   box(o, 0, 1.694, -d / 2, w - 0.583, 3.321, d - 0.522, m.glass)
   box(o, 0, 5.434, -d / 2, w - 0.267, 4.511, d - 0.243, m.concrete)
   box(o, 0, 3.285, -d / 2, w + 0.288, 0.156, d + 0.294, stone)
-  box(o, 0, 7.767, -d / 2, w + 1.754, 0.144, d + 1.754, cream)
-  box(o, 0, 7.938, -d / 2, w + 1.877, 0.175, d + 1.877, stone)
-  box(o, 0, 8.049, -d / 2, w + 1.896, 0.059, d + 1.896, 0x938975)
+  // Roof slab: a broad flat eave carried on closely spaced ribs, about three metres past the walls.
+  const outX = 0.71, outZ = 1.3
+  box(o, 0, 7.767, -d / 2, w + outX * 2, 0.12, d + outZ * 2, 0xe9dcc0)
+  box(o, 0, 7.938, -d / 2, w + outX * 2 + 0.06, 0.3, d + outZ * 2 + 0.12, 0xe6d8bb)
+  box(o, 0, 8.105, -d / 2, w + outX * 2 + 0.08, 0.05, d + outZ * 2 + 0.16, 0xf4ecda)
   box(o, 0, 8.25, -d / 2, w * 0.62, 0.49, d * 0.64, m.concrete)
+  // Photos: precast piers run from pavement to eave every seven metres. Between them hangs one
+  // pierced concrete screen per bay with a dark slot on either side, over a recessed glass storey.
   faces(o, w, d, (f, width, i) => {
-    const bays = width > 9 ? 7 : 4,
-      dx = width / bays
+    const long = i % 2 === 1, bays = long ? 14 : 8, dx = width / bays, deep = long ? 0.55 : 1, out = long ? outX : outZ
+    const px = long ? 0.42 : 0.22
+    box(f, 0, 5.42, 0.01, width - 0.1, 4.3, 0.06, dark)
     for (let j = 0; j < bays; j++) {
       const x = (j + 0.5) * dx - width / 2
-      box(f, x, 5.421, 0.005, dx - 0.055, 4.112, 0.124, rand() < 0.16 ? m.lit : m.glass)
-      box(f, x, 5.406, 0.253, dx - 0.196, 4.16, 0.162, m.screen)
-      for (const h of [3.353, 7.47]) box(f, x, h, 0.236, dx - 0.17, 0.084, 0.292, stone)
-      box(f, x, 7.592, 0.041, dx - 0.08, 0.182, 0.096, m.lit)
+      box(f, x, 5.4, 0.16 * deep, dx * 0.74, 4.26, 0.2 * deep, m.screen)
+      for (const h of [3.29, 4.7, 6.1, 7.52]) box(f, x, h, 0.2 * deep, dx * 0.75, 0.06, 0.2 * deep, stone)
       box(f, x, 1.756, -0.193, dx - 0.044, 3.02, 0.06, j % 5 === 3 ? m.lit : m.glass)
       for (const k of [-1, 0, 1]) box(f, x + (k * dx) / 3, 1.763, -0.141, 0.028, 3.021, 0.053, dark)
     }
     for (let j = 0; j <= bays; j++) {
       const x = j * dx - width / 2
-      box(f, x, 3.866, 0.012, 0.229, 7.71, 0.496, stone)
-      box(f, x, 0.323, 0.015, 0.266, 0.646, 0.523, 0x695e53)
+      box(f, x, 3.86, 0.24 * deep, px, 7.72, 0.72 * deep, 0xdccbaa)
     }
-    for (let i = 0; i < Math.ceil((width + 1.8) / 0.322); i++) {
-      const x = i * 0.322 - width / 2 - 0.76
-      box(f, x, 7.641, 0.538, 0.052, 0.169, 0.707, stone)
-      box(f, x, 7.931, 0.944, 0.195, 0.109, 0.011, 0x73645c)
-    }
-    box(f, 0, 7.602, 0.824, width + 1.7, 0.079, 0.142, cream)
+    // Ribs under the eave, three to a bay, tapering outwards.
+    for (let j = 0; j <= bays * 3; j++) box(f, (j * dx) / 3 - width / 2, 7.62, out / 2, long ? 0.16 : 0.085, 0.2, out * 0.96, 0xe0d0ae)
     box(f, 0, 2.773, -0.073, width, 0.22, 0.153, steel)
     box(f, 0, 2.936, -0.072, width, 0.043, 0.149, dark)
   })
@@ -244,144 +243,11 @@ function union(o, s, m) {
     }
   plinth(o, s.name, 5.361, 5.958)
 }
-function stadium(o, s, m) {
-  const bowl = group(o, 0, 0, -4.615)
-  bowl.scale.z = 0.545
-  for (let i = 0; i < 21; i++) {
-    const r = 5.544 + 0.14 * i,
-      h = 0.459 + i * 0.216
-    const ring = mesh(
-      bowl,
-      new T.RingGeometry(r, r + 0.151, 88, 1, 0.136, Math.PI * 2 - 0.272),
-      i % 7 === 0 ? cream : i % 3 ? 0x88213a : 0xb7464e,
-      0,
-      h,
-      0,
-    )
-    ring.rotation.x = -Math.PI / 2
-    const riser = new T.CylinderGeometry(
-      r,
-      r,
-      0.218,
-      88,
-      1,
-      true,
-      Math.PI * 0.5 + 0.136,
-      Math.PI * 2 - 0.272,
-    )
-    mesh(bowl, riser, i % 7 ? 0xa69d92 : cream, 0, h - 0.109, 0)
-  }
-  for (let i = 0; i < 40; i++) {
-    const a = group(bowl)
-    a.rotation.y = (i * Math.PI) / 20
-    if (Math.abs(Math.cos(a.rotation.y)) < 0.16 && Math.sin(a.rotation.y) > 0) continue
-    box(a, 0, 2.197, 7.727, 0.194, 4.41, 0.434, m.concrete)
-    box(a, 0, 2.563, 6.986, 0.164, 5.348, 0.131, cream).rotation.x = 0.572
-    box(a, 0, 4.856, 8.4, 1.314, 0.515, 0.101, 0xc29c86)
-    box(a, 0, 4.733, 8.408, 1.312, 0.124, 0.126, maroon)
-    rod(a, [0, 0.381, 5.493], [0, 4.71, 8.379], 0.066, cream)
-    for (const y of [1.207, 2.7, 4.29]) box(a, 0, y, 7.873, 1.306, 0.173, 1.269, cream)
-  }
-  box(o, 0, 0.033, -4.615, 10.388, 0.066, 4.595, 0x447444)
-  for (let i = -5; i <= 5; i++) box(o, i * 0.815, 0.077, -4.615, 0.03, 0.017, 4.177, chalk)
-  for (const k of sides) {
-    box(o, 0, 0.081, -4.615 + k * 2.078, 9.684, 0.014, 0.047, chalk)
-    box(o, k * 4.513, 0.081, -4.615, 0.826, 0.017, 4.107, maroon)
-    cyl(o, k * 4.701, 0.541, -4.615, 0.035, 0.036, 1.05, gold)
-    box(o, k * 4.701, 1.038, -4.615, 0.047, 0.056, 0.811, gold)
-    for (const b of sides) {
-      cyl(o, k * 4.701, 1.891, -4.615 + b * 0.39, 0.024, 0.025, 1.71, gold)
-      const x = k * 6.32,
-        z = -4.615 + b * 3.074
-      cyl(o, x, 3.976, z, 0.062, 0.124, 7.968, steel)
-      const lights = group(o, x, 7.925, z)
-      lights.rotation.y = k * b * 0.8
-      box(lights, 0, 0, 0, 2.427, 0.829, 0.093, steel)
-      for (let j = -4; j <= 4; j++)
-        for (let h = -1; h <= 1; h++) box(lights, j * 0.261, h * 0.254, 0, 0.221, 0.196, 0.155, white)
-    }
-  }
-  box(o, 0, 5.228, -8.338, 9.67, 1.126, 1.34, m.glass)
-  box(o, 0, 5.823, -8.338, 10.194, 0.196, 1.901, cream)
-  box(o, -7.988, 5.929, -4.615, 0.316, 2.925, 3.156, dark)
-  const score = group(o, -7.803, 5.924, -4.615)
-  score.rotation.y = Math.PI / 2
-  lettering(score, 'HOME   42   •   7', 0, 0, 0, 2.923, 1.122, '#ffce54', '#321521')
-  box(o, 0, 1.132, -0.58, 3.351, 2.26, 0.983, m.brick)
-  doors(o, m, 0, 0.042)
-  box(o, 0, 2.28, 0.078, 6.155, 0.546, 0.526, maroon)
-  lettering(o, 'MOUNTAIN AMERICA STADIUM', 0, 2.282, 0.36, 5.96, 0.505)
-}
-function gammage(root, m) {
-  const o = group(root)
-  o.rotation.y = (3 * Math.PI) / 4
-  o.name = 'ASU Gammage'
-  const coral = 0xc68060
-  cyl(o, 0, 3.482, 0, 5.544, 5.544, 6.968, coral, 96)
-  cyl(o, 0, 2.006, 0, 6.085, 6.085, 3.991, 0x614637, 96)
-  for (const [h, r, d, c] of [
-    [0.197, 6.279, 0.39, coral],
-    [2.323, 6.673, 0.163, cream],
-    [3.955, 6.529, 0.336, coral],
-    [4.182, 6.597, 0.14, cream],
-    [5.914, 5.773, 0.184, cream],
-    [6.85, 5.697, 0.151, cream],
-    [7.159, 5.245, 0.409, coral],
-    [7.444, 4.959, 0.16, cream],
-    [7.628, 4.14, 0.225, coral],
-  ]) {
-    cyl(o, 0, h, 0, r, r, d, c, 96)
-  }
-  for (let i = 0; i < 48; i++) {
-    const a = group(o)
-    a.rotation.y = (i * Math.PI) / 24
-    box(a, 0, 1.295, 6.117, 0.701, 1.752, 0.058, m.glass)
-    box(a, 0, 3.113, 6.117, 0.706, 1.466, 0.06, i % 4 ? m.glass : m.lit)
-    box(a, 0, 5.043, 5.563, 0.501, 1.477, 0.072, m.glass)
-    box(a, 0, 6.359, 5.562, 0.451, 0.674, 0.063, 0x6a4933)
-    box(a, 0.361, 5.486, 5.669, 0.157, 2.884, 0.267, coral)
-    if (i % 2 === 1) {
-      box(a, 0, 2.112, 6.436, 0.222, 4.206, 0.325, coral)
-      box(a, 0, 4.489, 6.436, 0.16, 0.581, 0.266, cream)
-      cyl(a, 0, 4.772, 6.436, 0.179, 0.179, 0.203, cream, 20).rotation.x = Math.PI / 2
-      for (const h of [2.182, 3.614, 3.851]) box(a, 0, h, 6.436, 0.339, 0.123, 0.421, cream)
-    }
-  }
-  for (const k of sides) {
-    const point = (t) => [
-      k * (2.7 + 8.223 * Math.sin(t * 1.526)),
-      2.501 - 2.39 * t,
-      5.711 - 2.551 * t * t,
-    ]
-    for (let i = 0; i < 25; i++) {
-      const a = point(i / 25),
-        b = point((i + 1) / 25)
-      const x = (a[0] + b[0]) / 2,
-        z = (a[2] + b[2]) / 2,
-        y = (a[1] + b[1]) / 2
-      const q = group(o, x, y, z)
-      q.rotation.y = -Math.atan2(b[2] - a[2], (b[0] - a[0]) * k)
-      const len = Math.hypot(a[0] - b[0], a[2] - b[2]) + 0.042
-      const deck = group(q)
-      deck.rotation.z = k * Math.atan2(b[1] - a[1], len - 0.042)
-      box(deck, 0, 0, 0, len, 0.137, 1.043, coral)
-      for (const j of sides) box(deck, 0, 0.189, j * 0.475, len, 0.376, 0.105, cream)
-      if (i % 4 === 0) box(q, 0, -y / 2, 0, 0.186, y, 0.422, coral)
-    }
-  }
-  doors(o, m, 0, 6.189)
-  lettering(o, 'ASU GAMMAGE', 0, 4.023, 6.689, 3.221, 0.31, '#fff3e2', '#9e5337')
-  finish(o)
-}
-
 // Anchor each custom model in the local frame of its measured OSM envelope.
 export function architecture(root, geo, elevation, m) {
   const definitions = [
     [30406665, 'Old Main', 13, 7, Math.PI],
     [28822655, 'Hayden Library', 13, 7, 0],
-    [28822637, 'Memorial Union', 12, 7, -Math.PI / 2],
-    [15635252, 'Mountain America Stadium', 18, 10, Math.PI / 2],
-    [30407398, 'ASU Gammage', 13, 13, 0],
   ]
   for (const [id, name, w, h, rotation] of definitions) {
     const row = geo.buildings.find((r) => r[0] === id)
@@ -399,13 +265,15 @@ export function architecture(root, geo, elevation, m) {
     model.rotation.y = rotation
     model.name = name
     const s = { w, h, name }
-    if (id === 30407398) {
-      model.scale.set((R - L) / 12.9, 2.1, (S - N) / 12.9)
-      gammage(model, m)
-    } else if (id === 30406665) {
+    if (id === 30406665) {
       model.position.set(x, elevation(x, N) - 0.08, N)
-      model.scale.set((R - L) / 13, 1.49, 1.42)
-      oldMain(group(model), { ...s, y: 2.11, h: ((S - N) * 0.7) / 1.42 + 2.26 }, m)
+      // The survey puts the eave 9.7 units up and the gable tips at 13.4.
+      model.scale.set((R - L) / 13, 1.8, 1.42)
+      // Even orange-red brick, brighter than the campus standard.
+      const face = m.clay.clone()
+      face.color.setRGB(1.75, 1.5, 1.35)
+      face.normalScale?.multiplyScalar(0.5)
+      oldMain(group(model), { ...s, y: 2.11, h: ((S - N) * 0.7) / 1.42 + 2.26 }, { ...m, clay: face })
     } else if (id === 28822655) {
       model.position.set(x, elevation(x, S) - 0.12, S)
       model.scale.set((R - L) / 13, row[2] / 8.25, 1.45)
@@ -418,11 +286,7 @@ export function architecture(root, geo, elevation, m) {
       const o = group(model)
       union(o, s, m)
       finish(o)
-    } else {
-      model.scale.set((S - N) / 16.9, 4.15, (R - L) / 9.2)
-      const o = group(model, 0, 0, 4.615)
-      stadium(o, s, m)
-      finish(o)
     }
   }
+  landmarks(root, elevation, m)
 }

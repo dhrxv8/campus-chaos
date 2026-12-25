@@ -7,6 +7,7 @@ import * as T from 'three'
 import { skyDome } from './sky.js'
 import { readingRoom } from './reading-room.js'
 import { approach } from './architecture.js'
+import { deckHeight, cameraReach } from './places/bridges.js'
 import { lights } from './district.js'
 import { sites, door } from '../core/world.js'
 import { dist, clamp, EMOTES } from '../core/config.js'
@@ -32,12 +33,10 @@ export function cameraDistance(p, angle, desired) {
   }
   return desired
 }
-function glowMap() {
+function glowMap(stops = [[0, 'ff'], [0.4, '88'], [1, '00']]) {
   return texture(128, 128, (c) => {
     const grad = c.createRadialGradient(64, 64, 0, 64, 64, 64)
-    grad.addColorStop(0, '#ffffffff')
-    grad.addColorStop(0.4, '#ffffff88')
-    grad.addColorStop(1, '#ffffff00')
+    for (const [at, alpha] of stops) grad.addColorStop(at, '#ffffff' + alpha)
     c.fillStyle = grad
     c.fillRect(0, 0, 128, 128)
   })
@@ -45,7 +44,7 @@ function glowMap() {
 function nightLights(campus) {
   const map = glowMap()
   const warm = new T.SpriteMaterial({
-    map,
+    map: glowMap([[0, 'ff'], [0.1, '90'], [0.25, '30'], [0.5, '0c'], [0.8, '02'], [1, '00']]),
     color: 0xffb349,
     blending: T.AdditiveBlending,
     transparent: true,
@@ -62,7 +61,7 @@ function nightLights(campus) {
   for (const [x, z] of lights) {
     const light = new T.Sprite(warm)
     light.position.set(x, elevation(x, z) + 3.24, z)
-    light.scale.setScalar(2.65)
+    light.scale.setScalar(2.2)
     campus.add(light)
     const floor = new T.Mesh(pool, pavement)
     floor.position.set(x, elevation(x, z) + 0.045, z)
@@ -84,7 +83,7 @@ function nightLights(campus) {
     campus.add(floor)
   }
   return (day, t) => {
-    warm.opacity = (1 - day) * 0.85 + 0.06
+    warm.opacity = (1 - day) * 0.6 + 0.01
     pavement.opacity = (1 - day) * 0.49
     neon.opacity = (1 - day) * (0.52 + 0.17 * Math.sin(t * 6))
   }
@@ -314,7 +313,11 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
       party = insideRoom && (zone.startsWith('party:') || zone === 'bar')
     if (library && !reading) reading = readingRoom(scene)
     const room = library ? reading : commonRoom
-    const height = (x, z) => (insideRoom ? 0 : approach(x, z, elevation) * unit)
+    const height = (x, z, q) => {
+      if (insideRoom) return 0
+      const ground = approach(x, z, elevation)
+      return (q ? deckHeight(q, x, z, ground) : ground) * unit
+    }
     const hour = state?.hour ?? shot?.hour ?? 15.34,
       phase = ((hour - 6) * Math.PI) / 12
     const brightness = clamp(Math.sin(phase) * 4 + 0.46, 0, 1),
@@ -390,13 +393,14 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
         -0.08,
         1.23,
       )
-      const myHeight = height(p.x, p.y)
+      const myHeight = height(p.x, p.y, p)
       tmp.set(unit * p.x, myHeight, unit * p.y)
       if (lastZone !== p.zone || focus.distanceTo(tmp) > 5) focus.copy(tmp)
       else focus.lerp(tmp, 1 - Math.exp(-dt * 23))
       lastZone = p.zone
       zoom += (distance + (p.vehicle >= 4 ? 2.78 : 0) - zoom) * (1 - Math.exp(-dt * 6.2))
-      const clearance = cameraDistance(p, yaw, zoom * Math.cos(pitch))
+      const wanted = cameraDistance(p, yaw, zoom * Math.cos(pitch))
+      const clearance = insideRoom ? wanted : cameraReach(focus, p.vehicle >= 4 ? 1.34 : 1.18, yaw, pitch, wanted)
       boom = boom
         ? Math.min(clearance, boom + (clearance - boom) * (1 - Math.exp(-dt * 7.4)))
         : clearance
@@ -435,7 +439,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
           }
           scene.add(model.root)
           rigs.set(q.id, model)
-          model.root.position.set(q.x * unit, height(q.x, q.y), q.y * unit)
+          model.root.position.set(q.x * unit, height(q.x, q.y, q), q.y * unit)
           model.root.rotation.y = q === p ? Math.PI : 0
         }
         visited.add(q.id)
@@ -444,7 +448,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
         root.visible = q !== p || back > 0.92
         if (q === p) root.position.copy(focus)
         else
-          root.position.lerp(tmp.set(unit * q.x, height(q.x, q.y), unit * q.y), 1 - Math.exp(-dt * 24))
+          root.position.lerp(tmp.set(unit * q.x, height(q.x, q.y, q), unit * q.y), 1 - Math.exp(-dt * 24))
         if (speed > 0.21) {
           const delta = Math.atan2(q.vx, q.vy) - root.rotation.y
           root.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 16))
@@ -497,7 +501,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
           parking.set(v.id, m)
         }
         const m = parking.get(v.id)
-        m.position.set(v.x * unit, height(v.x, v.y), v.y * unit)
+        m.position.set(v.x * unit, height(v.x, v.y, v), v.y * unit)
         m.rotation.y = v.angle || 0
         parked.add(v.id)
       }
@@ -513,7 +517,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
       const goal = sites[p.task?.goal] || state.pinpoint
       target.visible = !!goal && !insideRoom
       if (target.visible) {
-        target.position.set(goal.x * unit, height(goal.x, goal.y) + 0.078, goal.y * unit)
+        target.position.set(goal.x * unit, height(goal.x, goal.y, goal) + 0.078, goal.y * unit)
         const a = project(goal.x, target.position.y + 2.71, goal.y)
         const dir = Math.atan2(goal.x - p.x, p.y - goal.y) + yaw
         label(
@@ -532,7 +536,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
         for (const id of new Set((state.pins || []).map((pin) => pin.site))) {
           const s = sites[id]
           if (!s || dist(p, s) > 14) continue
-          const a = project(s.x, height(s.x, s.y) + 1.61 + Math.sin(t * 3) * 0.13, s.y)
+          const a = project(s.x, height(s.x, s.y, s) + 1.61 + Math.sin(t * 3) * 0.13, s.y)
           if (a.visible) label(ctx, a.x, a.y, '✦ Memory · N', '#73ffcb')
         }
       for (const note of state.notes || []) {
