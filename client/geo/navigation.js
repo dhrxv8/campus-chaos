@@ -1,3 +1,4 @@
+import './additions.js'
 import {geo as g} from './tempe.js'
 export const project=(lat,lon)=>({x:(lon-g.west)*g.dx,y:(g.north-lat)*g.dy})
 export const coordinates=({x,y})=>({lat:g.north-y/g.dy,lon:g.west+x/g.dx})
