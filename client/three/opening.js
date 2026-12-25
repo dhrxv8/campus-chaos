@@ -3,6 +3,7 @@ import { group, box, ball, rod, cyl, sign, mesh, bake, unit, maroon, white, meta
 import { vehicle } from './actors.js'
 import { sites } from '../core/world.js'
 import { clamp } from '../core/config.js'
+import { beats } from '../core/story.js'
 
 // Local +Z points north, out from the steps of Old Main. All coordinates below are metres.
 const suit = 0x242639, lapel = 0x383850, skin = 0xb56a44, hair = 0xccbda9
@@ -61,16 +62,16 @@ function sterling(stage) {
   bake(head)
   const mouth=ball(head,0,.042,.173,.045,.01,.008,0x501e24)
   return (t,s)=>{
-    const shock = s>14.6 && s<20, talk = s>=0 && s<27
-    head.rotation.set(.07*Math.sin(5*t)+(shock?.23:0), .19*Math.sin(t*1.66)+(shock?clamp(s-16,-1,1)*.89:0),.045*Math.sin(2*t))
+    const shock = s>beats.crash-.6 && s<beats.crash+7.6, talk = s>=0 && s<beats.end-.6
+    head.rotation.set(.07*Math.sin(5*t)+(shock?.23:0), .19*Math.sin(t*1.66)+(shock?clamp(s-beats.crash-.8,-1,1)*.89:0),.045*Math.sin(2*t))
     mouth.scale.y = talk ? .009+.019*Math.abs(Math.sin(14*t)*Math.cos(4*t)) : .006
     body.rotation.y = .1*Math.sin(2*t)
     body.rotation.x = shock?-.19:0
     for(const {k,arm,fore} of arms){
       arm.rotation.x=-.51
-      arm.rotation.z=k*(shock?1.8+.39*Math.sin(8*t):k===1 && s<5?1.12+.24*Math.sin(4*t):.36+.16*Math.cos(3*t+k))
+      arm.rotation.z=k*(shock?1.8+.39*Math.sin(8*t):k===1 && s<beats.brag?1.12+.24*Math.sin(4*t):.36+.16*Math.cos(3*t+k))
       fore.rotation.x=shock?-.8:-1.29+.32*Math.sin(t*3+k)
-      fore.rotation.z=k*(shock?.27:k===1&&s<5?.95:-.22)
+      fore.rotation.z=k*(shock?.27:k===1&&s<beats.brag?.95:-.22)
     }
   }
 }
@@ -123,14 +124,14 @@ export function opening(scene,height) {
   const confetti=Array.from({length:40},(_,i)=>box(stage,0,0,0,i%3?.146:.082,.004,i%3?.205:.093,i%3?white:gold))
   const eye=new T.Vector3(), aim=new T.Vector3()
   function frame(t,s,camera,focus){
-    const poster=s<0, narrow=camera.aspect<1, impact=s-15.25
+    const poster=s<0, narrow=camera.aspect<1, impact=s-beats.crash
     const ride=Math.max(0,impact)
     scooter.position.set(-.48+impact*2.12,.008,.932)
     podium.position.x=ride*2.12
     podium.rotation.z=-Math.min(ride*.55,.13)
     podium.position.y=Math.min(.098,ride*.1)
-    scooter.visible=s>10 && s<18
-    podium.visible=s<18
+    scooter.visible=impact>-5.2 && impact<2.8
+    podium.visible=impact<2.8
     speak(t,s)
     for(const [i,sheet] of confetti.entries()){
       const age=impact-i*.014, speed=(i%8)*.35+2.14
@@ -144,17 +145,20 @@ export function opening(scene,height) {
       const offset=narrow?0:-.44*camera.aspect
       eye.set(offset+.15*Math.sin(t*.4),1.56,narrow?3.98:3.21)
       aim.set(offset,narrow?1.21:1.222,0)
-    }else if(s<4.9){
-      eye.set(-.95+s*.14,1.36,4.07-s*.37)
-      aim.set(0,1.344+s*.043,.05)
-    }else if(s<10.5){
-      eye.set(.64-(s-5)*.083,1.648,1.65)
+    }else if(s<beats.brag){
+      eye.set(-.95+s*.14,1.36,4.07-s*.3)
+      aim.set(0,1.344+s*.036,.05)
+    }else if(s<beats.campus){
+      eye.set(.64-(s-beats.brag)*.083,1.648,1.65)
       aim.set(0,1.655,.07)
-    }else if(s<18.6){
-      eye.set(-1.82+(s-10.5)*.36,1.17,4.83)
+    }else if(s<beats.scooter){
+      eye.set(1.75-(s-beats.campus)*.16,.92,3.05)
+      aim.set(0,1.42,0)
+    }else if(impact<3.4){
+      eye.set(-1.82+(s-beats.scooter)*.3,1.17,4.83)
       aim.set(-.5+clamp(impact,-.32,1.1)*.82,1.1,.27)
     }else{
-      eye.set(-.21,1.47,3.1-Math.min(1,(s-18.6)/6)*1.93)
+      eye.set(-.21,1.47,3.1-Math.min(1,(impact-3.4)/9)*1.93)
       aim.set(0,1.664,.042)
     }
     if(narrow&&!poster)eye.z*=1.36

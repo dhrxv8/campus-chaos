@@ -1,5 +1,5 @@
-import { introduction, showCast, silence, quip, chapterMenu, chapterResult, tutorial } from './story-ui.js'
-import { cast } from './core/story.js'
+import { introduction, showCast, silence, quip, speakLine, orientation, chapterMenu, chapterResult, tutorial } from './story-ui.js'
+import { ranks } from './core/story.js'
 import {benches} from './geo/navigation.js'
 import { controls } from './controls.js'
 import { invite, communityMenu } from './social-ui.js'
@@ -42,6 +42,7 @@ const bubbles = new Map(),
 if (url.get('room')) {
   $('#room').value = url.get('room')
   $('#inviteField').hidden = false
+  $('#play').textContent = 'Join room'
 }
 if (!scene3) toast('WebGL 2 unavailable. Using the 2D compatibility mode.')
 if (location.protocol !== 'file:' && !url.has('solo'))
@@ -75,7 +76,7 @@ function choose(i) {
 }
 choose(look)
 const intro = introduction(scene3, !!(url.get('room') || url.get('party')))
-let pendingStory=false, nextQuip=0
+let pendingStory=false, nextQuip=0, lesson=null, sprinting=false, lastTask
 function signature() {
   if(performance.now()<nextQuip)return
   nextQuip=performance.now()+1800
@@ -84,15 +85,47 @@ function signature() {
     $('#quip').textContent='“'+quip(look)+'”'
     return
   }
+  // The room picks the line and sends it back to everyone in earshot.
   send('emote', {i:7})
-  const line = quip(state.me.look)
-  bubbles.set(state.me.id, { text:line,end: performance.now()/1000+3.6 })
-  toast(cast[state.me.look].name+' · '+line)
+  lesson?.note('signed')
+}
+function heard(m) {
+  const own = m.id === state?.me.id, prefs = own ? null : voice.settings(m.id)
+  const from = own ? null : state?.players.find(q => q.id === m.id)
+  if (!own && !from) return
+  const volume = own ? .88 : prefs.muted ? 0 : .7 * Math.min(1, prefs.volume) * Math.max(0, 1 - dist(from, state.me) / 14)
+  const text = speakLine(m.look, m.line, volume)
+  if (!text) return
+  bubbles.set(m.id, { text, end: performance.now()/1000+4 })
+}
+function endLesson() {
+  if (!lesson) return
+  lesson.end()
+  lesson = null
+  store('oriented', true)
 }
 function receivePendingStory(){
   if(!pendingStory || !net || !state)return
   pendingStory=false
-  if(!state.me.zone&&!state.me.task)send('story')
+  if(state.me.zone||state.me.task)return
+  if(!state.me.chapter && !store('oriented')) lesson = orientation()
+  else send('story')
+}
+// The prank drops the crew on the steps of Old Main. Look at the building, or the
+// default camera starts inside its wall.
+function aim(p) {
+  if (p.task?.id === lastTask) return
+  lastTask = p.task?.id
+  if (p.task?.i === 3) scene3?.face(p, sites.main)
+}
+function teach(p) {
+  if (!lesson) return
+  // Starting any mission or joining friends ends the tutorial without a fuss.
+  if (p.task || p.zone) return endLesson()
+  if (lesson.tick(p, scene3?.yaw() || 0, sprinting) && !open()) {
+    endLesson()
+    send('story')
+  }
 }
 function receive(m) {
   if(m.t==='welcome'&&!m.saving)toast('Guest session · Progress is temporary in this tab.')
@@ -111,6 +144,8 @@ function receive(m) {
   }
   if (m.t === 'reject') {
     motor(null)
+    lesson?.end()
+    lesson = null
     state = null
     net = null
     $('#game').hidden = true
@@ -160,7 +195,8 @@ function receive(m) {
           .join('') +
         '</div>',
     )
-  if (m.t === 'news') toast('Campus Announcements · ' + m.text)
+  if (m.t === 'quip') heard(m)
+  if (m.t === 'news' && !lesson) toast('Campus Announcements · ' + m.text)
   if (m.t === 'trivia') toast(m.title + '  /  ' + m.text)
   if (m.t === 'hosted') {
     if (net.online) invite(net.room, m.key)
@@ -248,7 +284,12 @@ document.addEventListener('input', (e) => {
 function menu(a) {
   const [cmd, arg] = a.split(':'),
     p = state?.me
+  if (a === 'emote:7') { close(); return signature() }
   switch (cmd) {
+    case 'skipLesson':
+      endLesson()
+      send('story')
+      break
     case 'watch':
       intro.change('cinema')
       break
@@ -444,6 +485,7 @@ function menu(a) {
       close()
       break
     case 'map':
+      lesson?.note('mapped')
       show(
         'Campus map',
         '<label for="finder">Find a place</label><input id="finder" placeholder="Search 314 locations or building codes" autocomplete="off"><div id="matches"></div><canvas id="big" width="610" height="642"></canvas><p>Dots mark locations. Select one to route to its entrance. ASU University Facilities · © OpenStreetMap contributors.</p>' +
@@ -559,6 +601,7 @@ setInterval(() => {
   if (!net) return
   if (!state || open() || !$('#chatbox').hidden) return send('input', { x: 0, y: 0 })
   const { x, y, run,touchSprint } = axes(keys, scene3)
+  sprinting = run||(!state.me.vehicle&&touchSprint)
   const steer = state.me.vehicle >= 3 && !state.me.ride && Math.abs(y) > 0.4 && scene3
   if(steer){
    const p=state.me
@@ -566,7 +609,7 @@ setInterval(() => {
    const turn=p.vehicle===3?2.26:p.vehicle===4?1.98:1.71
    scene3.turn(-x*turn*(1-.38*v)/TICK,0)
   }
-  send('input', { ...(scene3?.input(steer ? 0 : x, y) || { x, y }), run:run||(!state.me.vehicle&&touchSprint) })
+  send('input', { ...(scene3?.input(steer ? 0 : x, y) || { x, y }), run:sprinting })
 }, 1000 / TICK)
 setInterval(save, 2000)
 document.addEventListener('visibilitychange', () => {
@@ -621,7 +664,9 @@ function frame(ms) {
       lastRadio = Math.floor(state.time / 18)
       toast(radio(station, lastRadio))
     }
-    hud(p)
+    hud(p, ranks[p.chapter])
+    teach(p)
+    aim(p)
     if(p.task?.story!==undefined)$('#quest').innerHTML=tutorial(p)+$('#quest').innerHTML
     $('#answers').hidden = p.task?.i !== 5
     if (state.race)

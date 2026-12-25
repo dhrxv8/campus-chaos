@@ -48,6 +48,10 @@ export function tourUI(view, $) {
     if (index < 0) return
     if (e.key === 'ArrowLeft') select(index - 1)
     if (e.key === 'ArrowRight') select(index + 1)
-    if (e.key === 'Escape') stop()
+    if (e.key === 'Escape') {
+      // Otherwise the title screen reads the same key press as "skip intro".
+      e.stopImmediatePropagation()
+      stop()
+    }
   })
 }

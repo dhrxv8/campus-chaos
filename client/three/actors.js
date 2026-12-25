@@ -406,9 +406,10 @@ export function student(p) {
           elbow.rotation.set(-.3,0,k*1.65)
           hip.rotation.z = .18*k
         } else if(i===3){
-          shoulder.rotation.set(-.54,0,k*.25)
-          elbow.rotation.set(-2.19-.09*beat,0,-.31*k)
-          neck.rotation.x += .13*beat
+          // Both hands on the head while it reboots.
+          shoulder.rotation.set(-.24,0,k*(1.72+.05*beat))
+          elbow.rotation.set(-.34,0,k*2.2)
+          if (k === 1) { neck.rotation.x += .16*beat; neck.rotation.z += .13*Math.sin(t*11) }
         } else if(i===4){
           shoulder.rotation.set(k===1?-1.33:.07,0,k===1?.55:-.58)
           elbow.rotation.x = k===1 ? -.83-.55*beat : -1.25

@@ -402,13 +402,13 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
       hero.userData.animate(t, 0, t < previewEnd ? 7 : 0, 0)
       const portrait = w < h
       focus.copy(hero.position)
-      const offset = portrait ? 0 : .38*camera.aspect
+      const offset = portrait ? -.36 : .3*camera.aspect
       camera.position.set(
         spawn.x * unit + offset + 0.107 * Math.sin(t * 0.34),
-        floorY + (portrait ? 1.48 : 1.04),
-        spawn.y * unit + (portrait ? 4.96 : 3.18),
+        floorY + (portrait ? 1.5 : 1.04),
+        spawn.y * unit + (portrait ? 6 : 3.18),
       )
-      camera.lookAt(spawn.x * unit + offset, floorY + (portrait ? -.01 : .986), spawn.y * unit)
+      camera.lookAt(spawn.x * unit + offset, floorY + (portrait ? .11 : .986), spawn.y * unit)
     } else {
       if (hero) hero.visible = false
       const follow = 1 - Math.exp(-dt * 34)
@@ -508,7 +508,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
           )
         const speech = state.bubbles.get(q.id)
         if (speech?.end > t || q.emote) {
-          const lines = (speech?.end > t ? speech.text : q.emote === 7 ? cast[q.look].signature : EMOTES[q.emote - 1]).match(/.{1,28}/gu)
+          const lines = (speech?.end > t ? speech.text : q.emote === 7 ? cast[q.look].signature : EMOTES[q.emote - 1]).match(/.{1,30}(?:\s+|$)|.{1,30}/gu)
           lines.forEach((s, j) =>
             label(ctx, a.x, a.y - 8 - (lines.length - j) * 21, s, '#171823', '#fff9eb'),
           )
@@ -637,6 +637,12 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
       boom = 0
     },
     burst,
+    // Put the camera behind the player, looking at a place.
+    face: (p, target) => {
+      yaw = Math.atan2(p.x - target.x, p.y - target.y)
+      orbit = tilt = 0
+      pitch = cameraSettings.pitch
+    },
     turn: (x, y) => {
       orbit += x
       tilt = clamp(tilt + y, -0.08 - pitch, 1.23 - pitch)

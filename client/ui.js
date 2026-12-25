@@ -41,8 +41,8 @@ export function close() {
   $('#dialog').close()
 }
 let previousStats
-export function hud(p) {
-  let parts = `<strong>$${p.cash}</strong><strong>${p.gpa.toFixed(2)} GPA</strong>`
+export function hud(p, rank = '') {
+  let parts = `<strong>$${p.cash}</strong><strong>${p.gpa.toFixed(2)} GPA</strong><em class="rank">${rank}</em>`
   for (const [key, color] of [
     ['Hunger', '#fd9351'],
     ['Energy', '#73dfbd'],
