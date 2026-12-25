@@ -74,7 +74,7 @@ export const inBed=(x,z,pad=0)=>{
 }
 // Curbed flower beds beside the brick walk to the Old Main fountain, [x0, z0, x1, z1]. Set dressing.
 export const walkBeds=[[798.5,1003.4,800.93,1011.3],[803.47,1003.4,805.9,1011.3]]
-export const walkPalms=walkBeds.flatMap(([a,b,c,d])=>[1.1,6.9].map(k=>[(a+c)/2+Math.sign(a-802)*.9,b+k,k<3?6.9:6.1,1.5,1,'fan',.74]))
+export const walkPalms=walkBeds.flatMap(([a,b,c,d])=>[1.1,6.9].map(k=>[(a+c)/2+Math.sign(a-802)*.9,b+k,k<3?6.9:6.6,1.5,1,'fan',.74]))
 const square=(x,z,w,d=w)=>[[x-w,z-d],[x+w,z-d],[x+w,z+d],[x-w,z+d]]
 const arc=([a,b])=>{const n=14,at=i=>a+(b-a)*i/n,ids=[...Array(n+1).keys()];return[...ids.map(i=>around(at(i),gammage.outer)),...ids.reverse().map(i=>around(at(i),gammage.inner))]}
 // Outlines that people cannot walk through: beds, poles, lantern posts and the brick planter.
