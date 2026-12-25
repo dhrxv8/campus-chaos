@@ -33,10 +33,12 @@ For solo play, open **Tempe-Simulator.html** directly or visit [solo mode](http:
 238 characters live in every room: open, private and solo. The simulation runs in the shared `Game`, so everyone in a room sees the same person say the same line. People who are out of everyone's sight move to wherever players are, so no place stays empty. Buildings and parties fill when somebody walks in.
 
 - **Talk:** press Space beside a named character. They also start conversations, and react to emotes, jumps, fast rides, standing still and being chased.
-- **Regulars:** Moonwalk Guy, Permit Pete, Let's Connect Larry, Content Major Casey, Huss Guy, Nonchalant Nate, Pilates Prophet, Eighth-Year Ethan, Crying Quinn, Professor Unc, Clipboard Chloe, Group Project Gary and Dean Whiskers. All are invented.
+- **Regulars:** Moonwalk Guy, Permit Pete, Let's Connect Larry, Content Major Casey, Huss Guy, Nonchalant Nate, Pilates Prophet, Eighth-Year Ethan, Crying Quinn, Professor Unc, Clipboard Chloe, Group Project Gary, Backwards Bailey and Dean Whiskers. All are invented.
 - **Surprises:** the wrong wave, hold the door, the Dean Whiskers stare (Heart or Facepalm earns forgiveness) and the Moonwalk Guy dance ambush. Each reaches a player at most once every ten minutes, and never during a mission.
+- **Shove:** X, or the Shove button on touch. The person flops, complains and gets up, and somebody nearby comments. Rude people come back for you on the second shove and most others on the third. Six shoves in 25 seconds bring security. Two characters cannot be knocked over. Players cannot shove each other, and nobody can be shoved during a mission.
+- **The lost tour:** Backwards Bailey leads seven visitors between buildings and gets the facts wrong. Shove one, sprint through or ride through to scatter them. They regroup in about half a minute.
 
-Jokes are in `client/core/npc-cast.js`. Behaviour is in `client/core/npcs.js`. A new private place needs its zone added to `livable` there to get people. Set `g.aura` in `Game` to connect rewards to the aura score.
+Jokes are in `client/core/npc-cast.js`. Behaviour is in `client/core/npcs.js`, `shove.js` and `tour.js`. A fall is only a start time and a direction in the game state. `client/three/flop.js` turns that into movement for any body: it tips a wrapper group and bends `shoulder1`, `elbow1`, `hip1`, `knee1` and their `-1` partners when the model has them. A new private place needs its zone added to `livable` there to get people. Set `g.aura` in `Game` to connect rewards to the aura score.
 
 ## Story and characters
 
