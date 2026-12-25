@@ -253,6 +253,8 @@ function union(k, rows) {
   const west = inner.find((e) => faces(e) === 'W'), south = inner.find((e) => faces(e) === 'S')
   porch({ ...west, id }, span(west, 1258, 1258, 1)[0], 'WEST ENTRANCE'); porch({ ...south, id }, span(south, 774.5, 774.5)[0], '')
   part(k, id, rect(760, 1247.8, 781.2, 1251), base, 9.6, () => [{ h: 4.4, type: 'curtain', col: 1.5, frame: dark }, wall], cap)
+  // Everyday west door into the food court wing, where the map puts the building's entrance.
+  door(k, [id], 'mu', { name: '', wide: 3, high: 2.1, canopy: green, frame: dark })
   // The front itself: folded canopy, white letters standing on it, and five pairs of doors.
   const F = k.edges.find((e) => e.id === id && faces(e) === 'N' && Math.abs(e.mid[1] - 1209.3) < 0.2 && Math.abs(e.mid[0] - 771) < 1), y = base + 4.55 * M, folds = 5, w = F.l * 0.94 / folds, deep = 2.4
   for (let i = 0; i < folds; i++) for (const s of [0, 1]) {
@@ -423,7 +425,7 @@ function music(k, rows) {
   for (const e of S) {
     const n = Math.round(e.l / (4.1 * M)), b = e.l / n
     // Recessed squares under the parapet, buttress piers, and a pipe rail on brackets.
-    for (let i = 0; i <= n; i++) k.on(e, Math.min(e.l - 0.45, Math.max(0.45, i * b)), base + 3.3 * M, 0.12, 0.85, 6.6 * M, 0.34, pink, 'frltu')
+    for (let i = 0; i <= n; i++) if (Math.abs(e.a[0] + i * b - 508.5) > 2.4) k.on(e, Math.min(e.l - 0.45, Math.max(0.45, i * b)), base + 3.3 * M - 0.35, 0.12, 0.85, 6.6 * M + 0.7, 0.34, pink, 'frltu')
     k.on(e, e.l / 2, base + 6.9 * M, 0.55, e.l, 0.09, 0.09, 0x8b7a6b); for (let i = 0; i <= n; i++) k.on(e, i * b, base + 6.75 * M, 0.42, 0.07, 0.3, 0.4, 0x8b7a6b)
     for (let i = 0; i < n; i++) k.on(e, (i + 0.5) * b, base + 7.75 * M, 0.02, b * 0.5, 0.5, 0.05, 0xbf9585, 'f')
   }
@@ -435,11 +437,11 @@ function music(k, rows) {
   k.lathe(px, pz, [[1.5, g - 0.3], [1.5, g + 4.4 * M]], 0xb9806c, 20)
   for (let i = 0; i < 8; i++) { const t = (i / 8) * Math.PI * 2 + 0.2; k.box(px + r * Math.sin(t), g + 6.6 * M, pz + r * Math.cos(t), 0.4, 1.7 * M, 0.06, 0x3f4b57, t) }
   // Street entrance: battered piers, a bowed wall with one tall window, and the name.
-  const e = S.find((e) => Math.abs(e.a[0] - 506.5) < 0.2 || Math.abs(e.d?.[0] - 506.5) < 0.2) || S[0], u = span(e, 508.5, 508.5)[0]
-  for (const s of [-1, 1]) { k.on(e, u + s * 1.7, base + 4.7 * M, 0.5, 1.1, 9.4 * M, 1, pink); k.on(e, u + s * 2.3, base + 0.75, 1.5, 1.05, 1.5, 1.1, pink) }
+  const e = S.find((e) => Math.abs(e.mid[0] - 508.5) < e.l / 2), u = span(e, 508.5, 508.5)[0]
+  for (const s of [-1, 1]) { k.on(e, u + s * 1.95, base + 4.7 * M - 0.35, 0.5, 1.1, 9.4 * M + 0.7, 1, pink); k.on(e, u + s * 2.5, base + 0.4, 1.5, 1.05, 2.2, 1.1, pink) }
   k.on(e, u, base + 7.4 * M, 0.35, 2.4, 5.6 * M, 0.6, pink); k.on(e, u, base + 7.9 * M, 0.68, 0.62, 3 * M, 0.06, 0x3f4b57, 'frlt')
   k.sign(e, u, base + 5.4 * M, 0.67, 1.9, 0.42, 'MUSIC', '#6d4b40', '#cda491')
-  k.entrance({ ...e, id }, u, { name: '', wide: 3.4, high: 2.4, canopy: 0, lamps: false, frame: 0x51453f })
+  k.entrance({ ...e, id }, u, { name: '', wide: 2.7, high: 2.4, canopy: 0, lamps: false, frame: 0x51453f })
 }
 
 // ---- Nelson Fine Arts Center: mauve stucco boxes, the fly tower, and the curved brick arcade ----
@@ -467,7 +469,7 @@ function nelson(k, rows) {
   const M1 = k.edges.filter((e) => e.id === id && !e.level && faces(e) === 'E' && e.l > 14 && e.mid[0] < 525)[0], conc = 0xcfc7bb
   if (M1) {
     const y0 = b.high, u = M1.l / 2, top = 10.5 * M
-    for (const sgn of [-1, 1]) { const c = u + sgn * 3.6; k.on(M1, c, y0 + 1.6, 0.75, 1.9, 3.2, 1.5, conc); k.on(M1, c, y0 + 2.5, 1.51, 0.9, 0.5, 0.03, dark, 'f')
+    for (const sgn of [-1, 1]) { const c = u + sgn * 3.6; k.on(M1, c, y0 + 1.1, 0.75, 1.9, 4.2, 1.5, conc); k.on(M1, c, y0 + 2.5, 1.51, 0.9, 0.5, 0.03, dark, 'f')
       const i0 = c - sgn * 0.95, o0 = c + sgn * 0.95, i1 = i0, o1 = i0 + sgn * 0.6, yb = y0 + 3.2, yt = y0 + top
       const f = (w) => [k.P(M1, i0, yb, w), k.P(M1, o0, yb, w), k.P(M1, o1, yt, w), k.P(M1, i1, yt, w)], F = f(1.2), B = f(0.4), flip = sgn < 0
       k.quad('paint', ...(flip ? [F[1], F[0], F[3], F[2]] : F), conc); k.quad('paint', ...(flip ? B : [B[1], B[0], B[3], B[2]]), conc)
@@ -476,7 +478,8 @@ function nelson(k, rows) {
     for (const y of [y1, y1 - 0.95]) k.on(M1, u, y, 0.8, z - a, 0.12, 0.12, steel)
     for (let i = 0; i < 6; i++) { const p = a + (i * (z - a)) / 6, q = a + ((i + 1) * (z - a)) / 6; k.bar(M1, p, i % 2 ? y1 : y1 - 0.95, q, i % 2 ? y1 - 0.95 : y1, 0.8, 0.09, 0.09, steel) }
   }
-  door(k, [id], 'NELSO', { wide: 4, canopy: mauve, frame: 0x5a4a48 }); door(k, [id], 'NELSN', { wide: 4, canopy: mauve, frame: 0x5a4a48 })
+  door(k, [id], 'FAC', { wide: 4, canopy: mauve, frame: 0x5a4a48 })
+  if (M1) k.entrance(M1, M1.l / 2, { name: 'ART MUSEUM', wide: 3.2, high: 2.2, canopy: 0, frame: 0x5a4a48, sign: { out: 0.12, fg: '#4a3b39', bg: '#c9b7b3' } })
 }
 
 // ---- Neeb Hall: fluted brown concrete under a smooth pale band ----
@@ -501,6 +504,7 @@ function murdock(k, rows) {
   const deck = 4.1 * M, top = 9 * M
   for (const [x0, z0, x1, z1] of [[840, 1179.8, 846.6, 1186.9], [840, 1164.3, 846.6, 1171.2]]) { slab(x0, z0, x1, z1, base + deck - 0.6, 0.6); guard(x0, z0, x1, z1, base + deck); slab(x0 - 0.4, z0 - 0.4, x1, z1 + 0.4, base + top, 0.62); for (const x of [x0 + 1, x1 - 0.8]) for (const z of [z0 + 1, z1 - 1]) k.box(x, base + top / 2 - 0.2, z, 0.4, top + 0.4, 0.4, conc) }
   slab(843, 1171.2, 846.6, 1179.8, base + deck - 0.6, 0.6); guard(843, 1171.2, 846.6, 1179.8, base + deck); slab(843, 1171.2, 846.6, 1179.8, base + top, 0.62)
+  door(k, [id], 'hall', { name: 'MURDOCK HALL', wide: 3.4, high: 2.1, canopy: conc, frame: rail, sign: { fg: '#3c3a38', bg: '#d2c6b4' } })
   // Ground-floor walls behind the decks, and a straight flight up from the west walk.
   part(k, id, rect(843.4, 1166, 846.6, 1185), base, 3, (e) => faces(e) === 'W' ? [{ type: 'open', mat: 'concrete', hex: 0xb9ab98, bay: 5, storey: 3, win: { w: 1.9, h: 2.3, sill: 0.05, in: 0.3, frame: rail, cols: 2 } }] : [{ mat: 'concrete', hex: 0xb9ab98 }], { roof: conc, parapet: { h: 0.02, hex: conc } })
   for (let i = 0; i < 14; i++) k.box(840.6 + i * 0.2, base + ((i + 1) / 14) * deck / 2, 1175.5, 0.21, ((i + 1) / 14) * deck, 2, 0xc9bdab)
@@ -710,6 +714,16 @@ function garages(k, rows) {
     solar(k, 1086, 662, 1131, 735, b + 17 * M, 1.7, 0x7b8387, 5, 'z')
     part(k, id, rect(1090.6, 736.2, 1095, 741), b, 23.4, () => [{ mat: 'panel', hex: 0xb9614c }], { roof: 0xb9614c, parapet: { h: 0.05, hex: 0xb9614c } })
     part(k, id, rect(1086.4, 736.6, 1090.7, 740.8), b, 20, () => [{ type: 'open', mat: 'concrete', hex: 0xb7b3ab, count: 2, storey: 3.6, win: { w: 0.9, h: 1.3, sill: 1.2, in: 0.4, frame: 0x55565a, tint: 0x6d7478 }, skip: (i, j) => (i * 3 + j) % 3 === 1 }], { roof: 0xb7b3ab, parapet: { h: 0.3, hex: 0xb7b3ab } }) }
+  { // Mill Avenue: rust blade screens north and south, a bare concrete frame east, brick at the corners.
+    const id = 1327767000, b = ground(R(id)), conc = 0xc3bdb3, tan = 0xc79a78, rust = [0x9c5a40, 0x864a35, 0xb06a4b], ring = R(id), top = 18.6
+    for (const e of decks(k, id, ring, b, 6, 3.1, { hex: conc, col: 5 })) {
+      if (/N|S/.test(faces(e))) { const n = Math.round(e.l / 0.3); for (let i = 0; i < n; i++) for (let j = 1; j < 6; j++) { const v = Math.sin(i * 12.9 + j * 4.1) * 43758.5, q = v - Math.floor(v); if (q < 0.14) continue; k.on(e, (i + 0.5) * e.l / n, b + (j + 0.5) * 3.1 * M, 0.16 + q * 0.16, 0.05 + q * 0.13, 3.02 * M, 0.1 + (1 - q) * 0.18, rust[i * j % 3], 'frl') } }
+      if (faces(e) === 'E') for (const u of [1, e.l - 1]) k.on(e, u, b + (top + 1) * M / 2, 0.02, 2, (top + 1) * M, 0.6, tan)
+    }
+    const x1 = Math.max(...ring.map((p) => p[0])), z1 = Math.max(...ring.map((p) => p[1])), cap = (hex) => ({ roof: conc, parapet: { h: 0.3, hex } })
+    part(k, id, rect(x1 - 4.6, z1 - 3.4, x1 + 0.1, z1 + 0.15), b, 21.3, () => [{ mat: 'brick', hex: tan }], cap(tan))
+    part(k, id, rect(x1 - 5, z1, x1 - 0.6, z1 + 2.2), b, 17.6, () => [{ mat: 'paint', hex: 0x6a4030, fins: { every: 0.45, w: 0.14, out: 0.2, hex: rust[0] } }], cap(rust[1]))
+  }
   { // University Towers: cream decks, rose stair towers, a trellis of panels.
     const id = 30420080, b = ground(R(id)), cream = 0xd9cdb9; decks(k, id, R(id), b, 3, 3.1, { hex: cream })
     for (const [x, z] of [[698.4, 748], [698.4, 759]]) part(k, id, rect(x, z - 2, x + 3.2, z + 2), b, 11.6, () => [{ type: 'open', mat: 'brick', hex: 0xd08c78, count: 1, storey: 3.6, win: { w: 1.1, h: 1.2, sill: 1.4, in: 0.3, frame: 0x574a46, tint: 0x747a7e } }], { roof: 0xd08c78, parapet: { h: 0.2, hex: 0xd08c78 } })
@@ -740,5 +754,5 @@ export const buildings = [
   { ids: [1484828002], name: 'Wilson Hall', match: 'approximate', refs: ['https://news.asu.edu/20250114-university-news-new-facilities-focus-enhancing-university-experience'], build: wilson },
   { ids: [30406737], name: 'Piper Writers House', match: 'approximate', refs: ["https://commons.wikimedia.org/wiki/Category:Virginia_G._Piper_Writers_House"], build: piper },
   { ids: [30421471, 257009013], name: 'University Center', match: 'approximate', refs: ['https://commons.wikimedia.org/wiki/Category:University_Center_(Arizona_State_University)'], build: center },
-  { ids: [30407351, 28822327, 28740179, 30420080], name: 'Campus garages', match: 'approximate', refs: ['https://commons.wikimedia.org/wiki/Category:Parking_garages_at_Arizona_State_University_Tempe_campus'], build: garages },
+  { ids: [30407351, 28822327, 28740179, 30420080, 1327767000], name: 'Campus garages', match: 'approximate', refs: ['https://azbigmedia.com/real-estate/mccarthy-completes-mill-avenue-parking-structure-for-asu/', 'https://commons.wikimedia.org/wiki/Category:Parking_garages_at_Arizona_State_University_Tempe_campus'], build: garages },
 ]

@@ -155,7 +155,6 @@
  {"id": "ca-coor-w", "name": "Coor Hall from the west", "eye": [33.419137, -111.938245, 2.0], "aim": [33.419385, -111.937822, 10.0], "fov": 74.0, "clear": false},
  {"id": "ca-music-sw", "name": "Music Building, corner pavilion", "eye": [33.417617, -111.939776, 2.0], "aim": [33.417813, -111.939542, 5.0], "fov": 74.0, "clear": false},
  {"id": "ca-music-air", "name": "Music Building from above", "eye": [33.417299, -111.938166, 45.0], "aim": [33.418073, -111.93894, 8.0], "fov": 55.0, "clear": true},
- {"id": "ca-nelson-gate", "name": "Nelson Fine Arts Center, museum gate", "eye": [33.418475, -111.938464, 2.0], "aim": [33.418664, -111.938785, 6.0], "fov": 74.0, "clear": false},
  {"id": "ca-nelson-air", "name": "Nelson Fine Arts Center from above", "eye": [33.4177, -111.938013, 45.0], "aim": [33.41865, -111.938424, 8.0], "fov": 55.0, "clear": true},
  {"id": "ca-neeb-sw", "name": "Neeb Hall from the south-west", "eye": [33.420118, -111.937213, 2.0], "aim": [33.42028, -111.936928, 5.0], "fov": 72.0, "clear": false},
  {"id": "ca-murdock-w", "name": "Murdock Lecture Hall, decks", "eye": [33.418326, -111.933351, 2.0], "aim": [33.41852, -111.93328, 5.0], "fov": 78.0, "clear": false},
@@ -184,5 +183,11 @@
  {"id": "ca-art-se", "name": "Art Building from the south-east", "eye": [33.420195, -111.937024, 2.0], "aim": [33.420381, -111.937186, 7.0], "fov": 80.0, "clear": false},
  {"id": "ca-plant-ne", "name": "Central Plant from the north-east", "eye": [33.419452, -111.932943, 2.0], "aim": [33.419227, -111.933212, 6.0], "fov": 76.0, "clear": false},
  {"id": "ca-durham-w", "name": "Durham Hall from the west", "eye": [33.421131, -111.935075, 2.0], "aim": [33.421102, -111.934674, 10.0], "fov": 76.0, "clear": false},
- {"id": "ca-club-sw", "name": "University Club from the south-west", "eye": [33.420616, -111.933678, 2.0], "aim": [33.420871, -111.933625, 6.0], "fov": 76.0, "clear": false}
+ {"id": "ca-club-sw", "name": "University Club from the south-west", "eye": [33.420616, -111.933678, 2.0], "aim": [33.420871, -111.933625, 6.0], "fov": 76.0, "clear": false},
+ {"id": "ca-music-arcade", "name": "Music Building, street arcade", "eye": [33.417689, -111.939439, 2.0], "aim": [33.417784, -111.939147, 4.2], "fov": 78.0, "clear": false},
+ {"id": "ca-mu-wing", "name": "Memorial Union, west wing door", "eye": [33.417623, -111.934922, 2.0], "aim": [33.417669, -111.934777, 4.0], "fov": 80.0, "clear": false},
+ {"id": "ca-murdock-door", "name": "Murdock Lecture Hall door", "eye": [33.418364, -111.933034, 2.0], "aim": [33.41852, -111.93316, 4.0], "fov": 78.0, "clear": false},
+ {"id": "ca-nelson-gate", "name": "Nelson Fine Arts Center, museum gate", "eye": [33.418582, -111.938515, 2.0], "aim": [33.418678, -111.938803, 6.0], "fov": 74.0, "clear": false},
+ {"id": "ca-garage-mill", "name": "Mill Avenue garage from the south-east", "eye": [33.418999, -111.938522, 2.0], "aim": [33.419328, -111.938958, 10.0], "fov": 74.0, "clear": false},
+ {"id": "ca-music-door", "name": "Music Building, street door", "eye": [33.417703, -111.93905, 2.0], "aim": [33.417784, -111.939052, 4.0], "fov": 92.0, "clear": false}
 ]
