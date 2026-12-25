@@ -162,5 +162,20 @@
  {"id": "cx-wal-ct", "name": "Walton Center court from above", "eye": [33.420741, -111.926778, 45.0], "aim": [33.421391, -111.927156, 8.0], "fov": 60.0, "clear": false},
  {"id": "cx-ist4-sw", "name": "ISTB 4 from McAllister Avenue", "eye": [33.417539, -111.928945, 3.0], "aim": [33.417943, -111.928636, 15.0], "fov": 85.0, "clear": false},
  {"id": "cx-bdc-nw", "name": "Biodesign C from the north-west", "eye": [33.420381, -111.928016, 3.0], "aim": [33.42002, -111.927586, 11.0], "fov": 85.0, "clear": false},
- {"id": "cx-bio-ne", "name": "Biodesign B from the north-east", "eye": [33.42028, -111.927965, 3.0], "aim": [33.419991, -111.928223, 8.0], "fov": 85.0, "clear": false}
+ {"id": "cx-bio-ne", "name": "Biodesign B from the north-east", "eye": [33.42028, -111.927965, 3.0], "aim": [33.419991, -111.928223, 8.0], "fov": 85.0, "clear": false},
+ {"id": "cx-bat-ct", "name": "Bateman court and footbridges", "eye": [33.421347, -111.931732, 1.7], "aim": [33.421001, -111.931767, 8.0], "fov": 85.0, "clear": false},
+ {"id": "cx-bat-f", "name": "Bateman F wing from the south", "eye": [33.420482, -111.931681, 1.7], "aim": [33.420814, -111.931319, 10.0], "fov": 80.0, "clear": false},
+ {"id": "cx-bat-air", "name": "Bateman wings from above", "eye": [33.420453, -111.931027, 48.0], "aim": [33.421318, -111.932007, 5.0], "fov": 60.0, "clear": false},
+ {"id": "cx-pyn-s", "name": "Psychology North galleries", "eye": [33.420381, -111.929805, 1.7], "aim": [33.420525, -111.929427, 7.0], "fov": 80.0, "clear": false},
+ {"id": "cx-lsc-s", "name": "Life Sciences C from the south", "eye": [33.419717, -111.933934, 1.7], "aim": [33.419905, -111.933659, 9.0], "fov": 85.0, "clear": false},
+ {"id": "cx-lsa-s", "name": "Life Sciences A stair end", "eye": [33.419414, -111.932902, 1.7], "aim": [33.419587, -111.932988, 5.0], "fov": 85.0, "clear": false},
+ {"id": "cx-use-se", "name": "Urban Systems Engineering", "eye": [33.421217, -111.928876, 1.7], "aim": [33.421535, -111.929152, 3.0], "fov": 80.0, "clear": false},
+ {"id": "cx-use-air", "name": "Urban Systems Engineering from above", "eye": [33.421102, -111.928739, 26.0], "aim": [33.421607, -111.929461, 2.0], "fov": 65.0, "clear": false},
+ {"id": "cx-bat-n", "name": "Bateman wings from University Drive", "eye": [33.422069, -111.932351, 6.0], "aim": [33.421693, -111.932214, 7.0], "fov": 85.0, "clear": false},
+ {"id": "cx-lsa-ne", "name": "Life Sciences A from the north-east", "eye": [33.420337, -111.932799, 3.0], "aim": [33.420135, -111.933074, 5.0], "fov": 80.0, "clear": false},
+ {"id": "cx-lse-w", "name": "Life Sciences tower from the west", "eye": [33.419573, -111.934467, 6.0], "aim": [33.41953, -111.934037, 17.0], "fov": 80.0, "clear": false},
+ {"id": "cx-lse-s", "name": "Life Sciences tower from the south-west", "eye": [33.419155, -111.934072, 2.0], "aim": [33.419443, -111.9339, 17.0], "fov": 80.0, "clear": false},
+ {"id": "cx-psy-nw", "name": "Psychology from the north-west", "eye": [33.420193, -111.930063, 1.7], "aim": [33.419991, -111.929805, 6.0], "fov": 80.0, "clear": false},
+ {"id": "cx-pyn-e", "name": "Psychology North stair", "eye": [33.420251, -111.929048, 3.0], "aim": [33.420511, -111.929358, 7.0], "fov": 80.0, "clear": false},
+ {"id": "cx-lse-ne", "name": "Life Sciences tower from the north-east", "eye": [33.419818, -111.933246, 28.0], "aim": [33.419558, -111.933728, 16.0], "fov": 75.0, "clear": false}
 ]
