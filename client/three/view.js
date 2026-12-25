@@ -32,12 +32,10 @@ export function cameraDistance(p, angle, desired) {
   }
   return desired
 }
-function glowMap() {
+function glowMap(stops = [[0, 'ff'], [0.4, '88'], [1, '00']]) {
   return texture(128, 128, (c) => {
     const grad = c.createRadialGradient(64, 64, 0, 64, 64, 64)
-    grad.addColorStop(0, '#ffffffff')
-    grad.addColorStop(0.4, '#ffffff88')
-    grad.addColorStop(1, '#ffffff00')
+    for (const [at, alpha] of stops) grad.addColorStop(at, '#ffffff' + alpha)
     c.fillStyle = grad
     c.fillRect(0, 0, 128, 128)
   })
@@ -45,7 +43,7 @@ function glowMap() {
 function nightLights(campus) {
   const map = glowMap()
   const warm = new T.SpriteMaterial({
-    map,
+    map: glowMap([[0, 'ff'], [0.1, '90'], [0.25, '30'], [0.5, '0c'], [0.8, '02'], [1, '00']]),
     color: 0xffb349,
     blending: T.AdditiveBlending,
     transparent: true,
@@ -62,7 +60,7 @@ function nightLights(campus) {
   for (const [x, z] of lights) {
     const light = new T.Sprite(warm)
     light.position.set(x, elevation(x, z) + 3.24, z)
-    light.scale.setScalar(2.65)
+    light.scale.setScalar(2.2)
     campus.add(light)
     const floor = new T.Mesh(pool, pavement)
     floor.position.set(x, elevation(x, z) + 0.045, z)
@@ -84,7 +82,7 @@ function nightLights(campus) {
     campus.add(floor)
   }
   return (day, t) => {
-    warm.opacity = (1 - day) * 0.85 + 0.06
+    warm.opacity = (1 - day) * 0.6 + 0.01
     pavement.opacity = (1 - day) * 0.49
     neon.opacity = (1 - day) * (0.52 + 0.17 * Math.sin(t * 6))
   }

@@ -346,5 +346,13 @@
  {"id": "ca-murdock-door", "name": "Murdock Lecture Hall door", "eye": [33.418364, -111.933034, 2.0], "aim": [33.41852, -111.93316, 4.0], "fov": 78.0, "clear": false},
  {"id": "ca-garage-mill", "name": "Mill Avenue garage from the south-east", "eye": [33.418999, -111.938522, 2.0], "aim": [33.419328, -111.938958, 10.0], "fov": 74.0, "clear": false},
  {"id": "ca-music-door", "name": "Music Building, street door", "eye": [33.417703, -111.93905, 2.0], "aim": [33.417784, -111.939052, 4.0], "fov": 92.0, "clear": false},
- {"id": "cs-dis-door", "name": "Discovery, round entrance bay", "eye": [33.416803, -111.9355, 1.7], "aim": [33.416587, -111.935534, 6.0], "fov": 62, "clear": false}
+ {"id": "cs-dis-door", "name": "Discovery, round entrance bay", "eye": [33.416803, -111.9355, 1.7], "aim": [33.416587, -111.935534, 6.0], "fov": 62, "clear": false},
+ {"id": "cn-mu", "name": "Memorial Union, folded canopy and sign at night", "eye": [33.418288, -111.934612, 2.0], "aim": [33.418145, -111.934536, 4.0], "fov": 74.0, "clear": false, "hour": 20.5},
+ {"id": "cn-carey", "name": "Business Administration north-east corner at night", "eye": [33.41712, -111.934106, 1.7], "aim": [33.416846, -111.934399, 5.0], "fov": 72, "clear": false, "hour": 20.5},
+ {"id": "cn-noble", "name": "Noble Library south plaza at night", "eye": [33.419558, -111.930769, 1.7], "aim": [33.419732, -111.930562, 5.0], "fov": 75.0, "clear": false, "hour": 20.5},
+ {"id": "cn-mary", "name": "Old St. Mary's Church at night", "eye": [33.421852, -111.935052, 2], "aim": [33.422213, -111.935242, 6], "fov": 72, "clear": true, "hour": 20.5},
+ {"id": "cn-ist4", "name": "ISTB 4 from the north-west at night", "eye": [33.418534, -111.92898, 2.0], "aim": [33.418145, -111.928567, 15.0], "fov": 85.0, "clear": false, "hour": 20.5},
+ {"id": "cn-palm", "name": "Creativity Commons from Palm Walk at night", "eye": [33.418116, -111.932773, 1.7], "aim": [33.417827, -111.932592, 8.0], "fov": 82, "clear": false, "hour": 20.5},
+ {"id": "cn-high", "name": "High-rises at night", "eye": [33.421391, -111.937134, 30], "aim": [33.422617, -111.937478, 18], "fov": 70, "clear": true, "hour": 20.5},
+ {"id": "cn-coor", "name": "Coor Hall from the south-east at night", "eye": [33.418931, -111.936489, 2.0], "aim": [33.419385, -111.93679, 12.0], "fov": 72.0, "clear": false, "hour": 20.5}
 ]
