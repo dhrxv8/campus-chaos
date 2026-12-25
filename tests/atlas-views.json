@@ -400,5 +400,197 @@
   ],
   "fov": 72,
   "clear": true
+ },
+ {
+  "id": "lm-st-air",
+  "name": "Stadium from the south-east",
+  "eye": [
+   33.424838,
+   -111.93171,
+   95
+  ],
+  "aim": [
+   33.426429,
+   -111.932567,
+   0
+  ],
+  "fov": 58,
+  "clear": true
+ },
+ {
+  "id": "lm-st-west",
+  "name": "Stadium west stand from the field",
+  "eye": [
+   33.426219,
+   -111.932417,
+   3
+  ],
+  "aim": [
+   33.426687,
+   -111.933519,
+   28
+  ],
+  "fov": 75,
+  "clear": true
+ },
+ {
+  "id": "lm-st-east",
+  "name": "Stadium east stand and board",
+  "eye": [
+   33.426159,
+   -111.932984,
+   4
+  ],
+  "aim": [
+   33.426884,
+   -111.9319,
+   14
+  ],
+  "fov": 75,
+  "clear": true
+ },
+ {
+  "id": "lm-st-rim",
+  "name": "Stadium from the north-west rim",
+  "eye": [
+   33.427329,
+   -111.933036,
+   1.8
+  ],
+  "aim": [
+   33.426079,
+   -111.932316,
+   4
+  ],
+  "fov": 75,
+  "clear": true
+ },
+ {
+  "id": "lm-st-plaza",
+  "name": "Stadium from the south-west plaza",
+  "eye": [
+   33.425595,
+   -111.933701,
+   1.8
+  ],
+  "aim": [
+   33.425799,
+   -111.933251,
+   12
+  ],
+  "fov": 72,
+  "clear": true
+ },
+ {
+  "id": "lm-st-plazae",
+  "name": "Stadium from the south-east plaza",
+  "eye": [
+   33.425205,
+   -111.932257,
+   1.8
+  ],
+  "aim": [
+   33.42575,
+   -111.932166,
+   14
+  ],
+  "fov": 72,
+  "clear": true
+ },
+ {
+  "id": "lm-st-seats",
+  "name": "Stadium seats close up",
+  "eye": [
+   33.426483,
+   -111.933039,
+   7
+  ],
+  "aim": [
+   33.426799,
+   -111.933344,
+   22
+  ],
+  "fov": 70,
+  "clear": true
+ },
+ {
+  "id": "lm-gam-air",
+  "name": "Gammage from above",
+  "eye": [
+   33.415808,
+   -111.938682,
+   38
+  ],
+  "aim": [
+   33.416298,
+   -111.938046,
+   4
+  ],
+  "fov": 55,
+  "clear": true
+ },
+ {
+  "id": "lm-gam-eye",
+  "name": "Gammage arcade at eye level",
+  "eye": [
+   33.415894,
+   -111.938424,
+   1.75
+  ],
+  "aim": [
+   33.416197,
+   -111.938166,
+   8
+  ],
+  "fov": 75,
+  "clear": true
+ },
+ {
+  "id": "lm-gam-ramp",
+  "name": "Gammage bridge",
+  "eye": [
+   33.416846,
+   -111.938682,
+   1.75
+  ],
+  "aim": [
+   33.416558,
+   -111.938321,
+   6
+  ],
+  "fov": 70,
+  "clear": true
+ },
+ {
+  "id": "lm-ar-air",
+  "name": "Arena from above",
+  "eye": [
+   33.423338,
+   -111.93101,
+   48
+  ],
+  "aim": [
+   33.424463,
+   -111.93101,
+   4
+  ],
+  "fov": 50,
+  "clear": true
+ },
+ {
+  "id": "lm-ar-eye",
+  "name": "Arena concourse at eye level",
+  "eye": [
+   33.423958,
+   -111.931216,
+   1.75
+  ],
+  "aim": [
+   33.424348,
+   -111.930855,
+   8
+  ],
+  "fov": 75,
+  "clear": true
  }
 ]

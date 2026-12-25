@@ -19,9 +19,11 @@ export function cityHall(root, height, m, name) {
   const ceiling = (y, r) => {
     for (let z = -r + 1; z < r - 0.6; z += 1.35) box(o, 0, y, z, 2 * r - 1.8, 0.05, 0.2, m.lit)
   }
+  // Floors face down only, so a raised camera inside the overhang still sees its player.
+  const under = new Sheet(new T.MeshStandardMaterial({ color: slabs, roughness: 0.9 }))
   for (const y of [2.6, 5.2]) {
     const r = at(y) - 0.28
-    box(o, 0, y, 0, 2 * r, 0.26, 2 * r, slabs)
+    under.quad([-r, y - 0.13, -r], [r, y - 0.13, -r], [r, y - 0.13, r], [-r, y - 0.13, r])
     ceiling(y - 0.15, r)
   }
   box(o, 0, H - 0.15, 0, 2 * at(H - 0.4) - 0.4, 0.05, 2 * at(H - 0.4) - 0.4, 0xa79a86)
@@ -94,6 +96,7 @@ export function cityHall(root, height, m, name) {
     const P = (u, y, r) => [u * c + r * s, y, -u * s + r * c]
     glass.quad(P(-at(0.3), 0.3, at(0.3)), P(at(0.3), 0.3, at(0.3)), P(half, H, half), P(-half, H, half))
   }
+  under.add(o, 'City Hall floors').castShadow = false
   const pane = glass.add(o, 'City Hall glass')
   pane.castShadow = false
 }
