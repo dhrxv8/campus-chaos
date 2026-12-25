@@ -15,13 +15,17 @@ try {
   const shot = (p, name) => shots && p.screenshot({ path: shots + '/' + name + '.png' })
   async function join(name, { priv, small, link = url } = {}) {
     const ctx = await browser.newContext({ viewport: small ? { width: 390, height: 780 } : { width: 1280, height: 800 }, deviceScaleFactor: name === 'Alex' ? 2 : 1, hasTouch: !!small })
-    // Three 3D clients on one computer: draw the extra ones cheaply.
-    if (name !== 'Alex') await ctx.addInitScript(() => localStorage.setItem('cc:quality', 'low'))
+    // Three 3D clients on one computer: the extra ones use the flat view.
+    if (name !== 'Alex')
+      await ctx.addInitScript(() => {
+        const get = HTMLCanvasElement.prototype.getContext
+        HTMLCanvasElement.prototype.getContext = function (kind, ...rest) { return /webgl/.test(kind) ? null : get.call(this, kind, ...rest) }
+      })
     const page = await ctx.newPage()
     page.setDefaultTimeout(60000)
     page.on('pageerror', (e) => errors.push(name + ': ' + e.stack))
     await page.goto(link)
-    await page.locator('body.three').waitFor({ state: 'attached' })
+    if (name === 'Alex') await page.locator('body.three').waitFor({ state: 'attached' })
     if (!link.includes('?')) await page.click('#bypass')
     await page.locator('#nick').fill(name)
     if (priv) await page.click('label:has(#pickPrivate)')

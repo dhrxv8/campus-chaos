@@ -236,7 +236,7 @@ export function phone({ send, voice, net, store, waypoint, share, clearKeys, men
       return ['Quad', data.list.map((m) => `<div class="ph-msg ${m.mine ? 'mine' : ''}">${m.mine ? '' : tap('open:friends:' + m.id, escape(m.name), 'ph-name')}<p>${escape(m.text)}</p></div>`).join('') || empty('Quiet out here', 'Everyone on this campus sees what you say.'), { op: 'quad', hint: 'Message the whole campus', max: 120 }, '', true]
     },
     crew() {
-      if (!online()) return ['Crew', empty('Solo campus', 'Open the game from its server to play with friends.')]
+      if (!online()) return ['Crew', empty('Solo campus', net()?.room ? 'You lost the connection. Your friends may still be there.' : 'Open the game from its server to play with friends.') + (net()?.room ? tap('rejoin', 'Reconnect', 'ph-go wide') : '')]
       if (!data) return ['Crew', loading]
       if (!data.code) return ['Crew', `<div class="ph-widget"><b>Squad up</b><small>One code puts your friends on this campus with you. You get a group chat, a voice channel that works anywhere, and markers on the map.</small></div>${codeForm}${tap('crew:new', 'Make a crew here', 'ph-go wide')}${net().private ? '' : tap('crew:private', 'Start a private campus', 'ph-chip wide')}<p class="ph-fine">${campusLine()}</p>${net().private ? tap('open:campus', 'Switch campus', 'ph-chip wide') : ''}`]
       const live = new Map((state.crew || []).map((q) => [q.id, q]))
@@ -398,6 +398,7 @@ export function phone({ send, voice, net, store, waypoint, share, clearKeys, men
         send('campus', { crew: true })
         break
       case 'travel': return send('campus', b === 'private' ? { private: true } : {})
+      case 'rejoin': return (location.search = '?room=' + (state.me.crew || net().room))
       case 'share': return share(data.code)
       case 'mic': voice.mute = !voice.mute; voice.update(); break
       case 'crewOnly':

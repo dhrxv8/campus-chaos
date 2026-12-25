@@ -1270,3 +1270,106 @@ kbd {
   .three #game nav button{padding:6px;font-size:12px}
   .three #game #hint{font-size:12px;line-height:1.5}
 }
+
+/* Story: title poster, Sterling's broadcast, character select, tutorial */
+.premiere{display:flex;gap:10px;margin-top:1.7em;flex-wrap:wrap}
+.premiere button{min-height:50px;padding:13px 21px;font-size:16px}
+.three .premiere button:not(.primary){background:#15141cd9;border-color:#ffffff80}
+#broadcast{position:absolute;inset:0;pointer-events:none}
+#broadcast::before,#broadcast::after{content:'';position:absolute;left:0;right:0;height:9vh;background:#08070c}
+#broadcast::before{top:0}
+#broadcast::after{bottom:0;height:12vh}
+#onair,#cut,#captions,#playhead{position:absolute;z-index:1}
+#onair{top:calc(9vh + 18px);left:4%;font:800 13px Arial,sans-serif;letter-spacing:.08em;text-shadow:0 1px 5px #000c}
+#onair b{background:#b3152f;color:#fff;border-radius:4px;padding:4px 9px;margin-right:9px}
+.three #cut{pointer-events:auto;right:4%;top:calc(9vh + 14px);background:#15141ce6;border-color:#ffffff90}
+#captions{left:50%;bottom:15vh;transform:translateX(-50%);width:min(860px,90vw);text-align:center;display:grid;gap:8px;justify-items:center}
+#captions strong{background:var(--gold);color:#201622;font:900 12px Arial,sans-serif;letter-spacing:.12em;padding:4px 10px;border-radius:3px}
+#captions span{font-size:clamp(19px,2.3vw,30px);line-height:1.28;font-weight:800;text-wrap:balance;background:#0c0a12c9;padding:8px 16px;border-radius:7px}
+#captions span:empty{display:none}
+#playhead{left:0;bottom:0;height:4px;width:100%;background:var(--gold);transform:scaleX(0);transform-origin:left}
+body[data-stage=cinema] #lobby header{display:none}
+body[data-stage=cinema] #lobby{background:none}
+#bio{position:absolute;left:5%;bottom:11%;width:min(29vw,400px);display:grid;gap:11px;justify-items:start;text-shadow:0 1px 8px #000b}
+#role{font:800 13px Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--gold)}
+#bio h2{margin:0;font:italic 900 clamp(30px,3.9vw,60px)/.94 Impact,'Arial Black',sans-serif;letter-spacing:-.015em;color:#fffefa}
+#perk{color:#fff;font-size:16px;font-weight:600}
+#signature{font-size:14px;text-shadow:none}
+.three #signature{background:#15141ce6;border-color:#ffffff80}
+#quip{min-height:2.9em;color:#ffe3a2;font-style:italic;font-size:17px}
+#join #swatches{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:0 0 18px}
+#join #swatches button{width:auto;height:auto;min-height:48px;padding:7px 9px;justify-content:flex-start;gap:8px;font-size:13px;line-height:1.15;text-align:left;border-radius:7px;background:#ffffff12;border:1px solid #ffffff27}
+#join #swatches .chosen{background:#ffc33726;border-color:var(--gold);color:#fff}
+#join #swatches svg{color:var(--gold);width:20px;height:20px}
+.three #join .portrait{display:none}
+#startStory,.three #startStory{margin-top:18px;padding:15px;font-size:17px;font-weight:900}
+#play,.three #play{margin-top:9px;padding:11px;font-size:15px;font-style:normal;text-transform:none;letter-spacing:0;background:#ffffff14}
+#startStory[hidden] + #play{margin-top:18px;background:linear-gradient(100deg,#ffcf40,#ffa82e);color:#18151b;padding:15px;font-size:17px;font-weight:900}
+.three #join #code{margin:10px 0 0}
+.arc{display:grid;gap:9px}
+.arc b{font-size:19px}
+.arc.tile{border-color:#ffc33780}
+.chapter-tag{color:#ffd360;font-size:12px;font-weight:800;margin-bottom:4px}
+.guidance{color:#f4e9d8;font-size:12px;margin-bottom:5px}
+#stats .rank{grid-column:1/-1;color:#ffd360;font-size:12px;font-style:normal;font-weight:700}
+#lesson{position:absolute;left:50%;top:17%;transform:translateX(-50%);width:min(370px,88vw);padding:17px 20px;display:grid;gap:9px;justify-items:center;text-align:center;pointer-events:auto}
+#lesson b{font-size:21px;line-height:1.2;color:#ffd360}
+#lesson small{font-size:12px}
+#lesson p{color:#fff;font-size:15px}
+#lesson kbd{margin:0 2px}
+#lesson button{min-height:32px;padding:4px 12px;font-size:13px;background:none}
+.pips{display:flex;gap:6px}
+.pips i{width:26px;height:4px;border-radius:2px;background:#ffffff33}
+.pips .done{background:#68ebbd}
+.pips .now{background:var(--gold)}
+.flat #bio{left:4%;bottom:8%;text-shadow:0 2px 0 #130f23}
+@media(max-width:990px) and (orientation:landscape),(max-height:635px) and (orientation:landscape){
+ #bio{bottom:9%;gap:5px;width:31vw}
+ #perk{font-size:13px}
+ #quip{font-size:13px;min-height:2.6em}
+ #join #swatches button{min-height:36px;font-size:11px;padding:4px 6px}
+ .premiere{margin-top:1em}
+ #lesson{top:6%;padding:10px 14px;gap:5px}
+ #captions{bottom:13vh}
+}
+@media(max-aspect-ratio:1/1){
+ .three #title3{top:auto;bottom:13%;transform:none;left:6%;right:6%}
+ .three #title3 h1{font-size:19vw}
+ .over{font-size:11px;left:0}
+ .premiere button{flex:1;font-size:15px;padding:12px 9px}
+ .three #tour{top:auto;bottom:6%;left:6%}
+ .three #join{display:flex;flex-direction:column;gap:0;max-height:54dvh;bottom:4.5vh;padding:14px}
+ .three #join #swatches{display:grid;padding:0 0 10px;gap:5px}
+ #join #swatches button{min-height:40px;font-size:12px;padding:5px 7px}
+ .three #join .field{flex:none}
+ #startStory,.three #startStory{margin-top:10px;padding:11px;font-size:15px}
+ #play,.three #play{margin-top:7px;padding:9px;font-size:14px}
+ .three #join #code{margin:4px 0 0}
+ #bio{left:5%;right:5%;top:74px;bottom:auto;width:auto;gap:5px}
+ #bio h2{font-size:34px}
+ #perk{font-size:14px;max-width:62vw}
+ #quip{max-width:52vw;font-size:14px}
+ #lesson{top:24%}
+ #captions{bottom:17vh}
+}
+@media(max-width:760px){#lobby header .status{display:none}}
+/* Keep story cards clear of the stats, toasts and touch controls */
+body:has(#lesson:not([hidden])) #toast{top:40%}
+.flat #join{top:54%;padding:18px 24px}
+.flat #bio{background:#1c1229d9;border-radius:10px;padding:14px 18px}
+@media (min-width:1060px) and (min-height:560px) and (pointer:fine){.three #game #quest{top:186px}}
+@media(max-width:760px){
+ .three #game #quest{top:142px}
+ .three footer{bottom:3px}
+ .three #lobby ~ #credit{bottom:20px}
+ body[data-stage=cinema] #onair{top:3.2vh}
+ #bio #perk{max-width:42vw}
+ #bio #quip{max-width:42vw}
+}
+@media(max-width:760px) and (pointer:coarse){
+ .three #game #hint{left:6px;transform:none;max-width:38vw}
+}
+/* The card never blocks dragging the camera; only its button takes taps */
+.three #game #lesson{pointer-events:none}
+.three #game #lesson button{pointer-events:auto}
+@media(max-aspect-ratio:1/1){#lesson{top:17.5%}}

@@ -1,4 +1,5 @@
 import { dist, TEXT } from './config.js'
+import { cast } from './story.js'
 import { barrier, privateZone } from './world.js'
 import { allow, quadPost } from './phone.js'
 import { clean } from './safety.js'
@@ -12,6 +13,16 @@ export function nickname(value) {
 }
 export function visible(a, b) {
   return !a.blocks.has(b.id) && !b.blocks.has(a.id) && !barrier(a, b)
+}
+// The server picks the line, so everyone in earshot hears the same joke and no
+// client can use this to send its own text.
+export function voiceLine(g, p) {
+  if (p.nextLine > g.time) return
+  p.nextLine = g.time + 1.8
+  p.lineIndex = ((p.lineIndex ?? -1) + 1) % cast[p.look].lines.length
+  for (const q of g.players.values())
+    if (q === p || (visible(p, q) && (dist(p, q) <= TEXT || privateZone(p.zone))))
+      g.send(q, { t: 'quip', id: p.id, look: p.look, line: p.lineIndex })
 }
 export function chat(g, p, a) {
   if ((p.nextChat || 0) > g.time) return g.tip(p, 'Take a breath between messages.')

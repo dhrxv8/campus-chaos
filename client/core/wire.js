@@ -38,6 +38,7 @@ export function pack(s, cache) {
       Math.round(q.y * 100),
       Math.round(q.vx * 10),
       Math.round(q.vy * 10),
+      // Three bits of emote, so 7 is the last one that fits. Widen both ends to add more.
       (q.emote || 0) + (q.speaking ? 8 : 0),
     ]
     const old = known.get(q.id)

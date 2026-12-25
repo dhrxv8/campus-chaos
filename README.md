@@ -28,6 +28,21 @@ Open [localhost:3210](http://localhost:3210) in a current desktop browser with h
 
 For solo play, open **Tempe-Simulator.html** directly or visit [solo mode](http://localhost:3210/?solo). A failed connection or a dropped server also starts a fresh local campus with NPCs. WebGL 2 is the default. A compatibility renderer uses a 2D view if WebGL 2 is unavailable. Browser storage keeps nickname and avatar preferences, plus solo cash, GPA, earned points and wardrobe. The Node host remembers cash, GPA, points and cosmetics using a one-year HttpOnly guest cookie. A second simultaneous tab on the same identity uses a temporary profile. The server never imports a local wallet. A browser may restrict storage for local files.
 
+## Story and characters
+
+The title screen opens on Old Main, where the fictional President Max Sterling gives a 42-second welcome speech. **Skip intro** or Esc goes straight to character select, and an invite link always starts there. **Play story** runs a five-step tutorial the first time, then starts chapter 1. The mission clock starts after the tutorial. **Free roam** skips both.
+
+| Chapter | Mission | Rank when cleared |
+| --- | --- | --- |
+| 1. The 8 AM incident | Be On Time | Roll Call Rookie |
+| 2. Public service announcement | Rivalry Week Prank | Campus Insider |
+| 3. Accidental headliner | Throw The Party | Crowd Favorite |
+| 4. The extra final | Finals Week Boss | Campus Legend |
+
+Continue the story from J. Friends on the same chapter progress together when they join a crew. The chapter saves with the guest profile online and in browser storage in solo mode.
+
+All story text, character looks, perks (`mods`), voice lines, speech timing and tutorial steps live in client/core/story.js. Read perk numbers with `mod(player, key, base)`. The server picks each voice line, so everyone in earshot hears the same one. Speech uses the stock text-to-speech voices on the player's own device, with no recordings. A device with no English voice still shows the captions and speech bubbles.
+
 ## Four-location graphics preview
 
 Open **Graphics** on the title screen or from Esc. Medium is the default. **Show frame rate** adds a live display of the actual rendering dimensions and recent frame rate. Settings persist on that browser. The renderer fits the pixel budget to the viewport and its device pixel ratio. A wide window may have more horizontal pixels and fewer vertical pixels.
@@ -103,6 +118,7 @@ Restart the Node process after updating shared world data so all players use the
 | Nearby text and people controls | Enter and P. Shift + Enter opens room chat. |
 | Campus life, pins and map | C, N and B. Select a map destination to navigate. |
 | Wave, dance, forks up, shrug, facepalm, heart | 1 to 6 |
+| Signature move and voice line | 7 |
 | Missions and exam answers | J, then Z for yes or X for no during Finals |
 | Menu | Esc. Solo pauses while a dialog is open. Online time continues. |
 

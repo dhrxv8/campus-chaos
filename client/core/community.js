@@ -1,6 +1,7 @@
 import { dist, clamp } from './config.js'
 import { sites, closest, door, privateZone } from './world.js'
-import { clean, visible } from './social.js'
+import { clean, visible, voiceLine } from './social.js'
+import { mod } from './story.js'
 import { allow, partyNear, sameCrew } from './phone.js'
 export const stations = ['Quiet', 'Desert Disco', 'Library Lo-Fi', 'Mill After Dark']
 export const prompts = [
@@ -78,10 +79,12 @@ export function community(g, p, a) {
   if(['party','enterParty','teleport','follow','joinParty'].includes(a.t))p.seated=null; if (a.t === 'emote' && Number.isInteger(a.i) && a.i >= 1 && a.i <= 7) {
     p.emote = a.i
     p.poseEnd = now + 2.6
-    if (p.look === 0 && (a.i === 2 || a.i === 7) && !(p.nextDance > now)) {
-      p.vibes = Math.min(100, p.vibes + 4)
+    const groove = a.i === 2 || a.i === 7 ? mod(p, 'danceVibes', 0) : 0
+    if (groove && !(p.nextDance > now)) {
+      p.vibes = Math.min(100, p.vibes + groove)
       p.nextDance = now + 12
     }
+    if (a.i === 7) voiceLine(g, p)
   }
   if (a.t === 'guide') {
     p.guide = !p.guide

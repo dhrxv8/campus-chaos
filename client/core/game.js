@@ -1,4 +1,4 @@
-import { cast, chapters } from './story.js'
+import { cast, chapters, mod } from './story.js'
 import {blocked,benches} from '../geo/navigation.js'
 import { community, socialTick, initSocial, leaveRoom, socialState, daily } from './community.js'
 import { nickname, visible, chat } from './social.js'
@@ -105,7 +105,6 @@ export class Game {
       const chapter = chapters[p.chapter]
       if (!chapter) return this.tip(p, 'Campus Legend · All chapters cleared. Replay any mission with J.')
       start(this, p, chapter.mission)
-      if (p.task) p.task.story = p.chapter
     }
     if (a.t === 'start') start(this, p, a.i)
     if (a.t === 'joinTask') join(this, p, a.id)
@@ -139,7 +138,7 @@ export class Game {
       )
       p.energy = clamp(
         p.energy +
-          dt * ((!p.vehicle && p.input.run && Math.hypot(p.vx, p.vy) > 3 ? (p.look === 2 ? -1.2 : -1.6) : 1) - (p.heat > 85 ? 1.3 : 0)),
+          dt * ((!p.vehicle && p.input.run && Math.hypot(p.vx, p.vy) > 3 ? -mod(p, 'sprintDrain', 1.6) : 1) - (p.heat > 85 ? 1.3 : 0)),
         0,
         100,
       )

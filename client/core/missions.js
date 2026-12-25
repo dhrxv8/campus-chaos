@@ -3,6 +3,7 @@ import { TIMERS, dist, clamp, EVENT_INTERVAL, EVENT_TIME, SPEED } from './config
 import { sites } from './world.js'
 import { drop, attention } from './streets.js'
 import { joinParty, leaveRoom } from './community.js'
+import { chapters, mod } from './story.js'
 export const missions = [
   ['Be On Time', 'Reach Murdock Lecture Hall before roll call.'],
   ['Throw The Party', 'Collect two supplies, meet at Union Tempe, then keep the dance floor alive.'],
@@ -58,6 +59,8 @@ function enroll(g, p, r) {
     points: 0,
     hp: 3,
   }
+  // Anyone on this chapter gets credit, whether they hosted, joined or pressed Continue.
+  if (chapters[p.chapter]?.mission === r.i) p.task.story = p.chapter
   if (r.i === 4 || r.i === 5) {
     Object.assign(p, {
       x: sites.plaza.x + ((slot % 3) - 1) * 1.11,
@@ -239,7 +242,7 @@ export function missionAction(g, p, a) {
       r.chaos = ''
       r.partyVibe += 17
     } else if (!(m.dance > r.elapsed)) {
-      r.partyVibe += p.look === 1 ? 8 : 6
+      r.partyVibe += mod(p, 'partyHype', 6)
       m.dance = r.elapsed + 1.1
     }
     p.emote = 2

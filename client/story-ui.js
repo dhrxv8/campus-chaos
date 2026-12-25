@@ -1,4 +1,4 @@
-import { cast, chapters, ranks, speech, duration } from './core/story.js'
+import { cast, chapters, ranks, speech, duration, beats, lessons } from './core/story.js'
 import { $, btn, icon } from './ui.js'
 import { sound, beep } from './audio.js'
 
@@ -6,13 +6,22 @@ import { sound, beep } from './audio.js'
 const synth = globalThis.speechSynthesis
 synth?.getVoices()
 export function silence() { synth?.cancel() }
-function say(text, { pitch = .77, rate = 1.14 } = {}) {
+const sterling = { voices: ['Grandpa', 'Reed', 'Daniel'], pitch: .95, rate: 1.08 }
+function pick(names = []) {
+  const all = synth?.getVoices().filter(v => v.localService && /^en[-_]/i.test(v.lang)) || []
+  for (const name of names) {
+    const found = all.filter(v => v.name.startsWith(name))
+    if (found.length) return found.find(v => /US/i.test(v.lang)) || found[0]
+  }
+  return all[0]
+}
+function say(text, { voices, pitch = 1, rate = 1 } = {}, volume = .88) {
   silence()
   if (!sound()) return
-  const voice = synth?.getVoices().find(v => v.localService && /^en[-_]/i.test(v.lang))
+  const voice = pick(voices)
   if (!voice || !globalThis.SpeechSynthesisUtterance) return
   const line = new SpeechSynthesisUtterance(text)
-  Object.assign(line, { voice, lang: voice.lang, pitch, rate, volume: .88 })
+  Object.assign(line, { voice, lang: voice.lang, pitch, rate, volume })
   synth.speak(line)
 }
 const motifs = [
@@ -38,9 +47,14 @@ export function showCast(look) {
 }
 const said = new Map()
 export function quip(i) {
-  const actor = cast[i], index = said.get(i) || 0, text = actor.lines[index]
-  said.set(i,(index+1)%actor.lines.length)
-  say(text, actor)
+  const index = said.get(i) || 0
+  said.set(i,(index+1)%cast[i].lines.length)
+  return speakLine(i, index)
+}
+// Friends fade with distance. A muted friend passes volume 0 and stays silent.
+export function speakLine(look, index, volume = .88) {
+  const actor = cast[look], text = actor?.lines[index]
+  if (text && volume > .03) say(text, actor, volume)
   return text
 }
 export function introduction(view, invited) {
@@ -52,7 +66,7 @@ export function introduction(view, invited) {
     $('#join').hidden = $('#bio').hidden = next !== 'cast'
     $('#title3').hidden = next !== 'poster'
     $('#broadcast').hidden = next !== 'cinema'
-    $('#tour').hidden = next === 'cinema'
+    $('#tour').hidden = next !== 'poster'
     view?.cinematic(next === 'cast' ? null : -1)
     if(next === 'cast') $('#startStory').hidden = invited
     if(next === 'cinema'){
@@ -74,10 +88,10 @@ export function introduction(view, invited) {
     const i = speech.findLastIndex(([time])=>elapsed>=time)
     if (i !== lastBeat) {
       $('#line').textContent=speech[i][1]
-      say(speech[i][1])
+      say(speech[i][1], sterling)
       lastBeat=i
     }
-    if (!impact && elapsed>=15.25) {
+    if (!impact && elapsed>=beats.crash) {
       impact=true
       for(let i=0;i<7;i++)beep(910-i*118,i*.067,.21,.05,'triangle')
     }
@@ -89,7 +103,9 @@ export function introduction(view, invited) {
     lastFrame=performance.now()
     if(!document.hidden)lastBeat=-1
   })
-  change(invited?'cast':'poster')
+  // The compatibility renderer has no stage, so it opens on character select.
+  $('#brand').hidden = !!view
+  change(invited || !view ? 'cast' : 'poster')
   return {change,tick,stage:()=>stage}
 }
 export function chapterMenu(index) {
@@ -113,8 +129,45 @@ export function tutorial(p) {
   if(n===undefined)return ''
   const heading='<div class="chapter-tag">'+(n+1)+' / 4 &nbsp; '+chapters[n].title+'</div>'
   if(n!==0)return heading
-  const touch=globalThis.matchMedia?.('(pointer:coarse)').matches
-  const hint=touch?'Push the stick to its edge to sprint. Tap the map to zoom.':
-    'WASD move · Shift sprint · B map'
-  return heading+'<div class="guidance">'+hint+'<br>Follow the gold route to roll call.</div>'
+  return heading+'<div class="guidance">Follow the gold route to roll call. '+(touch()?'Push the stick to its edge':'Hold Shift')+' to sprint.</div>'
+}
+const touch = () => !!globalThis.matchMedia?.('(pointer:coarse)').matches
+// A short hands-on tutorial that runs in the live world before the first mission,
+// so nobody learns the controls while the roll call clock is running.
+export function orientation(view) {
+  // The 2D view has no camera to turn.
+  const steps = lessons.filter(l => view || l.key !== 'look')
+  let index = 0, last, progress
+  const reset = () => { progress = { moved: 0, turned: 0, sprinted: 0, signed: false, mapped: false }; last = null }
+  reset()
+  const draw = () => {
+    const step = steps[index]
+    $('#lesson').hidden = !step
+    if (!step) return
+    $('#lesson').innerHTML = '<small>Freshman orientation · '+(index+1)+' of '+steps.length+'</small><b>'+step.title+'</b>'+
+      '<p>'+(touch()?step.touch:step.keys)+'</p><div class="pips">'+steps.map((_, i)=>'<i class="'+(i<index?'done':i===index?'now':'')+'"></i>').join('')+'</div>'+
+      btn('skipLesson','Skip tutorial')
+  }
+  draw()
+  return {
+    note(key) { progress[key] = true },
+    // Returns true once every step is complete.
+    tick(p, yaw, sprinting) {
+      if (last) {
+        const step = Math.hypot(p.x-last.x, p.y-last.y)
+        if (step < 2) progress.moved += step
+        if (step < 2 && step > .001 && sprinting) progress.sprinted += step
+        progress.turned += Math.abs(Math.atan2(Math.sin(yaw-last.yaw), Math.cos(yaw-last.yaw)))
+      }
+      last = { x: p.x, y: p.y, yaw }
+      if (steps[index]?.test(progress)) {
+        beep(740, 0, .12, .04, 'triangle'); beep(988, .09, .16, .04, 'triangle')
+        index++
+        reset()
+        draw()
+      }
+      return index >= steps.length
+    },
+    end() { index = steps.length; draw() },
+  }
 }

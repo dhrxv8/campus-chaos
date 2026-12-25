@@ -34,7 +34,7 @@
    <p id="quip"></p>
  </section>
  <form id="join" class="panel" hidden>
-  <h2>Choose your student</h2>
+  <h2>Choose your character</h2>
   <div class="portrait"><span id="outfit"></span><canvas id="student" width="160" height="64"></canvas>
    <button type="button" aria-label="Previous avatar" class="square" data-do="prev"><i data-icon="left"></i></button>
    <button type="button" aria-label="Next avatar" class="square" data-do="next"><i data-icon="right"></i></button>
@@ -63,6 +63,7 @@
  </header>
  <button id="event" class="dark" data-do="event" hidden></button>
  <div id="quest" class="dark" hidden></div>
+ <section id="lesson" class="dark" hidden aria-live="polite"></section>
  <button id="mini" class="dark" data-do="map"><canvas width="432" height="276" id="radar"></canvas><span id="location"></span></button>
  <nav id="comms"><button id="pocket" data-do="phone" aria-label="Phone"><i data-icon="phone"></i><span>Phone</span><em id="pocketBadge" hidden></em></button><button id="campus" data-do="invite"></button><button data-do="people" aria-label="People"><i data-icon="people"></i></button><button id="voice" data-do="voice" aria-label="Voice"><i data-icon="mic"></i><span id="mode">Voice</span></button><button data-do="chat" aria-label="Chat"><i data-icon="chat"></i><span>Chat</span></button></nav>
  <form id="chatbox" hidden><select aria-label="Chat channel" id="channel"><option value="near">Nearby</option><option value="all">Campus</option></select><input id="message" placeholder="Say something nearby…" maxlength="120" autocomplete="off"><button>Send</button></form>

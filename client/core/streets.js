@@ -1,3 +1,4 @@
+import { mod } from './story.js'
 import {safePoint} from '../geo/navigation.js'
 import { SPEED, MODES, clamp, dist } from './config.js'
 import { closest, move, sites, blocked } from './world.js'
@@ -116,7 +117,7 @@ export function activity(g, p) {
   if (s.job === 'gig') {
     if (p.nextGig > g.time) return g.tip(p, 'Next shift in ' + Math.ceil(p.nextGig - g.time) + 's.')
     if (p.energy < 15) return g.tip(p, 'Get coffee or rest at the dorms.')
-    const wage = p.look === 4 ? 25 : 22
+    const wage = mod(p, 'gigWage', 22)
     p.cash += wage
     p.energy -= 14
     p.nextGig = g.time + 12
@@ -136,7 +137,7 @@ export function study(g, p, a) {
   if (!p.quiz || !p.zone) return
   const ok = p.quiz.answer === a.value && g.time < p.quiz.end
   p.quiz = null
-  if (ok) p.gpa = Math.min(4, p.gpa + (p.look === 3 ? 0.1 : 0.075))
+  if (ok) p.gpa = Math.min(4, p.gpa + mod(p, 'studyGain', 0.075))
   g.tip(p, ok ? 'Correct! GPA up.' : 'Try again. The curve is generous.')
 }
 export function attention(g, p, amount = 1) {
