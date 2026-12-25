@@ -86,6 +86,7 @@ The main sides were compared with photos. Sides that no photo shows are inferred
 - Social Sciences ([ref 1](https://commons.wikimedia.org/wiki/Category:Social_Sciences_Building_%28Arizona_State_University%29))
 - Stadium south building ([ref 1](https://commons.wikimedia.org/wiki/Category:Sun_Devil_Stadium))
 - Stauffer Communication Arts ([ref 1](https://commons.wikimedia.org/wiki/Category:Stauffer_Communication_Arts_Building))
+- Student Health Services ([ref 1](https://commons.wikimedia.org/wiki/Category:Health_Service_Building_%28Arizona_State_University%29))
 - Student Pavilion ([ref 1](https://archello.com/nl/project/arizona-state-university-student-pavilion), [ref 2](https://hga.com/projects/arizona-state-university-student-pavilion/))
 - Student Services ([ref 1](https://commons.wikimedia.org/wiki/Category:Student_Services_Building_%28Arizona_State_University%29))
 - Sun Devil Fitness Complex ([ref 1](https://commons.wikimedia.org/wiki/Category:Sun_Devil_Fitness_Complex))
@@ -114,7 +115,6 @@ Right place, outline and general look, but few photos were found, or some sides 
 - First United Methodist ([ref 1](https://shipoffools.com/mystery-worshipper/first-united-methodist-tempe-arizona-usa/))
 - Institute of Religion
 - Mill Avenue residence hall ([ref 1](https://disrupt.asu.edu/2024-25/creativity-and-connection), [ref 2](https://cfo.asu.edu/mill-ave-housing))
-- Student Health Services ([ref 1](https://commons.wikimedia.org/wiki/Category:Health_Service_Building_%28Arizona_State_University%29))
 - Student high-rises ([ref 1](https://www.pac-clad.com/case-study/oliv-apartments/))
 - Terrace Road garage
 - University Gateway ([ref 1](https://news.asu.edu/20250114-university-news-new-facilities-focus-enhancing-university-experience))

@@ -531,15 +531,20 @@ function murdock(k, rows) {
 
 // ---- Student Health: brick bars behind bronze slatted bays with lifted canopies ----
 function health(k, rows) {
-  const id = 30406705, base = ground(rows[id][0][1][0]), brick = 0xc67355, bronze = 0x45454a, roof = 0xddd9d0, glassy = { type: 'curtain', col: 1.6, frame: 0x6f6c69, tint: 0xb9c6ca }
+  const id = 30406705, base = ground(rows[id][0][1][0]), brick = 0xc67355, bronze = 0x2f2e33, roof = 0xddd9d0, glassy = { type: 'curtain', col: 1.6, frame: 0x6f6c69, tint: 0xb9c6ca }
   const win = { w: 1.1, h: 2, sill: 0.9, in: 0.22, rows: [0.35], frame: 0x4d4a47 }, wall = { type: 'open', mat: 'brick', hex: brick, bay: 3.4, storey: 4.2, win }, cap = { roof, parapet: { h: 0.3, w: 0.3, out: 0.04, hex: bronze } }
   part(k, id, rect(847, 969.3, 870, 982.4), base, 8.7, () => [wall], cap); part(k, id, rect(846, 991, 867.2, 1006.4), base, 8.7, () => [wall], cap)
   part(k, id, rect(849, 982.2, 869, 991.2), base, 7.2, (e) => faces(e) === 'E' ? [{ ...glassy, lines: [0.5] }] : [wall], cap)
   // North gallery: a deep bronze roof on square posts, two storeys high.
   const deep = (x0, z0, x1, z1, y, lift, side) => { const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, n = Math.round((x1 - x0 + z1 - z0) / 3); const P = (x, z, h) => [x, y + h + (side === 'E' ? (x - x0) / (x1 - x0) : side === 'S' ? (z - z0) / (z1 - z0) : side === 'N' ? (z1 - z) / (z1 - z0) : 0) * lift, z], q = [[x0, z1], [x1, z1], [x1, z0], [x0, z0]]
-    k.quad('paint', ...q.map((p) => P(...p, 0.24)), 0x8f8b86); k.quad('paint', ...[...q].reverse().map((p) => P(...p, 0)), 0x6b6a6c)
+    k.quad('paint', ...q.map((p) => P(...p, 0.24)), 0x8f8b86); k.quad('paint', ...[...q].reverse().map((p) => P(...p, 0)), 0xb4b9bf)
+    // Pale corrugated deck seen from below, on black ribs that run up the slope.
+    const rib = (a, b, c, d, w, h, hex) => { const r = [[a, d], [b, d], [b, c], [a, c]]; k.quad('paint', ...[...r].reverse().map((p) => P(...p, -h)), hex); if (h > 0.05) r.forEach((p, i) => { const s = r[(i + 1) % 4]; k.quad('paint', P(...p, -h), P(...s, -h), P(...s, 0), P(...p, 0), hex) }) }
+    const long = side === 'E', m = Math.max(2, Math.round((long ? z1 - z0 : x1 - x0) / 1.5)), g = Math.round((long ? x1 - x0 : z1 - z0) / 0.16)
+    for (let i = 0; i < g; i += 2) { const s = 0.16 * i; if (long) rib(x0 + s, x0 + s + 0.16, z0, z1, 0, 0.012, 0x8f959c); else rib(x0, x1, z0 + s, z0 + s + 0.16, 0, 0.012, 0x8f959c) }
+    for (let i = 0; i <= m; i++) { const c = (long ? z0 : x0) + 0.09 + (i * ((long ? z1 - z0 : x1 - x0) - 0.18)) / m; if (long) rib(x0, x1, c - 0.08, c + 0.08, 0, 0.24, bronze); else rib(c - 0.08, c + 0.08, z0, z1, 0, 0.24, bronze) }
     q.forEach((p, i) => { const r = q[(i + 1) % 4]; k.quad('paint', P(...p, 0), P(...r, 0), P(...r, 0.24), P(...p, 0.24), bronze) }) ; return [cx, cz, n] }
-  deep(845.4, 966.6, 871.6, 969.8, base + 8 * M, 0.35, 'N'); for (let x = 846; x < 871.5; x += 3.55) k.box(x, base + 4 * M, 967.3, 0.34, 8 * M + 0.3, 0.34, 0x4c4c50)
+  deep(845.4, 966.6, 871.6, 969.8, base + 8 * M, 0.35, 'N'); for (let x = 846; x < 871.5; x += 3.55) k.box(x, base + 4 * M, 967.3, 0.34, 8 * M + 0.3, 0.34, 0x3a393e)
   // East bays: glass, slatted screens, and a canopy rising away from the wall.
   const bay = (x0, z0, x1, z1, h) => { part(k, id, rect(x0, z0, x1, z1), base, h, (e) => faces(e) === 'E' || faces(e) === 'S' || faces(e) === 'N' ? [{ ...glassy, lines: [0.33, 0.66] }] : [{ mat: 'brick', hex: brick }], { roof, parapet: { h: 0.1, hex: bronze } }); deep(x0 - 1, z0 - 0.9, x1 + 1.4, z1 + 0.9, base + (h + 0.4) * M, 0.75, 'E') }
   const slats = (e, u0, u1, y0, y1, w, gaps) => { const n = Math.round((y1 - y0) / 0.14); for (let i = 0; i < n; i++) { const y = y0 + (i + 0.5) * (y1 - y0) / n; if (!gaps) { k.on(e, (u0 + u1) / 2, y, w, u1 - u0, 0.1, 0.08, bronze, 'ftu'); continue } let u = u0; while (u < u1 - 0.05) { const r = Math.abs(Math.sin(i * 7.3 + u * 3.1)), l = Math.min(u1 - u, 0.7 + r * 1.5); if (r > 0.2) k.on(e, u + l / 2, y, w, l, 0.105, 0.08, bronze, 'ftu'); u += l } } for (const u of [u0, u1]) k.on(e, u, (y0 + y1) / 2, w, 0.1, y1 - y0, 0.12, bronze) }
@@ -549,6 +554,13 @@ function health(k, rows) {
   for (const x of X) for (const z of Z) k.box(x, base + hi / 2, z, 0.26, hi + 0.4, 0.26, bronze)
   slats({ a: [X[0], Z[1]], t: [1, 0], n: [0, 1], l: 6.2 }, 0.1, 6.1, base + 0.5, base + hi - 0.4, 0, 1); slats({ a: [X[1], Z[1]], t: [0, -1], n: [1, 0], l: 5.8 }, 0.1, 5.7, base + 0.5, base + hi - 0.4, 0, 1)
   k.box((X[0] + X[1]) / 2, base + 4.2 * M, (Z[0] + Z[1]) / 2, 6, 0.24, 5.6, 0x7b7672); deep(X[0] - 1.5, Z[0] - 1.4, X[1] + 1.6, Z[1] + 1.5, base + hi, 0.8, 'S')
+  // Three screened window bays under small canopies on the south wall, seen in the photo and the aerial.
+  for (const [a, b] of [[847.9, 850], [851.9, 856.1], [857.5, 861.8]]) {
+    const y1 = base + 7.4 * M
+    for (const x of [a, b]) k.box(x, base + 3.7 * M, 1007.3, 0.16, 7.4 * M, 0.16, bronze)
+    slats({ a: [a, 1007.3], t: [1, 0], n: [0, 1], l: b - a }, 0.08, b - a - 0.08, base + 0.9, y1 - 0.5, 0, 1)
+    deep(a - 0.5, 1006.4, b + 0.5, 1008.2, y1, 0.3, 'S')
+  }
   door(k, [id], 'HSB', { wide: 3.4, canopy: bronze, frame: 0xb7b5b0, sign: { fg: '#f2ede4', bg: '#544f4b' } })
 }
 
@@ -823,7 +835,7 @@ export const buildings = [
   { ids: [12350154], name: 'Nelson Fine Arts Center', match: 'matched', refs: ['https://commons.wikimedia.org/wiki/Category:Arizona_State_University_Art_Museum'], build: nelson },
   { ids: [28822368], name: 'Neeb Hall', match: 'matched', refs: ['https://commons.wikimedia.org/wiki/File:Arizona_State_University,_Tempe_Main_Campus,_Tempe,_AZ_-_panoramio_(93).jpg'], build: neeb },
   { ids: [554566585], name: 'Murdock Lecture Hall', match: 'matched', refs: ['https://commons.wikimedia.org/wiki/Category:Murdock_Lecture_Hall'], build: murdock },
-  { ids: [30406705], name: 'Student Health Services', match: 'approximate', refs: ['https://commons.wikimedia.org/wiki/Category:Health_Service_Building_(Arizona_State_University)'], build: health },
+  { ids: [30406705], name: 'Student Health Services', match: 'matched', refs: ['https://commons.wikimedia.org/wiki/Category:Health_Service_Building_(Arizona_State_University)'], build: health },
   { ids: [28822451, 28822457, 1125253247], name: 'College of Design', match: 'matched', refs: ['https://commons.wikimedia.org/wiki/Category:College_of_Design_North'], build: design },
   { ids: [28822362], name: 'Stauffer Communication Arts', match: 'matched', refs: ['https://commons.wikimedia.org/wiki/Category:Stauffer_Communication_Arts_Building'], build: stauffer },
   { ids: [1484828002], name: 'Wilson Hall', match: 'matched', refs: ['https://news.asu.edu/20250114-university-news-new-facilities-focus-enhancing-university-experience'], build: wilson },
