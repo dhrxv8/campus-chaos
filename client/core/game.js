@@ -4,6 +4,8 @@ import { community, socialTick, initSocial, leaveRoom, socialState, daily } from
 import { nickname, visible, chat } from './social.js'
 import { VIEW, DAY, SPAWN, clamp, dist } from './config.js'
 import { initNpcs, npcTick, npcsFor, talk } from './npcs.js'
+import { shove } from './shove.js'
+import { down } from './falls.js'
 import { sites, move, closest, shaded } from './world.js'
 import { garage, interact, activity, traffic, drop, study } from './streets.js'
 import {
@@ -80,6 +82,9 @@ export class Game {
     this.send(p, { t: 'tip', text })
   }
   action(p, a) {
+    // Flat on the floor. Steering and talking still work, the rest waits.
+    if(down(p,this.time)&&['jump','sit','use','action','emote'].includes(a.t))return
+    if(a.t==='shove')return shove(this,p)
     if(a.t==='jump' && !p.ride&&!p.vehicle&&p.seated==null&&p.energy>3&&this.time-(p.jumpAt??-1)>.8){p.jumpAt=this.time;p.energy-=2}
     if(a.t==='sit'){
       if(p.seated!=null){p.seated=null;return}
@@ -125,7 +130,7 @@ export class Game {
     daily(this)
     this.hour = (9 + (this.time * 24) / DAY) % 24
     for (const p of this.players.values()) {
-      const locked = (p.task?.i === 4 && this.runs.get(p.task.id)?.elapsed < 9) || p.task?.hp === 0
+      const locked = (p.task?.i === 4 && this.runs.get(p.task.id)?.elapsed < 9) || p.task?.hp === 0 || down(p, this.time)
       move(p, locked ? idle() : socialTick(this, p), dt)
       p.heat = clamp(
         p.heat + dt * (shaded(p) ? -4 : this.hour > 7 && this.hour < 19 ? 0.48 : -1),
@@ -181,6 +186,7 @@ export class Game {
         ride,
         speaking,
         jumpAt:q.jumpAt,seated:q.seated,sitSide:q.sitSide,skin:q.skin,features:q.features,shoes:q.shoes,pack:q.pack,
+        fellAt:q.fellAt,fellDir:q.fellDir,shoveAt:q.shoveAt,shoveDir:q.shoveDir,
         x: +q.x.toFixed(2),
         y: +q.y.toFixed(2),
         vx: +q.vx.toFixed(1),

@@ -1,5 +1,6 @@
 import { introduction, showCast, silence, quip, speakLine, orientation, chapterMenu, chapterResult, tutorial } from './story-ui.js'
-import { hearNpcs, npcHint } from './npc-ui.js'
+import { hearNpcs, npcHint, shoveHint } from './npc-ui.js'
+import { down } from './core/falls.js'
 import { ranks } from './core/story.js'
 import {benches} from './geo/navigation.js'
 import { controls } from './controls.js'
@@ -258,7 +259,7 @@ const help = () =>
     'How to play',
     `<p>Hang out on Palm Walk, beat the bell and find your people. Murdock Lecture Hall is west of Palm Walk.</p>
 <div class="tile"><div><kbd>WASD</kbd> Move · <kbd>Shift</kbd> Sprint or brake</div><div><kbd>E</kbd> Enter or leave · <kbd>Space</kbd> Action</div>
-<div><kbd>Q</kbd> Jump · <kbd>F</kbd> Sit on a bench</div><div>Drag to look · Arrow keys to orbit · Scroll to zoom · H to reset</div><div><kbd>Enter</kbd> Nearby · Shift + Enter campus chat</div><div><kbd>V</kbd> Talk · <kbd>M</kbd> Mute · <kbd>P</kbd> People</div><div><kbd>C</kbd> Social · <kbd>N</kbd> Notes · <kbd>1–6</kbd> Emotes · <kbd>7</kbd> Signature</div><div><kbd>B</kbd> Map · <kbd>J</kbd> Missions · <kbd>Esc</kbd> Menu</div></div><p>Follow the gold marker. Cool off under palms or duck inside when your heat meter fills.</p>` +
+<div><kbd>Q</kbd> Jump · <kbd>F</kbd> Sit on a bench · <kbd>X</kbd> Shove a character</div><div>Drag to look · Arrow keys to orbit · Scroll to zoom · H to reset</div><div><kbd>Enter</kbd> Nearby · Shift + Enter campus chat</div><div><kbd>V</kbd> Talk · <kbd>M</kbd> Mute · <kbd>P</kbd> People</div><div><kbd>C</kbd> Social · <kbd>N</kbd> Notes · <kbd>1–6</kbd> Emotes · <kbd>7</kbd> Signature</div><div><kbd>B</kbd> Map · <kbd>J</kbd> Missions · <kbd>Esc</kbd> Menu</div></div><p>Follow the gold marker. Cool off under palms or duck inside when your heat meter fills.</p>` +
       btn('close', 'Got it', 'primary'),
   )
 function people() {
@@ -583,7 +584,9 @@ window.addEventListener('keydown', (e) => {
     lastRadio = -1
     toast(station ? 'Station ' + station : 'Radio off')
   }
-  if (k === 'KeyZ' || k === 'KeyX') send('answer', { value: k === 'KeyZ' })
+  // X answers in the finals boss and shoves everywhere else.
+  if (k === 'KeyX' && state.me.task?.i !== 5) send('shove')
+  else if (k === 'KeyZ' || k === 'KeyX') send('answer', { value: k === 'KeyZ' })
   if(k==='KeyQ')send('jump')
   if(k==='KeyF')send('sit')
   if(k==='KeyH')scene3?.center()
@@ -601,7 +604,7 @@ window.addEventListener('keydown', (e) => {
 })
 setInterval(() => {
   if (!net) return
-  if (!state || open() || !$('#chatbox').hidden) return send('input', { x: 0, y: 0 })
+  if (!state || open() || !$('#chatbox').hidden || down(state.me, state.time)) return send('input', { x: 0, y: 0 })
   const { x, y, run,touchSprint } = axes(keys, scene3)
   sprinting = run||(!state.me.vehicle&&touchSprint)
   const steer = state.me.vehicle >= 3 && !state.me.ride && Math.abs(y) > 0.4 && scene3
@@ -688,7 +691,7 @@ function frame(ms) {
     const passenger = state.players.find((a) => a.vehicle && !a.ride && dist(a, p) < 1.75)
     const seat=closest(p,benches)
     $('#hint').innerHTML = p.seated!=null?'<kbd>F</kbd> Stand up':!p.zone&&!p.task&&!p.vehicle&&seat&&dist(p,seat)<1.62?'<kbd>F</kbd> Sit on bench':p.zone
-      ? '<kbd>E</kbd> Exit ' + region(p) + (act ? ' · <kbd>Space</kbd> ' + act : '')
+      ? '<kbd>E</kbd> Exit ' + region(p) + (act ? ' · <kbd>Space</kbd> ' + act : '') + shoveHint(state)
       : p.vehicle
         ? MODES[p.vehicle] + ' · <kbd>E</kbd> Leave · <kbd>R</kbd> Radio · <kbd>Shift</kbd> Brake'
         : v
@@ -702,7 +705,7 @@ function frame(ms) {
                 ? '<kbd>E</kbd> Enter ' + s.name
                 : p.task
                   ? 'Hold <kbd>Shift</kbd> to sprint'
-                  : dist(p,s)<2.45?'<kbd>E</kbd> '+escape(s.name):'<kbd>WASD</kbd> Move · <kbd>J</kbd> Missions · <kbd>C</kbd> Social'
+                  : dist(p,s)<2.45?'<kbd>E</kbd> '+escape(s.name):'<kbd>WASD</kbd> Move · <kbd>J</kbd> Missions · <kbd>C</kbd> Social'+shoveHint(state)
     $('#event').hidden = !state.event
     if (state.event)
       $('#event').textContent =

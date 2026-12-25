@@ -41,6 +41,9 @@ export function controls(send, voice, menu) {
         case 'Space':
           send('action')
           break
+        case 'Shove':
+          send('shove')
+          break
         case 'Z':
         case 'X':
           send('answer', { value: b.dataset.touch === 'Z' })

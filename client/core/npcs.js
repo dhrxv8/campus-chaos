@@ -9,10 +9,13 @@ import { dist, rng } from './config.js'
 import { sites, buildings, crowd, move, closest, blocked, path, door, hitsFurniture, students } from './world.js'
 import { dodge } from './streets.js'
 import { mod } from './story.js'
+import { down } from './falls.js'
+import { gossip } from './shove.js'
+import { visitors, initTour, tourTick, tourMove } from './tour.js'
 
 export const REPEAT = 600 // seconds before the same surprise can find the same player again
-const SEEN = 26.5 // the 3D view draws people up to 26 tiles away
-const AWAKE = 42
+export const SEEN = 26.5 // the 3D view draws people up to 26 tiles away
+export const AWAKE = 42
 const DENSITY = 8 // people within 22 tiles of any player
 const COMPANY = 2 // named characters near any player
 const WAVE = 1, DANCE = 2, CRY = 5, HEART = 6, SHOW = 7
@@ -21,7 +24,7 @@ const nightSpots = ['mill', 'bar', 'GLVCC', 'GLVA', 'pizza']
 const isParty = (zone) => zone.startsWith('party:')
 const livable = (zone) => !!sites[zone] || isParty(zone)
 // Anything scored: missions, races, and later the mini games.
-const busy = (p) => !!(p.task || p.match)
+export const busy = (p) => !!(p.task || p.match)
 
 export function initNpcs(g) {
   const r = rng(Math.floor(Math.random() * 2 ** 31))
@@ -32,7 +35,8 @@ export function initNpcs(g) {
   }
   // Named characters take the last places in the crowd, so the total stays the same.
   const people = crowd()
-  people.length -= characters.length
+  const tourists = visitors()
+  people.length -= characters.length + tourists.length
   people.forEach((n, i) => dress(g, n, i))
   g.npcs = people.concat(
     characters.map((c, i) => {
@@ -43,7 +47,9 @@ export function initNpcs(g) {
         x: at.x, y: at.y, home: { x: at.x, y: at.y }, face: 1, vx: 0, vy: 0, energy: 100, npc: true, zone: '',
       }
     }),
+    tourists,
   )
+  initTour(g)
 }
 function dress(g, n, i) {
   const { int } = g.npc
@@ -56,7 +62,7 @@ function dress(g, n, i) {
 
 // ---- Talking ---------------------------------------------------------------------
 // A shuffled bag per list, so every version is heard before any repeats.
-function pick(g, list) {
+export function pick(g, list) {
   let bag = g.npc.bags.get(list)
   if (!bag?.length) {
     bag = [...list]
@@ -69,7 +75,7 @@ function pick(g, list) {
   return bag.pop()
 }
 export const readingTime = (text) => 2.4 + text.length * 0.045
-function say(g, n, list, to) {
+export function say(g, n, list, to) {
   const text = typeof list === 'string' ? list : pick(g, list)
   n.line = text
   // Rounded so it survives the wire unchanged.
@@ -80,18 +86,20 @@ function say(g, n, list, to) {
   if (!g.npc.talking.includes(n)) g.npc.talking.push(n)
 }
 // Never more than two people talking around one player, or nobody can read any of it.
-const crowded = (g, at, limit = 2) =>
+export const crowded = (g, at, limit = 2) =>
   g.npc.talking.filter((n) => n.until > g.time && (n.zone || '') === (at.zone || '') && dist(n, at) < 14).length >= limit
+// Free to say or do something.
+export const idleHands = (g, n) => !n.script && !(n.until > g.time) && !down(n, g.time)
 const pose = (g, n, emote, seconds) => Object.assign(n, { act: emote, actEnd: g.time + seconds })
 // Every reward and penalty goes through here. When the aura score is merged, set
 // g.aura = (p, ...rest) => aura(g, p, ...rest) in Game and it counts these too.
-function vibe(g, p, n, by, key, text) {
+export function vibe(g, p, n, by, key, text) {
   p.vibes = Math.min(100, Math.max(0, p.vibes + by))
   if (key) g.aura?.(p, { key, amount: by * 25, text }, { against: n.id })
 }
 
 // ---- Places ----------------------------------------------------------------------
-function spot(g, at, near, far, ok) {
+export function spot(g, at, near, far, ok) {
   for (let i = 0; i < 26; i++) {
     const a = g.npc.r() * Math.PI * 2, d = near + g.npc.r() * (far - near)
     const q = { x: at.x + Math.cos(a) * d, y: at.y + Math.sin(a) * d }
@@ -105,16 +113,16 @@ export function clear(a, b) {
     if (blocked({ x: a.x + ((b.x - a.x) * i) / n, y: a.y + ((b.y - a.y) * i) / n })) return false
   return true
 }
-const outdoors = (g) => [...g.players.values()].filter((p) => !p.zone)
-const unseen = (g, q) => outdoors(g).every((p) => dist(p, q) > SEEN)
-function relocate(g, n, q, home = q) {
+export const outdoors = (g) => [...g.players.values()].filter((p) => !p.zone)
+export const unseen = (g, q) => outdoors(g).every((p) => dist(p, q) > SEEN)
+export function relocate(g, n, q, home = q) {
   Object.assign(n, { x: q.x, y: q.y, vx: 0, vy: 0, home: { x: home.x, y: home.y }, jam: 0, detour: 0, line: undefined, until: 0 })
   n.nightlife = !n.who && nightSpots.includes(closest(n.home).id)
 }
 
 // ---- Walking ---------------------------------------------------------------------
 // Returns true on arrival. When a wall stops someone they sidestep, then give up.
-function walk(g, n, goal, stop, dt, pace = 1, run = false) {
+export function walk(g, n, goal, stop, dt, pace = 1, run = false) {
   const d = dist(n, goal)
   if (d <= stop) {
     n.vx = n.vy = 0
@@ -136,12 +144,28 @@ function walk(g, n, goal, stop, dt, pace = 1, run = false) {
   }
   return false
 }
-const stand = (n) => { n.vx = n.vy = 0 }
+export const stand = (n) => { n.vx = n.vy = 0 }
+
+// Thrown a little way, then flat on the floor. Reported as standing, so nobody turns to walk.
+function tumble(g, n, dt) {
+  const age = g.time - n.fellAt
+  n.emote = 0
+  if (age < 0.45) move(n, { x: Math.sin(n.fellDir), y: Math.cos(n.fellDir), run: true }, dt * (1 - age / 0.45) * (n.zone ? 2 : 1))
+  stand(n)
+}
 
 function step(g, n, dt) {
+  if (down(n, g.time)) return tumble(g, n, dt)
   n.emote = n.actEnd > g.time ? n.act : 0
+  if (n.slideEnd > g.time) {
+    // Shoving a moonwalker only helps him.
+    n.emote = SHOW
+    move(n, { x: Math.sin(n.slideDir), y: Math.cos(n.slideDir) }, dt * 2.2 * Math.min(1, n.slideEnd - g.time))
+    return stand(n)
+  }
   if (n.script) return n.script.move?.(n, dt)
   if (n.zone) return stand(n)
+  if (n.tour) return tourMove(g, n.tour, n, dt)
   if (dodge(g, n, dt)) {
     if (!(n.yelped > g.time) && !crowded(g, n, 3)) {
       n.yelped = g.time + 20
@@ -211,23 +235,22 @@ function stroll(g, n, dt) {
 }
 
 // ---- Watching players ------------------------------------------------------------
-function recall(g, p) {
+export function recall(g, p) {
   let m = g.npc.memory.get(p.id)
   if (!m) {
     m = { born: g.time, x: p.x, y: p.y, zone: p.zone, stillAt: g.time, met: new Map(), gags: {}, gagAt: -99,
-      poseEnd: p.poseEnd, jumpAt: p.jumpAt, nextGreet: g.time + 3, nextReact: 0, nextIdle: g.time + 5, nextCast: 0, fresh: true }
+      poseEnd: p.poseEnd, jumpAt: p.jumpAt, nextGreet: g.time + 3, nextReact: 0, nextIdle: g.time + 5, nextCast: 0, fresh: true, shoves: new Map(), spree: [] }
     g.npc.memory.set(p.id, m)
   }
   return m
 }
-const around = (g, p, r) => {
+export const around = (g, p, r) => {
   const pool = p.zone ? (g.npc.rooms.get(p.zone) || []).concat(g.npcs.filter((n) => n.zone === p.zone)) : g.npcs.filter((n) => !n.zone)
   return pool.filter((n) => dist(n, p) < r).sort((a, b) => dist(a, p) - dist(b, p))
 }
 function react(g, p, m, event, r = 4.8) {
   if (m.nextReact > g.time || crowded(g, p, 3)) return
-  const free = (n) => !n.script && !(n.until > g.time)
-  const near = around(g, p, r).filter(free)
+  const near = around(g, p, r).filter((n) => idleHands(g, n))
   const n = near.find((n) => n.who && byId[n.who].lines[event]) || near.find((n) => !n.who && crowdLines[n.mood]?.[event])
   if (!n) return
   m.nextReact = g.time + 3.5
@@ -271,7 +294,7 @@ function watch(g, p, m) {
 }
 function greet(g, p, m) {
   if (m.nextGreet > g.time || p.vehicle || crowded(g, p)) return
-  const n = around(g, p, 4.2).find((n) => n.who && !n.script && !(n.quiet > g.time) && !(m.met.get(n.who) > g.time))
+  const n = around(g, p, 4.2).find((n) => n.who && !n.script && !down(n, g.time) && !(n.quiet > g.time) && !(m.met.get(n.who) > g.time))
   if (!n) return
   const c = byId[n.who], late = g.hour > 21 || g.hour < 5
   m.met.set(n.who, g.time + 75)
@@ -282,7 +305,7 @@ function greet(g, p, m) {
 export const TALK = 1.9
 export function talk(g, p) {
   if (p.zone || p.vehicle) return false
-  const n = around(g, p, TALK).find((n) => n.who && n.script?.type !== 'show')
+  const n = around(g, p, TALK).find((n) => n.who && n.script?.type !== 'show' && !down(n, g.time))
   if (!n) return false
   const m = recall(g, p)
   if (m.nextTalk > g.time) return true
@@ -299,7 +322,7 @@ function chatter(g, p, m) {
   if (m.nextIdle > g.time) return
   m.nextIdle = g.time + 5 + g.npc.r() * 6
   if (crowded(g, p)) return
-  const near = around(g, p, p.zone ? 12 : 8).filter((n) => !n.script && !(n.quiet > g.time))
+  const near = around(g, p, p.zone ? 12 : 8).filter((n) => !n.script && !down(n, g.time) && !(n.quiet > g.time) && !(n.tour && n.tour.stage !== 'walk'))
   if (!near.length) return
   const n = near[g.npc.int(near.length)]
   if (n.room) return say(g, n, n.room)
@@ -329,7 +352,7 @@ function populate(g) {
     if (!fresh) need = Math.min(need, 2)
     if (need > 0)
       for (const n of g.npcs) {
-        if (n.who || n.kind === 'club' || n.script || n.far < AWAKE) continue
+        if (n.who || n.kind === 'club' || n.tour || n.script || n.far < AWAKE) continue
         const at = place()
         if (!at) break
         relocate(g, n, at, fresh ? at : spot(g, p, 4, 13, () => true) || at)
@@ -340,7 +363,7 @@ function populate(g) {
     const here = g.npcs.filter((n) => n.who && !n.zone && dist(n, p) < 24).length
     if (here >= COMPANY) continue
     m.nextCast = g.time + 9
-    const free = g.npcs.filter((n) => n.who && !n.zone && !n.script && !['dancer', 'cat'].includes(byId[n.who].role) && n.far > SEEN && !g.players.has(n.visit))
+    const free = g.npcs.filter((n) => n.who && !n.zone && !n.script && !['dancer', 'cat'].includes(byId[n.who].role) && n.far > SEEN && !n.tour && !g.players.has(n.visit))
     // Whoever this player has not met for longest.
     const last = (n) => (m.met.get(n.who) || 0) + s.r()
     const n = free.sort((a, b) => last(a) - last(b))[0]
@@ -376,6 +399,7 @@ function house(g) {
   }
 }
 function indoors(g, n, dt) {
+  if (down(n, g.time)) return tumble(g, n, dt)
   n.emote = n.actEnd > g.time ? n.act : n.groove && Math.sin(g.time * 0.35 + n.home.x * 3) > -0.3 ? DANCE : 0
   if (n.emote || (n.until > g.time && n.lineTo)) return stand(n)
   n.phase = (n.phase ?? g.npc.r() * 6) + dt * 0.35
@@ -386,14 +410,14 @@ function indoors(g, n, dt) {
 // Never during anything scored, and never the same one twice in ten minutes.
 const eligible = (g, p, type) => {
   const m = recall(g, p)
-  return !busy(p) && !p.vehicle && !p.ride && !(m.gags[type] > g.time - REPEAT) && m.gagAt < g.time - 30
+  return !busy(p) && !p.vehicle && !p.ride && !down(p, g.time) && !(m.gags[type] > g.time - REPEAT) && m.gagAt < g.time - 30
 }
 const mark = (g, p, type) => {
   const m = recall(g, p)
   m.gags[type] = m.gagAt = g.time
 }
 // A script borrows people from the world and always gives them back.
-function run(g, script, cast) {
+export function run(g, script, cast) {
   script.cast = cast
   script.at = g.time
   for (const n of cast) {
@@ -403,14 +427,14 @@ function run(g, script, cast) {
   }
   g.npc.scripts.push(script)
 }
-function finish(g, script) {
+export function finish(g, script) {
   script.over = true
   for (const n of script.cast) if (n.script === script) {
     n.script = null
     if (!n.zone) n.home = { x: n.x, y: n.y }
   }
 }
-const bystander = (g) => (n) => !n.who && !n.script && n.kind === 'student' && !n.zone && n.mood !== 'crying' && !(n.until > g.time)
+const bystander = (g) => (n) => !n.who && !n.script && n.kind === 'student' && !n.zone && n.mood !== 'crying' && !(n.until > g.time) && !down(n, g.time)
 
 // Somebody waves. You wave back. It was never about you.
 function wrongWave(g, p) {
@@ -673,20 +697,23 @@ export function npcTick(g, dt) {
     if (p.zone && !livable(p.zone)) continue
     greet(g, p, m)
     chatter(g, p, m)
+    gossip(g, p, m)
   }
   if (g.time >= s.nextLook) {
     s.nextLook = g.time + 0.5
     populate(g)
     surprise(g)
   }
+  tourTick(g)
   for (const script of s.scripts) script.tick(script)
   s.scripts = s.scripts.filter((a) => !a.over)
   // Nobody can see the rest, so they wait.
-  for (const n of g.npcs) if (n.far < AWAKE || n.script || n.zone) step(g, n, dt)
-  spread(g.npcs.filter((n) => !n.zone && n.far < AWAKE), outdoors(g))
+  for (const n of g.npcs) if (n.far < AWAKE || n.script || n.zone || (n.tour && n.tour.live)) step(g, n, dt)
+  const up = (n) => !down(n, g.time)
+  spread(g.npcs.filter((n) => !n.zone && n.far < AWAKE && up(n)), outdoors(g))
   for (const [zone, room] of s.rooms) {
     for (const n of room) indoors(g, n, dt)
-    spread(room.concat(g.npcs.filter((n) => n.zone === zone)), [...g.players.values()].filter((p) => p.zone === zone))
+    spread(room.concat(g.npcs.filter((n) => n.zone === zone)).filter(up), [...g.players.values()].filter((p) => p.zone === zone))
   }
 }
 export function npcsFor(g, p, near) {

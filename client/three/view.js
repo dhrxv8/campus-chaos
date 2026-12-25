@@ -13,6 +13,9 @@ import { group, unit, release, texture } from './geometry.js'
 import { buildCampus, interior, elevation } from './campus.js'
 import { student, vehicle } from './actors.js'
 import { cat } from './cat.js'
+import { flag } from './flag.js'
+import { sprawl, straighten } from './flop.js'
+import { down } from '../core/falls.js'
 import { named } from '../npc-ui.js'
 export const cameraSettings = { distance: 4.42, pitch: 0.125, fov: 56, shadows: 2048, maxDPR: 1.55 }
 export function rotateInput(x, y, angle) {
@@ -134,8 +137,10 @@ function ring(color, r = 1, width = 0.07) {
 }
 function rig(p) {
   const root = group(),
+    wrap = group(root),
     person = p.kind === 'cat' ? cat() : student(p)
-  root.add(person)
+  wrap.add(person)
+  if (p.id === 'c-bailey') wrap.add(flag())
   const halo = ring(0x63ffd2, 0.76, 0.055)
   halo.userData.temporary = true
   root.add(halo)
@@ -154,7 +159,7 @@ function rig(p) {
     person.position.z = mode >= 4 ? 0 : -0.587
   }
   if (mode === 4 && !p.ride) person.position.x = -0.336
-  return { root, person, halo, mode }
+  return { root, wrap, person, halo, mode }
 }
 function key(p) {
   return [
@@ -294,6 +299,29 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
         vy: Math.random() * 5,
         vz: (Math.random() - 0.5) * 6,
       })
+  }
+  // Dust where somebody lands.
+  function puff(at, mine) {
+    if (mine) shake = Math.max(shake, 0.07)
+    for (let i = 0; i < 12; i++) {
+      const a = Math.random() * 6.28
+      fx.push({ x: at.x, y: Math.max(at.y, focus.y) + 0.12, z: at.z, vx: Math.cos(a) * 2.4, vy: 0.8 + Math.random() * 1.4, vz: Math.sin(a) * 2.4 })
+    }
+  }
+  // Stars around a head that has met the pavement.
+  function dizzy(q, at, t) {
+    const x = at.x + Math.sin(q.fellDir) * 1.5, z = at.z + Math.cos(q.fellDir) * 1.5
+    for (let i = 0; i < 3; i++) {
+      const a = t * 5 + i * 2.09, s = project((x + Math.cos(a) * 0.34) / unit, at.y + 0.52, (z + Math.sin(a) * 0.34) / unit)
+      if (!s.visible) continue
+      ctx.font = 'bold 17px Arial'
+      ctx.textAlign = 'center'
+      ctx.fillStyle = '#ffd34d'
+      ctx.strokeStyle = '#3a2410'
+      ctx.lineWidth = 3
+      ctx.strokeText('★', s.x, s.y)
+      ctx.fillText('★', s.x, s.y)
+    }
   }
   canvas.addEventListener('pointerdown', (e) => {
     drag = [e.clientX, e.clientY]
@@ -473,24 +501,30 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
           model.root.rotation.y = q === p ? Math.PI : 0
         }
         visited.add(q.id)
-        const { root, person, mode, halo } = model,
-          speed = Math.hypot(q.vx, q.vy)
-        root.visible = q !== p || back > 0.92
+        const { root, wrap, person, mode, halo } = model,
+          speed = Math.hypot(q.vx, q.vy),
+          flat = down(q, state.time)
         if (q === p) root.position.copy(focus)
         else
           root.position.lerp(tmp.set(unit * q.x, height(q.x, q.y), unit * q.y), 1 - Math.exp(-dt * 24))
-        if (speed > 0.21) {
+        // Nobody else gets to fill the screen by walking into the lens.
+        root.visible = q === p ? back > 0.92 : Math.hypot(root.position.x - camera.position.x, root.position.z - camera.position.z) > 0.85
+        if (speed > 0.21 && !flat) {
           const delta = Math.atan2(q.vx, q.vy) - root.rotation.y
           root.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 16))
         }
         // People you are talking to turn to face you.
-        const chat = q.npc && speed <= 0.21 && state.bubbles.get(q.id)
+        const chat = q.npc && speed <= 0.21 && !flat && state.bubbles.get(q.id)
         if (chat?.to && chat.end > t) {
           const a = [p, ...state.players, ...state.npcs].find((o) => o.id === chat.to)
           if (a) {
             const delta = Math.atan2(a.x - q.x, a.y - q.y) - root.rotation.y
             root.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 9))
           }
+        }
+        if (state.time - (q.shoveAt ?? -9) < 0.45 && !flat) {
+          const delta = q.shoveDir - root.rotation.y
+          root.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 30))
         }
         if (mode) {
           const angle = Math.atan2(q.vx, q.vy) - root.rotation.y
@@ -499,16 +533,23 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
         }
         const age = state.time - (q.jumpAt ?? -1)
         const lift = age >= 0 && age < 0.74 ? 4.905 * age * (0.74 - age) : 0
+        straighten(person)
         person.userData.animate(t + (q.look || 0) * 0.472, speed, q.emote, mode, q.seated != null, lift)
         if (q.seated != null) root.rotation.y = q.sitSide === -1 ? Math.PI : 0
         if (!mode) {
           person.position.y = lift - (q.seated != null ? 0.34 : 0)
           person.position.z = q.seated != null ? -0.5 : 0
         }
+        const fall = sprawl(wrap, person, q, state.time, root.rotation.y, q.pack !== 4)
+        if (fall && model.fell !== q.fellAt && state.time - q.fellAt > 0.34) {
+          model.fell = q.fellAt
+          if (state.time - q.fellAt < 1) puff(root.position, q === p || q.lineTo === p.id)
+        }
         halo.visible = q.speaking || !!(state.radius && q.audible)
         halo.scale.setScalar(q.speaking ? 1.18 + 0.18 * Math.sin(t * 18) : 1)
-        const a = project(root.position.x / unit, root.position.y + (q.kind === 'cat' ? 1.02 : 2.32), root.position.z / unit)
+        const a = project(root.position.x / unit, root.position.y + (q.kind === 'cat' ? 1.02 : fall ? 2.32 - 1.25 * fall.over : 2.32), root.position.z / unit)
         if (!a.visible) continue
+        if (fall && state.time - q.fellAt > 0.45 && dist(p, q) < 13) dizzy(q, root.position, t)
         if ((!q.npc && q !== p) || q.guide || q.kind === 'security' || q.speaking || (named(q) && dist(p, q) < 13))
           label(
             ctx,
@@ -517,7 +558,8 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
             (q.guide ? '★ GUIDE  ' : '') + (q.speaking ? '◖))  ' : '') + q.name,
             q.speaking ? '#7cffbd' : '#ffdc74',
           )
-        const speech = state.bubbles.get(q.id)
+        // Far away bubbles only cover up the ones meant for you.
+        const speech = q.npc && dist(p, q) > 13 ? null : state.bubbles.get(q.id)
         if (speech?.end > t || (q.emote && !q.npc)) {
           const lines = (speech?.end > t ? speech.text : q.emote === 7 ? cast[q.look].signature : EMOTES[q.emote - 1]).match(/.{1,30}(?:\s+|$)|.{1,30}/gu)
           lines.forEach((s, j) =>

@@ -7,6 +7,9 @@ import { clean } from '../client/core/social.js'
 import { sites, buildings, blocked, hitsFurniture } from '../client/core/world.js'
 import { dist, rng } from '../client/core/config.js'
 import { pack, unpack } from '../client/core/wire.js'
+import { FALL, down } from '../client/core/falls.js'
+import { findWay } from '../client/core/tour.js'
+import { clear } from '../client/core/npcs.js'
 
 const campus = () => {
   const out = [], g = new Game((p, m) => out.push(m))
@@ -21,7 +24,7 @@ const run = (g, seconds, each) => {
 }
 const put = (g, p, id, dx = 0, dy = 0) => Object.assign(p, { x: sites[id].x + dx, y: sites[id].y + dy })
 const seen = (g, p) => g.snapshot(p).npcs
-const every = (o) => Object.values(o).flatMap((v) => (Array.isArray(v) ? v : every(v)))
+const every = (o) => Object.values(o).flatMap((v) => (typeof v === 'string' ? v : every(v)))
 
 test('every joke passes the chat filter and comes in more than one version', () => {
   for (const line of [...characters.flatMap((c) => Object.values(c.lines).flat()), ...every(crowdLines), ...dodged, ...every(roomLines), ...every(gags)]) {
@@ -201,5 +204,187 @@ test('bubbles stay readable: at most three people talk at once around a player',
   run(g, 240, () => {
     const talking = seen(g, p).filter((n) => n.line && g.time < n.lineAt + readingTime(n.line) && dist(n, p) < 12)
     assert.ok(talking.length <= 4, talking.map((n) => n.line).join(' | '))
+  })
+})
+
+// Puts somebody right beside a player with nobody else in reach.
+const beside = (g, p, n) => {
+  for (const q of g.npcs) if (q !== n && !q.zone && dist(q, p) < 3) Object.assign(q, { x: p.x + 9, y: p.y, home: { x: p.x + 9, y: p.y } })
+  Object.assign(n, { x: p.x + 0.9, y: p.y, home: { x: p.x + 0.9, y: p.y }, until: 0, far: 1 })
+}
+const stranger = (g, mood) => g.npcs.find((n) => n.kind === 'student' && !n.who && n.mood === mood && !n.script)
+test('a shove knocks somebody flat, they complain, a bystander comments, and they get up', () => {
+  const { g } = campus(), p = g.add('a', {}), q = g.add('b', {})
+  run(g, 2)
+  const n = stranger(g, 'chill')
+  beside(g, p, n)
+  const fan = stranger(g, 'rude')
+  Object.assign(fan, { x: p.x - 2, y: p.y, home: { x: p.x - 2, y: p.y }, until: 0, far: 1 })
+  g.action(p, { t: 'shove' })
+  assert.ok(crowdLines.chill.shoved.includes(n.line))
+  assert.ok(down(n, g.time))
+  const views = [p, q].map((o) => unpack(JSON.parse(JSON.stringify(pack(g.snapshot(o), {}))), {}))
+  const [one, two] = views.map((v) => v.npcs.find((o) => o.id === n.id))
+  assert.equal(one.fellAt, n.fellAt)
+  assert.deepEqual(one, two)
+  assert.equal(views[1].players[0].shoveAt, p.shoveAt)
+  const line = n.lineAt
+  run(g, FALL - 0.1, () => assert.equal(n.vx, 0))
+  assert.equal(n.lineAt, line)
+  assert.ok(dist(n, p) > 1.2, 'thrown backwards')
+  assert.ok(g.npcs.some((o) => o !== n && Object.values(crowdLines).some((c) => c.witness.includes(o.line))))
+  run(g, 1)
+  assert.ok(!down(n, g.time))
+})
+test('shoving works indoors and never strands anybody in a building', () => {
+  const { g } = campus(), p = g.add('a', {})
+  Object.assign(p, { zone: 'mu', x: sites.mu.x, y: sites.mu.y })
+  run(g, 1)
+  const [n, ...rest] = g.npc.rooms.get('mu')
+  for (const o of rest) o.x = p.x - 5
+  Object.assign(n, { x: p.x + 0.9, y: p.y })
+  g.action(p, { t: 'shove' })
+  assert.ok(down(n, g.time))
+  run(g, 4, () => assert.ok(Math.abs(n.x - sites.mu.x) <= 7))
+  assert.ok(!down(n, g.time))
+  // Somebody who followed you in with a grudge still leaves afterwards.
+  Object.assign(p, { zone: '' })
+  put(g, p, 'mu', 0, 1)
+  until(g, 200, () => script(g, 'door'))
+  const s = script(g, 'door'), angry = s.cast[0]
+  Object.assign(p, { x: sites.mu.x, y: sites.mu.y, zone: 'mu' })
+  until(g, 8, () => s.stage === 'revenge')
+  for (const o of g.npc.rooms.get('mu')) o.x = p.x - 5
+  Object.assign(angry, { x: p.x + 0.9, y: p.y })
+  g.action(p, { t: 'shove' })
+  assert.ok(down(angry, g.time))
+  run(g, 15)
+  assert.equal(angry.zone, '')
+  assert.equal(angry.script, null)
+})
+test('Dean Whiskers and Moonwalk Guy cannot be shoved over', () => {
+  const { g } = campus(), p = g.add('a', {}), dean = g.npcs.find((n) => n.who === 'dean'), guy = g.npcs.find((n) => n.who === 'moonwalk')
+  run(g, 1)
+  beside(g, p, dean)
+  g.action(p, { t: 'shove' })
+  assert.ok(down(p, g.time) && !down(dean, g.time))
+  const at = { x: p.x, y: p.y }
+  g.action(p, { t: 'input', x: 1, y: 0, run: true })
+  run(g, 1)
+  assert.deepEqual({ x: p.x, y: p.y }, at)
+  g.action(p, { t: 'input', x: 0, y: 0 })
+  run(g, 3)
+  assert.ok(!down(p, g.time))
+  beside(g, p, guy)
+  g.action(p, { t: 'shove' })
+  run(g, 1)
+  assert.ok(!down(guy, g.time) && dist(guy, p) > 1.4)
+})
+test('push your luck and they push back, once, and never during a mission', () => {
+  const { g } = campus(), p = g.add('a', {})
+  run(g, 2)
+  const n = stranger(g, 'rude')
+  for (let i = 0; i < 2; i++) {
+    beside(g, p, n)
+    g.action(p, { t: 'shove' })
+    assert.ok(down(n, g.time))
+    if (!i) run(g, 3)
+  }
+  assert.ok(script(g, 'payback'))
+  until(g, 10, () => down(p, g.time))
+  assert.ok(gags.shove.payback.includes(n.line))
+  run(g, 4)
+  assert.equal(n.script, null)
+  g.action(p, { t: 'start', i: 2 })
+  beside(g, p, n)
+  const before = n.fellAt
+  g.action(p, { t: 'shove' })
+  assert.equal(n.fellAt, before)
+})
+test('players cannot shove each other, and a shoving spree gets noticed', () => {
+  const { g } = campus(), p = g.add('a', {}), q = g.add('b', {})
+  run(g, 1)
+  for (const n of g.npcs) if (!n.zone && dist(n, p) < 4) n.x += 12
+  Object.assign(q, { x: p.x + 0.7, y: p.y })
+  g.action(p, { t: 'shove' })
+  assert.equal(q.fellAt, undefined)
+  const crowd = g.npcs.filter((n) => n.kind === 'student' && !n.who && n.mood === 'chill').slice(0, 6)
+  for (const n of crowd) {
+    run(g, 1)
+    beside(g, p, n)
+    g.action(p, { t: 'shove' })
+  }
+  assert.ok(p.stars >= 1)
+})
+test('routes for the tour are quick, clear and give up politely', () => {
+  let found = 0
+  for (const id of ['plaza', 'mu', 'hayden', 'main', 'mill', 'gammage']) for (const b of Object.values(sites).filter((s) => s !== sites[id] && dist(s, sites[id]) < 45 && !blocked(s))) {
+    let at = sites[id]
+    const way = findWay(at, b)
+    if (way.length) found++
+    for (const q of way) {
+      assert.ok(clear(at, q))
+      at = q
+    }
+  }
+  assert.ok(found >= 12, 'only ' + found)
+  assert.deepEqual(findWay(sites.plaza, { x: sites.plaza.x + 500, y: 0 }), [])
+})
+test('the lost tour finds you, walks backwards, talks nonsense and moves on', () => {
+  for (const id of ['plaza', 'mill', 'gammage']) {
+    const { g } = campus(), p = g.add('a', {}), t = g.npc.tour
+    put(g, p, id, 0, 1)
+    until(g, 120, () => t.stage === 'stop')
+    assert.ok(dist(t.guide, p) < 9, id + ' stopped ' + dist(t.guide, p) + ' away')
+    let said = 0, backwards = 0, asked = 0, stops = 1, last = 'stop', from = { ...t.guide }
+    run(g, 150, () => {
+      if (t.guide.lineAt === Math.round(g.time * 100) / 100) said++
+      if (t.group.some((n) => gags.tour.ask.includes(n.line))) asked++
+      const dx = t.guide.x - from.x, dy = t.guide.y - from.y
+      if (Math.hypot(dx, dy) > 0.02 && dx * t.guide.vx + dy * t.guide.vy < 0) backwards++
+      from = { x: t.guide.x, y: t.guide.y }
+      if (t.stage === 'stop' && last !== 'stop') stops++
+      last = t.stage
+      for (const n of [t.guide, ...t.group]) assert.ok(!blocked(n))
+    })
+    assert.ok(said >= 2 && backwards > 20 && stops >= 2 && asked, JSON.stringify({ id, said, backwards, stops, asked }))
+    if (t.live && t.stage === 'walk') assert.ok(t.group.filter((n) => dist(n, t.guide) < 9).length >= 5, id + ' lost its group')
+  }
+})
+test('scatter the tour by shoving or by scooter, and it pulls itself together again', () => {
+  for (const how of ['shove', 'ride']) {
+    const { g } = campus(), p = g.add('a', {}), t = g.npc.tour
+    put(g, p, 'plaza', 0, 2)
+    until(g, 120, () => t.stage === 'stop')
+    run(g, 1)
+    const victim = t.group[0], spread = () => t.group.reduce((s, n) => s + dist(n, t.guide), 0) / 7
+    const before = spread(), vibes = (p.vibes = 50)
+    if (how === 'shove') {
+      Object.assign(p, { x: victim.x - 0.8, y: victim.y })
+      g.action(p, { t: 'shove' })
+    } else {
+      Object.assign(p, { x: victim.x - 1.5, y: victim.y, vehicle: 1, speed: 9, vx: 8, vy: 0 })
+      p.input = { x: 1, y: 0 }
+      g.tick(0.05)
+    }
+    assert.equal(t.stage, 'scatter', how)
+    assert.ok(p.vibes >= vibes + 4)
+    Object.assign(p, { vehicle: 0, input: { x: 0, y: 0 } })
+    run(g, 4.5)
+    assert.ok(spread() > before + 1.5, how + ' ' + before + ' to ' + spread())
+    run(g, 3)
+    assert.ok(t.fan)
+    until(g, 45, () => t.stage === 'walk' || t.stage === 'stop')
+    run(g, 6)
+    assert.ok(t.group.filter((n) => dist(n, t.guide) < 7).length >= 5, how + ' regrouped ' + t.group.map((n) => dist(n, t.guide).toFixed(1)))
+  }
+})
+test('the tour leaves people on a mission alone', () => {
+  const { g } = campus(), p = g.add('a', {})
+  g.nextEvent = Infinity
+  g.action(p, { t: 'start', i: 2 })
+  run(g, 120, () => {
+    assert.ok(!g.npc.tour.group.some((n) => n.lineTo === 'a' && gags.tour.ask.includes(n.line)))
+    assert.equal(p.fellAt, undefined)
   })
 })

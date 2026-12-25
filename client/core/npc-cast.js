@@ -4,12 +4,13 @@
 // Roast what players do (standing, sprinting, parking), never who they are.
 //
 // Triggers: greet (you walk up), talk (you press Space), emote, jump, zoom (you ride past
-// fast), still (you stopped moving), trouble (security is after you), night, idle.
+// fast), still (you stopped moving), trouble (security is after you), night, idle, shoved.
 export const characters = [
   {
     id: 'moonwalk', name: 'Moonwalk Guy', mood: 'funny', role: 'dancer', home: 'palm',
     style: { look: 0, outfit: 2, hat: 1, hair: 3, pack: 4, shoes: 0, extra: 2 },
     lines: {
+      shoved: ['Thank you for the momentum.', 'You can’t push a man who’s already leaving.', 'Free glide! Do it again!', 'That’s not a shove. That’s choreography.'],
       greet: ['You called?', 'I sensed a lack of moonwalking.', 'Nobody asked. That’s why I’m here.', 'Is this floor taken?'],
       invite: ['Five seconds! Press 2 and dance!', 'Press 2! The sidewalk is a stage!', 'Dance now, explain later! Press 2!'],
       joined: ['WE ARE SO BACK. Literally, we’re going backwards.', 'That’s a flash mob! Tell your advisor!', 'Aura restored. Campus saved.'],
@@ -23,6 +24,7 @@ export const characters = [
     id: 'pete', name: 'Permit Pete', mood: 'rude', role: 'warden', home: 'dorm',
     style: { look: 1, outfit: 6, hat: 1, hair: 4, pack: 4, shoes: 3, extra: 1 },
     lines: {
+      shoved: ['ASSAULT ON A CLIPBOARD! THAT’S A TOW!', 'I’m writing this ticket from DOWN HERE!', 'You shoved me in Zone B! That’s Zone D behavior!', 'Horizontal parking! I just fined MYSELF!'],
       greet: ['Do you have a permit for that walk?', 'I can smell an expired permit.', 'Keep it moving. This sidewalk is Zone B.', 'I ticketed a statue today. You’re next.'],
       still: ['You’ve been standing here nine seconds. That’s a ticket.', 'No loitering. Unless you’re a pigeon. They paid.', 'You are now legally a parked vehicle.', 'I’m putting a boot on your left shoe.'],
       zoom: ['TEN MILES AN HOUR! TEN!', 'I GOT YOUR PLATE! YOU DON’T HAVE ONE! THAT’S WORSE!', 'SLOW DOWN! I CAN’T WRITE THAT FAST!'],
@@ -38,6 +40,7 @@ export const characters = [
     id: 'larry', name: 'Let’s Connect Larry', mood: 'funny', role: 'clingy', home: 'main',
     style: { look: 4, outfit: 7, hat: 0, hair: 1, pack: 0, shoes: 3, extra: 3 },
     lines: {
+      shoved: ['Great initiative! I’m bleeding synergy!', 'I’m humbled to announce I’m on the ground.', 'Love the pushback! Literally!', 'Falling is just networking with the floor.'],
       greet: ['Hi! Let’s connect!', 'I saw you walking. Huge leadership energy.', 'Quick coffee chat? I don’t drink coffee. Or chat.', 'I’d love to pick your brain. Hold still.'],
       follow: ['Wait! You didn’t accept my request!', 'Walking away. Classic negotiator. Love it.', 'I’ll circle back! I’m circling now!', 'We have one mutual! It’s me! I have two accounts!'],
       talk: ['I’m humbled to announce I found this bench.', 'My weakness? I care too much about synergy.', 'I got rejected from an unpaid internship. Thrilled to share.', 'I have nine thousand connections and no friends.', 'What does my startup do? Great question. Next question.'],
@@ -53,6 +56,7 @@ export const characters = [
     id: 'casey', name: 'Content Major Casey', mood: 'rude', role: 'filmer', home: 'mu',
     style: { look: 5, outfit: 3, hat: 0, hair: 7, pack: 4, shoes: 0, extra: 1 },
     lines: {
+      shoved: ['DID ANYONE GET THAT? DO IT AGAIN! LANDSCAPE!', 'My good side! You shoved my GOOD SIDE!', 'That’s going up with a sad piano.', 'The floor has better lighting. Leave me.'],
       greet: ['You’re in my shot. Actually, stay. You’re the before.', 'Don’t look at the camera. Don’t look at anything.', 'Can you walk again, but interesting?', 'Three hundred followers. So, yes. I’m kind of a doctor.'],
       jump: ['Can you fall this time? It’s for my final.', 'Again! Less height, more regret!'],
       zoom: ['CRASH! I MEAN, CAREFUL! I MEAN, CRASH!'],
@@ -68,6 +72,7 @@ export const characters = [
     id: 'huss', name: 'Huss Guy', mood: 'funny', role: 'runner', home: 'gym',
     style: { look: 2, outfit: 5, hat: 2, hair: 0, pack: 4, shoes: 4, extra: 0 },
     lines: {
+      shoved: ['GROUND REPS! LET’S GO!', 'THE FLOOR SHOVED BACK! HUSS!', 'REST DAY! AGAINST MY WILL!', 'I MEANT TO DO THAT! PLANK!'],
       greet: ['HUSS HUSS HUSS.', 'CAN’T TALK. GRINDING. ALSO LOST.', 'THEY’RE PARTYING. I’M HUSSING.', 'LAP FORTY! OF WHAT? NOBODY KNOWS!'],
       talk: ['I’m training for nothing. And I’m ahead of schedule.', 'I wake up at four. I don’t know why. I just lie there.', 'Rest is a myth invented by chairs.', 'My smoothie is just eggs and a deadline.'],
       zoom: ['WHEELS ARE CHEATING!', 'RACE YOU! I ALREADY LOST! HUSS!'],
@@ -83,6 +88,7 @@ export const characters = [
     id: 'nate', name: 'Nonchalant Nate', mood: 'funny', role: 'loiter', home: 'plaza',
     style: { look: 3, outfit: 6, hat: 3, hair: 2, pack: 0, shoes: 3, extra: 1 },
     lines: {
+      shoved: ['I was gonna lie down anyway.', 'AAAAH! ...Whatever. AAAAH!', 'Didn’t hurt. Tell my knee it didn’t hurt.', 'This is just how I sit now. By choice.'],
       greet: ['Oh. You’re here. Didn’t notice. Been here an hour.', 'I don’t even care. About what? Exactly.', 'I’m so unbothered. Ask me. Ask me how unbothered.'],
       talk: ['Whatever. Did you like my post, though?', 'I don’t chase. I briskly follow.', 'My aura’s fine. I check it every nine minutes.', 'I wasn’t waving at you. Unless you waved.'],
       zoom: ['MY SHOES! I mean. Whatever. MY SHOES!', 'AAAAAH! ...Cool scooter, I guess.'],
@@ -98,6 +104,7 @@ export const characters = [
     id: 'prophet', name: 'Pilates Prophet', mood: 'funny', role: 'loiter', home: 'lake',
     style: { look: 0, outfit: 2, hat: 2, hair: 6, pack: 4, shoes: 0, extra: 2 },
     lines: {
+      shoved: ['And we call this one: betrayed pigeon.', 'My chakras are in the BUSHES!', 'I forgive you. My lawyer is less flexible.', 'Savasana. Unscheduled.'],
       greet: ['Your aura is tight. It’s your hamstrings.', 'Breathe in. Now hold it until graduation.', 'I sense tension. And a breakfast burrito.', 'Your spine is telling me secrets.'],
       talk: ['One class changed my life. It was forty dollars.', 'Engage your core. No, your other core.', 'My water has a better skincare routine than you.', 'Peptides? Sweetie, try a vegetable. Any vegetable.', 'I’m extremely calm. I will END you with calm.'],
       jump: ['Land softer. The Earth is healing.', 'Beautiful. Wrong. But beautiful.'],
@@ -113,6 +120,7 @@ export const characters = [
     id: 'ethan', name: 'Eighth-Year Ethan', mood: 'rude', role: 'loiter', home: 'mill',
     style: { look: 1, outfit: 0, hat: 0, hair: 2, pack: 1, shoes: 1, extra: 1 },
     lines: {
+      shoved: ['I had a good knee. ONE. It was that one.', 'Eight years and THIS is what takes me out.', 'I’m too senior for the ground!', 'That’s it. I’m taking a ninth year.'],
       greet: ['Freshman. I can hear the lanyard.', 'Back in my day this was a parking lot. So was that.', 'You look lost. And I mean academically.', 'Move. You’re blocking my nostalgia.', 'Oh good. Another main character.'],
       talk: ['I’ve had four advisors. Two retired because of me.', 'My freshman roommate is now my professor.', 'I’m not old. I’m a limited edition sophomore.', 'You walk like the first pancake.', 'I’d give you directions, but watching this is better.', 'Your schedule was made by an enemy. It’s you.'],
       jump: ['Wow. Gravity. Put it on your resume.'],
@@ -128,6 +136,7 @@ export const characters = [
     id: 'quinn', name: 'Crying Quinn', mood: 'crying', role: 'weeper', home: 'hayden',
     style: { look: 3, outfit: 4, hat: 0, hair: 1, pack: 2, shoes: 2, extra: 0 },
     lines: {
+      shoved: ['WHY WOULD YOU DO THAT? *sob* RIGHT! I DESERVED THAT ON THE EXAM!', 'I WAS ALREADY DOWN! EMOTIONALLY!', 'Even the sidewalk failed me! WAAAH!', '*sob* The ground is so warm. Leave me here.'],
       greet: ['*sob* It was open book. I opened the WRONG BOOK.', 'I’m fine! This is just how my face graduates!', '*sniff* The curve curved away from me.', 'Don’t look at me! Okay, look at me! Hold my notes!'],
       talk: ['I studied chapter nine. There are eight chapters.', 'I wrote my name wrong. It’s five letters.', 'He said “fun quiz.” HE LIED.', 'My tears have a tuition balance.', 'I submitted the grocery list. I got a C.'],
       cheer: ['*sniff* You’re nice! ...Can you also take my final?', 'I feel better! I’M GONNA EMAIL THE PROFESSOR!', 'Okay! I’m dancing! I’m still failing! But I’m dancing!'],
@@ -143,6 +152,7 @@ export const characters = [
     id: 'unc', name: 'Professor Unc', mood: 'funny', role: 'loiter', home: 'hall',
     style: { look: 5, outfit: 1, hat: 0, hair: 6, pack: 3, shoes: 3, extra: 3 },
     lines: {
+      shoved: ['Oof! As you youths say: I am so back on the floor.', 'My hip! It has tenure!', 'I’ve been “yeeted.” Finally.', 'This will be on the final. YOU will be on the final.'],
       greet: ['Greetings, fellow youths. Is it still “six seven”?', 'Your essay had negative rizz. My wife taught me that.', 'I am what the kids call “skibidi.” Please don’t correct me.', 'Ah! A student! In sunlight!'],
       talk: ['The syllabus is lit. Page nine is on fire. Literally.', 'I don’t curve. I bend, emotionally.', 'My office hours are 5 to 5:04 AM.', 'I’ve been told I am “washed.” Thank you. I shower daily.', 'I assigned my own book. I haven’t read it.'],
       jump: ['Yeet! Am I using that right? I’m told no.'],
@@ -158,6 +168,7 @@ export const characters = [
     id: 'chloe', name: 'Clipboard Chloe', mood: 'rude', role: 'clingy', home: 'plaza',
     style: { look: 4, outfit: 1, hat: 0, hair: 4, pack: 3, shoes: 1, extra: 2 },
     lines: {
+      shoved: ['That’s contact! CONTACT IS A SIGNATURE!', 'MY PAMPHLETS! Four hundred of them! IN ORDER!', 'The turtles SAW that.', 'You’re banned from the club. You’re also still president.'],
       greet: ['Do you have ONE minute? It’s nineteen minutes.', 'Sign this! Don’t read it! Nobody reads it!', 'You made eye contact. That’s a membership.', 'Free pizza! There’s no pizza! Sign!'],
       follow: ['WOW. Walking away from the TURTLES.', 'You just lost a free pen. A FREE PEN.', 'I know your walk now! I’ll find you!', 'Fine! Be uninvolved! See if I care! I DO!'],
       talk: ['The club is about starting clubs. I’m all nine officers.', 'You’re the treasurer now. We owe four hundred dollars.', 'Our last member escaped in October.', 'It’s not a cult. Cults have snacks.'],
@@ -174,6 +185,7 @@ export const characters = [
     id: 'gary', name: 'Group Project Gary', mood: 'funny', role: 'loiter', home: 'eng',
     style: { look: 2, outfit: 4, hat: 3, hair: 5, pack: 1, shoes: 2, extra: 0 },
     lines: {
+      shoved: ['Put that down as my contribution.', 'I can’t present now. Look at me. What a shame.', 'My laptop! Oh wait. I never brought it.', 'I’m injured. You do slides two through forty.'],
       greet: ['Hey partner! I did the title slide.', 'Wait, that was due TODAY? In this time zone?', 'I’ve been so busy. With what? Wow. Hostile.', 'Send me the doc. I’ll add my name.'],
       talk: ['I’m more of an ideas guy. I’m out of ideas.', 'My part’s almost done. What’s my part?', 'I changed the font. You’re welcome.', 'My laptop died. Then my phone. Then my grandma. Again.', 'I’ll present! ...I haven’t opened it.'],
       jump: ['Put that on slide four.'],
@@ -186,9 +198,25 @@ export const characters = [
     },
   },
   {
+    id: 'bailey', name: 'Backwards Bailey', mood: 'funny', role: 'guide', home: 'mu',
+    style: { look: 5, outfit: 0, hat: 0, hair: 5, pack: 4, shoes: 0, extra: 0 },
+    lines: {
+      shoved: ['And on your left: the SKY!', 'Eleven years walking backwards and I NEVER saw that coming!', 'TOUR DOWN! TOUR DOWN!', 'Questions? Anyone? Besides “are you okay”?'],
+      greet: ['Join the tour! We’ve been out here since Tuesday!', 'Are you with my group? Please be with my group.', 'Do you know where we are? Asking as the guide.'],
+      talk: ['I walk backwards because I can’t face them.', 'The map’s upside down. So is my life.', 'We passed this tree nine times. I named it Greg.', 'I’m not lost. The campus is misplaced.'],
+      emote: ['Everybody wave at the wild student!', 'And that is what tuition does to a person.'],
+      jump: ['Please don’t feed or copy the students.'],
+      still: ['And here we see a senior in its natural habitat. Confused.'],
+      trouble: ['Security is very responsive here! See? Look at them go!'],
+      night: ['The tour ended at noon. Nobody told my feet.'],
+      idle: ['Keep up! Or don’t! I can’t tell who’s mine!'],
+    },
+  },
+  {
     id: 'dean', name: 'Dean Whiskers', mood: 'rude', role: 'cat', home: 'hayden', kind: 'cat',
     style: { look: 0, outfit: 6 },
     lines: {
+      shoved: ['*was never there. You were.*', '*steps aside. Gravity does the rest.*', '*watches you fall. Takes notes.*', 'Mrrp. (You shoved air. Air won.)'],
       greet: ['*looks at you. Is not impressed.*', 'Mrrp. (Denied.)', '*sits on your deadline*'],
       stare: ['*stares*', '*stares in tenure*', '*is staring at you, specifically*', '*has read your transcript. Stares.*'],
       judge: ['*keeps staring. You lose 5 vibes.*', '*slow head shake. Minus 5 vibes.*', '*writes something down. How? Minus 5 vibes.*', '*looks away in disgust. Minus 5 vibes.*'],
@@ -208,37 +236,58 @@ export const byId = Object.fromEntries(characters.map((c) => [c.id, c]))
 // Ordinary students. Each has one of these moods for the whole session.
 export const moods = ['chill', 'rude', 'hyped', 'cooked', 'chill', 'crying', 'rude', 'locked', 'hyped', 'chill']
 export const crowdLines = {
+  // The orientation group. They follow Bailey, which is the first mistake.
+  tour: {
+    shoved: ['Is this part of the tour?', 'Is falling included in tuition?', 'I’d like to speak to the dean of sidewalks!', 'FIVE STARS! Very hands-on!'],
+    witness: ['Do we clap? Are we supposed to clap?', 'My brochure did not mention this.', 'Is that a sport here? Can my kid get a scholarship?'],
+    idle: ['Is the sun always this close?', 'My feet have transferred to another school.', 'We’ve been walking for four hours. I’m only a spouse.', 'I packed one snack. It was a mint.', 'Which one of you is my child?'],
+    greet: ['Are you a real student or an actor?', 'Blink twice if the dining hall is bad.', 'Do you go here on purpose?'],
+    emote: ['Look! It does tricks!', 'Is that one friendly?'],
+    jump: ['Do they all jump like that?'],
+  },
   chill: {
+    shoved: ['Okay. I guess I live here now.', 'Bro. I had an iced coffee.', 'Rude. But the shade down here is great.', 'I was already having a floor kind of day.'],
+    witness: ['That’s crazy. Anyway.', 'Ten out of ten fall. Sticky landing.'],
     idle: ['It’s a dry heat. So is an oven.', 'Palm Walk is just a runway with sweat.', 'I’m only here for the free T-shirt.', 'My scooter died. So did my motivation.', 'Is it Tuesday? It feels like a Tuesday.', 'I paid for parking and I don’t own a car.', 'A squirrel just looked at my GPA.'],
     greet: ['Hey! No idea who you are!', 'You’re in my class. Or my dream.', 'Nice shoes. Are they enrolled?'],
     emote: ['Do I know you?', 'Aw. Wrong person, but thanks.'],
     jump: ['Okay, spring break.', 'Solid six out of ten.'],
   },
   rude: {
+    shoved: ['OH, IT’S ON. It’s so on. Give me a minute.', 'I WILL REMEMBER THAT HAIRCUT.', 'You shove like you study. Badly.', 'Do that again. I DARE you. Ow.'],
+    witness: ['Finally. They were walking so slow.', 'Do me next, coward. Don’t. I mean don’t.'],
     idle: ['Walk FASTER. This is a sidewalk, not a museum.', 'Four people. Side by side. Unbelievable.', 'Whoever parked that scooter, I hope your socks get wet.', 'I’m not mad. I’m a senior.'],
     greet: ['What are YOU looking at?', 'You’re blocking the shade. Criminal.', 'Ew. Eye contact.', 'Excuse YOU.', 'Are you lost or just built slow?'],
     emote: ['Please stop. For both of us.', 'And that’s why I wear headphones.', 'Negative aura. Seek shade.'],
     jump: ['Get down. You’re embarrassing the pavement.', 'Sit down, kangaroo.'],
   },
   hyped: {
+    shoved: ['AAAAH! AGAIN! AGAIN!', 'I FLEW! DID YOU SEE ME FLY?', 'BEST DAY OF MY LIFE! MY ELBOW!', 'WHEEEEEE! OW! WHEEEE!'],
+    witness: ['OOOOOH! WAIT, WE HAVE CLASS!', 'THAT WAS A SPORT! WHO’S WINNING?'],
     idle: ['FORKS UP! IT’S A WEDNESDAY!', 'I had three cold brews and I can hear colors!', 'WHO’S READY FOR SYLLABUS WEEK?', 'I LOVE THIS TREE!'],
     greet: ['BESTIE! WHO ARE YOU!', 'YOU LOOK LIKE SOMEONE WITH SNACKS!', 'FORKS UP!'],
     emote: ['YESSSS! DO IT AGAIN!', 'AURA! SO MUCH AURA!', 'ICONIC! UNNECESSARY! ICONIC!'],
     jump: ['OLYMPICS! PUT THIS ONE IN THE OLYMPICS!', 'HIGHER!'],
   },
   cooked: {
+    shoved: ['Thank you. I needed to lie down.', 'Is it over? Did I graduate?', 'Don’t wake me until spring.', 'The ground gets me. The ground asks nothing.'],
+    witness: ['Lucky. I’d love to be horizontal.', 'I saw nothing. I’ve seen nothing since midterms.'],
     idle: ['I have three finals and one brain cell.', 'If I fail, I’m becoming a cactus.', 'I’ve been awake since orientation.', 'My degree is 80 percent iced coffee.', 'I emailed my professor “love you, bye.”'],
     greet: ['Did we have homework? Don’t tell me.', 'You look rested. Disgusting.', 'Is that the exam? Oh. It’s a person.'],
     emote: ['I have no energy to respond to that.', 'Do it quieter. My brain’s asleep.'],
     jump: ['I got tired watching that.'],
   },
   crying: {
+    shoved: ['WHYYYY! I WAS GETTING BETTER!', '*sob* The sidewalk TOUCHED me! That’s my first hug since August!', 'OKAY! NOW IT’S EVERYTHING! WAAAAH!'],
+    witness: ['That’s how my GPA fell! WAAAH!', 'STOP! I CRY WHEN OTHER PEOPLE FALL TOO!'],
     idle: ['WAAAAAH! IT WAS A SCANTRON!', '*sob* I waited in line for a class. It was the wrong line.', 'My scooter left me! It just KEPT GOING!', '*sniff* I dropped my burrito. It was six dollars. It was my FRIEND.', 'I’m not crying. It’s 110 degrees. My eyes are sweating.'],
     greet: ['*sniff* Do you have a tissue? Or a time machine?', 'DON’T PERCEIVE ME!', 'Are you the TA? I have a PRESENTATION about my FEELINGS!'],
     emote: ['*sniff* That helped. A little. WAAAH!', 'You’re so nice! I’m so FAILING!'],
     jump: ['You’re so high up! Like my rent! WAAAH!'],
   },
   locked: {
+    shoved: ['You’ve moved me from chapter four to chapter ouch.', 'I dropped my place. AND my face.', 'Newton. Third law. I’ll be back.'],
+    witness: ['Horizontal displacement: two meters. Fascinating.', 'Quietly, please. Some of us are studying near the violence.'],
     idle: ['Locked in. Do not perceive me.', 'Can’t talk. Flash cards.', 'Mitochondria. Powerhouse. Mitochondria. Powerhouse.', 'I read while I walk. I’ve hit nine trees.'],
     greet: ['Shh. I’m carrying the one.', 'Are you on the exam? Then no.'],
     emote: ['Not on the syllabus. Ignoring it.', 'Citation needed.'],
@@ -249,6 +298,37 @@ export const dodged = ['HEY! SIDEWALK!', 'I’M WALKING HERE!', 'MY COLD BREW!',
 
 // Small surprises. Each happens to one player at most once every ten minutes.
 export const gags = {
+  // Shove the same person again and again and see.
+  shove: {
+    again: ['AGAIN? I JUST got vertical!', 'What did I do in a past semester?', 'Okay, this is a pattern now.', 'I’m starting to know this sidewalk personally.', 'You need a hobby! A DIFFERENT hobby!'],
+    payback: ['HOW’S THE FLOOR? HOW IS IT?', 'That’s called PEER REVIEW!', 'And THAT’S the curve!', 'Now we’re both late! HA!', 'I practiced that on a vending machine!'],
+  },
+  // {place} becomes the nearest building. None of it is true.
+  tour: {
+    facts: ['This is {place}. It’s load-bearing. Don’t ask what.', '{place}, everyone! Built in a weekend! You can tell!', 'And here’s {place}! Or the back of something else!', 'On my left, {place}. On your left. Everyone’s left.', 'Rub {place} for good luck. Not there. NOT THERE.', '{place} is haunted by a guy who’s still on hold.', 'This is where I got lost the FIRST time.'],
+    pairs: [
+      ['Is it always this hot?', 'No! Sometimes it’s night!'],
+      ['Where are the bathrooms?', 'That’s more of a spring semester thing.'],
+      ['What’s the acceptance rate?', 'Of what? This situation? Low.'],
+      ['Can I see a dorm?', 'You can see THROUGH a dorm. Same wall.'],
+      ['Is the food good?', 'It’s food! We’ve confirmed that much!'],
+      ['How long is this tour?', 'What year is it?'],
+      ['My son plays the triangle. Is there a team?', 'There’s a waitlist. It’s also a triangle.'],
+      ['Have we passed this building before?', 'It passed US.'],
+      ['Are you certified for this?', 'I have a lanyard and a dream.'],
+      ['Which way is the parking lot?', 'We don’t say those words here.'],
+    ],
+    ask: ['Excuse me, local! Is this the airport?', 'You there! Which way is the end of the tour?', 'Hi! Is our guide okay? Be honest. Wave if not.', 'Quick question! Are we allowed to leave?'],
+    answered: ['Helpful! I understood none of it!', 'They waved! We’re saved! Which way is that?', 'Write that down, honey! WRITE THAT DOWN!'],
+    ignored: ['Not a talker. Okay. Put that in the notes.', 'They’re shy. It’s the heat.', 'Wow. The brochure said “friendly.”'],
+    onward: ['Moving on! Watch your step! I can’t!', 'This way! Or the other way! Feet first!', 'Onward! Backwards! Follow the flag!'],
+    scatter: ['RUN! IT’S THE HANDS-ON PORTION!', 'EVERY PARENT FOR THEMSELVES!', 'SAVE THE BROCHURES!', 'IS THIS THE FIRE DRILL?', 'LEAVE GRANDPA! HE’S FASTER THAN US!', 'I WANT TO GO TO COMMUNITY COLLEGE!'],
+    panic: ['NO! STAY WITH THE FLAG! I’M THE FLAG!', 'BUDDY SYSTEM! WHERE IS EVERYONE’S BUDDY?', 'COME BACK! I GET PAID PER PERSON!', 'This is fine! The tour is now SELF-GUIDED!'],
+    lost: ['Hello? I live here now, I think.', 'Marco? ...MARCO?', 'I’ll just ask this tree.', 'I’m applying as a transfer.'],
+    adopt: ['You look like you know things. We follow you now.', 'New guide! This one walks FORWARDS!', 'Where are we going? I don’t care. Lead.'],
+    count: ['Three... five... that one’s a trash can... six.', 'One, two, some.', 'Is that my group or just people standing sadly?'],
+    regrouped: ['Twelve! We started with seven! GREAT TOUR!', 'All here! Mostly! Nobody count again!', 'Perfect. That’s nearly the same people.', 'Who are YOU? You know what, you’re in.'],
+  },
   wave: {
     call: ['HEYYYY! OVER HERE!', 'OH MY GOSH, HI!', 'IS THAT YOU?! HI!', 'BESTIE! HEY! HEEEEY!', 'YO! LONG TIME!'],
     wrong: ['Oh. No. The person behind you.', 'Um. Not you. Awkward.', 'Who are you? I was waving at them.', 'Oh, you waved back. That’s... that’s so sad.', 'Sorry, you have a really generic outline.'],
