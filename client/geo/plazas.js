@@ -15,6 +15,12 @@ export const plazas=[
  // Lawn between Palm Walk and the brick block to its west, on both sides of the door, from the 2025 photo.
  [1,[[870.9,1067.6],[873.9,1067.6],[873.9,1078.6],[870.9,1078.6]]],
  [1,[[870.9,1082],[873.9,1082],[873.9,1099],[870.9,1099]]],
+ // Tooker House: brick terrace with a round stage, the lawn between the Palo Verde domes and its flower hedge.
+ [4,[[859,882.2],[867.2,877.7],[872.4,878.8],[885,878.8],[885,885.7],[876.2,886.3],[865.5,886.3],[857.7,886.3]]],
+ [1,[[857.5,887.3],[865.5,887.3],[866.9,888.9],[868.6,890],[870.9,890.3],[873.1,890],[874.8,888.9],[876.2,887.3],[884.3,887.3],[885.7,890.4],[886.7,894.5],[887,898.5],[886.6,902.6],[885.2,906.7],[883,909.9],[879.2,912.6],[875.4,914],[872.7,916.6],[870,916.8],[866.2,915.8],[862.1,912.9],[859,909.1],[857,905.1],[855.8,901],[855.5,897.7],[855.7,893.6],[856.4,890.4]]],
+ [5,[[865.5,887.3],[866.1,883.9],[875.8,883.9],[876.2,887.3],[874.8,888.9],[873.1,890],[870.9,890.3],[868.6,890],[866.9,888.9]]],
+ [2,[[855.8,901],[857,905.1],[859,909.1],[862.1,912.9],[866.2,915.8],[870,916.8],[870,915.9],[866.5,915],[862.6,912.2],[859.7,908.6],[857.8,904.8],[856.7,900.9]]],
+ [2,[[887,898.5],[886.6,902.6],[885.2,906.7],[883,909.9],[879.2,912.6],[878.7,911.9],[882.3,909.4],[884.4,906.3],[885.7,902.5],[886.1,898.6]]],
  // Health building: planted beds along the Palm Walk side and around the corner porch.
  [2,[[871.3,985],[874,985],[874,1012],[871.3,1012]]],
  [2,[[863,1009.6],[871.3,1009.6],[871.3,1012],[863,1012]]],
@@ -66,7 +72,10 @@ export const inBed=(x,z,pad=0)=>{
  if(k>Math.PI)k-=Math.PI*2
  return gammage.beds.some(([a,b])=>k>a+pad/25&&k<b-pad/25)
 }
+// Curbed flower beds beside the brick walk to the Old Main fountain, [x0, z0, x1, z1]. Set dressing.
+export const walkBeds=[[798.5,1003.4,800.93,1011.3],[803.47,1003.4,805.9,1011.3]]
+export const walkPalms=walkBeds.flatMap(([a,b,c,d])=>[1.1,6.9].map(k=>[(a+c)/2+Math.sign(a-802)*.9,b+k,k<3?6.9:6.1,1.5,1,'fan',.74]))
 const square=(x,z,w,d=w)=>[[x-w,z-d],[x+w,z-d],[x+w,z+d],[x-w,z+d]]
 const arc=([a,b])=>{const n=14,at=i=>a+(b-a)*i/n,ids=[...Array(n+1).keys()];return[...ids.map(i=>around(at(i),gammage.outer)),...ids.reverse().map(i=>around(at(i),gammage.inner))]}
 // Outlines that people cannot walk through: beds, poles, lantern posts and the brick planter.
-export const obstacles=[...planters.map(([a,b,c,d])=>square((a+c)/2,(b+d)/2,(c-a)/2,(d-b)/2)),...gammage.beds.map(arc),...gammage.poles.map(k=>square(...around(k,26.9),.12)),...lanterns.map(([x,z])=>square(x,z,.16)),square(802.2,959.35,4.24,2.09)]
+export const obstacles=[...walkBeds.map(([a,b,c,d])=>square((a+c)/2,(b+d)/2,(c-a)/2,(d-b)/2)),...planters.map(([a,b,c,d])=>square((a+c)/2,(b+d)/2,(c-a)/2,(d-b)/2)),...gammage.beds.map(arc),...gammage.poles.map(k=>square(...around(k,26.9),.12)),...lanterns.map(([x,z])=>square(x,z,.16)),square(802.2,959.35,4.24,2.09)]

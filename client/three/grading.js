@@ -68,7 +68,9 @@ swap(
   x=15.5*z*y-40.14*z*x+31.96*z-6.868*y*x+.4298*y+.1191*x-.00232;
   x=1.05*pow(max(x,vec3(0.)),vec3(1.42));
   float l=dot(x,vec3(.2126,.7152,.0722));
-  x=l+(x-l)*1.24;
+  // Full colour for soft tones, less for ones that are already strong, so brick stays brick.
+  float top=max(x.r,max(x.g,x.b)),rich=(top-min(x.r,min(x.g,x.b)))/max(top,.001);
+  x=l+(x-l)*mix(1.26,.92,smoothstep(.4,.95,rich));
   // Cool the deep shadows, warm the highlights, by a hair.
   x*=mix(vec3(1.07,1.0,.89),vec3(1.03,1.005,.955),smoothstep(.05,.7,l));
   return pow(clamp(back*x,0.,1.),vec3(2.2));
@@ -440,7 +442,7 @@ export function grading(renderer, scene, camera, sun) {
       return { color: sun.color, intensity: sun.intensity, indoor }
     }
     // The sky map now carries the ambient colour. These two only soften it.
-    scene.environmentIntensity = 0.95
+    scene.environmentIntensity = 0.72
     if (ambient) {
       const a = air.airAway.value,
         h = air.airHigh.value,

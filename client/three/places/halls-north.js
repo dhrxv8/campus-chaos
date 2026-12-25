@@ -6,7 +6,7 @@ import { Kit, find, nameOf, place, clear } from './halls-kit.js'
 import { Campus, M } from './campus/kit.js'
 export const owns = [590166117, 590166118, 590166119, 1123251436, 1221655690, 3444657, 3444658, 71887, 30420472, 256984986]
 
-const stone = 0xcbb08e, copper = 0xb08362, umber = 0x5f4136, brass = 0xead2a4, bronze = 0x3b322d
+const stone = 0xcbb08e, copper = 0xb08362, umber = 0x5f4136, bronze = 0x3b322d
 // Copper blades in front of a wall. Each storey steps in and out, so the screen ripples.
 function blades(k, e, y0, y1, gap = 0.46) {
   const n = Math.floor(e.l / gap), rows = Math.round((y1 - y0) / e.floor), h = (y1 - y0) / rows
@@ -14,28 +14,41 @@ function blades(k, e, y0, y1, gap = 0.46) {
     const u = 0.06 + (i * (e.l - 0.12)) / n
     for (let j = 0; j < rows; j++) {
       const fold = Math.sin(u * 0.33 + j * 0.95) * 0.5 + 0.5, deep = 0.2 + 0.32 * fold
-      k.on(e, u, y0 + (j + 0.5) * h, 0.12 + deep / 2, 0.075, h - 0.03, deep, (i + j) % 5 ? (fold > 0.55 ? 0xc2946f : copper) : 0x9a6f54, 'frl')
+      k.on(e, u, y0 + (j + 0.5) * h, 0.12 + deep / 2, 0.075, h - 0.03, deep, (i + j) % 5 ? (fold > 0.55 ? 0xb37f5e : 0x9c6a4c) : 0x855640, 'frl')
     }
   }
   for (let j = 0; j <= rows; j++) k.on(e, e.l / 2, y0 + j * h, 0.12, e.l, 0.09, 0.2, umber)
 }
-// Slanted window boxes: a bright gold leaf standing out on one side, a rust cheek on the other.
-function cheeks(k, e, y0, y1) {
-  const rows = Math.round((y1 - y0) / (3.35 * M)), h = (y1 - y0) / rows, m = Math.min(0.7 * M, e.l * 0.2), n = Math.max(1, Math.round((e.l - 2 * m) / (3.5 * M))), b = (e.l - 2 * m) / n
-  for (let j = 0; j < rows; j++) for (let i = 0; i < n; i++) {
-    const u = m + (i + 0.5) * b, a = y0 + j * h + 0.75 * M, t = a + 2.1 * M
-    k.on(e, u - 1.05 * M, (a + t) / 2 + 0.1, 0.17, 0.42, t - a - 0.05, 0.05, 0xf3c47e, 'frltu'); k.on(e, u - 1.05 * M + 0.19, (a + t) / 2 + 0.1, 0.09, 0.05, t - a - 0.05, 0.16, 0xd9a05b, 'frltu')
-    k.on(e, u + 1.02 * M, (a + t) / 2, 0.09, 0.05, t - a, 0.2, 0xa4452f, 'frltu')
+// South front of the dining wing, from the architects' and the university's published photos: a sandstone
+// picture frame round five floors of copper mesh at the west corner, then seven columns of window boxes, each
+// half glass and half a rust panel that leans out of the wall.
+function framed(k, e, lo, hi) {
+  const sand = 0xd9b88c, rust = 0x7c3827, seam = 0x3a302c, floors = 5, h = (hi - lo - 1.3) / floors, y0 = lo + 0.4, p0 = 0.95, p1 = 9.75
+  k.face(e, 0, p0, lo, hi, 'stone', sand); k.face(e, p0, p1, lo, y0, 'stone', sand); k.face(e, p0, p1, y0 + h * floors, hi, 'stone', sand)
+  mesh(k, e, p0, p1, y0, y0 + h * floors, floors, 6, -0.55)
+  for (const u of [p0 - 0.02, p1 + 0.02]) k.on(e, u, y0 + (h * floors) / 2, -0.28, 0.04, h * floors, 0.56, 0xc09a70, 'lr')
+  k.on(e, (p0 + p1) / 2, y0 - 0.02, -0.28, p1 - p0, 0.04, 0.56, 0xc09a70, 'u'); k.on(e, (p0 + p1) / 2, y0 + h * floors + 0.02, -0.28, p1 - p0, 0.04, 0.56, 0xa8835c, 'b')
+  const n = 7, first = 12.9, step = (e.l - 3.4 - first) / (n - 1)
+  for (let i = 0; i < n; i++) {
+    const c = first + i * step, u0 = i ? c - step / 2 : p1, u1 = i < n - 1 ? c + step / 2 : e.l
+    k.face(e, u0, c - 0.98, lo, hi, 'stone', sand); k.face(e, c + 0.98, u1, lo, hi, 'stone', sand)
+    k.face(e, c - 0.98, c + 0.98, lo, y0 + h * 0.18, 'stone', sand); k.face(e, c - 0.98, c + 0.98, y0 + h * (floors - 0.12), hi, 'stone', sand)
+    for (let j = 0; j < floors; j++) {
+      const a = y0 + h * (j + 0.18), b = y0 + h * (j + 0.88)
+      if (j) k.face(e, c - 0.98, c + 0.98, a - h * 0.3, a, 'stone', sand)
+      k.hole(e, c - 0.98, c + 0.98, a, b, 0, { in: 0.75, cols: 3, frame: seam, reveal: rust })
+      const q = [k.P(e, c + 0.28, a, -0.44), k.P(e, c + 0.96, a, 0.16), k.P(e, c + 0.96, b, 0.16), k.P(e, c + 0.28, b, -0.44)]
+      k.quad('paint', ...q, 0xb4552f); k.on(e, c + 0.97, (a + b) / 2, 0.08, 0.05, b - a, 0.18, rust, 'frltu')
+      k.on(e, c - 0.97, (a + b) / 2, 0.04, 0.05, b - a, 0.1, rust, 'frltu')
+    }
   }
 }
-// Deep window boxes: a bright folded blade on one side and a copper cheek on the other.
-function folds(k, e, y0, y1) {
-  for (let y = y0; y < y1 - 0.5 * e.floor; y += e.floor) for (let i = 0; i < e.bays; i++) {
-    const u = (i + 0.5) * e.bw, h = e.floor
-    k.on(e, u - e.bw * 0.31, y + h * 0.54, 0.15, 0.1, h * 0.5, 0.3, brass, 'frltu')
-    k.on(e, u + e.bw * 0.33, y + h * 0.5, 0.07, 0.07, h * 0.66, 0.16, copper, 'frl')
-    k.on(e, u, y + h * 0.84, 0.09, e.bw * 0.68, 0.07, 0.2, umber, 'ftu')
-  }
+// Copper mesh in tall panels, with a dark steel line at every floor.
+function mesh(k, e, u0, u1, y0, y1, floors, cols, w) {
+  const h = (y1 - y0) / floors, b = (u1 - u0) / cols
+  for (let j = 0; j < floors; j++) for (let i = 0; i < cols; i++) k.face(e, u0 + i * b, u0 + (i + 1) * b, y0 + j * h, y0 + (j + 1) * h, 'paint', [0xa8694a, 0xb27452, 0xa06244][(i * 2 + j) % 3], w)
+  for (let i = 0; i <= cols * 2; i++) k.on(e, u0 + (i * b) / 2, (y0 + y1) / 2, w + 0.02, i % 2 ? 0.025 : 0.045, y1 - y0, 0.04, 0x6f4231, 'frl')
+  for (let j = 0; j <= floors; j++) k.on(e, (u0 + u1) / 2, y0 + j * h, w + 0.05, u1 - u0, 0.13, 0.1, 0x3a3230, 'ftu')
 }
 function tooker(root, m) {
   const k = new Campus('Tooker House', m), A = 590166117, B = 590166118, C = 590166119, D = 1123251436
@@ -57,31 +70,41 @@ function tooker(root, m) {
   const lobbyBack = { col: 1.6, lines: [0.72], frame: dark }
   const ground = (z) => ({ h: 4.6, ...z })
   const looks = {
-    screen: [ground({ type: 'open', mat: 'stone', hex: sand, bay: 4.6, storey: 4.6, win: { w: 1.9, h: 1.7, sill: 1.3, in: 0.3, frame: dark, cols: 2 } }), { type: 'open', mat: 'stucco', hex: 0xb98c66, bay: 3.1, win: { ...small, in: 0.1 } }],
+    screen: [ground({ type: 'curtain', col: 1.8, lines: [0.7], frame: dark, tint: 0x7f8284 }), { type: 'open', mat: 'stucco', hex: 0x94704f, bay: 3.1, win: { ...small, in: 0.1 } }],
     prow: [ground({ type: 'arcade', mat: 'panel', hex: dark, in: 2.2, col: { every: 5, w: 0.7, round: true, hex: 0x8c6350 }, back: lobbyBack }), { type: 'curtain', col: 1.5, tint: 0xd9b69a, frame: dark }],
-    glass: [ground({ type: 'arcade', mat: 'panel', hex: 0x8a5a44, in: 3.2, lintel: 0.9, col: { every: 5, w: 0.8, round: true, hex: 0x8c6350 }, back: lobbyBack, soffit: 0xc7a37d }), { type: 'curtain', col: 1.7, tint: 0xd79a72, frame: 0x8d5d46, spandrel: { h: 0.35, hex: dark } }],
+    glass: [ground({ h: 6.2, type: 'arcade', mat: 'panel', hex: 0x8a5a44, in: 3.2, lintel: 0.9, col: { every: 5, w: 0.8, round: true, hex: 0x8c6350 }, back: lobbyBack, soffit: 0xa06a4c }), { type: 'none' }],
     lift: [{ type: 'curtain', col: 1.5, tint: 0xd79a72, frame: 0x8d5d46, spandrel: { h: 0.3, hex: dark } }],
     notch: [ground({ mat: 'stone', hex: sand }), { type: 'curtain', mat: 'panel', col: 1.4, tint: 0xc98d68, frame: rust }],
     end: [{ mat: 'stone', hex: sand }],
     stone: [{ mat: 'stone', hex: sand }],
-    fold: [ground({ type: 'arcade', mat: 'panel', hex: 0x8a5a44, in: 2.6, lintel: 0.8, col: { every: 6.2, w: 0.75, round: true, hex: 0x8c6350 }, back: lobbyBack, soffit: 0xc7a37d }),
-      { type: 'open', mat: 'stone', hex: sand, bay: 3.5, margin: 0.7, win: { w: 2.1, h: 2.1, sill: 0.75, in: 0.62, frame: dark, reveal: 0x8f4630, cols: 2, rows: [0.3] } }],
+    fold: [ground({ h: 6.2, type: 'arcade', mat: 'panel', hex: 0x8a5a44, in: 2.6, lintel: 0.8, col: { every: 6.2, w: 0.75, round: true, hex: 0x8c6350 }, back: lobbyBack, soffit: 0xa06a4c }), { type: 'none' }],
     plain: [ground({ type: 'open', mat: 'stucco', hex: rust, bay: 4.4, storey: 4.6, win: { w: 2, h: 2, sill: 1, in: 0.2, frame: dark, cols: 2 } }),
       { type: 'open', mat: 'stucco', hex: tan, bay: 3.3, win: { ...small, hood: { h: 0.12, out: 0.45, hex: 0x5b3a2b } }, bands: { h: 0.05, out: 0.012, hex: 0xb9966c, first: 1 } }],
     dining: [ground({ type: 'curtain', col: 1.5, lines: [0.7], frame: dark }), { type: 'curtain', col: 1.5, frame: dark, tint: 0xe6dccb }],
   }
   const built = {}
   for (const id of [A, B, C, D, 1221655690]) for (const row of find(id)) { built[id] = k.tower(row, (e) => looks[kind(id, e)], { roof: 0xf0eee8, storey: 3.35, plant: { mat: 'panel', hex: 0xb7c3bd }, parapet: { h: 0.7, hex: id === D ? 0x5c4a40 : sand } }); built[id].floor = 3.35 * M }
-  for (const e of k.edges) {
+  for (let e of k.edges) {
     if (e.level) continue
     const what = kind(e.id, e), top = e.y1
-    if (what === 'screen' || what === 'prow') blades(k, e, e.base + 4.6 * M, top + 0.35)
-    if (what === 'fold') cheeks(k, e, e.base + 4.6 * M, top)
+    if (what === 'screen' || what === 'prow') blades(k, e, e.base + 4.6 * M, top + 1.7)
+    // The south front is mapped as two pieces in one line. It is drawn once, along both.
+    if (what === 'fold' && e.l > 20) {
+      const short = k.edges.find((o) => o.id === C && !o.level && o !== e && kind(C, o) === 'fold')
+      const e0 = e; if (short) e = { ...e0, a: short.a, l: short.l + e0.l }
+      framed(k, e, e.base + 6.2 * M, top + 0.45)
+      // Thin copper canopy over the terrace, deepest at the corner.
+      const y = e.base + 5.6 * M, q = (y) => [[0, 0], [0, 2.6], [e.l * 0.72, 0.9], [e.l * 0.72, 0]].map(([u, w]) => k.P(e, u, y, w))
+      k.quad('paint', ...q(y + 0.14), 0x8a5a44); k.quad('paint', ...q(y).reverse(), 0xa56a4a)
+      const a = q(y), b = q(y + 0.14); for (const i of [0, 1, 2]) k.quad('paint', a[i], a[i + 1], b[i + 1], b[i], 0x5a3a2e)
+      // The top of the corner bay is open to the sky behind copper slats.
+      for (let i = 0; i < 26; i++) k.on(e, 0.6 + i * 0.4, top + 0.42, -1.75, 0.24, 0.05, 3.1, 0xa8694a, 'frltu')
+    }
     if (what === 'glass') {
-      // Sandstone picture frame around the copper glass, floating over the open ground floor.
-      const lo = e.base + 4.9 * M
-      for (const u of [0.5, e.l - 0.5]) k.face2(e, u, 1, lo, top + 0.42, sand)
-      k.beam(e, top - 0.35, 1.55, sand); k.beam(e, lo + 0.3, 1, sand)
+      // Tan render with pairs of narrow windows, a rust strip, then the copper mesh that turns the corner.
+      const lo = e.base + 6.2 * M, hi = top + 0.45, cut = e.l * 0.66, h = (hi - lo - 0.9) / 5, tanWall = { ...e, l: cut }
+      k.zone(tanWall, lo, lo + 5 * h, { type: 'open', mat: 'stucco', hex: 0xe3cfae, rows: 5, count: 2, win: { ...small, w: 0.9, h: 2.1, sill: 0.5 } }); k.face(e, 0, cut, lo + 5 * h, hi, 'stucco', 0xe3cfae)
+      k.on(e, cut + 0.35, (lo + hi) / 2, 0.1, 0.7, hi - lo, 0.2, 0x7c3827, 'frltu'); mesh(k, e, cut + 0.7, e.l, lo, hi, 5, 3, 0)
     }
   }
   // Stacked glazed links between the wings, with two storeys of free height below.
@@ -110,8 +133,8 @@ function tooker(root, m) {
   k.entrance(front, front.l / 2, { name: nameOf('TKRHD'), wide: Math.min(9, front.l - 1), high: 2.6, deep: 2.2, frame: bronze, canopy: copper, sign: { w: 6.4, h: 0.72 } })
   const east = k.edges.filter((e) => e.id === D && !e.level && e.n[0] > 0.6).sort((p, q) => q.l - p.l)[0]
   if (east) k.entrance(east, east.l / 2, { name: '', wide: 5, frame: bronze, canopy: copper })
-  // The hall's convenience market. ASU lists it at Tooker House; its exact shopfront is a guess.
-  const shop = k.facing([B], 868, 872) || k.facing([C], 876, 876)
+  // The hall's convenience market. The published floor plan puts it at the south-east corner.
+  const shop = k.facing([C], 913, 882)
   if (shop) k.entrance(...shop, { name: 'POD MARKET', wide: 6.4, high: 2.5, deep: 1.5, frame: bronze, canopy: 0x7c2338, sign: { w: 4.4, h: 0.62, fg: '#ffffff', bg: '#7c2338' } })
   k.patio(870, 866, 889, 878, [0xb4532f, 0xd8a24a], { step: 2.7, max: 10 })
   // Shaded court between A and the south wing: sails, long planters and tables.

@@ -56,7 +56,7 @@ const door = (k, ids, id, o = {}) => { const s = place(id), f = s && k.facing(id
 // Three brick storeys. The top one has long deep window slots; the lower two sit back behind brick
 // piers at the north entrance. The library's own floor plan gives the recess and the window boxes.
 function noble(k, rows) {
-  const brick = 0xd39a70, shade = 0xb5794f, dark = 0x2f2b29, id = 157628503
+  const brick = 0xd0915f, shade = 0xb0703f, dark = 0x2f2b29, id = 157628503
   const slot = { type: 'open', mat: 'brick', hex: brick, storey: 99, win: { w: 6.1, h: 1.9, sill: 2.1, in: 1.15, cols: 4, frame: dark, reveal: shade } }
   const b = k.tower(rows[id][0], () => none, { roof: 0xe9e0d0, parapet: { h: 1, w: 0.5, out: 0.02, hex: brick }, plant: { mat: 'ribbed', hex: 0xb9c6ca } })
   const y0 = b.high, y2 = y0 + 7.3 * M, y3 = b.main, L = (e) => e.l / M
@@ -118,13 +118,13 @@ function noble(k, rows) {
 
 // ---- Engineering Center G: precast panels with tall slits over an open glass ground floor ----
 function engineeringG(k, rows) {
-  const id = 29216259, row = rows[id][0], tan = 0xe3b985, grey = 0xc2bdb4, brick = 0xb8714f, dark = 0x33302e
+  const id = 29216259, row = rows[id][0], tan = 0xe2b272, grey = 0xc2bdb4, brick = 0xb8714f, dark = 0x33302e
   const top = roofs(row, (t) => t[0] > 8 && t[0] < 9)[0][0], body = roofs(row, (t) => t[0] === top)[0][1]
   // The two short south wings are one storey high; the long bar stands clear of them.
   vol(k, id, row[1], 3.37, { roof: 0xe4ddd0, parapet: flush }).edges.filter((e) => [1, 2, 3, 5, 6, 7].includes(e.i)).forEach((e) => { k.zone(e, e.y0, e.y1, { type: 'open', mat: 'brick', hex: brick, storey: 9, bay: 3, win: { w: 1.7, h: 1.5, sill: 1.1, in: 0.2, frame: 0xe4e1da, cols: 2 } }); k.on(e, e.l / 2, 3.37 + 0.1, -0.05, e.l + 0.1, 0.3, 0.25, grey, 'fbtrl') })
   const b = vol(k, id, body, top, { tiers: roofs(row, (t) => t[0] > 10), roof: 0xe4ddd0, parapet: { h: 0.35, w: 0.4, out: 0.1, hex: grey }, plant: { mat: 'panel', hex: 0xcfc8ba } })
   const y0 = b.high, y1 = y0 + 4.2 * M
-  const upper = { type: 'open', mat: 'stucco', hex: tan, storey: 99, bay: 2.4, margin: 0.1, win: { w: 0.98, h: 6.5, sill: 0.35, in: 0.42, rows: [0.34, 0.67], frame: 0xe4e1da, reveal: 0xc99c68, bar: 0.05, tint: 0xb9c2cc },
+  const upper = { type: 'open', mat: 'stucco', hex: tan, storey: 99, bay: 2.4, margin: 0.1, win: { w: 1.16, h: 6.5, sill: 0.35, in: 0.5, rows: [0.34, 0.67], frame: 0xe4e1da, reveal: 0xc99c68, bar: 0.05, tint: 0xb9c2cc },
     fins: { every: 2.4, w: 0.3, out: 0.16, hex: 0xd3a672, margin: 0.1 }, bands: [{ at: 'top', h: 0.35, out: 0.2, hex: 0xd3a672 }, { at: 'base', h: 0.3, out: 0.12, hex: 0xd3a672 }] }
   for (const e of b.edges) {
     const l = e.l / M
@@ -188,6 +188,9 @@ function wexler(k, rows) {
     k.zone(g, y0, y1, { type: 'arcade', mat: 'stucco', hex: cast, in: 2, lintel: 0.7, col: { every: (l - 2 * inset) / 6, w: 0.9, hex: brick }, back: { col: 1.4, lines: [0.7], frame: dark }, soffit: cast })
     k.zone(g, y1, t.main, { type: 'open', mat: 'stucco', hex: cast, rows: rowsN, count: 6, margin: 0, win: { w: 2.3, h: 2, sill: 1.1, in: 0.75, cols: 2, frame: dark, reveal: 0xc6b89f, tint: 0x9aa3a8 }, bands: { h: 0.32, out: 0.22, hex: 0xe5dac6, first: 0, lift: 0.85, last: 1 },
       fins: [{ every: (l - 2 * inset) / 6, w: 0.9, out: 0.5, hex: brick, over: 0.9 }, { every: (l - 2 * inset) / 6, half: true, w: 0.12, out: 0.12, hex: 0xc6b89f }] })
+    // Each window box: dark glass on the left, a cast panel splayed back to it on the right.
+    const bw = ((l - 2 * inset) / 6) * M, fh = (t.main - y1) / rowsN
+    for (let i = 0; i < 6; i++) for (let j = 0; j < rowsN; j++) { const c = inset * M + (i + 0.5) * bw, a = y1 + j * fh + 1.1 * M, d = a + 2 * M; k.quad('paint', k.P(e, c - 0.02, a, -0.44), k.P(e, c + 1.14 * M, a, -0.02), k.P(e, c + 1.14 * M, d, -0.02), k.P(e, c - 0.02, d, -0.44), 0xb9ab93) }
     for (let i = 0; i <= 6; i++) { const c = inset + ((l - 2 * inset) * i) / 6; block(k, e, Math.max(0, c - 0.47), Math.min(l, c + 0.47), y1, t.main + 0.9 * M, 0, 0.52, 'brick', brick) }
   }
   rim(k, t, 0.9, 'brick', brick)
