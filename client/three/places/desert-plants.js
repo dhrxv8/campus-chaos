@@ -49,9 +49,11 @@ class Shape {
   }
   // A mound of small leaves with flowers on the sunny side.
   mound(r, h, leaves, flowers, count, bloom, rand, size = 0.075) {
+    // A solid leafy core, so that the mound sits on the ground and nobody sees through it.
+    this.blob(0, h * 0.4, 0, r * 0.8, h * 0.5, r * 0.8, leaves[1], { seg: 9, rows: 6, rib: 0.12, shade: 0.6 })
     for (let i = 0; i < count; i++) {
-      const e = Math.sqrt(rand()), a = rand() * 6.2832, k = 0.72 + rand() * 0.34, top = Math.sqrt(1 - e * e * 0.92)
-      const q = [Math.sin(a) * e * r * k, 0.05 + top * h * k, Math.cos(a) * e * r * k]
+      const e = Math.sqrt(rand()), a = rand() * 6.2832, k = 0.78 + rand() * 0.24, top = Math.sqrt(1 - e * e * 0.98)
+      const q = [Math.sin(a) * e * r * k, 0.02 + top * h * k, Math.cos(a) * e * r * k]
       const fl = i % bloom === 0 && top > 0.25, s = size * (fl ? 0.62 : 0.8 + rand() * 0.7), b = rand() * 6.2832
       const u = [Math.cos(b) * s, (rand() - 0.3) * s, Math.sin(b) * s], v = [-Math.sin(b) * s * 0.8, s * (0.5 + rand() * 0.5), Math.cos(b) * s * 0.8]
       const n = [Math.sin(a) * e, top + 0.25, Math.cos(a) * e], l = Math.hypot(...n), m = n.map((w) => w / l)
@@ -107,9 +109,9 @@ function species() {
   make('spoon', (s) => {
     for (let i = 0; i < 74; i++) { const e = 0.12 + 0.88 * ((i + 0.5) / 74), a = i * 2.39996; s.blade(0, 0.14, 0, a, Math.cos(e * 1.45) * 0.62, Math.sin(e * 1.45) * 0.72, 0.017, [0x8da584, 0xa0b38c, 0x7c9678][i % 3], 0xc9bf8d, { bend: 0.12, seg: 2, fold: 0.2 }) }
   })
-  make('brittle', (s) => s.mound(0.46, 0.4, [0x93a37e, 0x82956f, 0xa3b08b], [0xf3c62f, 0xf7d64f, 0xe9b01f], 330, 3, r))
-  make('lantana', (s) => s.mound(0.5, 0.29, [0x5f8344, 0x6f9450, 0x547a3f], [0xe8743a, 0xf1b13a, 0xd94f52], 330, 4, r, 0.066))
-  make('sage', (s) => s.mound(0.62, 0.74, [0x9aa88d, 0x879a7f, 0xabb59b], [0xa56bb5, 0xb884c4], 420, 6, r, 0.082))
+  make('brittle', (s) => s.mound(0.46, 0.4, [0x93a37e, 0x82956f, 0xa3b08b], [0xf3c62f, 0xf7d64f, 0xe9b01f], 400, 3, r, 0.045))
+  make('lantana', (s) => s.mound(0.5, 0.29, [0x5f8344, 0x6f9450, 0x547a3f], [0xe8743a, 0xf1b13a, 0xd94f52], 400, 4, r, 0.042))
+  make('sage', (s) => s.mound(0.62, 0.74, [0x9aa88d, 0x879a7f, 0xabb59b], [0xa56bb5, 0xb884c4], 620, 6, r, 0.05))
   make('grass', (s) => {
     for (let i = 0; i < 96; i++) { const a = i * 2.39996, k = 0.6 + r() * 0.5; s.blade(Math.sin(a) * 0.06, 0, Math.cos(a) * 0.06, a + r(), 0.5 * k * (0.3 + r() * 0.8), 0.74 * k, 0.011, [0xa3ad63, 0xb9b873, 0x8e9d57][i % 3], i % 3 ? 0xe2cf9d : 0xcf8b93, { bend: 0.42, seg: 3, fold: 0 }) }
   })

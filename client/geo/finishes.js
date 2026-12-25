@@ -1,5 +1,5 @@
 // Wall systems and colours for recognisable Tempe buildings, written by hand from general
-// knowledge and openly licensed photos. Approximate: no imagery is sampled or traced.
+// knowledge and openly licensed photos. Approximate: colours are set by hand, and no Google imagery is used.
 // [name pattern, facade style, wall colour, roof colour]
 const red = 0x9c5039, white = 0xe9e4d9
 const rules = [

@@ -3,7 +3,7 @@ import { finish, lettering } from '../materials.js'
 import { Sheet, TAU, extent, mix, survey } from './kit.js'
 // Desert Financial Arena: glazed brick concourse on the mapped outline, a brown roofed walk that
 // reaches three units further out, a flared concrete drum and the measured shallow dome.
-const cast = 0xcbbca4, light = 0xdccfb8, brown = 0x6f5b4e, bronze = 0x3f3630, roofing = 0xe6dcc8, solar = 0x2b3140
+const cast = 0xab9c8c, light = 0xb9a999, brown = 0x6f5b4e, bronze = 0x3f3630, roofing = 0xe6dcc8, solar = 0x2b3140
 export function arena(root, height, m, name) {
   const id = 28753079, roof = survey(id), { x: X, z: Z, a, b } = extent(id)
   const o = group(root, X, 0, Z)
@@ -14,9 +14,9 @@ export function arena(root, height, m, name) {
   const crown = (t, r) => roof(X + a * r * Math.cos(t), Z + b * r * Math.sin(t))
   // Photos: brick with window slots above the lower ring, three stepped tiers of soffit, a deep band of
   // precast panels leaning out, then a dark ribbed metal roof edge. All of it is faceted, in 24 bays.
-  const EAVE = 14, metal = 0x55585c, bands = [
-    [-0.7, 5.6, 0], [-0.7, 7.7, 0], [0, 7.8, 0x9b8d78], [0, 8.35, cast], [0.6, 8.45, 0x9b8d78], [0.6, 9, cast], [1.2, 9.1, 0x9b8d78], [1.2, 9.65, cast],
-    [1.7, 9.75, 0x9b8d78], [2.15, 11.75, light], [1.75, 11.8, light], [0.55, 13.35, metal], [0.3, 13.6, 0x6b6e71], [-1, EAVE, 0xbfb29e],
+  const EAVE = 14, metal = 0x35373b, bands = [
+    [-0.7, 5.6, 0], [-0.7, 7.7, 0], [0, 7.8, 0x84786a], [0, 8.35, cast], [0.6, 8.45, 0x84786a], [0.6, 9, cast], [1.2, 9.1, 0x84786a], [1.2, 9.65, cast],
+    [1.7, 9.75, 0x84786a], [2.15, 11.75, light], [1.75, 11.8, light], [0.55, 13.35, metal], [0.3, 13.6, 0x44474b], [-1, EAVE, 0xbfb29e],
   ]
   const bricks = new Sheet(m.clay), BAY = 4
   // Point on the straight side of a bay instead of the curve.
@@ -40,7 +40,7 @@ export function arena(root, height, m, name) {
     // Covered walk: roof, soffit and fascia overhead only, because the ground below is open.
     const lo = 5.32, hi = 5.95
     g.quad(P(t, -0.8, hi), P(u, -0.8, hi), P(u, 2.95, hi), P(t, 2.95, hi), brown)
-    g.quad(P(t, -0.3, lo), P(u, -0.3, lo), P(u, 2.95, lo), P(t, 2.95, lo), 0xb5a78f, 0.9)
+    g.quad(P(t, -0.3, lo), P(u, -0.3, lo), P(u, 2.95, lo), P(t, 2.95, lo), 0xa39584, 0.9)
     g.quad(P(t, 2.95, lo - 0.12), P(u, 2.95, lo - 0.12), P(u, 2.95, hi + 0.16), P(t, 2.95, hi + 0.16), light)
     if (i % 2 === 0) rod(o, P(t, 2.97, lo - 0.1), P(t, 2.97, hi + 0.14), 0.035, 0x8d806c, 0.035, 4)
     g.quad(P(t, 2.95, hi + 0.16), P(u, 2.95, hi + 0.16), P(u, 2.75, hi + 0.16), P(t, 2.75, hi + 0.16), light)

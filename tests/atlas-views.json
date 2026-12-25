@@ -354,5 +354,14 @@
  {"id": "cn-ist4", "name": "ISTB 4 from the north-west at night", "eye": [33.418534, -111.92898, 2.0], "aim": [33.418145, -111.928567, 15.0], "fov": 85.0, "clear": false, "hour": 20.5},
  {"id": "cn-palm", "name": "Creativity Commons from Palm Walk at night", "eye": [33.418116, -111.932773, 1.7], "aim": [33.417827, -111.932592, 8.0], "fov": 82, "clear": false, "hour": 20.5},
  {"id": "cn-high", "name": "High-rises at night", "eye": [33.421391, -111.937134, 30], "aim": [33.422617, -111.937478, 18], "fov": 70, "clear": true, "hour": 20.5},
- {"id": "cn-coor", "name": "Coor Hall from the south-east at night", "eye": [33.418931, -111.936489, 2.0], "aim": [33.419385, -111.93679, 12.0], "fov": 72.0, "clear": false, "hour": 20.5}
+ {"id": "cn-coor", "name": "Coor Hall from the south-east at night", "eye": [33.418931, -111.936489, 2.0], "aim": [33.419385, -111.93679, 12.0], "fov": 72.0, "clear": false, "hour": 20.5},
+ {"id": "cmp-lec", "name": "Education Lecture Hall", "eye": [33.417726, -111.938235, 1.6], "aim": [33.417928, -111.937874, 2.6], "fov": 62, "clear": true},
+ {"id": "cmp-sus", "name": "ISTB 10", "eye": [33.421232, -111.934932, 1.6], "aim": [33.421506, -111.935293, 4.5], "fov": 62, "clear": true},
+ {"id": "cmp-pol", "name": "ASU Police", "eye": [33.41474, -111.934519, 2.2], "aim": [33.414466, -111.934485, 3.6], "fov": 62, "clear": true},
+ {"id": "cmp-main", "name": "Old Main front", "eye": [33.42108, -111.933986, 1.5], "aim": [33.420698, -111.933958, 6], "fov": 64, "clear": true},
+ {"id": "cmp-arena", "name": "Arena from the south", "eye": [33.42375, -111.93101, 2], "aim": [33.424131, -111.93101, 7], "fov": 62, "clear": true},
+ {"id": "cmp-gam", "name": "Gammage from the north-east lawn", "eye": [33.416688, -111.937469, 1.7], "aim": [33.416414, -111.937829, 5.2], "fov": 74, "clear": true},
+ {"id": "cmp-coor2", "name": "Coor Hall from the mall", "eye": [33.418794, -111.936532, 1.7], "aim": [33.41927, -111.93691, 8], "fov": 62, "clear": true},
+ {"id": "cmp-mainair", "name": "Old Main from the air", "eye": [33.421059, -111.934381, 24], "aim": [33.420554, -111.933951, 6], "fov": 50, "clear": true},
+ {"id": "cmp-far", "name": "Farmer north side", "eye": [33.418404, -111.936962, 1.7], "aim": [33.418246, -111.937168, 6], "fov": 66, "clear": true}
 ]

@@ -229,3 +229,9 @@ npm run browser
 The unit suite checks mission and social logic, server authority, filtering, WebSocket frames, voice math and the 3D scene graph. The smoke harness runs the bundled script with test doubles for browser APIs. The load harness simulates clients, voice pairing and serialization in memory. It excludes internet latency, microphone media, TURN throughput and GPU frame rates. The optional browser test launches an isolated localhost server and two Chromium sessions with synthetic microphones. It requires permission to bind a port and launch Chromium. Confirm audio quality with actual headphones and a second person.
 
 Unofficial fan project, not affiliated with Arizona State University.
+
+## Map sources and accuracy
+
+Outlines and streets: OpenStreetMap contributors (ODbL). Ground and roof heights: USGS lidar (public domain). Ground cover and tree positions: USDA NAIP aerial photo, June 2025 (public domain). Building fronts were modelled by eye from photos, which are not included as textures. [docs/BUILDINGS.md](docs/BUILDINGS.md) lists which buildings are matched, approximate or generic; `node tools/building-list.js` rewrites it. The photos in `docs/screens/real-vs-game.jpg` keep the Creative Commons licences printed under them.
+
+This is a fan project and is not affiliated with Arizona State University.

@@ -267,8 +267,13 @@ export function architecture(root, geo, elevation, m) {
     const s = { w, h, name }
     if (id === 30406665) {
       model.position.set(x, elevation(x, N) - 0.08, N)
-      model.scale.set((R - L) / 13, 1.49, 1.42)
-      oldMain(group(model), { ...s, y: 2.11, h: ((S - N) * 0.7) / 1.42 + 2.26 }, m)
+      // The survey puts the eave 9.7 units up and the gable tips at 13.4.
+      model.scale.set((R - L) / 13, 1.8, 1.42)
+      // Even orange-red brick, brighter than the campus standard.
+      const face = m.clay.clone()
+      face.color.setRGB(1.75, 1.5, 1.35)
+      face.normalScale?.multiplyScalar(0.5)
+      oldMain(group(model), { ...s, y: 2.11, h: ((S - N) * 0.7) / 1.42 + 2.26 }, { ...m, clay: face })
     } else if (id === 28822655) {
       model.position.set(x, elevation(x, S) - 0.12, S)
       model.scale.set((R - L) / 13, row[2] / 8.25, 1.45)

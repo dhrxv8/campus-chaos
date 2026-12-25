@@ -126,7 +126,13 @@ export function gammage(root, height, m, name) {
     door.rotation.y = Math.PI * 0.75
     box(door, 0, 1.5, low + 0.02, 3.6, 2.3, 0.16, 0x3a2a24)
     for (let k = -2; k <= 2; k++) box(door, k * 0.68, 1.45, low + 0.12, 0.6, 2.1, 0.05, k % 2 ? m.lit : m.glass)
-    for (let k = 0; k < 5; k++) box(door, 0, 0.35 - k * 0.12 - 0.2, low + 0.7 + k * 0.32, 6.4, 0.4, 0.34, k % 2 ? 0xd39a78 : 0xc98a6c)
+// Wide steps lie on the slope that people walk up, one tread at a time.
+    for (let k = 0; k < 11; k++) {
+      const d = low + 0.45 + k * 0.42, q = Math.SQRT1_2, w = 5.6 + (k > 3 ? (k - 3) * 0.5 : 0)
+      let top = -9
+      for (const u of [-w / 2, 0, w / 2]) top = Math.max(top, height(x2 + q * d - q * u, z2 - q * d - q * u) - y0)
+      box(door, 0, top - 0.17, d, w, 0.46, 0.4, k % 2 ? 0xc48f72 : 0xb98264); box(door, 0, top + 0.065, d + 0.18, w, 0.03, 0.05, 0xe0b496)
+    }
     for (const k of [-1, 1]) {
       box(door, k * 4, 0.55, low + 0.9, 1.5, 1.5, 1.6, 0xdba084); box(door, k * 4, 1.32, low + 0.9, 1.64, 0.12, 1.74, pale)
       for (let j = 0; j < 5; j++) mesh(door, globe, 0x5f8a3c, k * 4 + Math.sin(j * 2.4) * 0.45, 1.6 + (j % 2) * 0.15, low + 0.9 + Math.cos(j * 2.4) * 0.45, 0.42, 0.34, 0.42)
