@@ -127,5 +127,22 @@
  {"id": "st2-lot-eye", "name": "Parking lot at eye level", "eye": [33.424809, -111.928008, 1.7], "aim": [33.425185, -111.928068, 0.8], "fov": 65, "clear": false},
  {"id": "st2-rio", "name": "Rio Salado Parkway", "eye": [33.42865, -111.934, 1.7], "aim": [33.429, -111.932, 2.5], "fov": 65, "clear": false},
  {"id": "st2-mall", "name": "Orange Mall furniture", "eye": [33.417972, -111.93519, 1.7], "aim": [33.418058, -111.934726, 1.5], "fov": 65, "clear": false},
- {"id": "st2-night", "name": "Rural Road at University Drive at night", "eye": [33.42253, -111.926072, 1.7], "aim": [33.422934, -111.926416, 3], "fov": 65, "clear": false, "hour": 21}
+ {"id": "st2-night", "name": "Rural Road at University Drive at night", "eye": [33.42253, -111.926072, 1.7], "aim": [33.422934, -111.926416, 3], "fov": 65, "clear": false, "hour": 21},
+ {"id": "cs-fit-ne", "name": "Fitness Complex from McAllister", "eye": [33.415115, -111.93039, 3.0], "aim": [33.415476, -111.931027, 5.0], "fov": 62, "clear": false},
+ {"id": "cs-fit-se", "name": "Fitness Complex south wing", "eye": [33.414812, -111.930855, 1.7], "aim": [33.415086, -111.931182, 4.0], "fov": 70, "clear": false},
+ {"id": "cs-fit-n", "name": "Fitness Complex north walk", "eye": [33.416067, -111.931887, 1.7], "aim": [33.415808, -111.931422, 5.0], "fov": 75, "clear": false},
+ {"id": "cs-fit-nw", "name": "Fitness Complex old north side", "eye": [33.416096, -111.932437, 1.7], "aim": [33.415808, -111.932179, 4.0], "fov": 78, "clear": false},
+ {"id": "cs-fit-air", "name": "Fitness Complex from the south-west", "eye": [33.414322, -111.933177, 60.0], "aim": [33.415476, -111.932059, 0.0], "fov": 55, "clear": false},
+ {"id": "cs-fit-court", "name": "Fitness Complex entrance", "eye": [33.416125, -111.932833, 1.7], "aim": [33.415837, -111.932592, 5.0], "fov": 78, "clear": false},
+ {"id": "cs-ba-ne", "name": "Business Administration north-east corner", "eye": [33.41712, -111.934106, 1.7], "aim": [33.416846, -111.934399, 5.0], "fov": 72, "clear": false},
+ {"id": "cs-ba-sw", "name": "Business Administration from the south-west", "eye": [33.416096, -111.935035, 2.0], "aim": [33.416442, -111.934588, 4.0], "fov": 65, "clear": false},
+ {"id": "cs-ba-w", "name": "Business Administration west court", "eye": [33.416702, -111.935018, 1.7], "aim": [33.416673, -111.934588, 5.0], "fov": 75, "clear": false},
+ {"id": "cs-ba-c", "name": "C Wing and the bridge", "eye": [33.416226, -111.934055, 1.7], "aim": [33.416587, -111.934106, 6.0], "fov": 82, "clear": false},
+ {"id": "cs-bac-s", "name": "C Wing south point", "eye": [33.416053, -111.934037, 1.7], "aim": [33.416414, -111.933848, 11.0], "fov": 70, "clear": false},
+ {"id": "cs-bac-n", "name": "C Wing north point", "eye": [33.416904, -111.934089, 1.7], "aim": [33.416644, -111.933934, 9.0], "fov": 82, "clear": false},
+ {"id": "cs-mc-s", "name": "McCord Hall south end", "eye": [33.416082, -111.933556, 2.0], "aim": [33.41637, -111.933246, 8.0], "fov": 68, "clear": false},
+ {"id": "cs-mc-n", "name": "McCord Hall north gate", "eye": [33.417207, -111.932713, 1.7], "aim": [33.417092, -111.933074, 8.0], "fov": 80, "clear": false},
+ {"id": "cs-mc-e", "name": "McCord Hall east curve", "eye": [33.416428, -111.932592, 1.7], "aim": [33.416702, -111.932971, 6.0], "fov": 75, "clear": false},
+ {"id": "cs-mc-court", "name": "McCord Hall court", "eye": [33.416587, -111.933487, 1.7], "aim": [33.416818, -111.933177, 8.0], "fov": 85, "clear": false},
+ {"id": "cs-carey-air", "name": "W. P. Carey from the south", "eye": [33.415476, -111.934037, 55.0], "aim": [33.416673, -111.933831, 4.0], "fov": 55, "clear": false}
 ]
