@@ -29,9 +29,12 @@ const base = 'http://localhost:' + http.address().port
 const browser = await chromium.launch({ args: ['--use-angle=metal', '--ignore-gpu-blocklist', '--enable-gpu', '--mute-audio', ...(process.env.CAP ? [] : ['--disable-gpu-vsync', '--disable-frame-rate-limit'])] })
 const studio = {
   cast: 'what=cast', castback: 'what=cast&turn=3.1', castwalk: 'what=cast&speed=2', castrun: 'what=cast&speed=4.5', signature: 'what=cast&emote=7',
-  npc: 'what=npc', crowd: 'what=crowd&speed=2', vehicles: 'what=vehicles', car: 'what=car', carback: 'what=car&turn=2.6', cart: 'what=car&look=4', scooter: 'what=car&look=1', board: 'what=car&look=2', bike: 'what=car&look=3',
+  model: 'what=model', modelface: 'what=model&zoom=1', npc: 'what=npc', crowd: 'what=crowd&speed=2', vehicles: 'what=vehicles', car: 'what=car', carback: 'what=car&turn=2.6', cart: 'what=car&look=4', scooter: 'what=car&look=1', board: 'what=car&look=2', bike: 'what=car&look=3',
   ...Object.fromEntries([0, 1, 2, 3, 4, 5].flatMap(i => [['one' + i, 'what=one&look=' + i], ['face' + i, 'what=face&look=' + i], ['side' + i, 'what=face&turn=1.1&look=' + i], ['sig' + i, 'what=one&emote=7&look=' + i]])),
 }
+// emote8 to emote19: the same emote at several times, front row and back row. AT=0.5,1,2 picks the times.
+import { emotes } from '../../client/core/emotes.js'
+for (const { i, seconds } of emotes) studio['emote' + i] = `what=emote&emote=${i}&look=${process.env.LOOK || 0}&at=` + (process.env.AT || [.12, .26, .4, .54, .68, .82, .95].map(f => (f * seconds).toFixed(2)))
 const game = {
   title: async p => { await p.waitForTimeout(3500) },
   select: async p => { await p.click('#bypass'); await p.waitForTimeout(3000) },
