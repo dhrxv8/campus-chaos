@@ -144,5 +144,19 @@
  {"id": "cs-mc-n", "name": "McCord Hall north gate", "eye": [33.417207, -111.932713, 1.7], "aim": [33.417092, -111.933074, 8.0], "fov": 80, "clear": false},
  {"id": "cs-mc-e", "name": "McCord Hall east curve", "eye": [33.416428, -111.932592, 1.7], "aim": [33.416702, -111.932971, 6.0], "fov": 75, "clear": false},
  {"id": "cs-mc-court", "name": "McCord Hall court", "eye": [33.416587, -111.933487, 1.7], "aim": [33.416818, -111.933177, 8.0], "fov": 85, "clear": false},
- {"id": "cs-carey-air", "name": "W. P. Carey from the south", "eye": [33.415476, -111.934037, 55.0], "aim": [33.416673, -111.933831, 4.0], "fov": 55, "clear": false}
+ {"id": "cs-carey-air", "name": "W. P. Carey from the south", "eye": [33.415476, -111.934037, 55.0], "aim": [33.416673, -111.933831, 4.0], "fov": 55, "clear": false},
+ {"id": "cs-pew-nw", "name": "Sun Devil Hall north-west", "eye": [33.418289, -111.933504, 1.7], "aim": [33.418174, -111.933212, 4.0], "fov": 75, "clear": false},
+ {"id": "cs-pew-ne", "name": "Sun Devil Hall at Palm Walk", "eye": [33.418289, -111.932696, 1.7], "aim": [33.418087, -111.932868, 6.0], "fov": 80, "clear": false},
+ {"id": "cs-crc-w", "name": "Creativity Commons from Palm Walk", "eye": [33.418116, -111.932773, 1.7], "aim": [33.417827, -111.932592, 8.0], "fov": 82, "clear": false},
+ {"id": "cs-crc-s", "name": "Creativity Commons south front", "eye": [33.417164, -111.932437, 1.7], "aim": [33.417539, -111.932386, 8.0], "fov": 75, "clear": false},
+ {"id": "cs-store-n", "name": "Campus store porch", "eye": [33.418376, -111.931784, 1.7], "aim": [33.418145, -111.931853, 3.0], "fov": 75, "clear": false},
+ {"id": "cs-pee-n", "name": "Bulldog Hall porch", "eye": [33.418505, -111.930769, 1.7], "aim": [33.418231, -111.930769, 4.0], "fov": 72, "clear": false},
+ {"id": "cs-arm-s", "name": "Armstrong Hall south drum", "eye": [33.417265, -111.929496, 1.7], "aim": [33.417568, -111.929444, 5.0], "fov": 85, "clear": false},
+ {"id": "cs-arm-sw", "name": "Armstrong Hall south-west", "eye": [33.417366, -111.929702, 1.7], "aim": [33.417625, -111.92953, 5.0], "fov": 85, "clear": false},
+ {"id": "cs-arm-n", "name": "Armstrong Hall north drum", "eye": [33.418332, -111.929737, 1.7], "aim": [33.418087, -111.929427, 5.0], "fov": 78, "clear": false},
+ {"id": "cs-rb-n", "name": "Ross-Blakley Hall north end", "eye": [33.417654, -111.929874, 1.7], "aim": [33.417395, -111.929943, 10.0], "fov": 85, "clear": false},
+ {"id": "cs-rb-se", "name": "Ross-Blakley Hall from McAllister", "eye": [33.416673, -111.929203, 1.7], "aim": [33.417048, -111.929599, 6.0], "fov": 72, "clear": false},
+ {"id": "cs-rb-ne", "name": "Ross-Blakley Hall shell", "eye": [33.417467, -111.92922, 1.7], "aim": [33.417193, -111.929427, 5.0], "fov": 80, "clear": false},
+ {"id": "cs-rb-s", "name": "Ross-Blakley Hall south end", "eye": [33.416587, -111.929909, 1.7], "aim": [33.416904, -111.929926, 10.0], "fov": 78, "clear": false},
+ {"id": "cs-law-air", "name": "Armstrong and Ross-Blakley", "eye": [33.416702, -111.92867, 45.0], "aim": [33.417539, -111.929599, 3.0], "fov": 58, "clear": false}
 ]

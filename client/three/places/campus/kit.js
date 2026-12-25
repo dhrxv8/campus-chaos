@@ -37,6 +37,7 @@ export function wallMats() {
   sheet('splitblock', 3.2, course(8, 16, 3, 58))
   sheet('tile', 2.4, course(4, 4, 3, 12, 0))
   sheet('stucco', 5, (c, r) => { speck(c, r, 26000, 0.06); for (let i = 0; i < 40; i++) { const x = r() * 512, y = r() * 512, g = c.createRadialGradient(x, y, 0, x, y, 90); g.addColorStop(0, 'rgba(120,95,70,.05)'); g.addColorStop(1, 'rgba(120,95,70,0)'); c.fillStyle = g; c.fillRect(0, 0, 512, 512) } })
+  sheet('render', 4, (c, r) => { speck(c, r, 24000, 0.05) })
   sheet('concrete', 4.8, (c, r) => {
     speck(c, r, 22000, 0.07)
     for (const k of [0, 256]) { c.fillStyle = 'rgba(70,55,45,.3)'; c.fillRect(k, 0, 2.5, 512); c.fillRect(0, k, 512, 2.5); for (const q of [48, 208]) for (const t of [48, 208]) for (const o of [0, 256]) { c.beginPath(); c.arc(k + q, o + t, 3, 0, 7); c.fill() } }

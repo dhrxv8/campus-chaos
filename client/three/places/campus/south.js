@@ -91,6 +91,15 @@ function flights(k, e, u0, u1, y0, floors, h, { hex = 0xddd7ca, out = 1.7, wall 
   }
   for (const u of [Math.min(a, b) + Math.abs(d) * 0.33, Math.max(a, b) - 0.15]) k.on(e, u, y0 + (floors * h * M) / 2, o * 0.5, 0.36, floors * h * M, 0.36, hex, 'frl')
 }
+// Quad for free-form pieces: turned round when needed so that it faces the direction `out`.
+function panel(k, a, b, c, d, hex, out, key = 'paint', uv) {
+  const u = [0, 1, 2].map((i) => c[i] - a[i]), v = [0, 1, 2].map((i) => d[i] - b[i]), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]
+  if (n[0] * out[0] + n[1] * out[1] + n[2] * out[2] >= 0) k.quad(key, a, b, c, d, hex, uv); else k.quad(key, b, a, d, c, hex, uv)
+}
+// Piece of a side as a side of its own, from u0 to u1.
+const part = (e, u0, u1) => ({ ...e, a: [e.a[0] + e.t[0] * u0, e.a[1] + e.t[1] * u0], d: [e.a[0] + e.t[0] * u1, e.a[1] + e.t[1] * u1], l: u1 - u0 })
+// Position along a side of a world point.
+const along = (e, x, z) => (x - e.a[0]) * e.t[0] + (z - e.a[1]) * e.t[1]
 const top = (ring) => Math.max(...ring.map((p) => elevation(...p)))
 
 // ---- Sun Devil Fitness Complex ----
@@ -372,6 +381,210 @@ function mccord(k, rows) {
   door(k, [id], 'MCRD', { wide: 5, high: 2.3, frame: dark, canopy: 0x55504b })
 }
 
+// ---- Sun Devil Hall (Physical Education West) ----
+// Cream walls with long steel-framed windows on the north, tan brick beside them, a canted concrete
+// porch, and a grooved terracotta block at the Palm Walk corner.
+function peWest(k, rows) {
+  const id = 28878211, g = top(rows[id][0][1][0]), tan = 0xd0a074, cream = 0xeadcc6, steel = 0x8fa3a4, cast = 0xb09a86
+  const lights = { type: 'open', mat: 'render', hex: cream, storey: 4.1, bay: 9, margin: 1, win: { w: 8.7, h: 2.5, sill: 1, in: 0.18, cols: 9, rows: [0.33, 0.66], frame: steel, reveal: cream, bar: 0.05 } }
+  const north = volume(k, id, [[845.5, 1204.4], [868.2, 1204.2], [868.2, 1210.6], [845.5, 1210.6]], g, 0, 8.2, (e) => (e.i === 0 ? lights : { mat: 'render', hex: cream }), { sunk: true, roof: 0xeeebe3, rim: { h: 0.35, hex: cream } })
+  volume(k, id, [[836.3, 1206.2], [845.5, 1206.1], [845.5, 1216.2], [836.4, 1216.2]], g, 0, 8.6, (e) => (e.i === 1 ? { mat: 'brick', hex: tan } : { type: 'open', mat: 'brick', hex: tan, storey: 4.3, bay: 4.4, win: { w: 1.1, h: 1, sill: 1.6, in: 0.25, cols: 1, frame: steel, reveal: 0x8d6b52 }, skip: (i, j) => !j }), { sunk: true, roof: 0xeeebe3, rim: { h: 0.35, hex: cast } })
+  const hall = [[842.2, 1210.6], [871.3, 1210.4], [871.7, 1247.2], [871, 1247.3], [843.3, 1247.3], [842.4, 1247.3]]
+  const body = volume(k, id, hall, g, 0, 12.2, (e) => (faces(e) === 'E' && e.l > 5 ? [{ h: 4.2, type: 'open', mat: 'brick', hex: tan, storey: 4.2, bay: 5.2, win: { w: 2.6, h: 1.3, sill: 2, in: 0.25, cols: 3, frame: steel, reveal: 0x8d6b52 } }, { mat: 'render', hex: cream }]
+    : faces(e) === 'W' && e.l > 5 ? [{ h: 8.2, type: 'open', mat: 'brick', hex: tan, storey: 4.1, bay: 5.2, win: { w: 2.6, h: 1.5, sill: 1.5, in: 0.25, cols: 3, frame: steel, reveal: 0x8d6b52 } }, { mat: 'brick', hex: tan }] : { mat: 'render', hex: cream }), { sunk: true, roof: 0xf0eee8, rim: { h: 0.45, hex: cream } })
+  for (const r of [[[845.3, 1219.4], [862.5, 1219.2], [862.5, 1227.4], [845.3, 1227.4]], [[845.6, 1231.4], [862.6, 1231.2], [862.6, 1239.3], [845.6, 1239.3]]]) volume(k, id, r, g, 12.2, 15.2, (e) => ({ type: faces(e) === 'N' || faces(e) === 'S' ? 'open' : 'solid', mat: 'render', hex: cream, storey: 3, bay: 4.5, win: { w: 3, h: 0.8, sill: 1.3, in: 0.15, cols: 4, frame: steel } }), { roof: 0xf2f0ea, level: 1 })
+  volume(k, id, [[843.3, 1247.3], [871, 1247.3], [871.1, 1253.9], [862.8, 1254], [862.9, 1261.1], [851.3, 1261.3], [851.2, 1254.8], [843.3, 1254.2]], g, 0, 4.8, (e) => (faces(e) === 'S' ? { type: 'open', mat: 'brick', hex: tan, storey: 4.8, bay: 5, win: { w: 2, h: 1.4, sill: 1.6, in: 0.25, cols: 2, frame: steel, reveal: 0x8d6b52 } } : { mat: 'brick', hex: tan }), { sunk: true, roof: 0xe9e5dc, rim: { h: 0.4, hex: cast } })
+  // Cream box floating over the Palm Walk door, with narrow louvred slots.
+  const E = body.find((e) => faces(e) === 'E' && e.l > 5), at = (z) => along(E, 871.4, z), mid = at(1220), wide = 17 * M
+  bump(k, E, mid, wide, g + 3.6 * M, g + 12.6 * M, 1, 'render', cream)
+  const F = ahead(E, 1), side = Math.sign(at(1230) - at(1220))
+  for (const [h, w] of [[5.4, 8], [8.4, 8]]) { framed(k, F, mid + side * 1.4, g + h * M, w, 1.1, { cols: 4, rows: [], out: 0.12, hex: 0x4a4744 }) }
+  for (const h of [6.9, 7.2, 7.5, 9.9, 10.2, 10.5]) k.on(F, mid - side * 2.6, g + h * M, 0.12, 2.2, 0.06, 0.24, 0x4a4340, 'frltu')
+  k.face(E, mid - wide / 2, mid + wide / 2, g, g + 3.6 * M, 'paint', 0x5d5149, 0.03)
+  for (let i = 0; i < 6; i++) k.pane(E, mid - 1.6 + i * 0.66, g + 1.05, 0.06, 0.6, 2, i % 2 ? 'glass' : 'lobby')
+  // Grooved block: courses of terracotta with deep shadow lines, on both outer faces.
+  const block = volume(k, id, [[867.4, 1204.6], [872, 1204.6], [872, 1213], [867.4, 1213]], g, 0, 9.6, () => ({ mat: 'paint', hex: 0xc9996a, louvres: { every: 0.26, h: 0.15, out: 0.09, gap: 0, hex: 0xd3a676 } }), { sunk: true, roof: 0xc9996a })
+  block.forEach((e) => { e.level = 1 })
+  // Porch of bent concrete ribs under a thin tilted slab, by the north-west door.
+  const x0 = 838, x1 = 845.2, z = 1206.15, y = elevation(841, 1204), P = (x, h, d) => [x, y + h * M, z - d * M]
+  for (let i = 0; i < 4; i++) { const x = x0 + 0.25 + (i * (x1 - x0 - 0.5)) / 3; for (const s of [-0.16, 0.16]) { panel(k, P(x + s, -0.3, 1.5), P(x + s, 2.9, 1.1), P(x + s, 2.9, 2.0), P(x + s, -0.3, 2.1), cast, [s, 0, 0]); panel(k, P(x + s, 2.7, 0), P(x + s, 3.5, 0), P(x + s, 3.9, 4.6), P(x + s, 3.6, 4.6), cast, [s, 0, 0]) } panel(k, P(x - 0.16, -0.3, 2.1), P(x + 0.16, -0.3, 2.1), P(x + 0.16, 2.9, 2), P(x - 0.16, 2.9, 2), cast, [0, 0, -1]); panel(k, P(x - 0.16, 2.7, 0), P(x + 0.16, 2.7, 0), P(x + 0.16, 3.6, 4.6), P(x - 0.16, 3.6, 4.6), 0x8e7b6b, [0, -1, 0]) }
+  for (const [h, n] of [[3.72, 1], [3.5, -1]]) panel(k, P(x0, h, 0), P(x1, h, 0), P(x1, h + 0.4, 5), P(x0, h + 0.4, 5), cast, [0, n, 0])
+  panel(k, P(x0, 3.9, 5), P(x1, 3.9, 5), P(x1, 4.12, 5), P(x0, 4.12, 5), 0x9c8672, [0, 0, -1]); for (const x of [x0, x1]) panel(k, P(x, 3.5, 0), P(x, 3.72, 0), P(x, 4.12, 5), P(x, 3.9, 5), cast, [x - 841, 0, 0])
+  const wall = k.edges.find((e) => e.id === id && faces(e) === 'N' && Math.abs(e.mid[0] - 841) < 1)
+  if (wall) k.entrance(wall, along(wall, 841.6, 1206), { name: nameOf('SDH'), wide: 5, high: 2.1, frame: 0x6d5b4d, canopy: 0, lamps: false, sign: { out: 0.2, lift: 2.2, fg: '#5a3a2c', bg: '#dbb58c' } })
+}
+
+// ---- Creativity Commons ----
+// Four storeys: a grey block arcade, red brick above with square blue windows under green lintels,
+// and curved steel balconies over Palm Walk and on the south front.
+function creativity(k, rows) {
+  const id = 28878239, ring = rows[id][0][1][0], g = top(ring), brick = 0xc07a5a, dark = 0xa35f47, block = 0xb9a596, green = 0x4f9187, pale = 0xcfd9d2, blue = 0x9fb4e0
+  const win = { w: 1.35, h: 1.4, sill: 1, in: 0.22, frame: 0x44505a, reveal: 0x8d5a45, tint: blue, bar: 0.05, hood: { h: 0.16, out: 0.08, wider: 0.35, hex: 0x7fb0a4 } }
+  const floors = (bay, extra = {}) => [{ h: 3.75, type: 'open', mat: 'brick', hex: brick, bay, win, bands: { at: 'base', h: 0.85, out: 0.03, hex: dark }, ...extra }, { h: 3.6, type: 'open', mat: 'brick', hex: brick, bay, win, ...extra }, { h: 3.6, type: 'open', mat: 'brick', hex: brick, bay, win, bands: { at: 'base', h: 0.7, out: 0.03, hex: dark }, ...extra }, { mat: 'brick', hex: brick }]
+  const arch = { h: 5, type: 'arcade', mat: 'block', hex: block, in: 3.4, lintel: 0.9, arch: true, col: { every: 5.8, w: 1.3, d: 1.1, hex: 0xa08f82 }, back: { col: 1.9, lines: [0.65], frame: green, tint: 0x9fb0b4, spandrel: { h: 1, hex: 0xa98a72 } }, soffit: 0x95867a }
+  const shape = [[908.7, 1208], [900.6, 1208], [900.5, 1210.6], [889.9, 1210.9], [890, 1208], [881.7, 1208.2], [882.3, 1254], [891.4, 1253.9], [891.4, 1250.4], [900.9, 1250.4], [901.1, 1253.8], [909.2, 1253.8]]
+  const w = volume(k, id, shape, g, 0, 17, (e) => (e.l < 5 ? [{ h: 5, mat: 'block', hex: block }, { mat: 'brick', hex: brick }]
+    : e.i === 8 || e.i === 2 ? { type: 'curtain', col: 1.6, storey: 4.2, frame: 0x44606a, spandrel: { h: 0.9, hex: 0x7f948f } }
+    : e.i === 5 ? [arch, ...floors(3.3, { skip: (i, j, n) => Math.abs(i - (n - 1) / 2) < 1.1 })] : e.i === 11 ? [arch, ...floors(3.3)] : [{ h: 5, mat: 'block', hex: block }, ...floors(3)]), { sunk: true, roof: 0xcdb99f, rim: { h: 2.2, hex: brick, w: 0.35 } })
+  for (const e of w) { k.on(e, e.l / 2, g + 19.25 * M, 0, e.l + 0.2, 0.1, 0.4, 0xb98468, 'fbrltu'); if (e.l > 5 && e.i !== 8 && e.i !== 2) k.on(e, e.l / 2, g + 16.9 * M, 0.02, e.l, 0.5, 0.05, dark, 'ftu') }
+  volume(k, id, [[887, 1227.2], [905, 1227.2], [905, 1236], [887, 1236]], g, 17, 23.3, () => ({ mat: 'panel', hex: 0xc9b9a6 }), { level: 1, roof: 0xb9b3a8 })
+  volume(k, id, [[890, 1229.3], [901.9, 1229.3], [901.9, 1233.5], [890, 1233.5]], g, 23.3, 25, () => ({ mat: 'panel', hex: 0xb9b5ac }), { level: 1 })
+  // Balcony whose edge is a shallow arc, wide floors tapering back to the wall at both ends.
+  const bow = (e, u, half, depth, y, { rail = true, face = 0.42 } = {}) => {
+    const N = 14, at = (t) => [u - half + (2 * half * t) / N, depth * Math.sin((Math.PI * t) / N) ** 0.8]
+    for (let i = 0; i < N; i++) {
+      const [a, p] = at(i), [b, q] = at(i + 1), V = (s, o, h) => k.P(e, s, h, o)
+      k.quad('paint', V(a, p, y - face), V(b, q, y - face), V(b, q, y - 0.08), V(a, p, y - 0.08), pale); k.quad('paint', V(a, p, y - 0.08), V(b, q, y - 0.08), V(b, q, y), V(a, p, y), green)
+      panel(k, V(a, 0, y), V(b, 0, y), V(b, q, y), V(a, p, y), 0xb7aa9b, [0, 1, 0]); panel(k, V(a, 0, y - face), V(b, 0, y - face), V(b, q, y - face), V(a, p, y - face), 0xa07a66, [0, -1, 0])
+      if (rail && i > 2 && i < N - 3) { for (let s = 0; s < 4; s++) { const f = (s + 0.5) / 4; k.on(e, a + (b - a) * f, y + 0.32, p + (q - p) * f - 0.05, 0.03, 0.64, 0.03, 0xc9c5bd, 'frl') } panel(k, V(a, p - 0.05, y + 0.62), V(b, q - 0.05, y + 0.62), V(b, q - 0.05, y + 0.68), V(a, p - 0.05, y + 0.68), 0xd6d2ca, [e.n[0], 0, e.n[1]]); panel(k, V(a, p, y + 0.68), V(b, q, y + 0.68), V(b, q - 0.08, y + 0.68), V(a, p - 0.08, y + 0.68), 0xd6d2ca, [0, 1, 0]) }
+    }
+  }
+  const W = w[5], c = along(W, 882, 1230.6), S = w[8]
+  for (const [h, half] of [[5, 6.4], [8.75, 7.4], [12.35, 6.2]]) {
+    k.face(W, c - 2.6, c + 2.6, g + h * M, g + (h + 2.9) * M, 'paint', 0x4d3a33, 0.03); k.pane(W, c - 1.2, g + (h + 1.3) * M, 0.05, 1.8, 2.5 * M, 'lobby')
+    bow(W, c, half, 1.7, g + h * M + 0.02)
+  }
+  bow(W, c, 5, 1.5, g + 16.2 * M, { rail: false })
+  // South front: grey block piers, two bowed balconies and a green arched canopy.
+  const C = ahead(S, 0.4), m = S.l / 2
+  for (const u of [0.9, S.l - 0.9]) bump(k, S, u, 1.5, g - 0.3, g + 15.6 * M, 2.4, 'block', block)
+  bow(C, m, 3.9, 2.9, g + 5.2 * M); bow(C, m, 3.9, 2.9, g + 9.2 * M); bow(C, m, 3.9, 2.9, g + 13 * M, { rail: false, face: 0.3 })
+  for (let i = 0; i < 12; i++) { // segmental arch over the balconies
+    const f = (t) => [m - 3.9 + (7.8 * t) / 12, g + (14 + 2.4 * Math.sin((Math.PI * t) / 12)) * M], [a, p] = f(i), [b, q] = f(i + 1)
+    panel(k, k.P(S, a, p, 0), k.P(S, b, q, 0), k.P(S, b, q, 2.9), k.P(S, a, p, 2.9), green, [0, 1, 0]); panel(k, k.P(S, a, p - 0.1, 0), k.P(S, b, q - 0.1, 0), k.P(S, b, q - 0.1, 2.9), k.P(S, a, p - 0.1, 2.9), 0x7fa39b, [0, -1, 0]); panel(k, k.P(S, a, p - 0.4, 2.9), k.P(S, b, q - 0.4, 2.9), k.P(S, b, q + 0.05, 2.9), k.P(S, a, p + 0.05, 2.9), green, [S.n[0], 0, S.n[1]])
+  }
+  door(k, [id], 'CRTVC', { wide: 5, high: 2.2, frame: green, canopy: 0, sign: { fg: '#ffffff', bg: '#3f7a70', out: 0.2, lift: 0.3 } })
+}
+
+// ---- Campus store ---- low brick sheds with a maroon metal skirt roof and a glass-roofed porch.
+function campusStore(k, rows) {
+  const id = 28878276, ring = rows[id][0][1][0], g = top(ring), brick = 0xb57a5c, maroon = 0x8c4a4a, dark = 0x54504c
+  const low = volume(k, id, ring, g, 0, 4.2, (e) => (e.i === 12 ? { type: 'curtain', col: 1.6, lines: [0.68], frame: 0xd9d5cc, spandrel: { h: 0.4, hex: brick } } : e.l > 12 ? { type: 'open', mat: 'brick', hex: brick, storey: 4.2, bay: 8, win: { w: 3, h: 1.6, sill: 1.5, in: 0.25, cols: 3, frame: dark, reveal: 0x8b6250 }, skip: (i) => e.i === 17 && i % 2 } : { mat: 'brick', hex: brick }), { sunk: true, roof: 0xe9e5dc, rim: { h: 0.35, hex: 0xd6ccbe } })
+  const core = [[917, 1216.6], [937.4, 1216.6], [937.4, 1249], [928, 1254], [917, 1254]]
+  volume(k, id, core, g, 4.2, 6.6, () => ({ mat: 'panel', hex: 0xcdbfae }), { roof: 0xf0eee8, level: 1, rim: { h: 0.3, hex: 0xe2ddd3 } })
+  for (const [x0, x1, z0, z1] of [[917, 911.3, 1223.5, 1247], [937.4, 943.4, 1222.4, 1239]]) { panel(k, [x0, g + 6 * M, z0], [x0, g + 6 * M, z1], [x1, g + 4.4 * M, z1], [x1, g + 4.4 * M, z0], maroon, [0, 1, 0]); for (let z = z0; z <= z1; z += 0.9) panel(k, [x0, g + 6 * M + 0.06, z], [x0, g + 6 * M + 0.06, z + 0.07], [x1, g + 4.4 * M + 0.06, z + 0.07], [x1, g + 4.4 * M + 0.06, z], 0x733a3c, [0, 1, 0]); for (const z of [z0, z1]) panel(k, [x0, g + 4.2 * M, z], [x0, g + 6 * M, z], [x1, g + 4.4 * M, z], [x1, g + 4.2 * M, z], maroon, [0, 0, z === z0 ? -1 : 1]) }
+  for (const z of [1207.3]) volume(k, id, [[917.8, 1207.6], [921.4, 1207.6], [921.4, 1216.6], [917.8, 1216.6]], g, 0, 7.1, () => ({ mat: 'brick', hex: brick }), { rim: { h: 0.3, hex: 0xd6ccbe }, level: 1 })
+  // Steel porch: slatted glass roof on grey posts, maroon wall beside the door.
+  const N = low[12], y = g + 4.1 * M
+  for (let x = 922.4; x < 935; x += 0.62) k.box(x, y + 0.15, 1205.4, 0.5, 0.05, 7.6, 0xc9d6d8)
+  for (const z of [1201.8, 1205.4, 1209]) k.box(928.6, y, z, 13, 0.16, 0.12, 0x8d9295)
+  for (const x of [922.6, 928.6, 934.6]) { k.box(x, y - 0.02, 1205.4, 0.12, 0.2, 7.6, 0x8d9295); if (clear(x, 1202, 0.1)) k.post(x, 1202, elevation(x, 1202) - 0.05, y, 0.09, 0x8d9295, 8) }
+  k.entrance(N, N.l * 0.45, { name: 'SUN DEVIL CAMPUS STORE', wide: 6, high: 2.1, frame: 0xd9d5cc, canopy: 0, sign: { fg: '#ffd27a', bg: '#7c2338', out: 0.2, lift: 0.18 } })
+}
+
+// ---- Bulldog Hall (Physical Education East) ---- brick hall with a pale fascia and an open porch.
+function peEast(k, rows) {
+  const id = 28878299, g = top(rows[id][0][1][0]), brick = 0xb47c62, cast = 0xcdbfae, dark = 0x4b4643
+  const slit = { type: 'open', mat: 'brick', hex: brick, storey: 4.6, bay: 5.4, win: { w: 0.8, h: 3, sill: 0.8, in: 0.3, frame: dark, reveal: 0x8c5d4c, rows: [0.5] } }
+  volume(k, id, [[1014.2, 1204.5], [992.5, 1204.6], [992.5, 1210], [987.4, 1210], [987.8, 1254.7], [1014.8, 1254.4]], g, 0, 8.2, (e) => (faces(e) === 'N' && e.l > 8 ? [slit, { mat: 'brick', hex: brick }] : e.l > 8 && faces(e) !== 'W' ? [{ ...slit, bay: 7 }, { mat: 'brick', hex: brick }] : { mat: 'brick', hex: brick }), { sunk: true, roof: 0xf0eee8, rim: { h: 0.9, w: 0.35, out: 0.35, hex: cast } })
+  volume(k, id, [[987.4, 1210], [987.4, 1207.5], [986, 1206.6], [968.1, 1206.7], [964.7, 1207.7], [964.7, 1221.4], [987.4, 1221.4]], g, 0, 8.2, (e) => (faces(e) === 'N' && e.l > 8 ? [slit, { mat: 'brick', hex: brick }] : { mat: 'brick', hex: brick }), { sunk: true, roof: 0xf0eee8, rim: { h: 0.9, w: 0.35, out: 0.35, hex: cast } })
+  volume(k, id, [[962.8, 1218.4], [964.7, 1218.4], [964.7, 1221.4], [987.4, 1221.4], [987.8, 1254.8], [963, 1254.9]], g, 0, 4.6, (e) => (e.l > 8 ? { ...slit, win: { ...slit.win, w: 1.6, h: 1.4, sill: 1.8, cols: 2, rows: [] } } : { mat: 'brick', hex: brick }), { sunk: true, roof: 0xe9e5dc, rim: { h: 0.6, w: 0.35, out: 0.2, hex: cast } })
+  // Porch: brick piers, a deep slab, and a stepped pale crown holding a louvre.
+  const x = 989.9, z = 1201, y = elevation(x, z), up = y + 3.7 * M
+  for (const i of [-1, 1]) for (const d of [-7.4, -2.5, 2.5, 7.4]) k.box(x + i * 2.5, (y - 0.2 + up) / 2, z + d * 0.8, 0.5, up - y + 0.2, 0.9, 0xa3654f)
+  k.box(x, up + 0.17, z, 6.6, 0.5, 14.6, 0xd6c9b8); k.box(x, up + 0.62, z, 6, 0.45, 13.6, cast); for (const i of [-1, 1]) k.box(x + i * 2.8, up + 1.05, z, 0.3, 0.75, 13.6, cast)
+  k.box(x, up + 1.15, z, 2.9, 1.1, 13.7, cast); k.box(x, up + 1.12, z - 6.86, 2.3, 0.72, 0.04, 0x8b7f73); for (let i = 0; i < 6; i++) k.box(x, up + 0.84 + i * 0.12, z - 6.9, 2.3, 0.05, 0.08, 0xb5a897)
+  k.box(x, (y + up) / 2 - 0.1, z - 5.8, 2.4, up - y + 0.2, 1.4, 0xd3c6b5); for (let i = -4; i <= 4; i++) k.box(x + i * 0.27, (y + up) / 2, z - 6.52, 0.035, up - y, 0.02, 0xb0a292)
+  door(k, [id], 'BDH', { wide: 4, high: 2.1, frame: dark, canopy: 0, sign: { fg: '#4b3a30', bg: '#ddd0bf', out: 0.2, lift: 0.25 } })
+}
+
+// ---- Armstrong Hall ----
+// Two drums with walls that lean and flare at the foot between tall cream ribs, linked by low wings.
+function armstrong(k, rows) {
+  const id = 28878404, R = rows[id][0][1][0], g = top(R), tan = 0xd9b48c, brick = 0xcf9f74, pink = 0xd3aa92, cream = 0xeadfc8, dark = 0x3c3a39
+  const ribbon = (h, sill) => ({ type: 'open', mat: 'render', hex: tan, bay: 5.4, margin: 0.8, storey: 4.2, win: { w: 4.6, h, sill, in: 0.35, cols: 4, frame: dark, reveal: 0xb79674 } })
+  const low = [{ h: 3.4, type: 'open', mat: 'brick', hex: brick, storey: 3.4, bay: 5.4, win: { w: 1.1, h: 2.3, sill: 0.5, in: 0.25, frame: dark, reveal: 0xa17d5d } }, { mat: 'render', hex: tan }]
+  const tall = (e) => (e.l > 6 ? [{ h: 3.7, mat: 'brick', hex: brick }, ribbon(1.35, 1.9)] : [{ h: 3.7, mat: 'brick', hex: brick }, { mat: 'render', hex: tan }])
+  const o = { sunk: true, roof: 0xf0eee8, rim: { h: 0.35, hex: tan } }, P = (i) => R[i]
+  volume(k, id, [P(15), P(16), P(17), P(18), [1053.7, 1235], [1056.4, 1229], [1054.3, 1220], P(14)], g, 0, 4.5, (e) => (e.l > 6 ? low : { mat: 'brick', hex: brick }), o)
+  volume(k, id, [P(0), P(41), P(40), P(39), [1077.4, 1237.4], [1077, 1228], [1079.9, 1220], P(1)], g, 0, 4.5, (e) => (e.l > 6 ? low : { mat: 'brick', hex: brick }), o)
+  volume(k, id, [P(19), P(20), P(21), P(22), [1057.8, 1236], [1049.5, 1235.1]], g, 0, 8.4, tall, o)
+  volume(k, id, [P(35), P(36), [1084.5, 1237.3], [1077.6, 1236], P(31), P(32), P(34)], g, 0, 8.4, tall, o)
+  // Centre and the glazed links beside the drums.
+  const link = { type: 'curtain', col: 1.4, frame: dark, storey: 4.2, spandrel: { h: 1.1, hex: tan } }
+  volume(k, id, [[1054.3, 1215], [1080, 1215], [1079, 1226], [1077.2, 1230], [1078, 1247], [1057, 1251], [1056, 1230], [1055, 1222]], g, 0, 8.3, () => link, { ...o, rim: { h: 0.6, hex: tan } })
+  k.lathe(1067.3, 1229.4, [[2.4, g + 8.3 * M], [2.4, g + 8.8 * M], [1.6, g + 9.5 * M], [0, g + 9.9 * M]], [0x9aa8ae, 0xb9cbd3, 0xc9d8de], 20)
+  for (const [cx, cz, s] of [[1067, 1214.3, -1], [1067, 1246.2, 1]]) {
+    const foot = 9.05, head = 8.35, N = 48, y1 = g + 8.6 * M, prof = [[foot + 0.15, g - 0.5], [foot, g + 0.2], [foot - 0.42, g + 2.2 * M], [foot - 0.6, g + 5 * M], [head, y1]]
+    for (let i = 0; i < N; i++) { // lean of the wall, in brick-sized aggregate
+      const a = (i * 2 * Math.PI) / N, b = ((i + 1) * 2 * Math.PI) / N, V = (t, [r, y]) => [cx + r * Math.sin(t), y, cz + r * Math.cos(t)]
+      for (let j = 1; j < prof.length; j++) k.quad('wall aggregate', V(a, prof[j - 1]), V(b, prof[j - 1]), V(b, prof[j]), V(a, prof[j]), pink, [i * 0.63, prof[j - 1][1] / 1.9, (i + 1) * 0.63, prof[j][1] / 1.9])
+    }
+    k.lathe(cx, cz, [[head, y1], [head + 0.1, y1 + 0.12], [head - 0.3, y1 + 0.14], [6.6, g + 9.7 * M], [3.4, g + 10.5 * M], [0, g + 10.8 * M]], [0xd9c4a8, 0xd9c4a8, 0xf2f0ea, 0xf4f2ec, 0xf4f2ec], 40)
+    for (let i = 0; i < 16; i++) {
+      const a = ((i + 0.5) * Math.PI) / 8, d = [Math.sin(a), Math.cos(a)], t = [d[1], -d[0]], w = 0.2
+      const V = (r, y, q) => [cx + d[0] * r + t[0] * q, y, cz + d[1] * r + t[1] * q], line = [[foot + 0.62, g - 0.4], [foot + 0.1, g + 2.4 * M], [foot - 0.18, g + 5.2 * M], [foot - 0.12, y1 + 0.55]], back = 7.9
+      for (let j = 1; j < 4; j++) { const [r, y] = line[j - 1], [q, h] = line[j]; panel(k, V(r, y, -w), V(r, y, w), V(q, h, w), V(q, h, -w), cream, [d[0], 0, d[1]]); for (const z of [-w, w]) panel(k, V(back, y, z), V(r, y, z), V(q, h, z), V(back, h, z), cream, [t[0] * z, 0, t[1] * z]) }
+      panel(k, V(back, y1 + 0.55, -w), V(back, y1 + 0.55, w), V(line[3][0], y1 + 0.55, w), V(line[3][0], y1 + 0.55, -w), cream, [0, 1, 0]); panel(k, V(back, y1, -w), V(back, y1, w), V(back, y1 + 0.55, w), V(back, y1 + 0.55, -w), cream, [-d[0], 0, -d[1]])
+      for (let j = 0; j < 14; j++) { const y = g + 0.3 + (j * (y1 - g)) / 14, r = y < g + 2.4 * M ? foot + 0.62 - (0.52 * (y - g + 0.4)) / (2.4 * M + 0.4) : foot - 0.1; k.box(cx + d[0] * (r + 0.03) + t[0] * (j % 2 ? 0.05 : -0.05), y, cz + d[1] * (r + 0.03) + t[1] * (j % 2 ? 0.05 : -0.05), 0.13, 0.2, 0.05, 0xb9aa8f, a, 'frltu') }
+      const m = (i * Math.PI) / 8, q = [Math.sin(m), Math.cos(m)], l = [q[1], -q[0]], U = (r, y, z) => [cx + q[0] * r + l[0] * z, y, cz + q[1] * r + l[1] * z] // pale joint halfway
+      for (let j = 1; j < prof.length; j++) panel(k, U(prof[j - 1][0] + 0.02, prof[j - 1][1], -0.05), U(prof[j - 1][0] + 0.02, prof[j - 1][1], 0.05), U(prof[j][0] + 0.02, prof[j][1], 0.05), U(prof[j][0] + 0.02, prof[j][1], -0.05), 0xe2cfb6, [q[0], 0.1, q[1]])
+    }
+    // Doors under a boxed window on the outer face of each drum; a dark service door on the north one.
+    const e = { a: [cx - 4 * s, cz + (foot - 0.35) * s], t: [s, 0], n: [0, s], l: 8, base: g }, u = 4
+    if (s > 0) {
+      framed(k, e, u, g + 0.05, 3.4, 2.6, { cols: 4, rows: [0.8], out: 0.75, hex: cream, t: 0.2 }); framed(k, e, u, g + 4.2 * M, 3.4, 2.6, { cols: 2, rows: [], out: 0.75, hex: cream, t: 0.28 })
+      for (const o of [-4.9, -3.6]) { const p = k.P(e, u + o * 0.8, 0, -1.2 - Math.abs(o) * 0.1); k.box(p[0], g + 5.2 * M, p[2], 0.32, 1.1, 0.5, dark, -o * 0.09) }
+      k.sign(e, u, g + 3.35 * M, 0.5, 3.4, 0.42, nameOf('ARM'), '#5a3a2c', '#e6cfae')
+    } else { k.on(e, u, g + 1.7 * M, 0.2, 2, 3.4 * M, 0.5, dark); for (let i = -2; i < 2; i++) k.on(e, u + (i + 0.5) * 1.3, g + 0.75, 1.5, 1.2, 0.7, 0.08, 0xd9bd97, 'fbrltu') }
+  }
+  door(k, [id], 'ARM', { wide: 4.4, high: 2.2, frame: dark, canopy: tan, sign: { fg: '#5a3a2c', bg: '#e6cfae' } })
+}
+
+// ---- Ross-Blakley Hall ----
+// Pale slab with a round shoulder and leaning glass slits, a low dome, and a metal shell on the east.
+function rossBlakley(k, rows) {
+  const id = 28878390, R = rows[id][0][1][0], g = top(R), wall = 0xccb7ab, joint = 0xa89488, glass = 0x9fd0c4, dark = 0x46504f, metal = 0xb9bbb9, ochre = 0xd9b26c
+  const slab = [[1032.4, 1259.7], [1042.6, 1259.6], [1042.9, 1263.6], [1043.3, 1295.9], [1032.5, 1295.9]]
+  const sq = (n, at) => ({ h: 3.9, type: 'open', mat: 'render', hex: wall, bay: 4.2, win: { w: 0.95, h: 1.1, sill: 1.5, in: 0.6, frame: dark, reveal: 0xb39c90, tint: glass }, skip: (i) => (i * 7 + at) % n === 0 })
+  const strip = { h: 3.9, type: 'open', mat: 'render', hex: wall, bay: 12, win: { w: 9.5, h: 1.05, sill: 1.6, in: 0.6, cols: 5, frame: dark, reveal: 0xa58e82, tint: glass } }
+  const long = (e) => [{ h: 4.6, type: 'open', mat: 'render', hex: wall, storey: 4.6, bay: 9, win: { w: 3.4, h: 2.6, sill: 0.4, in: 0.7, cols: 3, frame: dark, reveal: 0xa58e82, tint: glass } }, sq(3, 0), strip, sq(4, 1), { mat: 'render', hex: wall }]
+  const S = volume(k, id, slab, g, 0, 19.4, (e) => (e.l > 20 ? long(e) : { mat: 'render', hex: wall }), { sunk: true, roof: 0xe9e5dc })
+  for (const e of S) {
+    if (e.l < 6) continue
+    if (e.l > 20) { k.face(e, 0, e.l, e.y1, g + 21.8 * M, 'render', wall); k.on(e, e.l / 2, g + 21.8 * M, -0.12, e.l, 0.1, 0.3, joint, 'fbtu'); for (const h of [4.7, 12.4, 19.3]) k.on(e, e.l / 2, g + h * M, 0.01, e.l, 0.03, 0.02, joint, 'f'); continue }
+    // End walls: a straight part beside the slit, and a part whose top is a round shoulder.
+    const out = [e.n[0], 0, e.n[1]], north = e.n[1] < 0, flip = (u) => (north ? u : e.l - u), y = g + 19.4 * M, V = (u, h) => k.P(e, flip(u), h, 0)
+    const B = (u, h, w) => k.P(e, flip(u), g + h * M, w)
+    // u is counted from the outer (east) end, so the two ends mirror each other.
+    const cu = 3.9, r = 2.35, hc = 19.6
+    const crown = (u) => (u < 1.2 ? 14.5 : u < cu - r ? 17.6 : u < cu + r ? Math.max(19.4, hc + (Math.sqrt(Math.max(0, r * r - (u - cu) ** 2)) / M) * 0.62) : 19.4)
+    for (let i = 0; i < 40; i++) { const a = (i * e.l) / 40, b = ((i + 1) * e.l) / 40, high = b > e.l * 0.7; panel(k, V(a, y), V(b, y), V(b, high ? g + 21.8 * M : g + Math.max(19.4, crown(b)) * M), V(a, high ? g + 21.8 * M : g + Math.max(19.4, crown(a)) * M), wall, out, 'wall render', [a / 2.5, 0, b / 2.5, 0.6]) }
+    for (const [w0, w1, tint, w] of [[0.62, 0.72, 0x5b6664, 0.03]]) panel(k, B(e.l * w0 + 0.75, 1.2, w), B(e.l * w1 + 0.35, 1.2, w), B(e.l * w1, 21.4, w), B(e.l * w0, 21.4, w), tint, out)
+    for (let j = 0; j < 9; j++) { const h0 = 1.6 + j * 2.2, h1 = h0 + 2, f = (h) => 0.75 * (1 - (h - 1.2) / 20.2), g2 = (h) => 0.35 * (1 - (h - 1.2) / 20.2); panel(k, B(e.l * 0.62 + f(h0) + 0.08, h0, 0.05), B(e.l * 0.72 + g2(h0) - 0.08, h0, 0.05), B(e.l * 0.72 + g2(h1) - 0.08, h1, 0.05), B(e.l * 0.62 + f(h1) + 0.08, h1, 0.05), j % 3 ? 0x8fc4d8 : 0xc4e2e6, out, 'glass') }
+    for (const h of [6.4, 12.6]) k.on(e, e.l / 2, g + h * M, 0.01, e.l, 0.03, 0.02, joint, 'f')
+    if (north) {
+      // Leaning glass porch, a square window and a letterbox beside it.
+      panel(k, B(0.6, 0, 0.04), B(6, 0, 0.04), B(4.9, 4.4, 0.04), B(0.9, 4.7, 0.04), 0x4b4340, out)
+      for (let i = 0; i < 4; i++) panel(k, B(1.1 + i * 1.08, 0.2, 0.07), B(2.1 + i * 1.08, 0.2, 0.07), B(1.95 + i * 0.88, 3.7, 0.07), B(1.2 + i * 0.88, 3.7, 0.07), 0xffffff, out, 'glass')
+      framed(k, e, flip(1.5), g + 6.8 * M, 2.4, 2.3, { cols: 1, rows: [], out: 0.06, hex: 0xa58e82, tint: glass }); framed(k, e, flip(4.4), g + 6.9 * M, 4, 0.6, { cols: 2, rows: [], out: 0.06, hex: 0xa58e82, tint: glass })
+    } else { k.on(e, flip(1), g + 14.6 * M, 0.02, 1, 3.6 * M, 0.05, 0x8d7a70, 'f'); k.on(e, flip(1.7), g + 18 * M, 0.02, 2.4, 3 * M, 0.05, 0xdcc3ae, 'f') }
+  }
+  // Library block between slab and shell, with leaning glass on the north court.
+  const mid = [[1043.3, 1264], [1046.5, 1265.4], [1050.6, 1267], [1054.6, 1268.2], [1060.5, 1269.5], [1060.5, 1274.6], [1063, 1276.4], [1062.8, 1287.5], [1061.4, 1294.2], [1059.1, 1296.5], [1056.3, 1299], [1045.4, 1298.9], [1045.6, 1295.9], [1043.3, 1295.9]]
+  const lean = { h: 6.4, type: 'curtain', col: 2, lines: [0.33, 0.72], frame: 0xb9c4c0, tint: glass }
+  const M1 = volume(k, id, mid, g, 0, 9.1, (e) => (e.i < 4 ? [lean, { mat: 'render', hex: wall }] : e.i === 5 || e.i === 4 ? { mat: 'render', hex: ochre } : [{ h: 5, mat: 'render', hex: wall }, { type: 'curtain', col: 1.6, frame: dark, tint: glass, h: 1.6 }, { mat: 'render', hex: wall }]), { sunk: true, roof: 0xe9e5dc, rim: { h: 0.4, hex: wall } })
+  for (const e of M1) if (e.i < 4) { // canted fascia and struts over the glass
+    const V = (u, h, w) => k.P(e, u, g + h * M, w); panel(k, V(-0.1, 6.4, 1.5), V(e.l + 0.1, 6.4, 1.5), V(e.l + 0.1, 9.5, 0.3), V(-0.1, 9.5, 0.3), wall, [e.n[0], 0, e.n[1]]); panel(k, V(-0.1, 6.4, 0), V(e.l + 0.1, 6.4, 0), V(e.l + 0.1, 6.4, 1.5), V(-0.1, 6.4, 1.5), 0x9b897e, [0, -1, 0])
+    for (const u of [0.1, e.l - 0.1]) { const a = V(u, 0, 0.2), b = V(u, 6.4, 1.3), d = [(b[0] - a[0]) / 2, (b[1] - a[1]) / 2, (b[2] - a[2]) / 2]; k.brick([a[0] + d[0], a[1] + d[1], a[2] + d[2]], [e.t[0] * 0.09, 0, e.t[1] * 0.09], d, [e.n[0] * 0.12, 0, e.n[1] * 0.12], 0xcdd3d0, 'fbrl') }
+  }
+  k.lathe(1054, 1288, [[8.4, g + 9.1 * M], [8.4, g + 11.4 * M], [8.8, g + 11.5 * M], [8.8, g + 11.9 * M], [7.2, g + 13 * M], [4.4, g + 13.8 * M], [0, g + 14.2 * M]], [wall, 0x9b897e, metal, metal, metal, metal], 40)
+  // Metal shell: rises from the ground along McAllister Avenue and folds up to a ridge.
+  const footing = [[1071.1, 1301.4], [1073.7, 1296], [1075.3, 1291], [1076.8, 1284.8], [1077.4, 1278.2], [1077, 1268.9]], ridge = [[1062.6, 1296.6], [1064.6, 1292], [1066.6, 1287], [1068.6, 1281.6], [1070.6, 1276], [1073.6, 1270.6]], peak = [8.4, 10, 11.2, 11.7, 11.6, 11.2], n = 7
+  const X = (i, t) => { const s = 1 - (1 - t) ** 2.1, p = footing[i], q = ridge[i]; return [p[0] + (q[0] - p[0]) * t, g - 0.4 + (peak[i] * M + 0.4) * s, p[1] + (q[1] - p[1]) * t] }
+  for (let i = 0; i < 5; i++) for (let j = 0; j < n; j++) panel(k, X(i, j / n), X(i + 1, j / n), X(i + 1, (j + 1) / n), X(i, (j + 1) / n), (i + j) % 2 ? metal : 0xb2b4b2, [1, 0.6, 0.3], 'wall panel', [i * 2, j / 2, i * 2 + 2, (j + 1) / 2])
+  const west = [[1061.3, 1296.3], [1061.8, 1291.8], [1062.6, 1287], [1063, 1280], [1063, 1272.7], [1070, 1272.6]], flat = 8.4
+  for (let i = 0; i < 5; i++) { const p = west[i], q = west[i + 1]; panel(k, X(i, 1), X(i + 1, 1), [q[0], g + flat * M, q[1]], [p[0], g + flat * M, p[1]], 0xe6e2d9, [-0.3, 1, 0]) }
+  // Gable walls closing the shell at both ends, with a tall leaning window in the north one.
+  for (const [i, inner, out] of [[0, [1061.3, 1296.3], [-0.45, 0, 0.89]], [5, [1063, 1272.7], [0.2, 0, -1]]]) {
+    for (let j = 0; j < n; j++) { const a = X(i, j / n), b = X(i, (j + 1) / n), d = 0; panel(k, [a[0], g - 0.4, a[2] + d], [b[0], g - 0.4, b[2] + d], [b[0], b[1], b[2] + d], [a[0], a[1], a[2] + d], wall, out) }
+    const r = ridge[i]; panel(k, [r[0], g - 0.4, r[1]], [inner[0], g - 0.4, inner[1]], [inner[0], g + flat * M, inner[1]], [r[0], g + peak[i] * M, r[1]], wall, out)
+  }
+  const N = { a: [1074, 1270.3], t: [-0.98, 0.21], n: [-0.21, -0.98], l: 10 }; for (let i = 0; i < 4; i++) panel(k, k.P(N, 2 + i * 1.3, g + 0.6, 0.35), k.P(N, 3.2 + i * 1.3, g + 0.6, 0.35), k.P(N, 3 + i * 1.2, g + (5.4 + i * 0.5) * M, 0.35), k.P(N, 1.9 + i * 1.2, g + (5.4 + i * 0.5) * M, 0.35), 0xffffff, [N.n[0], 0, N.n[1]], 'glass')
+  volume(k, id, [[1061.3, 1296.3], [1061.8, 1291.8], [1063, 1287], [1063, 1272.7], [1062.4, 1272.7], [1062, 1287], [1060.8, 1292], [1060.4, 1296]], g, 0, 8.4, () => ({ mat: 'render', hex: wall }), { sunk: true, roof: 0xe6e2d9, level: 1 })
+  door(k, [id], 'RBHL', { wide: 4.4, high: 2.3, frame: dark, canopy: 0xb9bbb9, deep: 1.6, sign: { fg: '#5a3a2c', bg: '#e2cfc2' } })
+}
+
 // { ids, name, match: 'matched' | 'approximate', refs: [photo pages], build(k, rows) }
 export const buildings = [
   { ids: [552634953], name: 'Sun Devil Fitness Complex addition', match: 'matched', refs: ['https://www.sasaki.com/projects/arizona-state-university-sun-devil-fitness-complex/', 'https://www.architectmagazine.com/project-gallery/arizona-state-university-sun-devil-fitness-complex', 'https://commons.wikimedia.org/wiki/Category:Sun_Devil_Fitness_Complex'], build: fitnessEast },
@@ -379,4 +592,10 @@ export const buildings = [
   { ids: [28821988], name: 'Business Administration', match: 'matched', refs: ['https://commons.wikimedia.org/wiki/Category:Business_Administration_building_(Arizona_State_University)'], build: carey },
   { ids: [28821973], name: 'Business Administration C Wing', match: 'matched', refs: ['https://commons.wikimedia.org/wiki/Category:Business_Administration_C_Wing', 'https://commons.wikimedia.org/wiki/Category:McCord_Hall'], build: careyC },
   { ids: [339043001], name: 'McCord Hall', match: 'matched', refs: ['https://commons.wikimedia.org/wiki/Category:McCord_Hall'], build: mccord },
+  { ids: [28878211], name: 'Sun Devil Hall', match: 'approximate', refs: ['https://commons.wikimedia.org/wiki/Category:Sun_Devil_Hall', 'https://tours.asu.edu/tempe/sun-devil-hall'], build: peWest },
+  { ids: [28878239], name: 'Creativity Commons', match: 'matched', refs: ['https://commons.wikimedia.org/wiki/Category:Creativity_Commons_(Arizona_State_University)'], build: creativity },
+  { ids: [28878276], name: 'Campus Store', match: 'approximate', refs: ['https://tours.asu.edu/tempe/sun-devil-campus-stores'], build: campusStore },
+  { ids: [28878299], name: 'Bulldog Hall', match: 'approximate', refs: ['https://tours.asu.edu/tempe/bulldog-hall'], build: peEast },
+  { ids: [28878404], name: 'Armstrong Hall', match: 'matched', refs: ['https://commons.wikimedia.org/wiki/Category:Armstrong_Hall_(Arizona_State_University)', 'https://tours.asu.edu/tempe/armstrong-hall'], build: armstrong },
+  { ids: [28878390], name: 'Ross-Blakley Hall', match: 'matched', refs: ['https://commons.wikimedia.org/wiki/Category:Ross-Blakley_Hall', 'https://tours.asu.edu/tempe/ross-blakley-hall'], build: rossBlakley },
 ]
