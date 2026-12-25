@@ -7,7 +7,7 @@ import { rng } from '../core/config.js'
 // full alpha and take the building's own colour. Openings are half alpha and do not.
 // Curtain walls keep a partial tint so that coloured glass reads as such.
 const N = 1024, C = N / 4
-const smooth = ['blank', 'balcony', 'house', 'lattice', 'garage']
+const smooth = ['blank', 'balcony', 'house', 'lattice', 'garage', 'stucco', 'splay', 'trellis', 'gallery']
 function openings(style, rand) {
   const out = []
   for (let j = 0; j < 4; j++)
@@ -23,6 +23,14 @@ function openings(style, rand) {
       if (style === 'lattice') out.push([x + 66, y + 66, 124, 128])
       if (style === 'house' && i % 2 === 0) out.push([x + 62, y + 92, 132, 104])
       if (style === 'shop') out.push([x + 14, y + 62, C - 28, 186])
+      // Residence halls: full-height window strips, paired panes in patchwork masonry, deep
+      // splayed recesses, triangles behind a concrete trellis, open galleries, plain stucco.
+      if (style === 'strips') out.push([x + 88, y, 80, C])
+      if (style === 'patchwork') out.push(j % 2 ? [x + 34, y + 70, 112, 124] : [x + 110, y + 70, 112, 124])
+      if (style === 'splay') out.push([x + 44, y + 44, 168, 172])
+      if (style === 'trellis') out.push([x, y, C, C])
+      if (style === 'gallery') out.push([x + 5, y + 26, C - 10, 184])
+      if (style === 'stucco') out.push(i % 4 === 3 ? [x + 84, y + 60, 88, 104] : [x + 48, y + 60, 160, 128])
     }
   return out.map((r) => [...r, rand()])
 }
@@ -46,6 +54,49 @@ function glazing(c, style, [x, y, w, h, lot]) {
   for (let k = 1; k < n; k++) c.fillRect(x + (k * w) / n - 2, y, 4, h)
   if (h > 120) c.fillRect(x, y + h * 0.3, w, 3)
 }
+const shape = (c, fill, ...p) => { c.fillStyle = fill; c.beginPath(); c.moveTo(p[0], p[1]); for (let k = 2; k < p.length; k += 2) c.lineTo(p[k], p[k + 1]); c.closePath(); c.fill() }
+function hall(c, style, x, y, i, j) {
+  if (style === 'strips') {
+    c.fillStyle = '#cfd4d6'; c.fillRect(x + 88, y + 206, 80, 50); c.fillRect(x + 88, y, 80, 14)
+    c.fillStyle = '#5d6266'; c.fillRect(x + 88, y + 202, 80, 5); c.fillRect(x + 88, y + 12, 80, 4); c.fillRect(x + 126, y + 14, 4, 190)
+    c.fillStyle = '#0000001f'; c.fillRect(x + 212, y, 3, C)
+  }
+  if (style === 'patchwork') {
+    // Panels of paler, browner and mauve block, laid over each other like the real walls.
+    const k = (i * 7 + j * 5 + ((i * j) % 3)) % 6
+    c.globalCompositeOperation = 'source-atop'
+    c.fillStyle = ['#5c30324a', '#ffffff52', '#6d432638', '#ffffff00', '#4c405048', '#ffffff30'][k]
+    const left = j % 2 ? x + 146 : x - 18
+    c.fillRect(left, y, 128, C); if (k % 2) c.fillRect(x, y + 194, C, 62)
+    c.globalCompositeOperation = 'source-over'
+    const u = j % 2 ? x + 34 : x + 110
+    c.fillStyle = '#d8cfc0'; c.fillRect(u - 4, y + 194, 120, 8)
+    c.fillStyle = '#2b2c2e'; c.fillRect(u + 66, y + 70, 6, 124)
+  }
+  if (style === 'splay') {
+    for (const t of [64, 128, 192]) { c.fillStyle = '#00000014'; c.fillRect(x, y + t, 44, 3); c.fillRect(x + 212, y + t, 44, 3); c.fillRect(x + 22, y, 3, C) }
+    // Sloping copper reveal on one side, shaded head, bright blade on the other.
+    shape(c, '#8c4a34', x + 212, y + 44, x + 212, y + 216, x + 142, y + 196, x + 142, y + 72)
+    shape(c, '#33221d', x + 44, y + 44, x + 212, y + 44, x + 142, y + 72, x + 70, y + 72)
+    shape(c, '#b9865f', x + 44, y + 216, x + 212, y + 216, x + 142, y + 196, x + 70, y + 196)
+  }
+  if (style === 'trellis') {
+    c.fillStyle = '#8d4b38'
+    for (const s of [-1, 0, 1]) {
+      const [a, b, d] = [[0, 0], [C, 0], [C / 2, C]].map(([u, v]) => [x + u + s * C + (j % 2 ? C / 2 : 0), y + v])
+      c.save(); c.beginPath(); c.rect(x, y, C, C); c.clip()
+      shape(c, '#8f5644', ...a, ...b, ...d)
+      c.strokeStyle = '#e6dccb'; c.lineWidth = 22; c.beginPath(); c.moveTo(...a); c.lineTo(...d); c.lineTo(...b); c.stroke()
+      c.restore()
+    }
+    c.fillStyle = '#e6dccb'; c.fillRect(x, y, C, 12); c.fillRect(x, y + C - 12, C, 12)
+  }
+  if (style === 'gallery') {
+    c.fillStyle = '#efe8da'; c.fillRect(x + 122, y + 26, 12, 184); c.fillRect(x, y + 210, C, 14)
+    c.fillStyle = '#4a4540'; c.fillRect(x, y + 150, C, 5); for (let k = 0; k < 16; k++) c.fillRect(x + k * 16, y + 150, 3, 60)
+  }
+  if (style === 'stucco') { c.fillStyle = '#00000012'; c.fillRect(x, y, 2, C) }
+}
 function relief(c, style) {
   for (let j = 0; j < 4; j++) {
     const y = j * C
@@ -67,6 +118,7 @@ function relief(c, style) {
         for (let k = 0; k < 19; k++) c.fillRect(x + 20 + k * 12, y + 150, 3, 72)
         c.fillStyle = '#efe7da'; c.fillRect(x + 12, y + 220, 232, 12)
       }
+      hall(c, style, x, y, i, j)
       if (style === 'punched' || style === 'house') { c.fillStyle = '#efe6d6'; c.fillRect(x + 54, y + (style === 'house' ? 196 : 198), i % 2 && style === 'house' ? 0 : 148, 9) }
     }
   }
@@ -100,6 +152,14 @@ export function facade(style) {
   const night = texture(256, 256, (c) => {
     c.fillStyle = '#000'; c.fillRect(0, 0, 256, 256)
     if (style === 'garage') { c.fillStyle = '#5d5545'; for (const [x, y, w, h] of holes) c.fillRect(x / 4, y / 4, w / 4, h / 4); return }
+    if (style === 'trellis') {
+      // Only the upright glass triangles light up.
+      for (const [x, y, w, h, lot] of holes) if (lot > 0.5) for (const s of [0, 1]) {
+        const cx = (x + (y / C) % 2 * 128 + s * C) / 4, top = y / 4
+        shape(c, lot > 0.76 ? '#f7cb86' : '#a8936c', cx, top + 9, cx + 24, top + 60, cx - 24, top + 60)
+      }
+      return
+    }
     for (const [x, y, w, h, lot] of holes) if (style === 'shop' || lot > 0.54) {
       c.fillStyle = lot > 0.76 ? '#f7cb86' : '#a8936c'; c.fillRect(x / 4 + 1, y / 4 + 1, w / 4 - 2, h / 4 - 2)
     }

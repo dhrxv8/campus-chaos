@@ -1,0 +1,109 @@
+// Hassayampa Academic Village and Barrett, the Honors College, along Apache Boulevard.
+// Both are brick courts, but their real walls differ: Hassayampa has full-height window strips
+// between plain panels and one strong colour per court; Barrett is a patchwork of block tones.
+import { elevation } from '../../geo/navigation.js'
+import { Kit, find, nameOf, place, clear } from './halls-kit.js'
+import { sail } from './halls-north.js'
+export const owns = [30407982, 30407994, 30407997, 30408001, 30408013, 12347002, 256986544, 256986545, 256986546, 256986547, 338921486, 338921487, 338921488, 4799951]
+
+function hassayampa(root, m) {
+  const k = new Kit('Hassayampa', m), sand = 0xb7a083, dark = 0x74655a, steel = 0xc9cdcf, iron = 0x3a3b3e
+  // Courtyard sides by outline index. Green, red, violet and yellow courts are all in the
+  // architect's photos; which court has which colour is only certain for green and red.
+  const courts = {
+    30407994: [[0, 1, 2], 0x87985f], 30407982: [[0, 1, 7], 0xaab37a],
+    30407997: [[0, 1, 7], 0xa8473d], 30408001: [[1, 2, 3], 0x5a5a80], 30408013: [[2], 0xc9ab66],
+  }
+  const pick = (id) => (e) => {
+    const c = courts[id]
+    if (id === 12347002 ? e.ring === 1 : c?.[0].includes(e.i) && !e.ring && !e.tier) return { style: 'strips', wall: c?.[1] ?? 0xc9ab66, foot: 1, footStyle: 'strips', footWall: dark }
+    return { style: 'strips', wall: sand, foot: 1, footStyle: id === 12347002 ? 'shop' : 'strips', footWall: dark }
+  }
+  for (const id of [30407982, 30407994, 30407997, 30408001, 30408013, 12347002]) for (const row of find(id)) k.raise(row, pick(id), { roof: 0xeceae4, plant: 0xc8cccd, rim: 0xcfd2d2, floor: 2.2, bay: 2.1 })
+  for (const e of [...k.edges]) {
+    if (e.l < 5 || e.y1 - e.y0 < 3) continue
+    const y = (e.y0 + e.y1) / 2, court = e.look.wall !== sand
+    // Brick blade walls run past the corners and above the roof line, with white vertical louvres beside them.
+    if (!court) for (const u of [0.16, e.l - 0.16]) k.on(e, u, y + 0.3, 0.22, 0.32, e.y1 - e.y0 + 0.6, 0.44, dark)
+    if (!court && e.l > 9) for (const s of [0, 1]) for (let i = 0; i < 5; i++) k.on(e, s ? e.l - 0.6 - i * 0.24 : 0.6 + i * 0.24, (e.from + e.y1) / 2, 0.16, 0.05, e.y1 - e.from - 0.2, 0.26, 0xe9ecec, 'frl')
+    for (let j = 1; e.from + j * e.floor < e.y1 - 0.5; j++) k.on(e, e.l / 2, e.from + j * e.floor, 0.02, e.l, 0.06, 0.05, court ? e.look.wall : 0x9a866c, 'ftu')
+    k.on(e, e.l / 2, e.from, 0.05, e.l, 0.16, 0.12, steel, 'ftu')
+  }
+  // Open steel galleries join the wings at each floor, high enough to walk under.
+  const gallery = (x0, z0, x1, z1, y, floors) => {
+    for (let j = 1; j <= floors; j++) {
+      const at = y + j * 2.2
+      k.box((x0 + x1) / 2, at, (z0 + z1) / 2, x1 - x0, 0.16, z1 - z0, 0xaeb1b0)
+      for (const z of [z0, z1]) { k.box((x0 + x1) / 2, at + 0.72, z, x1 - x0, 0.05, 0.05, iron); for (let x = x0; x <= x1; x += 0.2) k.box(x, at + 0.4, z, 0.025, 0.62, 0.025, iron, 0, 'fb') }
+    }
+    k.box((x0 + x1) / 2, y + (floors + 1) * 2.2, (z0 + z1) / 2, x1 - x0, 0.18, z1 - z0 + 0.6, steel)
+  }
+  gallery(1048.2, 1423.3, 1053.2, 1425.6, 1.2, 3)
+  gallery(1043, 1401.5, 1053, 1403.5, 1.2, 3)
+  for (const [id, site] of [[30407994, 'ACACI'], [30407982, 'CHUPA'], [30407997, 'JOBA'], [30408001, 'ARHAL'], [30408013, 'MVHAL'], [12347002, 'MSHAL'], [12347002, 'VBHAL'], [12347002, 'ACHAL']]) {
+    const s = place(site), f = k.facing([id], s.x, s.y)
+    if (f) k.entrance(...f, { name: nameOf(site), wide: id === 12347002 ? 6 : 4.6, frame: iron, canopy: steel, sign: { fg: '#f2e9da', bg: '#6d3027' } })
+  }
+  // Village dining sits in the podium of the long north block and opens to the south walk.
+  const s = place('VBHAL'), f = k.facing([12347002], s.x - 17, s.y)
+  if (f) k.entrance(...f, { name: 'DINING', wide: 8, high: 2.3, deep: 2, frame: iron, canopy: 0x8b2f27, sign: { w: 3.4, h: 0.5, fg: '#f2e9da', bg: '#6d3027' } })
+  k.patio(1101, 1360.6, 1123, 1362, [0xa8372e, 0xc9ab66], { step: 2.8, max: 9 })
+  // Desert courts: long low concrete benches and planting beds.
+  for (const [x, z, a] of [[1032, 1408, 1.57], [1032, 1418, 1.57], [1063, 1391, 1.57], [1064, 1415, 1.57], [1048, 1384, 0], [1155, 1341, 0], [1166, 1341, 0]]) if (clear(x, z, 0.9)) { k.bench(x, z, a, 0x5b4a40, 2.6); if (clear(x + 1.8, z, 0.8)) k.planter(x + 1.8, z, 2.6, 0.9, a, 0x8b8378) }
+  return k.build(root)
+}
+function barrett(root, m) {
+  const k = new Kit('Barrett', m), iron = 0x35363a, gold = 0xd8a640, HON = 4799951
+  const tones = { 256986544: 0xb8aa9b, 256986545: 0xada094, 256986546: 0xbdafa0, 256986547: 0xb2a598, 338921486: 0xb6a89b, 338921487: 0xbaac9d, 338921488: 0xaea196, [HON]: 0xb9ab9c }
+  const drum = (e) => e.id === HON && e.i >= 7 && e.i <= 16 && !e.level, curve = (e) => e.id === HON && e.i >= 17 && e.i <= 46 && !e.level
+  for (const id of Object.keys(tones).map(Number)) for (const row of find(id)) k.raise(row, (e, level) => {
+    e.id = id; e.level = level
+    if (drum(e)) return { style: 'blank', wall: 0x9c3a33 }
+    if (curve(e)) return { style: 'patchwork', wall: tones[id], foot: 1, footStyle: 'shop', footWall: iron }
+    return { style: 'patchwork', wall: tones[id], foot: 1, footStyle: 'slots', footWall: 0xa8937f }
+  }, { roof: 0xe9e4dc, plant: 0xd0c4b4, rim: 0xcab8a4, floor: 2.15 })
+  for (const e of k.edges) {
+    if (curve(e)) {
+      // Refectory and commons: a loggia of thin white posts under a deep block screen.
+      const y = e.base + e.floor
+      for (let u = 0.12; u < e.l; u += 0.42) k.on(e, u, e.base + e.floor / 2, 0.3, 0.1, e.floor, 0.22, 0xe8e2d6, 'frl')
+      k.on(e, e.l / 2, y + 0.08, 0.26, e.l + 0.12, 0.26, 0.5, 0xd8cab6, 'ftu')
+      for (let u = 0.5; u < e.l - 0.2; u += 0.9) k.on(e, u, y + 1.25, 0.1, 0.3, 1.5, 0.28, 0xa58e7b, 'frltu')
+      continue
+    }
+    if (drum(e)) { k.pane(e, e.l / 2, e.base + 2.6, 0.03, Math.min(0.34, e.l * 0.5), 3, e.i % 2 ? 'lobby' : 'glass'); continue }
+    if (e.l < 4 || e.y1 - e.y0 < 3) continue
+    // Projecting block panels break up the long walls, as on the real towers.
+    for (let i = 0; i < e.bays; i++) if ((i * 5 + e.i * 3) % 7 === 0 && e.bays > 4) {
+      const lo = e.from + ((i + e.i) % 2) * e.floor, hi = Math.min(e.y1 - 0.1, lo + 3 * e.floor)
+      if (hi > lo + 2) for (const s of [-1, 1]) k.on(e, (i + 0.5 + s * 0.48) * e.bw, (lo + hi) / 2, 0.1, 0.12, hi - lo, 0.24, 0x8f7463)
+      if (hi > lo + 2) k.on(e, (i + 0.5) * e.bw, hi, 0.1, e.bw * 1.02, 0.12, 0.24, 0x8f7463)
+    }
+    k.on(e, e.l / 2, e.from, 0.06, e.l, 0.14, 0.14, 0xd8c9b4, 'ftu')
+    // Glazed stair bay with yellow panels next to the corner of each long wing.
+    if (e.l > 24) { const w = 1.5, u = 2.2; for (let y = e.base; y < e.y1 - 0.6; y += e.floor) { k.pane(e, u, y + e.floor * 0.55, 0.12, w, e.floor * 0.72, 'lobby'); k.on(e, u, y + 0.1, 0.1, w + 0.1, 0.24, 0.16, gold) } for (const s of [-1, 1]) k.on(e, u + s * w / 2, (e.base + e.y1) / 2, 0.1, 0.1, e.y1 - e.base, 0.2, iron) }
+  }
+  // Covered walks. Roofs and heights are measured: 2.5 units, and 5.1 beside the hall.
+  const walk = (x0, z0, x1, z1, high = 2.5) => k.canopy(x0, z0, x1, z1, elevation((x0 + x1) / 2, (z0 + z1) / 2) + high, 0xcaa75e, { slats: 0.5, gap: 4.4, post: 0x54504b })
+  walk(1130, 1370.6, 1150.4, 1375.4); walk(1130, 1375.4, 1132.4, 1396); walk(1121, 1396.2, 1153.6, 1398.4); walk(1150.6, 1373.8, 1152.8, 1393, 5.1)
+  for (const [id, site] of [[256986544, 'AGVHAL'], [256986546, 'CERHAL'], [256986547, 'CWHAL'], [338921486, 'JNHAL'], [338921487, 'RWHAL'], [256986545, 'SGHAL'], [338921488, 'WILOHAL']]) {
+    const s = place(site), f = k.facing([id], s.x, s.y)
+    if (f) k.entrance(...f, { name: nameOf(site), wide: 4.4, frame: iron, canopy: iron, sign: { fg: '#3b332d', bg: '#e6dccb' } })
+  }
+  const s = place('HONHAL'), f = k.facing([HON], s.x, s.y)
+  if (f) k.entrance(...f, { name: nameOf('HONHAL'), wide: Math.min(5, f[0].l), high: 2.1, deep: 2, frame: iron, canopy: gold, sign: { w: 3.6, h: 0.45, fg: '#3b332d', bg: '#e6dccb' } })
+  // Refectory terrace at the west end of the curve, with white sails and umbrellas.
+  const west = k.edges.find((e) => e.id === HON && e.i === 17 && !e.level)
+  if (west) k.entrance(west, west.l * 0.45, { name: 'REFECTORY', wide: 6, high: 2.1, deep: 1.8, frame: iron, canopy: 0x9c3a33, sign: { w: 3.8, h: 0.48, fg: '#f6efe2', bg: '#7c2b27' } })
+  sail(k, 1170, 1386, 2.3, 0xf1ece1, 0.4); sail(k, 1176.5, 1382.5, 2.1, 0xf1ece1, 1.4)
+  k.patio(1166, 1378.6, 1192, 1387, [0xf3eee3, 0xe4dccb, 0xc9882f], { step: 2.7, max: 16 })
+  // Low seat walls curl through the college court.
+  for (const row of [0, 1]) {
+    const P = []
+    for (let i = 0; i <= 34; i++) { const t = i / 34; P.push([1168 + t * 29, 1390 + row * 2.6 + Math.sin(t * 7 + row) * 1.5]) }
+    for (let i = 1; i < P.length; i++) if ((i + row * 3) % 7 < 5) { const [a, b] = P[i - 1], [c, d] = P[i], x = (a + c) / 2, z = (b + d) / 2, y = elevation(x, z); if (clear(x, z, 0.5)) k.box(x, y + 0.13, z, Math.hypot(c - a, d - b) + 0.06, 0.3, 0.34, 0xdcd2c2, Math.atan2(b - d, c - a), 'fbrlt') }
+  }
+  for (const [x, z, a] of [[1138, 1380, 0], [1144, 1386, 0.8], [1110, 1406, 0], [1118, 1412, 0], [1126, 1406, 0], [1180, 1408, 0], [1190, 1400, 1.57], [1223, 1340, 1.57]]) if (clear(x, z, 0.8)) k.bench(x, z, a, 0x8a6448, 1.8)
+  return k.build(root)
+}
+export const south = [hassayampa, barrett]

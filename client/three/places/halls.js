@@ -1,9 +1,14 @@
-// Residence halls and dining halls.
-// OSM building ids whose walls and roof this file draws itself. blocks() skips them.
-export const owns = []
-// [name pattern, facade style, wall colour, roof colour?, shop?] tried before finishes.js.
+// Residence halls and dining halls. The halls themselves are in the halls-*.js files.
+import { nightfall } from './halls-kit.js'
+import { north, owns as northern } from './halls-north.js'
+import { south, owns as southern } from './halls-south.js'
+// OSM building ids whose walls and roof these files draw. blocks() skips them.
+export const owns = [...northern, ...southern]
+// [ids or name pattern, facade style, wall colour, roof colour?, shop?] tried before finishes.js.
 export const looks = []
-// root is in game units (1 unit = 1.6 m), y up. Returns an optional per-frame update.
-export function build(root, { geo, elevation, m }) {
-  return null // or (t, day, x, z) => {}
+export const report = []
+export function build(root, { m }) {
+  report.length = 0
+  for (const hall of [...north, ...south]) report.push(hall(root, m))
+  return (t, day) => nightfall(day)
 }
