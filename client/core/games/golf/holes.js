@@ -45,7 +45,7 @@ function finish(hole) {
     for (let i = 1; i < r.line.length; i++) {
       const [ax, ay, az] = r.line[i - 1], [bx, by, bz] = r.line[i], w = r.w ?? 0.08
       hole.walls.push({
-        ax, az, bx, bz, ay, by, w, high: r.high ?? 0.2, e: r.e ?? 0.62, kind: r.kind || 'wood', dx: bx - ax, dz: bz - az,
+        ax, az, bx, bz, ay, by, w, high: r.high ?? 0.2, e: r.e ?? 0.62, kind: r.kind || 'wood', rub: r.rub, dx: bx - ax, dz: bz - az,
         len: (bx - ax) ** 2 + (bz - az) ** 2 || 1e-9,
         x0: Math.min(ax, bx) - w - BALL, x1: Math.max(ax, bx) + w + BALL, z0: Math.min(az, bz) - w - BALL, z1: Math.max(az, bz) + w + BALL,
       })
@@ -195,6 +195,7 @@ const dining = {
   route: [[0, 0], [0, -7.8], [-1.6, -10.6], [-1.5, -12.4], [-0.5, -14.1]],
 }
 // 5. A barrier arm with a grudge, a ramp that gives refunds, and one very booted car.
+const DECK = 1.2
 const arm = {
   kind: 'arm', r: 0.06, e: 0.35, pop: 0, y0: 0, y1: 0.4,
   lift: (t) => { const k = wrap(t, 5); return k < 2.1 ? 0 : k < 2.7 ? smooth(2.1, 2.7, k) : k < 4.4 ? 1 : 1 - smooth(4.4, 5, k) },
@@ -202,35 +203,35 @@ const arm = {
 }
 const car = (x, z, a) => { // a parked car is a bumper-height box
   const c = Math.cos(a), s = Math.sin(a), at = (u, v) => [x + u * c - v * s, z + u * s + v * c]
-  return { pts: [at(-0.62, -1.35), at(0.62, -1.35), at(0.62, 1.35), at(-0.62, 1.35)], shut: true, y: 1.5, high: 0.85, w: 0.1, e: 0.5, kind: 'car', prop: 'car', car: { x, z, a } }
+  return { pts: [at(-0.62, -1.35), at(0.62, -1.35), at(0.62, 1.35), at(-0.62, 1.35)], shut: true, y: DECK, high: 0.85, w: 0.1, e: 0.5, kind: 'car', prop: 'car', car: { x, z, a } }
 }
 const garage = {
-  id: 'garage', name: 'Permit required', joke: 'First hour: one kidney. Lot full, spiritually.', par: 3, hour: 17.5,
+  id: 'garage', name: 'Permit required', joke: 'First hour: one kidney. Lot full, spiritually.', par: 4, hour: 17.5,
   tee: { x: 0, z: 0 }, cup: { x: 6.9, z: -12.4 }, base: -0.9,
   ruin: 'got booted in the parking garage', splash: 'Towed at owner’s expense. +1',
   floors: [
-    slope(rect(-1.6, 1.6, 1.2, -10.2), (x, z) => 1.5 * smooth(-4.4, -9.6, z)),
-    slope([[-1.6, -10.2], [8.3, -10.2], [8.3, -13.9], [7.2, -15], [-0.4, -15], [-1.6, -13.8]], (x) => 1.5 + 0.06 * Math.exp(-(((x - 3.1) / 0.28) ** 2))),
+    slope(rect(-1.6, 1.6, 1.2, -10.2), (x, z) => DECK * smooth(-4.4, -9.6, z)),
+    slope([[-1.6, -10.2], [8.3, -10.2], [8.3, -13.9], [7.2, -15], [-0.4, -15], [-1.6, -13.8]], (x) => DECK + 0.05 * Math.exp(-(((x - 3.1) / 0.28) ** 2))),
   ],
   rails: [
     { pts: [[1.6, -10.2], [1.6, 1.2], [-1.6, 1.2], [-1.6, -13.8], [-0.4, -15], [7.2, -15], [8.3, -13.9], [8.3, -10.2], [1.6, -10.2]], kind: 'curb' },
-    car(4.9, -11.4, 0.06), car(2.1, -14.05, Math.PI / 2), car(5.2, -14.05, Math.PI / 2 - 0.08),
+    car(4.9, -11.4, 0.06), car(5.2, -14.3, Math.PI / 2),
   ],
   movers: [arm],
   route: [[0, 0], [0, -11.8], [1.4, -12.7], [5.6, -12.95], [6.9, -12.4]],
 }
 // 6. One full lap of a desert butte. The hill keeps receipts.
-const R0 = 5.7, R1 = 3.05, SPAN = 5.35, WIDE = 0.95, TOP = 2.5
+const R0 = 5.7, R1 = 3.05, SPAN = 5.35, WIDE = 0.95, TOP = 1.9, FAST = 0.6 // Baked-hard ground: a good hit carries, and a weak one keeps rolling back.
 const track = (a) => R0 + (R1 - R0) * (a / SPAN)
-const climb = (a) => TOP * (0.5 * smooth(0.35, 2.05, a) + 0.5 * smooth(2.95, 4.55, a))
+const climb = (a) => TOP * (0.5 * smooth(0.35, 1.9, a) + 0.5 * smooth(2.75, 4.3, a))
 const butte = {
-  id: 'butte', name: 'Leg day', joke: 'Hit it softly. Meet it again at the bottom.', par: 4, hour: 17.8,
+  id: 'butte', name: 'Leg day', joke: 'Hit it softly. Meet it again at the bottom.', par: 5, hour: 17.8,
   tee: { x: R0, z: -2 }, cup: { x: -0.55, z: 0.2 }, base: -0.9, track, climb, span: SPAN, wide: WIDE, top: TOP,
   ruin: 'was sent back down the mountain', splash: 'Fell off a mountain. Respect. +1',
   floors: [
-    flat(rect(R0 - WIDE, R0 + WIDE, 0.02, -3.1)),
+    flat(rect(R0 - WIDE, R0 + WIDE, 0.02, -3.1), 0, 'turf', { drag: FAST }),
     {
-      kind: 'turf', spiral: true, box: [-6.7, 6.7, -6.7, 6.7],
+      kind: 'turf', drag: FAST, spiral: true, box: [-6.7, 6.7, -6.7, 6.7],
       in(x, z) { const a = wrap(Math.atan2(z, x), TAU); return a <= SPAN + 0.002 && Math.abs(Math.hypot(x, z) - track(a)) <= WIDE + 0.004 },
       h: (x, z) => climb(wrap(Math.atan2(z, x), TAU)),
     },
@@ -245,7 +246,7 @@ const butte = {
   // Outer timber all the way round, then a curl that turns a good shot onto the summit.
   const end = ring(1, SPAN, SPAN, 0)[0], from = Math.atan2(end[1], end[0]), curl = []
   for (let i = 1; i <= 10; i++) { const a = from + (i / 10) * (TAU - SPAN + 0.02), r = 4 - 1.75 * smooth(0, 7, i); curl.push([r * Math.cos(a), r * Math.sin(a)]) }
-  butte.rails.push({ pts: [[R0 - WIDE, 0], [R0 - WIDE, -3.1], [R0 + WIDE, -3.1], [R0 + WIDE, 0], ...ring(1, 0, SPAN, 54).slice(1), ...curl], kind: 'wood' })
+  butte.rails.push({ pts: [[R0 - WIDE, 0], [R0 - WIDE, -3.1], [R0 + WIDE, -3.1], [R0 + WIDE, 0], ...ring(1, 0, SPAN, 54).slice(1), ...curl], kind: 'wood', rub: 0.05 })
   butte.rails.push({ pts: ring(-1, 0, inner, 48), kind: 'rock', prop: 'rock', high: 0.5 })
   butte.rails.push({ pts: Array.from({ length: 25 }, (_, i) => { const a = (i / 24) * inner; return [2.2 * Math.cos(a), 2.2 * Math.sin(a)] }), kind: 'rock', prop: 'rock', high: 0.2 })
   butte.floors.push(flat([[2.2 * Math.cos(SPAN - 0.05), 2.2 * Math.sin(SPAN - 0.05)], [3.9 * Math.cos(SPAN - 0.05), 3.9 * Math.sin(SPAN - 0.05)], [2.25, -0.02], [2.1, 0.02]], TOP))
