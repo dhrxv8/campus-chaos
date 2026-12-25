@@ -10,7 +10,7 @@ const best = [900000001, 900000002, 900000003, 900000004], irish = [900000005, 9
 // Plain blocks keep the shared wall sheets. Only Hayden Hall and Sonora are known from photos.
 export const looks = [
   [new Set(hayden), 'ribbon', 0xb98a63], 
-  [new Set([30408176, 958965010]), 'stucco', 0xe4dfd4, 0xb3a392], [new Set([256992837]), 'garage', 0xcfc5b6, 0x4a5260], [new Set([56414]), 'punched', 0xb9967c],
+  [new Set([30408176, 958965010]), 'stucco', 0xe4dfd4, 0xb3a392], [new Set([256992837]), 'garage', 0xcfc5b6, 0x4a5260],
 ]
 const steel = 0x55585b
 
@@ -81,14 +81,31 @@ function goldDome(k) {
     if (clear(a[0] + ox * 0.5, a[2] + oz * 0.5, 0.35)) for (const s of [-1, 1]) k.brick([a[0] + ox * 0.35, y + 1.1, a[2] + oz * 0.35], [oz * 0.09, 0, -ox * 0.09], [-ox * 0.42 + oz * s * 0.34, 1.15, -oz * 0.42 - ox * s * 0.34], [ox * 0.3, 0, oz * 0.3], 0x3f4449)
   }
 }
+// Published photo: grey block towers with a glass lantern under a thin dark roof, upper rooms clad in dark
+// ribbed metal with a long window band beside them, and tall tan slat fences at the ground.
 function adelphi(root, m) {
-  const k = new Kit('Adelphi Commons', m), block = 0x9a9086, pod = 0x59626e
-  // The short teeth along each bar are the metal-clad rooms. The bars behind are block.
-  for (const id of [...one, ...two]) for (const row of find(id)) k.raise(row, (e) => {
-    const tooth = one.includes(id) && e.l < 8 && row[1][0].length > 8
-    return tooth ? { style: 'stucco', wall: pod } : e.l > 14 ? { style: 'gallery', wall: two.includes(id) ? 0xc9c0b2 : 0xb8a994 } : { style: 'slots', wall: two.includes(id) ? 0xcfc7ba : block }
-  }, { roof: 0xdedbd4, floor: 2, tiers: [] })
-  for (const e of k.edges) if (e.look.wall === pod) for (let u = 0.2; u < e.l; u += 0.5) k.on(e, u, (e.base + 1.9 + e.y1) / 2, 0.06, 0.08, e.y1 - e.base - 1.9, 0.12, 0x474f5a, 'frl')
+  const k = new Campus('Adelphi Commons', m), block = 0xab9f92, pod = 0x4f555e, trim = 0x5a4744, slat = 0xb9a488, panel = 0x9a948c
+  for (const id of [...one, ...two]) for (const row of find(id)) {
+    const late = two.includes(id), hex = late ? 0xc6bcad : block
+    const b = k.tower(row, () => [{ type: 'none' }], { tiers: [], roof: 0xdedbd4, parapet: { h: 0.2, w: 0.7, out: 0.4, hex: 0x3f444c } })
+    for (const e of b.edges) {
+      const lo = b.high, hi = b.main, mid = lo + Math.min(1.9, (hi - lo) * 0.47)
+      if (e.l < 2.2) { k.zone(e, lo, hi, { mat: 'block', hex }); continue }
+      const n = Math.max(1, Math.round(e.l / 9)), w = e.l / n
+      for (let i = 0; i < n; i++) {
+        const u = i * w, tower = Math.min(3, w * 0.36), clad = tower + (w - tower) * 0.36, S = { ...e, a: [e.a[0] + e.t[0] * u, e.a[1] + e.t[1] * u], l: w }, sub = (p, q) => ({ ...S, a: [S.a[0] + S.t[0] * p, S.a[1] + S.t[1] * p], l: q - p })
+        // Block tower: bare below, a strip of glass under the roof.
+        k.zone(sub(0, tower), lo, hi - 0.75, { mat: 'block', hex }); k.zone(sub(0, tower), hi - 0.75, hi, { type: 'curtain', col: 2.2, frame: trim, tint: 0xb5bfc0 })
+        k.zone(sub(tower, w), lo, mid, { mat: 'block', hex })
+        k.zone(sub(tower, clad), mid, hi, { mat: 'paint', hex: pod, fins: { every: 0.42, w: 0.07, out: 0.09, hex: 0x3e444c } })
+        k.zone(sub(clad, w), mid, hi, { type: 'curtain', col: 1.5, lines: [0.42, 0.66], frame: 0xc9c6bf, tint: 0x8f9896 })
+        k.on(S, (clad + w) / 2, mid + (hi - mid) * 0.2, 0.05, w - clad - 0.1, (hi - mid) * 0.36, 0.04, panel, 'f')
+        k.on(S, (tower + w) / 2, mid, 0.18, w - tower, 0.16, 0.36, pod, 'frltu')
+        // Slat fence in front of the ground-floor rooms, kept tight to the wall.
+        if (w > 5) for (let v = tower + 0.5; v < w - 1.6; v += 0.24) k.on(S, v, lo + 0.62, 0.3, 0.14, 1.24, 0.05, slat, 'frlt')
+      }
+    }
+  }
   for (const site of ['ADEAB', 'ADECD', 'ADEEFG', 'ADEHJK', 'ADELM', 'ADEN', 'ADEPQR', 'ADESTU', 'ADEV']) {
     const s = place(site), f = s && k.facing([...one, ...two], s.x, s.y)
     if (f) k.entrance(...f, { name: nameOf(site).replace(' Ii ', ' II '), wide: 3, frame: steel, canopy: pod, deep: 1.1 })
@@ -98,7 +115,7 @@ function adelphi(root, m) {
 // Entrances only: walls of these halls come from blocks().
 function older(root, m) {
   const k = new Kit('Older halls', m), add = (ids) => { for (const id of ids) for (const [, rings] of find(id)) k.edges.push(...k.sides(rings).map((e) => Object.assign(e, { id }))) }
-  add([...best, ...irish, ...hayden, 56414, 30408176, 958965010, 28822637])
+  add([...best, ...irish, ...hayden, 30408176, 958965010, 28822637])
   const done = new Set(), door = (ids, site, o = {}) => {
     const s = place(site), f = s && k.facing(ids, s.x, s.y)
     if (f) k.entrance(...f, { name: done.has(nameOf(site)) ? '' : nameOf(site), wide: 4, frame: 0x4a4038, canopy: 0xcfc6b8, ...o }); done.add(nameOf(site))
@@ -106,7 +123,7 @@ function older(root, m) {
   door([900000001], 'MB'); door([900000002], 'MB53'); door([900000003], 'MB54')
   door([900000007], 'IRISH'); door([900000005], 'IRISH152'); door([900000006], 'IRISH153')
   door([900000010], 'HAYDN', { wide: 6 }); door([900000008], 'HHW'); door([900000009], 'HHE')
-  door([56414], 'MCL'); door([958965010], 'SONX')
+  door([958965010], 'SONX')
   door([30408176], 'X39', { name: nameOf('SCD'), wide: 5 })
   // Memorial Union: glazed dining front in the west recess, under the red umbrellas seen from the air.
   const mu = k.facing([28822637], 760, 1224)
