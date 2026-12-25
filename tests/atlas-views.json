@@ -336,5 +336,69 @@
   ],
   "fov": 60,
   "clear": true
+ },
+ {
+  "id": "lm-hall-air",
+  "name": "City Hall from above",
+  "eye": [
+   33.424527,
+   -111.938825,
+   30
+  ],
+  "aim": [
+   33.424931,
+   -111.938446,
+   4
+  ],
+  "fov": 55,
+  "clear": true
+ },
+ {
+  "id": "lm-hall-sw",
+  "name": "City Hall at eye level",
+  "eye": [
+   33.424715,
+   -111.938704,
+   1.75
+  ],
+  "aim": [
+   33.424931,
+   -111.938446,
+   4.5
+  ],
+  "fov": 72,
+  "clear": true
+ },
+ {
+  "id": "lm-hall-under",
+  "name": "Under the City Hall glass",
+  "eye": [
+   33.424909,
+   -111.938601,
+   1.75
+  ],
+  "aim": [
+   33.424974,
+   -111.938394,
+   4.5
+  ],
+  "fov": 75,
+  "clear": true
+ },
+ {
+  "id": "lm-hall-tower",
+  "name": "City Hall stair tower",
+  "eye": [
+   33.424844,
+   -111.938085,
+   1.75
+  ],
+  "aim": [
+   33.424844,
+   -111.938326,
+   6
+  ],
+  "fov": 72,
+  "clear": true
  }
 ]

@@ -4,6 +4,7 @@ import { relief } from '../geo/massing.js'
 import { contains } from '../geo/navigation.js'
 import { group, box, cyl, rod, mesh, gold, maroon } from './geometry.js'
 import { finish, lettering } from './materials.js'
+import { cityHall } from './landmarks/city-hall.js'
 // Shapes that a stepped extrusion cannot describe. Plan positions and heights follow the
 // USGS lidar survey and the OSM outline. Everything is in game units inside the campus root.
 const clay = 0xd39a78, pale = 0xe2b594, brick = 0xb8674a, cast = 0xb9ab98, bronze = 0x3a3431
@@ -127,52 +128,6 @@ function gammage(root, height, m) {
   finish(o)
 }
 
-// Tempe Municipal Building: a 45 degree inverted glass pyramid over a small base.
-function cityHall(root, height, m) {
-  const [, [ring]] = building(182798022)
-  const xs = ring.map((p) => p[0]), zs = ring.map((p) => p[1])
-  const X = (Math.min(...xs) + Math.max(...xs)) / 2, Z = (Math.min(...zs) + Math.max(...zs)) / 2
-  const half = (Math.max(...xs) - Math.min(...xs)) / 2 / Math.SQRT2, H = 7.85
-  const o = group(root, X, height(X, Z), Z)
-  o.name = 'Tempe City Hall'
-  o.rotation.y = Math.PI / 4
-  const foot = half - H + 0.4
-  const pos = [], uv = []
-  for (let k = 0; k < 4; k++) {
-    const c = Math.cos((k * Math.PI) / 2), s = Math.sin((k * Math.PI) / 2)
-    const P = (u, y, r) => [u * c + r * s, y, -u * s + r * c]
-    const a = P(-foot, 0, foot), b = P(foot, 0, foot), d = P(half, H, half), e = P(-half, H, half)
-    pos.push(...a, ...b, ...d, ...a, ...d, ...e)
-    const f = foot / half
-    uv.push(0.5 - f / 2, 0, 0.5 + f / 2, 0, 1, 1, 0.5 - f / 2, 0, 1, 1, 0, 1)
-  }
-  const g = new T.BufferGeometry()
-  g.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
-  g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
-  g.computeVertexNormals()
-  mesh(o, g, new T.MeshStandardMaterial({ color: 0x4d5a5c, metalness: 0.55, roughness: 0.17, side: T.DoubleSide }), 0, 0, 0)
-  // Steel frame on the sloping faces, three office floors and a flat overhanging roof.
-  for (let k = 0; k < 4; k++) {
-    const side = group(o)
-    side.rotation.y = (k * Math.PI) / 2
-    for (let i = 0; i <= 12; i++) {
-      const u = (i / 12) * 2 - 1
-      rod(side, [u * foot, 0.02, foot + 0.05], [u * half, H, half + 0.05], 0.055, bronze, 0.055, 5)
-    }
-    for (const y of [0.05, 2.55, 5.1, 7.6]) {
-      const r = foot + ((half - foot) * y) / H
-      box(side, 0, y, r + 0.05, 2 * r, 0.22, 0.16, bronze)
-    }
-  }
-  box(o, 0, H + 0.12, 0, 2 * half + 0.5, 0.42, 2 * half + 0.5, 0x5b524a)
-  box(o, 0, H + 0.36, 0, 2 * half - 0.4, 0.1, 2 * half - 0.4, 0xc9c1b4)
-  box(o, 0, 0.9, 0, 2 * foot + 0.3, 1.8, 2 * foot + 0.3, m.concrete)
-  // Free-standing concrete stair tower on the south-east side.
-  box(o, 0, H / 2 + 0.7, half + 1.9, 3.1, H + 1.4, 2.6, m.concrete)
-  lettering(o, 'TEMPE CITY HALL', 0, 1.45, foot + 0.3, 4.2, 0.42)
-  finish(o)
-}
-
 // Desert Financial Arena: brick concourse, flared concrete bowl, measured low dome.
 function arena(root, height, m) {
   const id = 28753079, f = field(id), [, [ring]] = building(id)
@@ -282,7 +237,7 @@ function stadium(root, height, m) {
 }
 export function landmarks(root, height, m) {
   gammage(root, height, m)
-  cityHall(root, height, m)
+  cityHall(root, height, m, geo.buildings.find((b) => b[0] === 182798022)[3].toUpperCase())
   arena(root, height, m)
   stadium(root, height, m)
 }
