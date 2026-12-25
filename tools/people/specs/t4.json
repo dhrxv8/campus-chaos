@@ -96,7 +96,7 @@
  "garment": {
   "puff": 0.02,
   "rim": 0.007,
-  "drop": 0.05,
+  "drop": 0.03,
   "slack": 0.055,
   "hood": 1,
   "pocket": 1,
@@ -105,5 +105,6 @@
   "frames": 34,
   "cut": 0.79
  },
- "tall": 1.7
+ "tall": 1.7,
+ "arms": 36
 }

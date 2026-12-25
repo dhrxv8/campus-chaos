@@ -146,6 +146,8 @@ def stitch(t,g):
             a=-np.pi+2*np.pi*i/36;bk=(1-np.cos(a))/2;p=neck(a);d=np.array([np.sin(a),-np.cos(a),0]);w=.032+.085*bk**1.5;hh=.02+.062*bk**1.3
             e=p+d*w;z=down(e[0],e[1]);z=p[2]-.05 if z is None else z
             e[2]=max(min(z,p[2]+.02),p[2]-.16)-.004;row=[]
+            if spec.get('toon'):
+                hit=tree.find_nearest(Vector(p+d*w*.8+np.array([0,0,-.055-.05*bk])));e=np.array(hit[0])-np.array(hit[1])*.004
             for j in range(10):
                 q=j/9;c=p-d*.012+(e-p+d*.012)*((1-np.cos(np.pi*q))/2);c[2]=p[2]*(1-q)+e[2]*q-.012*(1-q)+hh*np.sin(np.pi*q)**.8*(1+.12*np.sin(a*5+q*6)*bk);row.append(c)
             P.append(row)
