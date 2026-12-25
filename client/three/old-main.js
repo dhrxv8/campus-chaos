@@ -74,7 +74,10 @@ function finial(o, x, y, z, k = 1) {
   cyl(o, x, y + 0.6 * k, z, 0.006, 0.03 * k, 0.3 * k, hex, 8)
 }
 export function oldMain(o, s, m) {
-  const { clay, terracotta, rock, glass, lit } = m
+  const { clay, rock, glass, lit } = m
+  // The metal roof is a clear red, brighter than the brick below it.
+  const terracotta = m.terracotta.clone()
+  terracotta.color.set(0xd8433c)
   o.position.z = s.y - 2.11
   const d = s.h - 2.26,
     sides = [-1, 1],
@@ -94,7 +97,8 @@ export function oldMain(o, s, m) {
   ]) {
     box(o, 0, h, -d / 2, s.w + 0.084, height, d + 0.05, col)
   }
-  const ridge = 6.77
+  // The survey averages 13.2 over the top of the roof; the crest line itself is set from photos.
+  const ridge = 7.75
   for (const side of sides) {
     const half = d * 0.5 + 0.144
     box(

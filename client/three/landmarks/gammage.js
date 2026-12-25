@@ -2,8 +2,8 @@ import * as T from 'three'
 import { group, box, cyl, rod, mesh } from '../geometry.js'
 import { finish, lettering } from '../materials.js'
 import { Sheet, TAU, mix, plaster } from './kit.js'
-// Grady Gammage Memorial Auditorium: fifty tapering columns whose heads open into interlocking
-// circles, a pleated brick drum behind them, a glazed lobby and two long pedestrian bridges.
+// Grady Gammage Memorial Auditorium: fifty tall columns under a plain plaster drum, with
+// fluted drapes in every arch, a dark loggia over the glazed lobby, and two long pedestrian bridges.
 const clay = 0xd39a78, pale = 0xe6bb9d, rose = 0xc98a6c, bronze = 0x4a3a30
 export function gammage(root, height, m, name) {
   // The hall is built of rose-buff brick, paler than the campus standard.
@@ -38,73 +38,73 @@ export function gammage(root, height, m, name) {
   cyl(o, x2, -0.55, z2, r2 - 0.12, r2 - 0.12, 1.1, m.concrete, 68)
   const base = 0.35
 
-  function drum(cx, cz, r, wall, count, skip, lobby) {
-    const at = (t, d, y) => [cx + Math.sin(t) * d, y, cz + Math.cos(t) * d]
-    const step = TAU / count, half = (Math.PI * (r - 0.6)) / count, front = r - 0.72, hole = half - 0.15
+  // Main drum, compared with photos from the west lawn, the north ramp and under the eave. The front
+  // faces south-west: curtained glass below, a smooth balcony band, and a deep dark loggia above it.
+  // Round the sides a brick wall rises to the balcony line with tall pale windows over it.
+  {
+    const count = 50, step = TAU / count, wall = 18.6, front = R - 0.72, half = (Math.PI * front) / count, hole = half - 0.12
+    const apex = EAVE - 1.6, spring = apex - hole, back = front - 0.75, sheer = 0xcdd5d1, void_ = 0x241a17, K = 10
+    const at = (t, d, y) => [X + Math.sin(t) * d, y, Z + Math.cos(t) * d]
+    // Quads drawn for both sides of a thin sheet, across one slice of the circle.
+    const strip = (sheet, a, b, d0, y0, d1, y1, hex) => sheet.quad(at(a, d0, y0), at(b, d0, y0), at(b, d1, y1), at(a, d1, y1), hex)
+    const axis = (t) => Math.abs(((t + Math.PI / 4 + 3 * Math.PI) % TAU) - Math.PI)
     for (let i = 0; i < count; i++) {
-      const t = i * step
-      if (skip(cx + Math.sin(t) * r, cz + Math.cos(t) * r)) continue
-      const bay = group(o, cx, 0, cz)
+      const t = i * step, a = t - step / 2, b = t + step / 2, turn = axis(t), open = turn < 1.17, proud = turn > 1.38
+      if (inside(X + Math.sin(t) * R, Z + Math.cos(t) * R, x2, z2, r2 - 0.4)) continue
+      const bay = group(o, X, 0, Z)
       bay.rotation.y = t
-      // Column: square base, shaft with entasis, collar where the arches spring.
-      const spring = EAVE - 1.05 - hole
       cyl(bay, 0, base + 0.12, front, 0.3, 0.33, 0.24, pale, 12)
-      cyl(bay, 0, (base + 3.6) / 2 + 0.1, front, 0.2, 0.185, 3.6 - base, pale, 12)
-      cyl(bay, 0, (3.6 + spring) / 2 + 0.05, front, 0.135, 0.2, spring - 3.5, pale, 12)
-      // Curtain of interlocking circles between neighbours, front and back with an underside.
-      const K = 8
+      cyl(bay, 0, (base + spring) / 2 + 0.05, front, 0.17, 0.2, spring - base + 0.1, pale, 14)
+      // Plain plaster above round arches, and inside each arch a pair of fluted drapes, four folds
+      // deep, that part from the crown and fall back to the columns.
+      const X0 = (k) => mix(0.12, half + 0.005, k / K)
+      const round = (x) => spring + Math.sqrt(Math.max(0, hole * hole - Math.min(hole, half - x) ** 2))
+      const drape = (x) => spring - 0.12 + (hole - 0.02) * Math.min(1, Math.max(0, (x - 0.12) / (half - 0.12))) ** 1.45
       for (const s of [-1, 1]) for (let k = 0; k < K; k++) {
-        const edge = (q) => {
-          const x = mix(0.13, half + 0.01, q), h = Math.min(hole, half - x)
-          return [(s * x) / front, spring + Math.sqrt(Math.max(0, hole * hole - h * h))]
+        const p = X0(k), q = X0(k + 1), u = (s * p) / front, v = (s * q) / front, h0 = round(p), h1 = round(q)
+        shell.quad(at(t + u, front + 0.2, h0), at(t + v, front + 0.2, h1), at(t + v, front + 0.42, EAVE - 0.1), at(t + u, front + 0.42, EAVE - 0.1), pale)
+        shell.quad(at(t + u, front - 0.05, h0), at(t + u, front + 0.2, h0), at(t + v, front + 0.2, h1), at(t + v, front - 0.05, h1), 0xf0cdb2)
+        for (let f = 1; f <= 4; f++) {
+          const y = (x, g) => mix(round(x), drape(x), g / 4), d = front + 0.08 - f * 0.13, tone = [0, 0xe2a88b, 0xd99a7c, 0xe2a88b, 0xd39274][f]
+          shell.quad(at(t + u, d, y(p, f)), at(t + v, d, y(q, f)), at(t + v, d, y(q, f - 1) + 0.02), at(t + u, d, y(p, f - 1) + 0.02), tone)
+          shell.quad(at(t + u, d - 0.13, y(p, f)), at(t + u, d, y(p, f)), at(t + v, d, y(q, f)), at(t + v, d - 0.13, y(q, f)), 0xb87a60)
         }
-        const [u0, h0] = edge(k / K), [u1, h1] = edge((k + 1) / K), top = EAVE - 0.12
-        for (const d of [front + 0.16, front - 0.16]) shell.quad(at(t + u0, d, h0), at(t + u1, d, h1), at(t + u1, d + 0.12, top), at(t + u0, d + 0.12, top), pale)
-        // Photos show each head as nested drapes: three more curtains step back and down behind the arch.
-        for (let q = 1; q < 4; q++) {
-          const g = 1 - q * 0.13, d = front - 0.12 - q * 0.24, y = (h) => spring - q * 0.16 + (h - spring) * g
-          const s0 = (s * mix(0.13, half + 0.01, k / K)) / front, s1 = (s * mix(0.13, half + 0.01, (k + 1) / K)) / front
-          shell.quad(at(t + s0, d, y(h0)), at(t + s1, d, y(h1)), at(t + s1, d, y(h1) + 0.62), at(t + s0, d, y(h0) + 0.62), q % 2 ? 0xd9a184 : 0xe9bda0)
-          shell.quad(at(t + s0, d - 0.12, y(h0)), at(t + s0, d + 0.1, y(h0)), at(t + s1, d + 0.1, y(h1)), at(t + s1, d - 0.12, y(h1)), 0xf0cdb2)
-        }
-        shell.quad(at(t + u0, front - 0.16, h0), at(t + u0, front + 0.16, h0), at(t + u1, front + 0.16, h1), at(t + u1, front - 0.16, h1), 0xf0cdb2)
       }
-      cyl(bay, 0, spring + (EAVE - spring) / 2, front, 0.16, 0.135, EAVE - spring, pale, 8)
-      // Soffit behind the curtain.
-      shell.quad(at(t - step / 2, wall - 0.3, EAVE - 0.14), at(t + step / 2, wall - 0.3, EAVE - 0.14), at(t + step / 2, r - 0.4, EAVE - 0.14), at(t - step / 2, r - 0.4, EAVE - 0.14), 0xb98264)
-      // Pleated brick, hanging like drapery: each bay holds three soft folds.
-      const F = 12, low = lobby ? 4.35 : base
-      const fold = (q) => wall - 0.22 + 0.2 * Math.cos(q * 3 * TAU)
-      for (let k = 0; k < F; k++) {
-        const a = t + (k / F - 0.5) * step, b = t + ((k + 1) / F - 0.5) * step
-        curtain.quad(at(a, fold(k / F), low), at(b, fold((k + 1) / F), low), at(b, fold((k + 1) / F), EAVE - 0.1), at(a, fold(k / F), EAVE - 0.1))
+      cyl(bay, 0, (spring + EAVE) / 2, front + 0.12, 0.2, 0.17, EAVE - spring, pale, 10)
+      strip(shell, a, b, wall - 3, EAVE - 0.6, front - 0.4, EAVE - 0.9, open ? 0x4a342a : 0x8d6551)
+      if (open) {
+        // Ground floor: sheer curtains behind bronze mullions, doors at the front.
+        const w = step * wall, door = turn < 0.5
+        strip(shell, a, b, wall, base, wall, 4.05, door ? 0x9fb0b4 : sheer)
+        for (const k of [-0.5, -0.17, 0.17]) box(bay, k * w, (base + 4.05) / 2, wall + 0.04, 0.07, 4.05 - base, 0.1, bronze)
+        for (const y of [base + 0.08, 2.35, 4]) box(bay, 0, y, wall + 0.04, w, 0.09, 0.1, bronze)
+        if (door) for (const k of [-0.05, 0.05]) box(bay, k * w, base + 0.85, wall + 0.11, 0.03, 0.42, 0.04, 0xe0c48c)
+        // One smooth balcony ring just inside the columns, then the loggia behind it.
+        strip(shell, a, b, wall - 0.1, 4.05, back, 4.1, 0xb98264)
+        strip(shell, a, b, back, 4.1, back + 0.12, 5.2, 0xe2b497); strip(shell, a, b, back - 0.2, 5.2, back + 0.12, 5.2, pale)
+        strip(shell, a, b, wall - 3, 4.4, back, 4.4, 0x5b4034)
+        strip(shell, a, b, wall - 3, 4.4, wall - 3, EAVE - 0.6, void_)
+        for (const k of [-0.33, 0, 0.33]) box(bay, k * step * (wall - 3), 6.6, wall - 2.95, 0.07, 4.4, 0.08, 0x6b5040)
+        if (i % 3 === 0) box(bay, 0, 8.6, wall - 1.6, 0.14, 0.14, 0.14, m.lit)
+      } else {
+        const out = proud ? R - 0.1 : wall + 0.4, top = 5.15
+        for (let k = 0; k < 3; k++) strip(curtain, mix(a, b, k / 3), mix(a, b, (k + 1) / 3), out, base - 0.9, out, top)
+        strip(shell, a, b, back - 0.4, top, out + 0.08, top, pale); strip(shell, a, b, out + 0.08, top - 0.14, out + 0.08, top, pale)
+        // Tall pale windows between the columns, over the wall.
+        const w = step * (back - 0.3)
+        strip(shell, a, b, back - 0.3, top, back - 0.3, EAVE - 0.7, sheer)
+        for (const k of [-0.4, -0.2, 0, 0.2, 0.4]) box(bay, k * w, (top + EAVE - 0.8) / 2, back - 0.26, 0.05, EAVE - 0.8 - top, 0.08, bronze)
+        box(bay, 0, 6.5, back - 0.26, w, 0.06, 0.08, bronze)
       }
-      if (!lobby) {
-        if (i % 3 === 0) { box(bay, 0, base + 1.15, wall + 0.03, 1.3, 2.3, 0.16, 0x6d4636); box(bay, 0, base + 2.38, wall + 0.08, 1.6, 0.16, 0.3, pale) }
-        continue
+      // Close the ends where one kind of bay meets another.
+      for (const [e, n] of [[a, t - step], [b, t + step]]) {
+        const m0 = axis(n) < 1.17, m1 = axis(n) > 1.38
+        if (!open && (m0 || (proud && !m1))) { const d0 = m0 ? wall - 3 : wall + 0.4, d1 = proud ? R - 0.1 : wall + 0.4
+          curtain.quad(at(e, d0, base - 0.9), at(e, d1, base - 0.9), at(e, d1, 5.15), at(e, d0, 5.15)); curtain.quad(at(e, d1, base - 0.9), at(e, d0, base - 0.9), at(e, d0, 5.15), at(e, d1, 5.15)) }
+        if (!open && m0) for (const [p, q] of [[wall - 3, back - 0.3], [back - 0.3, wall - 3]]) shell.quad(at(e, p, 5.15), at(e, q, 5.15), at(e, q, EAVE - 0.7), at(e, p, EAVE - 0.7), sheer)
       }
-      // Lobby: tall glass, doors around the front, then the grand tier balcony with its rail.
-      const w = step * wall, door = Math.cos(t + Math.PI / 4) > 0.86
-      box(bay, 0, (base + 3.5) / 2, wall - 0.1, w * 0.99, 3.5 - base, 0.08, i % 5 === 2 ? m.lit : m.glass)
-      for (const k of [-0.5, -0.17, 0.17]) box(bay, k * w, (base + 3.5) / 2, wall, 0.06, 3.5 - base, 0.1, bronze)
-      box(bay, 0, 2.05, wall, w, 0.08, 0.1, bronze)
-      box(bay, 0, base + 0.08, wall, w, 0.16, 0.16, rose)
-      if (door) for (const k of [-0.05, 0.05]) box(bay, k * w, base + 0.85, wall + 0.09, 0.03, 0.42, 0.04, 0xe0c48c)
-      shell.quad(at(t - step / 2, wall - 0.2, 3.5), at(t + step / 2, wall - 0.2, 3.5), at(t + step / 2, wall + 1.25, 3.62), at(t - step / 2, wall + 1.25, 3.62), 0xb98264)
-      // The grand tier swells into a rounded balcony between every pair of columns.
-      const N = 8, bow = (q) => wall + 1.25 + 1.05 * Math.sqrt(Math.max(0, 1 - (2 * q - 1) ** 2)), ang = (q) => t + (q - 0.5) * step
-      for (let k = 0; k < N; k++) {
-        const a = ang(k / N), b = ang((k + 1) / N), p = bow(k / N), q = bow((k + 1) / N)
-        shell.quad(at(a, p, 3.62), at(b, q, 3.62), at(b, q + 0.05, 4.5), at(a, p + 0.05, 4.5), 0xe0a88a)
-        shell.quad(at(a, wall + 1.2, 3.62), at(b, wall + 1.2, 3.62), at(b, q, 3.62), at(a, p, 3.62), 0xb98264)
-        shell.quad(at(a, wall - 0.3, 4.02), at(b, wall - 0.3, 4.02), at(b, q, 4.02), at(a, p, 4.02), rose)
-        shell.quad(at(a, p - 0.08, 4.52), at(b, q - 0.08, 4.52), at(b, q + 0.09, 4.52), at(a, p + 0.09, 4.52), pale)
-      }
-      // Upper lobby doors in every second bay.
-      if (i % 2) box(bay, 0, 5.25, wall - 0.02, 1, 2.1, 0.14, m.lit)
     }
   }
-  drum(X, Z, R, 18.6, 50, (x, z) => inside(x, z, x2, z2, r2 - 0.4), true)
   // The stage end has no columns. Published photos show one plain sweep of brick from eave to a
   // scalloped plaster lip, a thin ribbon of windows under it, and stairs between two planters.
   {
@@ -198,7 +198,7 @@ export function gammage(root, height, m, name) {
   }
   const face = group(o, X, 0, Z)
   face.rotation.y = -Math.PI / 4
-  lettering(face, name, 0, 3.9, 19.99, 6, 0.42, '#fff3e2')
+  lettering(face, name, 0, 4.66, 21.42, 6, 0.42, '#fff3e2')
   finish(o)
 }
 const globe = new T.SphereGeometry(1, 10, 7)
