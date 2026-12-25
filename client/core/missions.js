@@ -5,6 +5,7 @@ import { lifted } from './carry.js'
 import { drop, attention } from './streets.js'
 import { joinParty, leaveRoom } from './community.js'
 import { chapters, mod } from './story.js'
+import { report } from './bucket.js'
 import { FIRST, canJoin, crewSize, crewState, crewTick, enrollCrew, leaveCrew, moment, openCrew } from './crew.js'
 export const missions = [
   ['Be On Time', 'Reach Murdock Lecture Hall before roll call.'],
@@ -165,6 +166,7 @@ function finish(g, r, won) {
     } else p.vibes = Math.max(0, p.vibes - 8)
     const story = p.task.story
     if (ok && story !== undefined && story === p.chapter) p.chapter++
+    report(g, p, 'mission', { ok, i: r.i })
     g.send(p, {
       t: 'result', story, chapter: p.chapter,
       title: ok
@@ -189,6 +191,7 @@ export function settle(g, r, outcome) {
       p.vibes = 100
     }
     moment(g, p, ok ? 'mission' : 'flop', { against: String(r.i) })
+    report(g, p, 'mission', { ok, i: r.i })
     leave(g, p)
     g.send(p, { t: 'result', chapter: p.chapter, title, grade, reward: ok ? reward : 0, note, again: r.i })
   }

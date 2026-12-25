@@ -27,6 +27,8 @@ const cached = [
   'music',
   'partyHost',
   'crew',
+  'bucket',
+  'weather',
 ]
 export function pack(s, cache) {
   const known = cache.people || new Map(),

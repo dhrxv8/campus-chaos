@@ -123,7 +123,9 @@ export class Hub {
   }
   tick() {
     this.frame++
+    const weather = this.weather?.() ?? null
     for (const room of this.rooms.values()) {
+      room.g.weather = weather
       for (const s of room.clients.values()) if (this.frame - s.last > 8) s.p.input = idle()
       room.g.tick(1 / TICK)
       if (this.frame % 3 === 0 || [...room.clients.values()].some((s) => s.zone !== s.p.zone)) {

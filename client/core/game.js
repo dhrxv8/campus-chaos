@@ -16,6 +16,8 @@ import {
   missionState,
 } from './missions.js'
 import { crewAction, walkers } from './crew.js'
+import { freshList, glance, acted, listTick, listState } from './bucket.js'
+import { weatherTick, heatRate } from './weather.js'
 export const idle = () => ({ x: 0, y: 0, run: false })
 export class Game {
   constructor(send) {
@@ -24,6 +26,8 @@ export class Game {
     this.time = 0
     this.npcs = crowd()
     this.extras = []
+    // Tempe's real weather, set from outside. Stays empty when nobody can reach the feed.
+    this.weather = null
     initSocial(this)
     daily(this)
     initMissions(this)
@@ -59,6 +63,7 @@ export class Game {
       input: idle(),
       vehicle: 0,
       score: 0,
+      list: freshList(),
     }
     if (this.players.size) {
       const a = this.players.size * 2.4,
@@ -81,6 +86,12 @@ export class Game {
     this.send(p, { t: 'tip', text })
   }
   action(p, a) {
+    if (a.t === 'input') return this.perform(p, a)
+    const was = glance(p)
+    this.perform(p, a)
+    acted(this, p, a, was)
+  }
+  perform(p, a) {
     if(a.t==='jump' && !p.carrying&&!p.ride&&!p.vehicle&&p.seated==null&&p.energy>3&&this.time-(p.jumpAt??-1)>.8){p.jumpAt=this.time;p.energy-=2}
     if(a.t==='sit'){
       if(p.seated!=null){p.seated=null;return}
@@ -130,7 +141,7 @@ export class Game {
       const locked = (p.task?.i === 4 && this.runs.get(p.task.id)?.elapsed < 9) || p.task?.hp === 0
       move(p, locked ? idle() : socialTick(this, p), dt)
       p.heat = clamp(
-        p.heat + dt * (shaded(p) ? -4 : this.hour > 7 && this.hour < 19 ? 0.48 : -1),
+        p.heat + dt * (shaded(p) ? -4 : this.hour > 7 && this.hour < 19 ? 0.48 * heatRate(this.weather) : -1),
         0,
         100,
       )
@@ -153,6 +164,8 @@ if (dodge(this, p, dt)) return
       move(p, { x: x * 0.3, y: y * 0.3 }, dt)
     })
     tasks(this, dt)
+    listTick(this, dt)
+    weatherTick(this, dt)
     // Classmates, visitors and scooters that belong to missions in progress.
     this.extras = [...this.runs.values()].flatMap(walkers)
   }
@@ -206,7 +219,7 @@ if (dodge(this, p, dt)) return
       publicActors?.set(q, actor)
       return actor
     }
-    const { blocks, input, hiddenPins, chase, rental, ...me } = p
+    const { blocks, input, hiddenPins, chase, rental, list, ...me } = p
     return {
       t: 'state',
       me,
@@ -217,6 +230,8 @@ if (dodge(this, p, dt)) return
       npcs: [...(p.zone ? [] : this.npcs), ...this.extras].filter((q) => near(q) && (q.zone || '') === p.zone).map(pub),
       time: this.time,
       hour: this.hour,
+      bucket: listState(p),
+      weather: this.weather,
     }
   }
 }

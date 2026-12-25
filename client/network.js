@@ -1,6 +1,8 @@
 import {chapterIndex} from './core/story.js'
 import { unpack } from './core/wire.js'
 import { Game } from './core/game.js'
+import { restore } from './core/bucket.js'
+import { readWeather } from './core/weather.js'
 import { TICK, TIMERS, clamp, dist } from './core/config.js'
 import { move } from './core/world.js'
 export const SERVER = '' // e.g. https://your-app.onrender.com for split hosting
@@ -50,6 +52,12 @@ export function local(profile, notify) {
   const g = new Game((p, msg) => notify(msg)),
     p = g.add('solo', profile)
   p.chapter = chapterIndex(profile.save?.chapter)
+  p.list = restore(profile.save?.list)
+  // The server passes the reading on. A copy opened as a file simply plays without it.
+  const ask = () => location.protocol?.startsWith('http') &&
+    fetch('/weather').then((r) => r.json()).then((w) => (g.weather = readWeather(w))).catch(() => (g.weather = null))
+  ask()
+  const watch = setInterval(ask, 600000)
   const { cash, gpa, score } = profile.save || {}
   if (Number.isFinite(cash) && Number.isFinite(gpa)) Object.assign(p, { cash, gpa, score: score || 0 })
   if (profile.save?.style && profile.save.look === p.look) Object.assign(p, profile.save.style)
@@ -73,7 +81,7 @@ export function local(profile, notify) {
       tick()
     }
   }, 1000 / TICK)
-  return { sample, send: (a) => g.action(p, a), stop: () => clearInterval(timer), online: false }
+  return { sample, send: (a) => g.action(p, a), stop: () => { clearInterval(timer); clearInterval(watch) }, online: false }
 }
 export function connect(profile, notify) {
   if (

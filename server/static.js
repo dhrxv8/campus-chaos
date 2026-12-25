@@ -1,4 +1,5 @@
 import { issue } from './identity.js'
+import { weather } from './weather.js'
 import { readFile } from 'node:fs/promises'
 import { resolve, extname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -11,6 +12,11 @@ export async function respond(req, res) {
       res.setHeader('Cache-Control','no-store')
       res.setHeader('Content-Type','application/json')
       return res.end(JSON.stringify({key:process.env.GOOGLE_MAPS_API_KEY||'',offset:Number(process.env.TILES_HEIGHT_OFFSET)||0}))
+    }
+    if (path === '/weather') {
+      res.setHeader('Cache-Control', 'no-store')
+      res.setHeader('Content-Type', 'application/json')
+      return res.end(JSON.stringify(weather.now()))
     }
     const vendor = /^\/vendor\/three\.(core|module)\.min\.js$/.test(path)
     const file = vendor

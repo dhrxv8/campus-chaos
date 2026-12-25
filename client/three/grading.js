@@ -473,7 +473,8 @@ export function grading(renderer, scene, camera, sun) {
     }
     fit.matrixWorld.copy(camera.matrixWorld)
     scene.environmentRotation.y = 0
-    skyProbe(spot.set(sky.sun.x, sky.sun.y, sky.sun.z))
+    // A change of weather relights the campus the same way a moving sun does.
+    skyProbe(spot.set(sky.sun.x, sky.sun.y, sky.sun.z + sky.veil))
     // Move the caster in small steps so edges do not crawl every frame.
     if (lastSun.distanceToSquared(sky.direction) > 3e-6) lastSun.copy(sky.direction)
     split.lightDirection.copy(lastSun).negate()

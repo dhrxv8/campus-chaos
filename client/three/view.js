@@ -8,6 +8,7 @@ import { imagery } from '../geo/imagery.js'
 import { blocked } from '../geo/navigation.js'
 import * as T from 'three'
 import { skyDome } from './sky.js'
+import { weatherStage } from './weather.js'
 import { readingRoom } from './reading-room.js'
 import { approach } from './architecture.js'
 import { deckHeight, cameraReach } from './places/bridges.js'
@@ -166,6 +167,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
     fov = 56,
     boom = 0,
     zoom = cameraSettings.distance
+  const weather = weatherStage(scene)
   const sky = skyDome(scene),
     sun = new T.DirectionalLight(0xffd09b, 2.22),
     ambient = new T.HemisphereLight(0xfff1e4, 0x9e8392, 1.7)
@@ -600,6 +602,8 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
     sun.position.copy(focus).add(lightDir)
     const haze = new T.Color(0xd8e1e6).lerp(new T.Color(0xffb47e), warm)
     scene.fog.density = shot?.eye[1] > 16 ? 0.00275 : quality === 'low' ? 0.009 : 0.0064
+    weather.tick(state?.weather, dt, t, camera, !insideRoom && !!p)
+    scene.fog.density *= weather.haze()
     scene.fog.color.set(0x1b2035).lerp(haze, brightness)
 
     streamTiles(!insideRoom && !!(p || shot) && !document.querySelector?.('#big'), campus)

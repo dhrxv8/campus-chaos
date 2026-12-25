@@ -3,11 +3,14 @@ import { WebSocketServer } from 'ws'
 import { TICK } from '../client/core/config.js'
 import { leaderboard } from './ranking.js'
 import { Hub } from './hub.js'
+import { weather } from './weather.js'
 export function serve(http) {
   const db = leaderboard(process.env.DATA_DIR || './data')
   const guests=profiles(process.env.DATA_DIR||'./data')
   const flush=()=>{db.flush();guests.flush()}
   const hub = new Hub((entry) => console.warn('REPORT', JSON.stringify(entry)), db,guests)
+  weather.start()
+  hub.weather = weather.now
   setInterval(flush, 2500).unref()
   process.on('exit', flush)
   process.on('SIGTERM', () => {
