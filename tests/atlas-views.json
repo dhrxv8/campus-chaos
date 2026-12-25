@@ -192,7 +192,7 @@
  {"id": "cx-gwc-nw", "name": "Goldwater Center from the north-west", "eye": [33.421405, -111.930803, 4.0], "aim": [33.421001, -111.930545, 11.0], "fov": 80.0, "clear": false},
  {"id": "cx-sco-se", "name": "Schwada from the south-east", "eye": [33.418491, -111.930184, 1.7], "aim": [33.418779, -111.930425, 4.0], "fov": 80.0, "clear": false},
  {"id": "cx-sco-w", "name": "Schwada from the north-west", "eye": [33.419414, -111.931113, 18.0], "aim": [33.41901, -111.930597, 3.0], "fov": 70.0, "clear": false},
- {"id": "cx-ist1-se", "name": "ISTB 1 from Orange Street", "eye": [33.418246, -111.931078, 3.0], "aim": [33.418722, -111.931371, 9.0], "fov": 78.0, "clear": false},
+ {"id": "cx-ist1-se", "name": "ISTB 1 from Orange Street", "eye": [33.418491, -111.930975, 9.0], "aim": [33.418779, -111.931268, 9.0], "fov": 80.0, "clear": false},
  {"id": "cx-ist1-s", "name": "ISTB 1 court and prow", "eye": [33.418404, -111.931182, 1.7], "aim": [33.418751, -111.931302, 9.0], "fov": 85.0, "clear": false},
  {"id": "cx-ist1-ne", "name": "ISTB 1 from the north-east", "eye": [33.419443, -111.930769, 22.0], "aim": [33.41901, -111.931319, 8.0], "fov": 65.0, "clear": false},
  {"id": "cx-ist2-e", "name": "ISTB 2 from McAllister Avenue", "eye": [33.420857, -111.928859, 1.7], "aim": [33.42103, -111.92922, 6.0], "fov": 80.0, "clear": false},
@@ -206,7 +206,7 @@
  {"id": "cx-bio-w", "name": "Biodesign service bridge from the west", "eye": [33.4194, -111.92898, 1.7], "aim": [33.419414, -111.928446, 8.0], "fov": 75.0, "clear": false},
  {"id": "cx-bdc-sw", "name": "Biodesign C from the garden", "eye": [33.419414, -111.928051, 1.7], "aim": [33.419876, -111.927466, 11.0], "fov": 80.0, "clear": false},
  {"id": "cx-wal-n", "name": "Walton Center across University Drive", "eye": [33.422184, -111.927569, 12.0], "aim": [33.421751, -111.927156, 9.0], "fov": 80.0, "clear": false},
- {"id": "cx-wal-w", "name": "Walton Center from the railway", "eye": [33.421088, -111.927741, 3.0], "aim": [33.421391, -111.927414, 11.0], "fov": 95.0, "clear": false},
+ {"id": "cx-wal-w", "name": "Walton Center from the railway", "eye": [33.421318, -111.927775, 3.0], "aim": [33.421448, -111.927552, 9.0], "fov": 100.0, "clear": false},
  {"id": "cx-wal-ct", "name": "Walton Center court from above", "eye": [33.420741, -111.926778, 45.0], "aim": [33.421391, -111.927156, 8.0], "fov": 60.0, "clear": false},
  {"id": "cx-ist4-sw", "name": "ISTB 4 from McAllister Avenue", "eye": [33.417539, -111.928945, 3.0], "aim": [33.417943, -111.928636, 15.0], "fov": 85.0, "clear": false},
  {"id": "cx-bdc-nw", "name": "Biodesign C from the north-west", "eye": [33.420381, -111.928016, 3.0], "aim": [33.42002, -111.927586, 11.0], "fov": 85.0, "clear": false},
@@ -332,5 +332,12 @@
  {"id": "t2-atm", "name": "Atmosphere", "eye": [33.422112, -111.9355, 3], "aim": [33.422905, -111.93636, 22], "fov": 70, "clear": true},
  {"id": "t2-um", "name": "First United Methodist", "eye": [33.421722, -111.93679, 4], "aim": [33.421492, -111.936239, 3], "fov": 70, "clear": true},
  {"id": "t2-uh", "name": "University House", "eye": [33.424059, -111.933349, 5], "aim": [33.424608, -111.934381, 18], "fov": 72, "clear": true},
- {"id": "t2-tyl", "name": "Tyler Street garage", "eye": [33.420193, -111.928962, 4], "aim": [33.420713, -111.928395, 5], "fov": 72, "clear": true}
+ {"id": "t2-tyl", "name": "Tyler Street garage", "eye": [33.420193, -111.928962, 4], "aim": [33.420713, -111.928395, 5], "fov": 72, "clear": true},
+ {"id": "cx-lsa-ct", "name": "Life Sciences A court", "eye": [33.419876, -111.93304, 10.0], "aim": [33.419905, -111.93328, 3.0], "fov": 85.0, "clear": false},
+ {"id": "cx-bat-w1", "name": "Bateman from Palm Walk, B and C wings", "eye": [33.420857, -111.932799, 4.0], "aim": [33.420943, -111.932489, 5.0], "fov": 85.0, "clear": false},
+ {"id": "cx-bat-es", "name": "Bateman E wing ducts", "eye": [33.421455, -111.932093, 10.0], "aim": [33.421506, -111.932111, 10.0], "fov": 90.0, "clear": false},
+ {"id": "cx-bat-duct", "name": "Bateman E wing from D wing roof", "eye": [33.421376, -111.932007, 15.0], "aim": [33.42152, -111.932093, 13.0], "fov": 85.0, "clear": false},
+ {"id": "cx-bdc-s", "name": "Biodesign C garden front", "eye": [33.419472, -111.927707, 9.0], "aim": [33.419876, -111.927466, 10.0], "fov": 85.0, "clear": false},
+ {"id": "cx-wal-w2", "name": "Walton Center open ground floor", "eye": [33.42129, -111.927603, 1.7], "aim": [33.421448, -111.927535, 6.0], "fov": 100.0, "clear": false},
+ {"id": "cx-bat-w2", "name": "Bateman from Palm Walk, D and E wings", "eye": [33.421578, -111.932678, 1.7], "aim": [33.421419, -111.932489, 6.0], "fov": 85.0, "clear": false}
 ]
