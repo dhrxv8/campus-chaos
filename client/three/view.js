@@ -462,7 +462,8 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
           faceYaw += turn * (1 - Math.exp(-dt * 9))
           const a = faceYaw + 0.3 * Math.sin(yaw), arm = p.vehicle ? 1.9 : 1.25
           camera.position.set(focus.x + Math.sin(a) * arm, eye + 0.2 + (pitch - cameraSettings.pitch) * 0.7, focus.z + Math.cos(a) * arm)
-          camera.lookAt(focus.x + Math.cos(a) * 0.2, eye - 0.1, focus.z - Math.sin(a) * 0.2)
+          const aside = innerWidth > innerHeight ? 0.2 : 0.06 // a tall screen has no room beside your head
+          camera.lookAt(focus.x + Math.cos(a) * aside, eye - 0.1, focus.z - Math.sin(a) * aside)
         } else {
           const drop = Math.tan(clamp((pitch - cameraSettings.pitch) * 1.4, -0.9, 1.1))
           camera.position.set(focus.x - Math.sin(yaw) * 0.12, eye, focus.z - Math.cos(yaw) * 0.12)
@@ -593,7 +594,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
       const best = !insideRoom && sites[state.champion]
       if (best && dist(p, best) < 60) {
         const a = project(best.x, height(best.x, best.y) + 4.2, best.y)
-        if (a.visible) label(ctx, a.x, a.y, '♛ House of the month · ' + houseName(state.champion), '#ffdc74')
+        if (a.visible) label(ctx, a.x, Math.max(18, a.y), '♛ House of the month · ' + houseName(state.champion), '#ffdc74')
       }
       // Crewmates too far away to draw still show which way they are.
       if (!insideRoom)

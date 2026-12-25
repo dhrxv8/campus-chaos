@@ -200,8 +200,11 @@
 #phone .ph-grid{gap:11px 4px}
 @media(max-width:760px),(max-height:520px){
  .lens-keys{display:none}
- .lens-bar{flex-wrap:wrap;gap:8px;bottom:34px}
- #lens .lens-bar button{min-width:70px;padding:7px 9px;font-size:13px}
+ .lens-bar{gap:5px;bottom:34px}
+ #lens .lens-bar button{min-width:0;padding:7px 8px;font-size:12px;white-space:nowrap}
+ #lens .lens-bar #lens-last{width:40px;height:40px}
+ #lens .lens-bar #lens-shoot{width:58px;height:58px}#lens-shoot i{width:42px;height:42px}
+ .shooting #stick{bottom:102px}
 }
 .ph-crown{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 8px;padding:12px 14px;border-radius:18px 18px 18px 5px;background:linear-gradient(120deg,#ffd98a,#f7a93f)}
 .ph-crown small{grid-column:1/-1;color:#5a3a10!important}.ph-crown b{font-size:17px}

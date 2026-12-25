@@ -20,7 +20,7 @@ const filters = {
 // The largest frame that fits the screen, leaving room for the controls.
 export function frameBox(w, h) {
   const wide = w > h, shape = wide ? 4 / 3 : 3 / 4
-  const height = Math.min(h * (wide ? 0.8 : 0.68), h - 118, (w * 0.94) / shape)
+  const height = Math.min(h * (wide ? 0.8 : 0.68), h - 138, (w * 0.94) / shape)
   return { x: (w - height * shape) / 2, y: (h - height) * (wide ? 0.28 : 0.3), w: height * shape, h: height }
 }
 export function verdict({ people, selfie, stars, vehicle, hour, zone }) {
@@ -208,30 +208,29 @@ export function camera({ canvas, lens, send, gallery, clearKeys }) {
     await album.add({ id: crypto.randomUUID?.() || String(Date.now()) + Math.random(), kind, blob, at: Date.now(), place, line })
     if (on) paint()
   }
-  // Starts inside a frame too, so the clip never opens on an empty picture.
   function start() {
     want = false
-    const type = ['video/mp4;codecs=avc1.42E01E', 'video/webm;codecs=vp9', 'video/webm'].find((t) => globalThis.MediaRecorder?.isTypeSupported(t))
+    const type = ['video/mp4;codecs=avc1.4D0028', 'video/mp4;codecs=avc1.42E028', 'video/webm;codecs=vp9', 'video/webm'].find((t) => globalThis.MediaRecorder?.isTypeSupported(t))
     const sheet = document.createElement('canvas')
     if (!type || !sheet.captureStream) return toast('This browser can’t record video. Photos still work.')
     compose(sheet, 1280)
     const chunks = [], tape = new MediaRecorder(sheet.captureStream(30), { mimeType: type, videoBitsPerSecond: 5e6 }), place = region(state.me)
     tape.ondataavailable = (e) => e.data.size && chunks.push(e.data)
     tape.onstop = () => chunks.length && keep('video', new Blob(chunks, { type: type.split(';')[0] }), place, pick(shutter.video))
-    tape.start(500)
-    rec = { tape, sheet, at: performance.now() }
+    // The recorder starts a few frames later, so the clip never opens on an empty picture.
+    rec = { tape, sheet, at: performance.now(), warm: 4 }
     beep(660, 0, 0.08, 0.03, 'sine')
     paint()
   }
   function stop() {
     if (!rec) return
-    const { tape } = rec
+    const { tape, warm } = rec
     rec = null
     if (tape.state !== 'inactive') tape.stop()
     for (const t of tape.stream.getTracks()) t.stop()
     beep(440, 0, 0.1, 0.03, 'sine')
     $('#lens-rec').hidden = true
-    toast('Clip saved in Photos')
+    if (!warm) toast('Clip saved in Photos')
     paint()
   }
   function act(what) {
@@ -269,6 +268,10 @@ export function camera({ canvas, lens, send, gallery, clearKeys }) {
       else if (want) snap()
       if (rec) {
         compose(rec.sheet, 1280)
+        if (rec.warm && !--rec.warm) {
+          rec.tape.start(500)
+          rec.at = performance.now()
+        }
         const left = CLIP - (performance.now() - rec.at) / 1000
         $('#lens-rec').hidden = false
         $('#lens-rec').textContent = '● ' + Math.max(0, Math.ceil(left)) + 's · no sound'
