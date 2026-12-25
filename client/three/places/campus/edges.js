@@ -35,16 +35,54 @@ function commons(k, rows) {
   if (f) k.entrance(...f, { name: 'College Avenue Commons', wide: 5, frame: 0x4a4c50, canopy: 0x5c5b62 })
 }
 // Mirabella. Photos: a curved blue glass sail with dark balcony slots and a black crown, burnt-orange
-// framed blocks at its foot and behind it, all on a two-storey pale limestone base.
+// framed blocks at its foot and behind it, on a pale limestone base to the north. From the south-west:
+// bright orange panels with upright strips of teal glass, balcony stacks, a glass bend between the tower
+// and the wing, a flat black roof on posts over the wing, and a charcoal slatted base.
 function mirabella(k, rows) {
-  const lime = 0xe2dac8, rust = 0xb87254, black = 0x2c2b2e, blue = 0x7fa9cc
+  const lime = 0xe2dac8, rust = 0xf4682c, black = 0x2c2b2e, blue = 0x7fa9cc, teal = 0x86d3d2, coal = 0x4b4744
   for (const row of rows[1123219936]) k.tower(row, (e, level) => {
     const s = side(e), sail = Math.max(e.a[1], (e.a[1] + e.t[1] * e.l)) < 979.5
+    const south = e.mid[1] > 981, wing = level > 28 && level < 29
+    if ((!level || level < 6) && south) return e.l > 9 && s === 'S' && e.mid[1] > 1015 ? [{ h: 3.6, type: 'curtain', col: 1.7, lines: [0.75], tint: 0x8fb4b6, frame: black }, { mat: 'ribbed', hex: coal }] : [{ mat: 'ribbed', hex: coal }]
     if (!level || level < 6) return [{ type: 'open', mat: 'stone', hex: lime, bay: 3.4, storey: 3.6, win: { w: 1.5, h: 2.3, sill: 0.6, in: 0.35, frame: black } }]
+    // The wing's top storey sits back in dark glass under the flat roof.
+    const loft = { h: 3.3, type: 'curtain', col: 2.2, tint: 0x6f8f92, frame: black, bands: { at: 'base', h: 0.5, out: 0.12, hex: rust } }
+    if (wing && e.l > 14 && s === 'W') return [{ type: 'curtain', col: 1.7, storey: 3.3, lines: [0.75], tint: teal, frame: coal, bands: { h: 0.22, out: 0.7, hex: 0x4a4643 } }, loft]
+    if (wing && south && s === 'S') return [{ mat: 'panel', hex: rust }, loft]
     if (e.l < 1.6) return [{ mat: 'panel', hex: sail && s === 'N' ? 0x4b6c8c : rust }]
     if (sail && s !== 'S') return [{ type: 'curtain', col: 1.6, storey: 3.3, lines: [0.72], tint: blue, frame: 0x3a5670, out: 0.05 }]
-    return [{ type: 'open', mat: 'panel', hex: rust, bay: 4.2, storey: 3.3, win: { w: 2, h: 2.1, sill: 0.6, in: 0.3, cols: 2, frame: black }, fins: { every: 8.4, w: 0.5, out: 0.35, hex: 0xa8644a } }]
+    const strips = { type: 'open', mat: 'panel', hex: rust, bay: 3.3, margin: 0.5, storey: 3.3, win: { w: 1.9, h: 3.27, sill: 0, in: 0.22, cols: 2, frame: black, tint: teal, reveal: 0xb9532c, panel: { h: 0.24, hex: coal } } }
+    return wing && south ? [strips, loft] : wing ? [{ ...strips, bare: true }] : [strips]
   }, { roof: 0xc9c6c0, storey: 3.3, parapet: { h: 0.9, w: 0.3, out: 0.1, hex: black }, plant: { mat: 'ribbed', hex: 0x55555a } })
+  // Wing: south end and long west side, left to right as seen from the street.
+  const floor = 3.3 * M, y0 = 5.2, y1 = 28.47 - floor
+  const balconies = (e, u, v, open) => {
+    k.face(e, u, v, y0, y1, 'paint', 0x3a3532, 0.02)
+    for (let y = y0; y < y1 - 1; y += floor) {
+      k.glazed(e, u + 0.12, v - 0.12, y + 0.2, y + floor - 0.25, 0.04, teal)
+      k.on(e, (u + v) / 2, y + 0.06, 0.45, v - u, 0.12, 0.9, 0x5a524d); k.on(e, (u + v) / 2, y + 0.75, 0.88, v - u, 0.05, 0.05, black, 'fbtu')
+      for (let x = u + 0.05; x < v; x += 0.22) k.on(e, x, y + 0.42, 0.88, 0.03, 0.62, 0.03, black, 'fb')
+    }
+    if (!open) for (const x of [u, v]) k.on(e, x, (y0 + y1) / 2, 0.3, 0.22, y1 - y0, 0.6, rust, 'frl')
+  }
+  for (const e of [...k.edges]) {
+    if (e.id !== 1123219936 || e.level !== 28.47 || e.mid[1] < 981) continue
+    if (side(e) === 'S' && e.l > 12) {
+      for (let y = y0; y < y1 - 1; y += floor) { // glass corner
+        k.glazed(e, 0.7, e.l * 0.18, y + 0.35, y + floor, 0.03, teal); k.glazed(e, e.l * 0.18, e.l * 0.34, y + 0.35, y + floor, 0.03, teal)
+        k.on(e, 0.35 + e.l * 0.17, y + 0.17, 0.05, e.l * 0.34 - 0.7, 0.34, 0.04, 0x27595f, 'f')
+        k.glazed(e, e.l * 0.68, e.l * 0.76, y + 0.5, y + floor - 0.2, 0.03, teal)
+      }
+      for (const f of [0.1, 0.18, 0.26, 0.34]) k.on(e, e.l * f, (y0 + y1) / 2, 0.06, 0.07, y1 - y0, 0.08, black, 'frl')
+      balconies(e, e.l * 0.36, e.l * 0.6); balconies(e, e.l * 0.82, e.l - 0.1, true)
+    }
+    if (side(e) === 'W' && e.l > 10 && e.l < 14) for (const f of [0.22, 0.62]) balconies(e, e.l * f, e.l * f + 1.5)
+    if (side(e) === 'E' && e.l > 20) for (const f of [0.2, 0.5, 0.8]) balconies(e, e.l * f, e.l * f + 1.7)
+    if (e.l > 6) for (let u = 1; u < e.l; u += 3.6) k.on(e, u, 28.47 - floor / 2, 0.5, 0.32, floor, 0.32, 0xc99a6a)
+  }
+  // Dark metal slats over the upper half of the base.
+  for (const e of k.edges) if (e.id === 1123219936 && !e.level && e.mid[1] > 981 && e.l > 4) for (let y = e.y0 + (e.y1 - e.y0) * 0.55; y < e.y1; y += 0.17) k.on(e, e.l / 2, y, 0.1, e.l, 0.07, 0.2, 0x3b3835, 'ftu')
+  k.box(543.6, 28.72, 997.6, 20.6, 0.5, 45.4, black)
   // North-east corner: a burnt-orange picture frame of eleven floors around glass and balconies, and a
   // taller frame of balconies beside it on Mill Avenue's side.
   const slab = (a, n, l, y0, y1, glass) => {
@@ -124,5 +162,5 @@ export const buildings = [
   { ids: [30420661], name: 'Mona Plummer Aquatic Center', match: 'photo', refs: ['https://commons.wikimedia.org/wiki/File:Mona_Plummer_Aquatic_Center.jpg'], build: aquatic },
   { ids: hayden, name: 'Hayden Hall', match: 'photo', refs: ['https://commons.wikimedia.org/wiki/File:Hayden_Hall,_Arizona_State_University,_Apache_Boulevard,_Tempe,_AZ.jpg'], build: haydenHall },
   { ids: [544817159], name: 'College Avenue Commons', match: 'photo', refs: ['https://architizer.com/projects/asu-college-avenue-commons/'], build: commons },
-  { ids: [1123219936], name: 'Mirabella', match: 'approximate', refs: ['https://ankrommoisan.com/projects/mirabella-asu/'], build: mirabella },
+  { ids: [1123219936], name: 'Mirabella', match: 'matched', refs: ['https://ankrommoisan.com/projects/mirabella-asu/', 'https://commons.wikimedia.org/wiki/File:231206-4_Mirabella_at_ASU.jpg'], build: mirabella },
 ]

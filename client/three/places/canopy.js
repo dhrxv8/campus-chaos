@@ -197,7 +197,8 @@ export function build(root, { elevation }) {
     [make(crownCards(270, 0.25, 3), leaf, 300, true), make(wood.geometry, wood.material, 400, true), make(crown(rand, 30, 5), frond, 250, true), make(palmTrunk, bark, 250, true)],
     // Beyond the sun's 25 unit shadow box, so no shadow pass.
     [make(crownCards(60, 0.44, 5, 7), leaf, 1400, false), make(wood2.geometry, wood2.material, 1400, false), make(crown(rand, 26, 3), frond, 700, false), make(slim, bark, 900, false)],
-    [make(crownCards(10, 0.95, 8, 1), leaf, 5000, false), null, make(crown(rand, 13, 1), frond, 3000, false), make(slim, bark, 3000, false)],
+    // Distant shade trees keep a plain trunk, so no crown floats.
+    [make(crownCards(10, 0.95, 8, 1), leaf, 5000, false), make(new T.CylinderGeometry(0.06, 0.1, 0.85, 4, 1, true).translate(0, 0.42, 0), new T.MeshStandardMaterial({ color: 0x6b4e3a, roughness: 1 }), 5000, false), make(crown(rand, 13, 1), frond, 3000, false), make(slim, bark, 3000, false)],
   ]
   const wisps = [make(crownCards(250, 0.27, 11), airy, 300, true), make(crownCards(56, 0.46, 12, 7), airy, 1000, false), make(crownCards(10, 0.95, 13, 1), airy, 3000, false)]
   // Same three distances for fan palms: [crown, trunk].
@@ -208,7 +209,8 @@ export function build(root, { elevation }) {
     [make(fanCrown(rand, 15, 6, 1), fan, 3000, false), make(pole2, husk, 3000, false)],
   ]
   const walk = trees.filter((t) => t.row)
-  const date = (x, z) => walk.some((t) => Math.abs(t.x - x) < 9 && Math.abs(t.y - z) < 9)
+  // Vista del Sol's palm walk is planted with date palms too, as photographed.
+  const date = (x, z) => (x > 1078 && x < 1118 && z > 1455 && z < 1562) || walk.some((t) => Math.abs(t.x - x) < 9 && Math.abs(t.y - z) < 9)
   const blot = make(new T.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({
     transparent: true, depthWrite: false, opacity: 0.4, map: texture(64, 64, (c) => {
       const g = c.createRadialGradient(32, 32, 4, 32, 32, 32)
@@ -241,7 +243,7 @@ export function build(root, { elevation }) {
         put(pole, t.x, t.y + t.h * 0.46, t.z, t.turn, 0.8 + t.lean * 0.25, t.h * 0.92, 0.8 + t.lean * 0.25)
         put(head, t.x, t.y + t.h * 0.92 - 0.1, t.z, t.turn, s, s, s)
       } else {
-        const shrub = t.kind === 2, tall = shrub ? t.h * 0.52 : Math.min(t.h * 0.36, t.r * 0.95), w = t.r * (shrub ? 1 : 1.06)
+        const shrub = t.kind === 2, tall = shrub ? t.h * 0.52 : Math.max(t.h * 0.27, Math.min(t.h * 0.36, t.r * 0.95)), w = t.r * (shrub ? 1 : 1.06)
         put(t.fine && !shrub ? wisps[k] : leaves, t.x, t.y + t.h - tall * 1.02, t.z, t.turn, w, tall, w, t.tone)
         if (!shrub) put(stem, t.x, t.y - 0.04, t.z, t.turn, w * 0.9, t.h * 0.92, w * 0.9)
       }

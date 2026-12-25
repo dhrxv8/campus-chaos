@@ -7,7 +7,7 @@ const c = 'https://commons.wikimedia.org/wiki/Category:'
 // Buildings drawn by older files, outside the campus registry.
 const older = [
   ['Tooker House', 'matched'], ['Palo Verde East and West, POD Market', 'matched'], ['Hassayampa Academic Village', 'matched', c + 'Hassayampa_Academic_Village'], ['Barrett, the Honors College', 'matched', c + 'Barrett_the_Honors_College'],
-  ['Manzanita Hall', 'matched', c + 'Manzanita_Hall_(Arizona_State_University)'], ['San Pablo', 'matched'], ['Vista del Sol and its dome', 'approximate', c + 'Vista_del_Sol_Community_Center_(A)'], ['Old Main and fountain', 'matched', c + 'Old_Main_(Arizona_State_University)'],
+  ['Manzanita Hall', 'matched', c + 'Manzanita_Hall_(Arizona_State_University)'], ['San Pablo', 'matched'], ['Vista del Sol, its dome and community center', 'matched', c + 'Vista_del_Sol_Community_Center_(A)'], ['Old Main and fountain', 'matched', c + 'Old_Main_(Arizona_State_University)'],
   ['Hayden Library', 'matched', c + 'Charles_Trumbull_Hayden_Library'], ['Gammage', 'matched', c + 'Gammage_Memorial_Auditorium'], ['Football stadium bowl', 'matched', c + 'Sun_Devil_Stadium'], ['Arena', 'matched', c + 'Desert_Financial_Arena'], ['Tempe City Hall', 'matched'], ['University Drive footbridges', 'matched'],
 ]
 const rows = [...older.map(([n, m, r]) => ({ n, m, r: r ? [r] : [] })), ...buildings.map((b) => ({ n: b.name, m: b.match === 'photo' ? 'matched' : b.match, r: b.refs || [] }))]

@@ -18,7 +18,9 @@ const steel = 0x55585b
 function vista(root, m) {
   const k = new Campus('Vista del Sol', m), white = 0xf2e9d6, taupe = 0xcdb795, olive = 0x9a9a5c, rust = 0xc0583a, slate = 0x7d7a78
   // Projecting volumes take one colour each, chosen by position so that a volume stays whole.
-  const volume = (id) => (e) => {
+  // No coping where the wall carries straight on into the taller part above it.
+  const volume = (id) => (e, level) => { const z = look(id)(e, level); if (id === 256986550 && !level && e.mid[0] > 1061.9) z.at(-1).bare = true; return z }
+  const look = (id) => (e, level) => {
     const c = [e.mid[0] - e.n[0] * 1.6, e.mid[1] - e.n[1] * 1.6], q = Math.abs(Math.round(c[0] / 7) * 7 + Math.round(c[1] / 7) * 13 + (id % 5)) % 10
     const tall = id === 256986553 || id === 256986550
     const flat = id === villas // the Villas are only white panels and olive bays
@@ -26,7 +28,14 @@ function vista(root, m) {
     // Published photos: smooth render in cream and tan volumes, slate inner bays, paired windows in
     // shallow recesses, and a glazed ground floor under a wide white canopy on the two tall blocks.
     const rooms = { type: 'open', mat: 'stucco', hex: tall && e.l < 5 ? slate : hex, bay: 3.9, storey: 3.2, margin: 0.8, win: { w: 1.9, h: 1.6, sill: 0.85, in: 0.2, cols: 2, frame: 0x4d4a47, reveal: 0xd9cbb2 } }
+    if (tall && e.n[1] < -0.9 && e.mid[1] < 1466 && (id === 256986553 || e.mid[0] > 1062)) {
+      // Apache Boulevard ends: towerFront() draws the wide one, the stepped corners are plain render.
+      if (e.l > 10) return level ? [{ type: 'none' }] : [{ h: 4.6, type: 'none' }, { type: 'none' }]
+      const corner = { mat: 'stucco', hex: id === 256986550 ? 0x8b8780 : 0xd2bf97 }
+      return level ? [corner] : [{ h: 4.6, type: 'curtain', col: 1.6, lines: [0.35, 0.7], frame: 0x3d3b3a }, corner]
+    }
     if (e.l < 2.6) return [{ mat: 'stucco', hex }]
+    if (tall && level) return [rooms]
     if (flat) return [{ ...rooms, bay: hex === olive ? 3.2 : 5.5, win: { ...rooms.win, w: hex === olive ? 1.9 : 1, h: hex === olive ? 2 : 1.6, in: hex === olive ? 0.45 : 0.15, cols: hex === olive ? 2 : 1 }, bands: { h: 0.04, out: 0.012, hex: hex === olive ? 0x7d7d49 : 0xb9b0a2, first: 1 } }]
     return tall ? [{ h: 4.6, type: 'curtain', col: 1.6, lines: [0.7], frame: 0x4d4a47, bands: { at: 'top', h: 0.45, out: 1.9, hex: 0xf4efe4 } }, rooms] : [{ ...rooms, bands: { h: 0.04, out: 0.012, hex: 0xb7a78e, first: 1 } }]
   }
@@ -43,10 +52,20 @@ function vista(root, m) {
     }
   }
   // The two tall blocks face the palm walk with tall plain fins from the canopy to a thin overhanging roof.
-  for (const e of k.edges) if ([256986553, 256986550].includes(e.id) && !e.level && e.l > 25) {
-    const y0 = e.base + 4.6 * M, n = Math.round(e.l / 3.9)
-    for (let i = 0; i <= n; i++) k.on(e, Math.min(e.l - 0.35, Math.max(0.35, i * e.l / n)), (y0 + e.y1) / 2, 0.42, 0.62, e.y1 - y0, 0.84, 0xf0e6d4, 'frl')
-    k.on(e, e.l / 2, e.y1 + 0.1, 0.7, e.l + 1.2, 0.2, 1.4, 0xd9b98c, 'frltu')
+  const tops = { 256986553: 15.69, 256986550: 15.63 }
+  for (const e of [...k.edges]) if (tops[e.id] && !e.level) {
+    const y0 = e.base + 4.6 * M, y1 = tops[e.id]
+    if (e.l > 25) {
+      const n = Math.round(e.l / 3.9)
+      for (let i = 0; i <= n; i++) k.on(e, Math.min(e.l - 0.35, Math.max(0.35, i * e.l / n)), (y0 + y1) / 2, 0.42, 0.62, y1 - y0, 0.84, 0xf0e6d4, 'frl')
+      k.on(e, e.l / 2, y1 + 0.1, 0.7, e.l + 1.2, 0.2, 1.4, 0xe6dccb, 'frltu')
+    } else if (e.n[1] < -0.9 && e.l > 10 && e.mid[1] < 1466) towerFront(k, e, y0, y1, e.id === 256986550)
+  }
+  // Red kiosk roofs at the mouth of the walk.
+  for (const x of [1081.2, 1087.2]) {
+    const z = 1466.4, y = elevation(x, z)
+    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) k.post(x + a * 0.8, z + b * 0.8, y, y + 1.7, 0.05, steel, 6)
+    k.lathe(x, z, [[1.5, y + 1.62], [1.5, y + 1.7], [0.25, y + 2.3], [0, y + 2.42]], 0x9c4a38, 8, Math.PI / 8)
   }
   // Cream shades with orange lining over the cafe tables between them.
   k.patio(1079.6, 1468, 1081, 1494, 0xe8b27c, { step: 5.2, max: 5 }); k.patio(1087.4, 1470, 1088.8, 1494, 0xe8b27c, { step: 5.2, max: 5 })
@@ -62,6 +81,53 @@ function vista(root, m) {
     k.post(x, z, y, y + 2.1, 0.05, steel, 5); k.lathe(x, z, [[1.55, y + 2.02], [1.55, y + 2.1], [0, y + 2.5]], 0xd07a35, 4, Math.PI / 4)
   }
   return k.build(root)
+}
+// End of a tall Vista block on Apache Boulevard, from a photo: plain render slabs split by a dark slot
+// and a stack of recessed balconies, one column of small windows, and a glass ground floor under a
+// deep canopy. The west block mirrors the east one.
+function towerFront(k, e, y0, y1, west) {
+  const L = e.l, at = (f) => (west ? 1 - f : f) * L, wall = west ? 0xd3ccbf : 0xe4d8be, floors = 5, h = (y1 - y0) / floors, dark = 0x4a4643
+  const span = (a, b, f) => { const u = at(a), v = at(b); f(Math.min(u, v), Math.max(u, v)) }
+  const slab = (a, b) => span(a, b, (u, v) => {
+    k.face(e, u, v, y0, y1, 'stucco', wall, 0)
+    for (let j = 1; j < floors; j++) k.on(e, (u + v) / 2, y0 + j * h, 0.004, v - u, 0.03, 0.02, 0xb3a994, 'f')
+  })
+  slab(0, 0.12); slab(0.28, 0.54)
+  // Slot between the slabs, and the recessed balconies.
+  const recess = (a, b, d, hex, fill) => span(a, b, (u, v) => {
+    k.face(e, u, v, y0, y1, 'paint', hex, -d)
+    for (const x of [u, v]) k.on(e, x, (y0 + y1) / 2, -d / 2, 0.02, y1 - y0, d, wall, 'lr')
+    for (let j = 0; j < floors; j++) fill(u, v, y0 + j * h)
+  })
+  recess(0.54, 0.6, 0.5, 0x5d5751, (u, v, y) => k.glazed(e, u + 0.05, v - 0.05, y + 0.45, y + h - 0.5, -0.48, 0xffffff))
+  recess(0.12, 0.28, 1.1, 0xb9ad98, (u, v, y) => {
+    k.hole(e, u + 0.25, v - 0.25, y + 0.12, y + h - 0.55, -1.09, { in: 0, cols: 2, frame: dark })
+    k.on(e, (u + v) / 2, y + 0.03, -0.45, v - u, 0.14, 1.3, 0xe9e2d3)
+    k.on(e, (u + v) / 2, y + 0.74, 0.16, v - u, 0.05, 0.05, dark, 'fbtu')
+    for (let x = u + 0.08; x < v; x += 0.2) k.on(e, x, y + 0.42, 0.16, 0.03, 0.62, 0.03, dark, 'fb')
+  })
+  // Slab with one window to a floor.
+  span(0.6, 1, (u, v) => {
+    const c = at(0.84), r = 0.45
+    k.face(e, u, c - r, y0, y1, 'stucco', wall); k.face(e, c + r, v, y0, y1, 'stucco', wall)
+    for (let j = 0; j < floors; j++) {
+      const y = y0 + j * h, a = y + h * 0.36, b = y + h * 0.78
+      k.face(e, c - r, c + r, y, a, 'stucco', wall); k.face(e, c - r, c + r, b, y + h, 'stucco', wall)
+      k.hole(e, c - r, c + r, a, b, 0, { in: 0.2, cols: 2, frame: dark, reveal: 0xd9cbb2 })
+    }
+  })
+  k.on(e, L / 2, y1 + 0.12, 0.3, L + 1, 0.16, 1.9, 0xe8e0d0)
+  // Shop front: tall glass, a metal portal with a yellow blade, white end wall, brown canopy.
+  k.zone(e, e.base, y0, { type: 'curtain', col: 1.6, lines: [0.35, 0.7], frame: 0x3d3b3a, storey: 4.6 })
+  k.on(e, L / 2, y0 - 0.1, 1.1, L + 2.2, 0.3, 2.6, 0xd8d0c4, 'frlt'); k.on(e, L / 2, y0 - 0.26, 1.1, L + 2.1, 0.04, 2.5, 0x6b5346, 'u')
+  k.on(e, at(0), (e.base + y0) / 2 - 0.2, 1.1, 0.25, y0 - e.base + 0.2, 2.4, 0xeeebe4)
+  const base = e.base - 0.3, p = at(0.5), q = west ? 1 : -1
+  k.on(e, p, base + 1.2, 0.5, 1.5, 2.4, 0.9, 0x9a9693); k.on(e, p, base + 1.05, 0.96, 1.1, 2.1, 0.03, 0x8a5636, 'f')
+  k.on(e, p + q * 1, base + 0.95, 0.7, 0.4, 1.9, 0.9, 0xe0a526)
+  if (west) {
+    const side = k.edges.find((o) => o.id === e.id && !o.level && o.n[1] < -0.9 && o.l < 4 && o.mid[0] > 1074)
+    if (side) k.signDown(side, side.l / 2, y1 - 3.4, 0.02, 6, 0.75, nameOf('VDSCC').replace(/ (community )?cent(er|re)/i, '').toUpperCase(), '#f2eee6', '#6d6862')
+  }
 }
 // Community centre, from photos and the 2025 aerial: a rust wall with a round north-east corner stands
 // well inside a broad flat roof on tall white columns. A yellow box hangs at each end of the rust wall,

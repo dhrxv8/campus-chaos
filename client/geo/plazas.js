@@ -1,6 +1,8 @@
 // Ground of the Old Main lawn, measured from public-domain USDA NAIP 2025 photography: brick walks (4),
 // lawns (1) and planted beds (2). Drawn with straight edges over the mapped paths.
 export const plazas=[
+ // McCord Hall court: pale concrete between the two curved wings.
+ [5,[[826,1303.5],[838,1302],[846,1298.2],[853,1292.4],[857,1291.8],[858,1302],[855.5,1311],[851.7,1317.6],[845.6,1324.7],[840,1328],[829,1331]]],
  [4,[[778.4,957.4],[826.2,957.4],[826.2,1003.2],[778.4,1003.2]]],
  [4,[[790.2,1003],[812.9,1003],[812.9,1025.6],[790.2,1025.6]]],
  [1,[[784.04,957.42],[789.58,957.42],[789.58,961.73],[784.04,959.78]]],

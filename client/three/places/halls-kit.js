@@ -139,6 +139,11 @@ export class Kit {
     const P = (i, j) => [e.a[0] + e.t[0] * (u + i * su / 2) + e.n[0] * w, y + j * sy / 2, e.a[1] + e.t[1] * (u + i * su / 2) + e.n[1] * w]
     this.quad('sign', P(-1, -1), P(1, -1), P(1, 1), P(-1, 1), 0xffffff, label(text, fg, bg))
   }
+  // The same, reading downwards on a blade wall.
+  signDown(e, u, y, w, long, wide, text, fg, bg) {
+    const P = (i, j) => [e.a[0] + e.t[0] * (u + i * wide / 2) + e.n[0] * w, y + j * long / 2, e.a[1] + e.t[1] * (u + i * wide / 2) + e.n[1] * w]
+    this.quad('sign', P(-1, 1), P(-1, -1), P(1, -1), P(1, 1), 0xffffff, label(text, fg, bg))
+  }
   // Surface of revolution from [radius, y] pairs, drawn from the bottom up.
   lathe(x, z, profile, hex, n = 28, turn = 0, key = 'paint') {
     for (let i = 0; i < n; i++) {

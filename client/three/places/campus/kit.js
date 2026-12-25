@@ -36,7 +36,7 @@ export function wallMats() {
   sheet('block', 3.2, course(8, 16, 2.2, 22))
   sheet('splitblock', 3.2, course(8, 16, 3, 58))
   sheet('tile', 2.4, course(4, 4, 3, 12, 0))
-  sheet('stucco', 5, (c, r) => { speck(c, r, 26000, 0.06); for (let i = 0; i < 40; i++) { const x = r() * 512, y = r() * 512, g = c.createRadialGradient(x, y, 0, x, y, 90); g.addColorStop(0, 'rgba(120,95,70,.05)'); g.addColorStop(1, 'rgba(120,95,70,0)'); c.fillStyle = g; c.fillRect(0, 0, 512, 512) } })
+  sheet('stucco', 5, (c, r) => { speck(c, r, 26000, 0.06); for (let i = 0; i < 40; i++) { const x = r() * 512, y = r() * 512, g = c.createRadialGradient(x, y, 0, x, y, 90); g.addColorStop(0, 'rgba(120,95,70,.016)'); g.addColorStop(1, 'rgba(120,95,70,0)'); c.fillStyle = g; c.fillRect(0, 0, 512, 512) } })
   sheet('render', 4, (c, r) => { speck(c, r, 24000, 0.05) })
   sheet('concrete', 4.8, (c, r) => {
     speck(c, r, 22000, 0.07)
@@ -193,7 +193,7 @@ export class Campus extends Kit {
       let y = y0
       for (const z of list) { const top = Math.min(y1, y + (z.h ? z.h * M : z.storeys ? z.storeys * (z.storey || storey) * M : Math.max(0, total - fixed))); this.zone(e, y, z === list.at(-1) ? y1 : top, { storey, ...z }); y = top }
       const p = { h: 0.6, w: 0.3, out: 0.05, hex: list.at(-1).hex ?? 0xb0725a, ...parapet }
-      this.on(e, e.l / 2, y1 + p.h * M / 2, (p.out - p.w / 2) * M, e.l + p.out * 2 * M, p.h * M, p.w * M, p.hex, 'fbtu')
+      if (!list.at(-1).bare) this.on(e, e.l / 2, y1 + p.h * M / 2, (p.out - p.w / 2) * M, e.l + p.out * 2 * M, p.h * M, p.w * M, p.hex, 'fbtu')
       this.edges.push(Object.assign(e, { id, y0, y1, base: y0, floor: storey * M, level, bays: Math.max(1, Math.round(e.l / 1.79)) })); e.bw = e.l / e.bays
     }
     const out = this.sides(rings)

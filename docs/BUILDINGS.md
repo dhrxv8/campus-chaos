@@ -63,6 +63,7 @@ The main sides were compared with photos. Sides that no photo shows are inferred
 - McClintock Hall ([ref 1](https://tours.asu.edu/tempe/mcclintock-hall))
 - McCord Hall ([ref 1](https://commons.wikimedia.org/wiki/Category:McCord_Hall))
 - Memorial Union ([ref 1](https://tours.asu.edu/tempe/memorial-union), [ref 2](https://commons.wikimedia.org/wiki/Category:Memorial_Union_%28Arizona_State_University%29))
+- Mirabella ([ref 1](https://ankrommoisan.com/projects/mirabella-asu/), [ref 2](https://commons.wikimedia.org/wiki/File:231206-4_Mirabella_at_ASU.jpg))
 - Moeur Building ([ref 1](https://commons.wikimedia.org/wiki/Category:B._B._Moeur_Activity_Building))
 - Mona Plummer Aquatic Center ([ref 1](https://commons.wikimedia.org/wiki/File:Mona_Plummer_Aquatic_Center.jpg))
 - Murdock Lecture Hall ([ref 1](https://commons.wikimedia.org/wiki/Category:Murdock_Lecture_Hall))
@@ -99,6 +100,7 @@ The main sides were compared with photos. Sides that no photo shows are inferred
 - University Towers ([ref 1](https://commons.wikimedia.org/wiki/File:University_Towers,_north_building,_Tempe,_AZ.jpg))
 - Urban Systems Engineering ([ref 1](https://tours.asu.edu/tempe/urban-systems-engineering))
 - Vista del Sol garage ([ref 1](https://commons.wikimedia.org/wiki/Category:Parking_garages_at_Arizona_State_University_Tempe_campus))
+- Vista del Sol, its dome and community center ([ref 1](https://commons.wikimedia.org/wiki/Category:Vista_del_Sol_Community_Center_%28A%29))
 - Walton Center ([ref 1](https://tours.asu.edu/tempe/walton-center-planetary-health), [ref 2](https://www.burohappold.com/projects/arizona-state-university-the-rob-and-melani-walton-center-for-planetary-health/))
 - West Hall ([ref 1](https://commons.wikimedia.org/wiki/Category:West_Hall_%28Arizona_State_University%29), [ref 2](https://tours.asu.edu/tempe/west-hall))
 - Wexler Hall ([ref 1](https://tours.asu.edu/tempe/charles-wexler-hall))
@@ -112,13 +114,11 @@ Right place, outline and general look, but few photos were found, or some sides 
 - First United Methodist ([ref 1](https://shipoffools.com/mystery-worshipper/first-united-methodist-tempe-arizona-usa/))
 - Institute of Religion
 - Mill Avenue residence hall ([ref 1](https://disrupt.asu.edu/2024-25/creativity-and-connection), [ref 2](https://cfo.asu.edu/mill-ave-housing))
-- Mirabella ([ref 1](https://ankrommoisan.com/projects/mirabella-asu/))
 - Student Health Services ([ref 1](https://commons.wikimedia.org/wiki/Category:Health_Service_Building_%28Arizona_State_University%29))
 - Student high-rises ([ref 1](https://www.pac-clad.com/case-study/oliv-apartments/))
 - Terrace Road garage
 - University Gateway ([ref 1](https://news.asu.edu/20250114-university-news-new-facilities-focus-enhancing-university-experience))
 - Veterans Way apartments
-- Vista del Sol and its dome ([ref 1](https://commons.wikimedia.org/wiki/Category:Vista_del_Sol_Community_Center_%28A%29))
 
 ## Generic
 Off-campus homes, shops and offices without an entry above have the real outline and height with a general wall style. Greek village names and shop signs are made up on purpose.
