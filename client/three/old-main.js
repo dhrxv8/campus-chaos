@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { box, group, rod, cyl, mesh, ball } from './geometry.js'
 import { finish } from './materials.js'
+import { mute } from './surfaces.js'
 import { sites, fountain } from '../core/world.js'
 import { clamp, rng } from '../core/config.js'
 
@@ -44,7 +45,7 @@ function arch(o, x, y, z, r, stone, depth, col, n = 15) {
   }
 }
 function sash(o, x, y, z, w, h, glass, isArched = false, base = false) {
-  const c = base ? 0x946655 : 0x884223
+  const c = base ? 0x946655 : 0x9a5c43
   box(o, x, y + h * 0.5, z + 0.013, w + 0.092, h + 0.05, 0.042, wood)
   if (isArched) {
     for (const [r, zz, col] of [
@@ -80,18 +81,20 @@ export function oldMain(o, s, m) {
   const glass = m.glass, warm = (panes.material ||= Object.assign(m.glass.clone(), { emissive: new T.Color(0xffb45e), emissiveIntensity: 0 }))
   // Sandstone and brick: a dusty red, less orange than the common brick.
   const clay = m.clay.clone()
-  clay.color.set(0xf2d6bd)
-  // The metal roof is a clear red, brighter than the brick below it.
+  clay.color.set(0xfff0dc)
+  mute(clay, 0.6, 1.5)
+  // The metal roof is a weathered red, a little deeper than the brick below it.
   const terracotta = m.terracotta.clone()
-  terracotta.color.set(0xd8433c)
+  terracotta.color.set(0xb4604e)
+  mute(terracotta, 0.72, 1)
   o.position.z = s.y - 2.11
   const d = s.h - 2.26,
     sides = [-1, 1],
     rand = rng(234)
   const wnd = () => (rand() > 0.42 ? warm : glass)
   const eave = 5.38,
-    red = 0x80351e,
-    ledge = 0x965336,
+    red = 0x8d4a38,
+    ledge = 0xa4694e,
     sandstone = 0xb77356
   box(o, 0, 0.68, -d / 2, s.w, 1.36, d, rock)
   box(o, 0, 3.35, -d / 2, s.w, 4.01, d, clay)
@@ -176,7 +179,7 @@ export function oldMain(o, s, m) {
     }
     box(wing, 0, 5.48, 0.051, 1.867, 0.075, 0.162, ledge)
     // The tip of the gable is hung with dark red shingles, under a copper finial.
-    peak(wing, 0, eave + 1.5, 0.075, 1.12, 0.51, 0.05, 0x6d2a22)
+    peak(wing, 0, eave + 1.5, 0.075, 1.12, 0.51, 0.05, 0x7a3f33)
     for (let j = 0; j < 4; j++) box(wing, 0, eave + 1.52 + j * 0.115, 0.085, 1.08 - j * 0.25, 0.018, 0.03, 0x4d1d18)
     finial(wing, 0, eave + 2.06, 0.1)
   }
@@ -242,7 +245,7 @@ export function oldMain(o, s, m) {
   for (const x of [-0.469, 0, 0.469]) sash(tower, x, 0.133, 0.032, 0.262, 0.654, x ? glass : warm, true)
   // Pediment with a dark red face and copper edges, on a small gabled roof.
   box(tower, 0, 1.15, -0.73, 2.02, 0.1, 1.85, red)
-  peak(tower, 0, 1.2, 0.06, 1.98, 0.66, 1.8, 0x6d2a22)
+  peak(tower, 0, 1.2, 0.06, 1.98, 0.66, 1.8, 0x7a3f33)
   const slope = Math.atan(0.66 / 0.99), len = Math.hypot(0.66, 0.99) + 0.14
   for (const side of sides) {
     box(tower, side * 0.51, 1.565, -0.8, len, 0.06, 1.86, terracotta).rotation.z = -side * slope

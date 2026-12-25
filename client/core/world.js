@@ -109,12 +109,14 @@ export const students = [
   'Zee',
   'Kit',
 ]
+// Students who stroll and hang out on the walk to the Old Main fountain.
+const strollers=[[802.2,1013.6],[801.5,1009.4],[796,1006.4],[795.4,1010.6],[808.6,1007],[808.2,1011.8],[804.4,1015.4],[798.6,1001.3],[806.6,1000.8],[802.8,1006.6]]
 export function crowd() {
   const r = rng(2026)
 const anchors=['plaza','palm','mu','hayden','main','stage','mill','bar','pizza','GLVCC','GLVA','dorm','stadium','gym','hill','lake','hall','eng','lab','w544817159','gammage','taco','loft']
- return Array.from({length:238},(_,i)=>{
-  const a=sites[anchors[i%anchors.length]],angle=r()*6.28,d=i===0?5:3+r()*19
-  const {x,y}=safePoint(a.x+Math.cos(angle)*d,a.y+Math.sin(angle)*d,true)
+ return Array.from({length:238+strollers.length},(_,i)=>{
+  const own=strollers[i-238],a=sites[anchors[i%anchors.length]],angle=r()*6.28,d=i===0?5:3+r()*19
+  const {x,y}=own?safePoint(own[0],own[1],true):safePoint(a.x+Math.cos(angle)*d,a.y+Math.sin(angle)*d,true)
     return {
       id: 'npc' + i,
       name: students[i % 16],
@@ -122,9 +124,9 @@ const anchors=['plaza','palm','mu','hayden','main','stage','mill','bar','pizza',
       outfit: (i * 5) % 6,
       x,
       y,
-      home: { x, y }, nightlife: ["mill","bar","GLVCC","GLVA","pizza"].includes(a.id),
+      home: { x, y }, nightlife: !own&&["mill","bar","GLVCC","GLVA","pizza"].includes(a.id),
       face: 1,
-      kind: i % 13 === 0 ? 'mascot' : i % 9 === 0 || i===23 ? 'skater' : i % 15 === 0 || i===46 ? 'club' : 'student',
+      kind: own ? 'student' : i % 13 === 0 ? 'mascot' : i % 9 === 0 || i===23 ? 'skater' : i % 15 === 0 || i===46 ? 'club' : 'student',
       vx: 0,
       vy: 0,
       energy: 100,

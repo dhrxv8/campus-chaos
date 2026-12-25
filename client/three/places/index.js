@@ -10,9 +10,10 @@ import * as medians from './medians.js'
 import * as plants from './desert-plants.js'
 import * as turf from './turf.js'
 import * as dress from './plaza-dress.js'
+import * as garden from './old-main-garden.js'
 import * as stadium from './stadium-dress.js'
 import * as gammage from './gammage-dress.js'
-const all = [bridges, halls, campus, greek, streetscape, canopy, shades, medians, plants, turf, dress, stadium, gammage]
+const all = [bridges, halls, campus, greek, streetscape, canopy, shades, medians, plants, turf, dress, garden, stadium, gammage]
 export const owned = new Set(all.flatMap((p) => p.owns || []))
 export const looks = all.flatMap((p) => p.looks || [])
 export function places(root, tools) {

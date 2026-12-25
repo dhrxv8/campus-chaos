@@ -84,15 +84,8 @@ const nightHigh = [0.013, 0.021, 0.047],
   nightLow = [0.04, 0.04, 0.066],
   cityGlow = [0.085, 0.054, 0.036]
 
-// The view keeps its shadow light at least 11 degrees above the horizon.
-// Recover where the sun really is from that direction and the day amount.
 export function solve(direction, day, state = {}) {
-  let { x, y, z } = direction
-  if (Math.abs(z - 31) < 1e-6 && Math.abs(x) <= 54.001) {
-    const s =
-      day > 0 && day < 1 ? (day - 0.46) / 4 : Math.sqrt(Math.max(0, 1 - (x / 54) ** 2)) * (day < 0.5 ? -1 : 1)
-    y = s * 48
-  }
+  const { x, y, z } = direction
   const n = Math.hypot(x, y, z),
     sun = v3(x / n, y / n, z / n),
     up = sun.y
@@ -102,7 +95,7 @@ export function solve(direction, day, state = {}) {
   const strength = 6.6
   put(air.airSun.value, [sun.x, sun.y, sun.z])
   Object.assign(inner.sunMass.value, { x: m, y: strength, z: dusk, w: night })
-  // Painted evening: orange at the horizon, pink above it, violet overhead. Strongest at sunset.
+  // Painted evening: gold and peach at the horizon, lavender overhead. Strongest at sunset.
   const glow = Math.exp(-(((up - 0.01) / 0.17) ** 2))
   inner.glow.value = glow
   // Sunlight after its trip through the air, softened toward white the way a
@@ -111,8 +104,10 @@ export function solve(direction, day, state = {}) {
   const g = gray(key),
     low = 1 - step(0.05, 0.42, up)
   key = key.map((k) => lerp(k, g, lerp(0.12, 0.2, low)) / Math.max(g, 1e-3))
-  key = key.map((k, i) => lerp(k, [1.62, 0.9, 0.5][i], glow * 0.6))
-  const force = lerp(1.9, 4.75, step(0.0, 0.4, up)) * step(-0.045, 0.07, up)
+  key = key.map((k, i) => lerp(k, [1.5, 0.93, 0.56][i], glow * 0.6))
+  // A touch of gold in every hour of daylight.
+  key = key.map((k, i) => k * lerp([1.04, 1, 0.9][i], [1.12, 0.99, 0.76][i], low))
+  const force = lerp(3.4, 5, step(0.0, 0.4, up)) * step(-0.045, 0.07, up)
   put(inner.key.value, key.map((k) => (k * force) / Math.PI))
   // A nearly full moon stands opposite the sun.
   const mn = Math.hypot(x * 0.55, 40, 31)
@@ -124,9 +119,9 @@ export function solve(direction, day, state = {}) {
   const at = (a, b, e = lift) => skyLight([a * Math.sqrt(1 - e * e), e, b * Math.sqrt(1 - e * e)], sun, m, strength, low).map((c) => c * dusk)
   const dark = (a, city) => a.map((c, i) => c * 0.86 + night * lerp(nightLow[i], cityGlow[i], city))
   const dye = (a, b) => a.map((c, i) => lerp(c, b[i], glow * 0.8))
-  const back = dye(dark(at(-sx, -sz).map((c, i) => c * 0.65 + at(-sz, sx)[i] * 0.35), 0.35), [0.5, 0.25, 0.23]),
-    front = dye(dark(at(sx, sz), 0.6), [0.9, 0.42, 0.17]),
-    high = dye(at(-sz, sx, 0.62).map((c, i) => c + night * nightHigh[i]), [0.24, 0.17, 0.33])
+  const back = dye(dark(at(-sx, -sz).map((c, i) => c * 0.65 + at(-sz, sx)[i] * 0.35), 0.35), [0.42, 0.3, 0.29]),
+    front = dye(dark(at(sx, sz), 0.6), [0.92, 0.6, 0.31]),
+    high = dye(at(-sz, sx, 0.62).map((c, i) => c + night * nightHigh[i]), [0.2, 0.2, 0.33])
   air.airShape.value.w = low
   put(air.airAway.value, back)
   // Looking into the sun the haze glows, but it must never clip to white.
@@ -213,7 +208,7 @@ ${airPars}${scatter}
 vec3 evening(vec3 col,vec3 v){
   if(glow<.004)return col;
   float h=max(v.y,0.),toward=.5+.5*dot(normalize(v.xz+1e-5),normalize(airSun.xz+1e-5));
-  vec3 low=mix(vec3(.86,.31,.17),vec3(1.12,.42,.09),toward*toward),mid=mix(vec3(.4,.14,.3),vec3(.72,.22,.2),toward),top=vec3(.085,.075,.29);
+  vec3 low=mix(vec3(.62,.4,.36),vec3(1.2,.78,.36),toward*toward),mid=mix(vec3(.36,.28,.38),vec3(.68,.42,.32),toward),top=vec3(.13,.15,.31);
   vec3 paint=mix(mix(low,mid,smoothstep(.0,.3,h)),top,smoothstep(.2,.85,h));
   return mix(col,paint,glow*.86);
 }
@@ -272,7 +267,7 @@ void main(){
   if(v.y>.015){
     vec2 p=v.xz/(v.y+.42)*.21+vec2(time*.0009,time*.00034);
     vec2 toSun=normalize((night>.9?moon.xz:airSun.xz)+1e-5);
-    float d=heap(p),cover=smoothstep(.592,.642,d-night*.055);
+    float d=heap(p),cover=smoothstep(.56,.625,d-night*.08);
     float fade=smoothstep(.02,.17,v.y);
     float wisp=texture2D(noiseMap,v.xz/(v.y+.7)*mat2(.97,.24,-.24,.97)*vec2(.3,.42)+(texture2D(noiseMap,p*.9).rg-.5)*.22+vec2(time*.0002,.2)).b;
     wisp=smoothstep(.44,.84,wisp)*.14*(1.-night*.6)*smoothstep(.4,.62,texture2D(noiseMap,p*.31+.6).r)*fade;
@@ -283,7 +278,7 @@ void main(){
       float thick=max(0.,heap(p+toSun*.021)-.47)*4.2;
       float shade=exp(-thick*1.55)*mix(1.,.72,cover)+.16;
       vec3 body=key*(night>.9?0.:1.)*(.24+shade*.86)+airHigh*.5+airAway*.2+night*vec3(.03,.028,.035);
-      body+=glow*mix(vec3(.3,.12,.17),vec3(.7,.26,.12),max(c,0.))*(.35+shade*.5);
+      body+=glow*mix(vec3(.3,.17,.16),vec3(.7,.38,.2),max(c,0.))*(.35+shade*.5);
       body+=key*rim*(1.-cover)*1.6;
       col=mix(col,body,cover*fade*mix(.93,1.,night));
     }

@@ -72,7 +72,10 @@ export const inBed=(x,z,pad=0)=>{
  if(k>Math.PI)k-=Math.PI*2
  return gammage.beds.some(([a,b])=>k>a+pad/25&&k<b-pad/25)
 }
+// Curbed flower beds beside the brick walk to the Old Main fountain, [x0, z0, x1, z1]. Set dressing.
+export const walkBeds=[[798.5,1003.4,800.93,1011.3],[803.47,1003.4,805.9,1011.3]]
+export const walkPalms=walkBeds.flatMap(([a,b,c,d])=>[1.1,6.9].map(k=>[(a+c)/2+Math.sign(a-802)*.9,b+k,k<3?6.9:6.1,1.5,1,'fan',.74]))
 const square=(x,z,w,d=w)=>[[x-w,z-d],[x+w,z-d],[x+w,z+d],[x-w,z+d]]
 const arc=([a,b])=>{const n=14,at=i=>a+(b-a)*i/n,ids=[...Array(n+1).keys()];return[...ids.map(i=>around(at(i),gammage.outer)),...ids.reverse().map(i=>around(at(i),gammage.inner))]}
 // Outlines that people cannot walk through: beds, poles, lantern posts and the brick planter.
-export const obstacles=[...planters.map(([a,b,c,d])=>square((a+c)/2,(b+d)/2,(c-a)/2,(d-b)/2)),...gammage.beds.map(arc),...gammage.poles.map(k=>square(...around(k,26.9),.12)),...lanterns.map(([x,z])=>square(x,z,.16)),square(802.2,959.35,4.24,2.09)]
+export const obstacles=[...walkBeds.map(([a,b,c,d])=>square((a+c)/2,(b+d)/2,(c-a)/2,(d-b)/2)),...planters.map(([a,b,c,d])=>square((a+c)/2,(b+d)/2,(c-a)/2,(d-b)/2)),...gammage.beds.map(arc),...gammage.poles.map(k=>square(...around(k,26.9),.12)),...lanterns.map(([x,z])=>square(x,z,.16)),square(802.2,959.35,4.24,2.09)]
