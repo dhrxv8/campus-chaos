@@ -11,6 +11,7 @@ The main sides were compared with photos. Sides that no photo shows are inferred
 - Art Warehouse ([ref 1](https://commons.wikimedia.org/wiki/File:Art_Warehouse_-_Arizona_State_University_-_Tempe,_AZ_-_DSC06000.JPG))
 - ASU Police Department ([ref 1](https://commons.wikimedia.org/wiki/File:Architecture,_Arizona_State_University_Police_Department_-_panoramio.jpg))
 - Barrett, the Honors College ([ref 1](https://commons.wikimedia.org/wiki/Category:Barrett_the_Honors_College))
+- Bateman Physical Sciences ([ref 1](https://tours.asu.edu/tempe/bateman-physical-sciences-center), [ref 2](https://commons.wikimedia.org/wiki/Category:Bateman_Physical_Sciences_Center))
 - Beacon of Knowledge ([ref 1](https://commons.wikimedia.org/wiki/Category:Charles_Trumbull_Hayden_Library))
 - Best Hall ([ref 1](https://tours.asu.edu/tempe/best-hall))
 - Biodesign A and B ([ref 1](https://commons.wikimedia.org/wiki/File:Arizona_State_University,_Bio_Science_Center,_Tempe,_AZ_-_panoramio_%2813%29.jpg), [ref 2](https://commons.wikimedia.org/wiki/File:Arizona_State_University,_Bio_Science_Center,_Tempe,_AZ_-_panoramio.jpg))
@@ -61,6 +62,7 @@ The main sides were compared with photos. Sides that no photo shows are inferred
 - Memorial Union ([ref 1](https://tours.asu.edu/tempe/memorial-union), [ref 2](https://commons.wikimedia.org/wiki/Category:Memorial_Union_%28Arizona_State_University%29))
 - Moeur Building ([ref 1](https://commons.wikimedia.org/wiki/Category:B._B._Moeur_Activity_Building))
 - Mona Plummer Aquatic Center ([ref 1](https://commons.wikimedia.org/wiki/File:Mona_Plummer_Aquatic_Center.jpg))
+- Murdock Lecture Hall ([ref 1](https://commons.wikimedia.org/wiki/Category:Murdock_Lecture_Hall))
 - Music Building ([ref 1](https://commons.wikimedia.org/wiki/Category:Music_Building_%28Arizona_State_University%29))
 - Neeb Hall ([ref 1](https://commons.wikimedia.org/wiki/File:Arizona_State_University,_Tempe_Main_Campus,_Tempe,_AZ_-_panoramio_%2893%29.jpg))
 - Nelson Fine Arts Center ([ref 1](https://commons.wikimedia.org/wiki/Category:Arizona_State_University_Art_Museum))
@@ -101,7 +103,6 @@ Right place, outline and general look, but few photos were found, or some sides 
 
 - All Saints Catholic Newman Center ([ref 1](https://icfmag.com/2014/05/all-saints-catholic-newman-center/))
 - Apache, Novus and Tyler garages
-- Bateman Physical Sciences ([ref 1](https://tours.asu.edu/tempe/bateman-physical-sciences-center), [ref 2](https://commons.wikimedia.org/wiki/Category:Bateman_Physical_Sciences_Center))
 - Campus garages ([ref 1](https://azbigmedia.com/real-estate/mccarthy-completes-mill-avenue-parking-structure-for-asu/), [ref 2](https://commons.wikimedia.org/wiki/Category:Parking_garages_at_Arizona_State_University_Tempe_campus))
 - Engineering Center A to F ([ref 1](https://commons.wikimedia.org/wiki/File:Architecture,_Arizona_State_University_Campus,_Tempe,_Arizona_-_panoramio_%285%29.jpg), [ref 2](https://commons.wikimedia.org/wiki/File:Architecture,_Arizona_State_University_Campus,_Tempe,_Arizona_-_panoramio_%286%29.jpg))
 - First United Methodist
@@ -109,7 +110,6 @@ Right place, outline and general look, but few photos were found, or some sides 
 - Institute of Religion
 - Mill Avenue residence hall ([ref 1](https://disrupt.asu.edu/2024-25/creativity-and-connection), [ref 2](https://cfo.asu.edu/mill-ave-housing))
 - Mirabella ([ref 1](https://ankrommoisan.com/projects/mirabella-asu/))
-- Murdock Lecture Hall ([ref 1](https://commons.wikimedia.org/wiki/Category:Murdock_Lecture_Hall))
 - Student Health Services ([ref 1](https://commons.wikimedia.org/wiki/Category:Health_Service_Building_%28Arizona_State_University%29))
 - Student high-rises ([ref 1](https://www.pac-clad.com/case-study/oliv-apartments/))
 - Student Pavilion ([ref 1](https://archello.com/nl/project/arizona-state-university-student-pavilion), [ref 2](https://hga.com/projects/arizona-state-university-student-pavilion/))

@@ -525,6 +525,8 @@ function murdock(k, rows) {
   // Ground-floor walls behind the decks, and a straight flight up from the west walk.
   part(k, id, rect(843.4, 1166, 846.6, 1185), base, 3, (e) => faces(e) === 'W' ? [{ type: 'open', mat: 'concrete', hex: 0xb9ab98, bay: 5, storey: 3, win: { w: 1.9, h: 2.3, sill: 0.05, in: 0.3, frame: rail, cols: 2 } }] : [{ mat: 'concrete', hex: 0xb9ab98 }], { roof: conc, parapet: { h: 0.02, hex: conc } })
   for (let i = 0; i < 14; i++) k.box(840.6 + i * 0.2, base + ((i + 1) / 14) * deck / 2, 1175.5, 0.21, ((i + 1) / 14) * deck, 2, 0xc9bdab)
+  // Solid sloping parapets with a dark handrail on both sides of the flight.
+  for (const z of [1174.4, 1176.6]) for (let i = 0; i < 28; i++) { const h = ((i + 1) / 28) * deck + 0.5; k.box(840.55 + i * 0.1, base + h / 2, z, 0.11, h, 0.2, conc); k.box(840.55 + i * 0.1, base + h + 0.05, z, 0.12, 0.13, 0.12, rail) }
 }
 
 // ---- Student Health: brick bars behind bronze slatted bays with lifted canopies ----
@@ -820,7 +822,7 @@ export const buildings = [
   { ids: [28822215], name: 'Music Building', match: 'matched', refs: ['https://commons.wikimedia.org/wiki/Category:Music_Building_(Arizona_State_University)'], build: music },
   { ids: [12350154], name: 'Nelson Fine Arts Center', match: 'matched', refs: ['https://commons.wikimedia.org/wiki/Category:Arizona_State_University_Art_Museum'], build: nelson },
   { ids: [28822368], name: 'Neeb Hall', match: 'matched', refs: ['https://commons.wikimedia.org/wiki/File:Arizona_State_University,_Tempe_Main_Campus,_Tempe,_AZ_-_panoramio_(93).jpg'], build: neeb },
-  { ids: [554566585], name: 'Murdock Lecture Hall', match: 'approximate', refs: ['https://commons.wikimedia.org/wiki/Category:Murdock_Lecture_Hall'], build: murdock },
+  { ids: [554566585], name: 'Murdock Lecture Hall', match: 'matched', refs: ['https://commons.wikimedia.org/wiki/Category:Murdock_Lecture_Hall'], build: murdock },
   { ids: [30406705], name: 'Student Health Services', match: 'approximate', refs: ['https://commons.wikimedia.org/wiki/Category:Health_Service_Building_(Arizona_State_University)'], build: health },
   { ids: [28822451, 28822457, 1125253247], name: 'College of Design', match: 'matched', refs: ['https://commons.wikimedia.org/wiki/Category:College_of_Design_North'], build: design },
   { ids: [28822362], name: 'Stauffer Communication Arts', match: 'matched', refs: ['https://commons.wikimedia.org/wiki/Category:Stauffer_Communication_Arts_Building'], build: stauffer },

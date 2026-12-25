@@ -678,7 +678,7 @@ function footbridge(k, [x0, z0], [x1, z1], y, wide, brick) {
 
 // ---- Bateman Physical Sciences, wings B to H: tan brick, ribbon windows over pebble panels ----
 function bateman(k, rows) {
-  const brick = 0xd0966c, pale = 0xd9b48a, pebble = 0xc9b99f, dark = 0x3a3430, white = 0xe9ecee
+  const brick = 0xb8825f, pale = 0xc99f7c, pebble = 0xc9b99f, dark = 0x3a3430, white = 0xe9ecee
   const [F, H, E, C, D, B, G] = [30406767, 30406805, 30406865, 30407023, 30407018, 30407045, 30406793].map((i) => rows[i][0])
   const cope = { h: 0.45, w: 0.4, out: 0.05, hex: 0xc58a60 }, roof = 0xe4dccd, mech = { mat: 'panel', hex: 0xcfc9bd }
   const solid = (e, y0, y1, w) => k.zone(e, y0, y1, { mat: 'brick', hex: brick }, w)
@@ -964,7 +964,7 @@ export const buildings = [
   { ids: [30407331, 30407279], name: 'Biodesign A and B', match: 'matched', refs: ['https://commons.wikimedia.org/wiki/File:Arizona_State_University,_Bio_Science_Center,_Tempe,_AZ_-_panoramio_(13).jpg', 'https://commons.wikimedia.org/wiki/File:Arizona_State_University,_Bio_Science_Center,_Tempe,_AZ_-_panoramio.jpg'], build: biodesign },
   { ids: [561567562], name: 'Biodesign C', match: 'matched', refs: ['https://tours.asu.edu/tempe/biodesign-institute-bldg-c', 'https://news.asu.edu/20200529-biodesign-c-shines-copper-awards'], build: biodesignC },
   { ids: [1123501296], name: 'Walton Center', match: 'matched', refs: ['https://tours.asu.edu/tempe/walton-center-planetary-health', 'https://www.burohappold.com/projects/arizona-state-university-the-rob-and-melani-walton-center-for-planetary-health/'], build: walton },
-  { ids: [30406767, 30406805, 30406865, 30407023, 30407018, 30407045, 30406793], name: 'Bateman Physical Sciences', match: 'approximate', refs: ['https://tours.asu.edu/tempe/bateman-physical-sciences-center', 'https://commons.wikimedia.org/wiki/Category:Bateman_Physical_Sciences_Center'], build: bateman },
+  { ids: [30406767, 30406805, 30406865, 30407023, 30407018, 30407045, 30406793], name: 'Bateman Physical Sciences', match: 'matched', refs: ['https://tours.asu.edu/tempe/bateman-physical-sciences-center', 'https://commons.wikimedia.org/wiki/Category:Bateman_Physical_Sciences_Center'], build: bateman },
   { ids: [29216715], name: 'Psychology', match: 'matched', refs: ['https://tours.asu.edu/tempe/psychology-building'], build: psychology },
   { ids: [28866724], name: 'Psychology North', match: 'matched', refs: ['https://tours.asu.edu/tempe/psychology-north'], build: psychologyNorth },
   { ids: [60505, 29215974, 29215993, 1498101157, 1498101158], name: 'Life Sciences', match: 'matched', refs: ['https://commons.wikimedia.org/wiki/File:ASU_Life_Sciences_Building_1.jpg', 'https://commons.wikimedia.org/wiki/File:Arizona_State_University,_Tempe_Main_Campus,_Tempe,_AZ_-_panoramio_(73).jpg'], build: lifeSciences },
