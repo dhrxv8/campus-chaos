@@ -1,6 +1,8 @@
 import { introduction, showCast, silence, quip, speakLine, orientation, chapterMenu, chapterResult, tutorial } from './story-ui.js'
 import { ranks } from './core/story.js'
 import {benches} from './geo/navigation.js'
+import { crewPanel, cue } from './crew-ui.js'
+import { crewSize } from './core/crew.js'
 import { controls } from './controls.js'
 import { invite, communityMenu } from './social-ui.js'
 import { motor, music, beep, toggle, win, radio } from './audio.js'
@@ -117,6 +119,9 @@ function aim(p) {
   if (p.task?.id === lastTask) return
   lastTask = p.task?.id
   if (p.task?.i === 3) scene3?.face(p, sites.main)
+  // Couch crews head north and tour crews face the visitors behind them.
+  if (p.task?.i === 6) scene3?.face(p, { x: p.x, y: p.y - 9 })
+  if (p.task?.i === 8) scene3?.face(p, { x: p.x, y: p.y + 9 })
 }
 function teach(p) {
   if (!lesson) return
@@ -196,6 +201,8 @@ function receive(m) {
         '</div>',
     )
   if (m.t === 'quip') heard(m)
+  if (m.t === 'say') bubbles.set(m.id, { text: m.text, end: performance.now() / 1000 + 4 })
+  if (m.t === 'cue') cue(m.sound)
   if (m.t === 'news' && !lesson) toast('Campus Announcements · ' + m.text)
   if (m.t === 'trivia') toast(m.title + '  /  ' + m.text)
   if (m.t === 'hosted') {
@@ -204,12 +211,15 @@ function receive(m) {
   }
   if (m.t === 'result') {
     save()
-    scene3?.burst()
-    win()
+    if (m.reward) {
+      scene3?.burst()
+      win()
+    }
     show(
       m.title,
-      `<strong style="font-size:55px;color:var(--gold);text-align:center">${m.grade}</strong><p>You earned $${m.reward} in flex dollars.</p>` +
-        chapterResult(m) + btn('missions', 'More missions',m.story===undefined?'primary':'') +
+      `<strong style="font-size:55px;color:var(--gold);text-align:center">${m.grade}</strong><p>You earned $${m.reward} in flex dollars.</p>` + (m.note ? '<p>' + escape(m.note) + '</p>' : '') +
+        (m.again === undefined ? '' : btn('start:' + m.again, 'Play again', 'primary')) +
+        chapterResult(m) + btn('missions', 'More missions',m.story===undefined&&m.again===undefined?'primary':'') +
         btn('close', 'Back to campus'),
     )
   }
@@ -463,7 +473,7 @@ function menu(a) {
                 .map((r) =>
                   btn(
                     'joinTask:' + r.id,
-                    'Join ' + escape(r.name) + ' · ' + missions[r.i][0] + ' (' + r.count + '/6)',
+                    'Join ' + escape(r.name) + ' · ' + missions[r.i][0] + ' (' + r.count + '/' + r.max + ')',
                     'primary',
                   ),
                 )
@@ -471,10 +481,17 @@ function menu(a) {
               missions
                 .map(
                   ([title, info], i) =>
-                    `<section class="tile"><b>${title}</b><p>${info}</p>${btn('start:' + i, i ? 'Start crew • 1–6' : 'Start mission')}</section>`,
+                    `<section class="tile"><b>${title}</b><p>${info}</p>${btn('start:' + i, i ? 'Start crew • ' + (crewSize(i)[0] > 1 ? 'made for ' : '') + crewSize(i).join('–') : 'Start mission')}</section>`,
                 )
                 .join(''),
       )
+      break
+    case 'crew':
+      send('crew', { id: arg })
+      break
+    case 'act':
+      if (arg === 'jump') send('jump')
+      else send('emote', { i: +arg })
       break
     case 'start':
       send('start', { i: +arg })
@@ -573,6 +590,8 @@ window.addEventListener('keydown', (e) => {
   }
   if (k === 'KeyC') menu('social')
   if (k === 'KeyN') menu('pins')
+  const choice = state.crew?.choices?.find((c) => 'Digit' + c.key === k)
+  if (choice) return send('crew', { id: choice.id })
   if (/^Digit[1-6]$/.test(k)) send('emote', { i: +k.at(-1) })
   if (k === 'Digit7')signature()
   if (k === 'KeyP') menu('people')
@@ -667,6 +686,7 @@ function frame(ms) {
     hud(p, ranks[p.chapter])
     teach(p)
     aim(p)
+    crewPanel(state.crew)
     if(p.task?.story!==undefined)$('#quest').innerHTML=tutorial(p)+$('#quest').innerHTML
     $('#answers').hidden = p.task?.i !== 5
     if (state.race)
@@ -685,7 +705,7 @@ function frame(ms) {
       act = options[sites[p.zone]?.job]
     const passenger = state.players.find((a) => a.vehicle && !a.ride && dist(a, p) < 1.75)
     const seat=closest(p,benches)
-    $('#hint').innerHTML = p.seated!=null?'<kbd>F</kbd> Stand up':!p.zone&&!p.task&&!p.vehicle&&seat&&dist(p,seat)<1.62?'<kbd>F</kbd> Sit on bench':p.zone
+    $('#hint').innerHTML = state.crew?'':p.seated!=null?'<kbd>F</kbd> Stand up':!p.zone&&!p.task&&!p.vehicle&&seat&&dist(p,seat)<1.62?'<kbd>F</kbd> Sit on bench':p.zone
       ? '<kbd>E</kbd> Exit ' + region(p) + (act ? ' · <kbd>Space</kbd> ' + act : '')
       : p.vehicle
         ? MODES[p.vehicle] + ' · <kbd>E</kbd> Leave · <kbd>R</kbd> Radio · <kbd>Shift</kbd> Brake'

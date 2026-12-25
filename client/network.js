@@ -26,18 +26,25 @@ function animateSnapshot(latest, old, received, me) {
   const mix = (q) => {
     const prev = old?.get(q.id)
     if (!prev || prev.zone !== q.zone || dist(prev, q) > 3) return q
-    return { ...q, x: prev.x + (q.x - prev.x) * f, y: prev.y + (q.y - prev.y) * f }
+    const mixed = { ...q, x: prev.x + (q.x - prev.x) * f, y: prev.y + (q.y - prev.y) * f }
+    if (q.hands) {
+      const turn = q.angle - prev.angle
+      mixed.angle = prev.angle + Math.atan2(Math.sin(turn), Math.cos(turn)) * f
+    }
+    return mixed
   }
   return {
     ...latest,
     time: latest.time + f / TICK,
-    me,
+    // Someone holding a couch moves with it, not with their own keys.
+    me: me.carrying ? mix(me) : me,
+    props: latest.props?.map(mix),
     players: latest.players.map(mix),
     npcs: latest.npcs.map(mix),
   }
 }
 function previousActors(s) {
-  return s && new Map([...s.players, ...s.npcs].map((q) => [q.id, q]))
+  return s && new Map([s.me, ...s.players, ...s.npcs, ...(s.props || [])].map((q) => [q.id, q]))
 }
 export function local(profile, notify) {
   const g = new Game((p, msg) => notify(msg)),

@@ -11,6 +11,7 @@ const fields = [
   'guide',
   'ride',
   'kind',
+  'heading',
 ]
 const cached = [
   'parked',
@@ -25,6 +26,7 @@ const cached = [
   'count',
   'music',
   'partyHost',
+  'crew',
 ]
 export function pack(s, cache) {
   const known = cache.people || new Map(),

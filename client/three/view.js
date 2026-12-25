@@ -1,3 +1,6 @@
+import { propStage } from './props.js'
+import { rise } from '../core/carry.js'
+import { library as isLibrary } from '../core/world.js'
 import {opening} from './opening.js'
 import {cast} from '../core/story.js'
 import { grading, preference, presets } from './grading.js'
@@ -266,6 +269,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
   contact.rotation.x = -Math.PI / 2
   scene.add(contact)
   const streamTiles = imagery(scene, camera, renderer)
+  const props = propStage(scene)
   const parking = new Map(),
     showcase = vehicle(5, 0x9c1435)
   showcase.position.set((spawn.x - 1.75) * unit, floorY, (spawn.y - 3.2) * unit)
@@ -343,11 +347,11 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
     const p = state?.me,
       zone = p ? p.zone : shot?.zone,
       insideRoom = !!zone,
-      library = zone === 'hayden',
+      library = isLibrary(zone),
       party = insideRoom && (zone.startsWith('party:') || zone === 'bar')
     if (library && !reading) reading = readingRoom(scene)
     const room = library ? reading : commonRoom
-    const height = (x, z) => (insideRoom ? 0 : approach(x, z, elevation) * unit)
+    const height = (x, z) => (insideRoom ? 0 : approach(x, z, elevation) * unit + rise(state?.props, x, z))
     const hour = state?.hour ?? shot?.hour ?? 15.34,
       phase = ((hour - 6) * Math.PI) / 12
     const brightness = clamp(Math.sin(phase) * 4 + 0.46, 0, 1),
@@ -451,6 +455,8 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
       if (back < 0.92)
         camera.lookAt(focus.x - Math.sin(yaw) * 3, atY - 0.32, focus.z - Math.cos(yaw) * 3)
       camera.updateMatrixWorld()
+      const held = new Map()
+      for (const o of state.props || []) for (const id of o.hands || []) held.set(id, o)
       const visited = new Set()
       for (const q of [p, ...state.players, ...state.npcs, ...(state.chasers || [])]) {
         if ((q.zone || '') !== p.zone || dist(p, q) > 26) continue
@@ -477,8 +483,10 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
         if (q === p) root.position.copy(focus)
         else
           root.position.lerp(tmp.set(unit * q.x, height(q.x, q.y), unit * q.y), 1 - Math.exp(-dt * 24))
-        if (speed > 0.21) {
-          const delta = Math.atan2(q.vx, q.vy) - root.rotation.y
+        const prop = held.get(q.id), couch = prop?.kind === 'couch'
+        if (speed > 0.21 || prop || q.heading != null) {
+          const facing = prop ? Math.atan2(prop.x - q.x, prop.y - q.y) : speed > 0.21 ? Math.atan2(q.vx, q.vy) : q.heading
+          const delta = facing - root.rotation.y
           root.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 16))
         }
         if (mode) {
@@ -488,7 +496,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
         }
         const age = state.time - (q.jumpAt ?? -1)
         const lift = age >= 0 && age < 0.74 ? 4.905 * age * (0.74 - age) : 0
-        person.userData.animate(t + (q.look || 0) * 0.472, speed, q.emote, mode, q.seated != null, lift)
+        person.userData.animate(t + (q.look || 0) * 0.472, speed, q.emote, mode, q.seated != null, lift, couch ? (prop.up ? 'carry' : 'reach') : prop ? 'type' : '')
         if (q.seated != null) root.rotation.y = q.sitSide === -1 ? Math.PI : 0
         if (!mode) {
           person.position.y = lift - (q.seated != null ? 0.34 : 0)
@@ -498,7 +506,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
         halo.scale.setScalar(q.speaking ? 1.18 + 0.18 * Math.sin(t * 18) : 1)
         const a = project(root.position.x / unit, root.position.y + 2.32, root.position.z / unit)
         if (!a.visible) continue
-        if ((!q.npc && q !== p) || q.guide || q.kind === 'security' || q.speaking)
+        if ((!q.npc && q !== p) || q.guide || ['security', 'classmate', 'visitor'].includes(q.kind) || q.speaking)
           label(
             ctx,
             a.x,
@@ -519,6 +527,10 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
           release(a.root)
           rigs.delete(id)
         }
+      props.draw(state, zone, (x, z) => height(x, z), t, dt, (o, y, text) => {
+        const a = project(o.x, y, o.y)
+        if (a.visible) label(ctx, a.x, a.y, text, '#ffdc74')
+      })
       const parked = new Set()
       for (const v of state.parked || []) {
         if (insideRoom) break
@@ -541,7 +553,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
       hearing.position.copy(focus)
       hearing.position.y += 0.064
       hearing.scale.setScalar((state.radius || 0) * unit)
-      const goal = sites[p.task?.goal] || state.pinpoint
+      const goal = p.task?.mark || sites[p.task?.goal] || state.pinpoint
       target.visible = !!goal && !insideRoom
       if (target.visible) {
         target.position.set(goal.x * unit, height(goal.x, goal.y) + 0.078, goal.y * unit)
@@ -573,6 +585,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
       }
     }
     if (!p) {
+      props.clear()
       hearing.visible = target.visible = false
     }
     contact.visible = !shot && !cinematic

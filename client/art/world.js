@@ -112,7 +112,17 @@ export function renderer(el) {
       c.stroke()
       c.setLineDash([])
     }
-    const actors = [p, ...s.players, ...(p.zone ? [] : s.npcs)]
+    for (const o of s.props || []) {
+      const [w2, d2, col] = { couch: [1.9, 0.72, '#c4532f'], steps: [3.4, 4.6, '#b98b57'], door: [2.4, 0.3, '#7a4a2b'], desk: [1.3, 0.6, '#8a6a48'], ring: [1.9, 1.9, '#ffcd4255'] }[o.kind]
+      c.save()
+      c.translate(o.x * T, o.y * T)
+      c.rotate(-o.angle)
+      c.fillStyle = col
+      c.fillRect((-w2 / 2) * T, (-d2 / 2) * T, w2 * T, d2 * T)
+      c.restore()
+      if (o.name) label(c, o.x * T, o.y * T - 12, o.name, gold)
+    }
+    const actors = [p, ...s.players, ...s.npcs]
     actors.sort((a, b) => a.y - b.y)
     for (const q of actors) {
       if (
@@ -151,7 +161,7 @@ export function renderer(el) {
       if (q.kind === 'club') label(c, 0, -37, 'JOIN US!', cream, '#ad2444', 9)
       c.restore()
     }
-    const goal = sites[p.task?.goal] || s.pinpoint
+    const goal = p.task?.mark || sites[p.task?.goal] || s.pinpoint
     if (goal && !p.zone) {
       const a = Math.atan2(goal.y - p.y, goal.x - p.x)
       const d = Math.min(
@@ -206,7 +216,7 @@ export function map(canvas,s,big=false){
    for(let x=ox%56;x<w;x+=56){c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke()}
    for(let y=oy%56;y<h;y+=56){c.beginPath();c.moveTo(0,y);c.lineTo(w,y);c.stroke()}
  }
- const goal=sites[p.task?.goal]||s.pinpoint
+ const goal=p.task?.mark||sites[p.task?.goal]||s.pinpoint
  const dot=(x,y,r,col)=>{c.beginPath();c.arc(x*u+ox,y*v+oy,r,0,2*Math.PI);c.fillStyle=col;c.strokeStyle=ink;c.lineWidth=1.7;c.fill();c.stroke()}
  const route=guide(p,goal)
  if(route.length>1){

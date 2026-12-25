@@ -1,9 +1,11 @@
 import {safePoint} from '../geo/navigation.js'
 import { TIMERS, dist, clamp, EVENT_INTERVAL, EVENT_TIME, SPEED } from './config.js'
 import { sites } from './world.js'
+import { lifted } from './carry.js'
 import { drop, attention } from './streets.js'
 import { joinParty, leaveRoom } from './community.js'
 import { chapters, mod } from './story.js'
+import { FIRST, canJoin, crewSize, crewState, crewTick, enrollCrew, leaveCrew, moment, openCrew } from './crew.js'
 export const missions = [
   ['Be On Time', 'Reach Murdock Lecture Hall before roll call.'],
   ['Throw The Party', 'Collect two supplies, meet at Union Tempe, then keep the dance floor alive.'],
@@ -14,6 +16,10 @@ export const missions = [
     'Race through five campus checkpoints. The timer starts after a short grid countdown.',
   ],
   ['Finals Week Boss', 'Dodge red F marks, collect caffeine, and use Z or X for quick answers.'],
+  // Story chapters point at the missions above by position, so new ones go after them.
+  ['Couch Commute', 'Two to four of you carry a free couch up Palm Walk: scooters, stairs, and a door nobody measured.'],
+  ['Group Project', 'Finish the slides in four minutes. One of you is secretly doing nothing. Then vote.'],
+  ['Totally Real Campus Tour', 'One friend invents a fact. Everyone else makes it true before the visitors turn around.'],
 ]
 const titles = [
   'Attendance Legend',
@@ -75,6 +81,7 @@ function enroll(g, p, r) {
     }
   }
   if (r.i === 3) Object.assign(p, safePoint(sites.main.x-2+slot,sites.main.y-4))
+  if (r.crew) enrollCrew(g, p, r, slot)
 }
 export function start(g, p, i) {
   if (!Number.isInteger(i) || !missions[i] || p.task || p.ride || p.passenger)
@@ -97,6 +104,7 @@ export function start(g, p, i) {
     results: [],
     target: 6,
   }
+  if (i >= FIRST) openCrew(r)
   g.runs.set(r.id, r)
   enroll(g, p, r)
   if (i) g.announce(p.name + ' started ' + missions[i][0] + '. Press J to join.')
@@ -114,7 +122,7 @@ export function join(g, p, id) {
     return g.tip(p, 'That crew is unavailable.')
   enroll(g, p, r)
 }
-const available = (r) =>
+const available = (r) => r.crew ? canJoin(r) :
   r.i > 0 &&
   r.members.length < 6 &&
   r.left > 5 &&
@@ -124,6 +132,7 @@ export function leave(g, p) {
   const r = g.runs.get(p.task?.id)
   if (!r) return
   if (r.i === 4) drop(g, p)
+  if (r.crew) leaveCrew(g, r, p)
   r.members = r.members.filter((id) => id !== p.id)
   p.task = null
   if (r.carrier === p.id) r.carrier = r.members[0]
@@ -168,6 +177,21 @@ function finish(g, r, won) {
     })
     leave(g, p)
   })
+}
+// Ends a crew mission. Each player gets their own outcome.
+export function settle(g, r, outcome) {
+  r.over = true
+  const results = r.members.map((id) => [g.players.get(id), outcome(g.players.get(id))])
+  for (const [p, { ok, grade, reward, title, note }] of results) {
+    if (ok) {
+      award(g, p, reward)
+      p.gpa = clamp(p.gpa + 0.1, 0, 4)
+      p.vibes = 100
+    }
+    moment(g, p, ok ? 'mission' : 'flop', { against: String(r.i) })
+    leave(g, p)
+    g.send(p, { t: 'result', chapter: p.chapter, title, grade, reward: ok ? reward : 0, note, again: r.i })
+  }
 }
 function question(r) {
   const a = 3 + ((r.round * 3) % 14),
@@ -337,6 +361,10 @@ function party(g, r, team, dt) {
 }
 export function tasks(g, dt) {
   for (const r of g.runs.values()) {
+    if (r.crew) {
+      crewTick(g, r, dt)
+      continue
+    }
     r.left -= dt
     r.elapsed += dt
     const team = r.members.map((id) => g.players.get(id))
@@ -445,7 +473,7 @@ export function missionState(g, p) {
     runs = []
   for (const a of g.runs.values())
     if (available(a) && !a.members.some((id) => p.blocks.has(id) || g.players.get(id).blocks.has(p.id)))
-      runs.push({ id: a.id, i: a.i, name: g.players.get(a.members[0]).name, count: a.members.length })
+      runs.push({ id: a.id, i: a.i, name: g.players.get(a.members[0]).name, count: a.members.length, max: crewSize(a.i)[1] })
   const race =
     r?.i === 4
       ? r.members
@@ -455,7 +483,18 @@ export function missionState(g, p) {
           })
           .sort((a, b) => b.points - a.points)
       : null
+  const props = []
+  for (const a of g.runs.values())
+    for (const o of a.props || [])
+      if ((o.zone || '') === p.zone && dist(o, p) < 34)
+        props.push({
+          id: o.id, kind: o.kind, x: +o.x.toFixed(3), y: +o.y.toFixed(3), angle: +o.angle.toFixed(3),
+          hands: o.hands?.filter(Boolean), name: o.name, n: o.n, tilt: o.tilt && +o.tilt.toFixed(2), condition: o.condition,
+          up: o.kind === 'couch' ? lifted(o) : undefined,
+        })
   return {
+    props,
+    crew: r?.crew ? crewState(g, r, p) : null,
     runs,
     race,
     event: g.event,

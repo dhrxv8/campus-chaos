@@ -15,6 +15,7 @@ import {
   eventAction,
   missionState,
 } from './missions.js'
+import { crewAction, walkers } from './crew.js'
 export const idle = () => ({ x: 0, y: 0, run: false })
 export class Game {
   constructor(send) {
@@ -22,6 +23,7 @@ export class Game {
     this.send = send
     this.time = 0
     this.npcs = crowd()
+    this.extras = []
     initSocial(this)
     daily(this)
     initMissions(this)
@@ -79,7 +81,7 @@ export class Game {
     this.send(p, { t: 'tip', text })
   }
   action(p, a) {
-    if(a.t==='jump' && !p.ride&&!p.vehicle&&p.seated==null&&p.energy>3&&this.time-(p.jumpAt??-1)>.8){p.jumpAt=this.time;p.energy-=2}
+    if(a.t==='jump' && !p.carrying&&!p.ride&&!p.vehicle&&p.seated==null&&p.energy>3&&this.time-(p.jumpAt??-1)>.8){p.jumpAt=this.time;p.energy-=2}
     if(a.t==='sit'){
       if(p.seated!=null){p.seated=null;return}
       if(p.zone||p.ride||p.vehicle||p.task||this.time-(p.jumpAt??-1)<.75)return
@@ -104,6 +106,7 @@ export class Game {
     if (a.t === 'start') start(this, p, a.i)
     if (a.t === 'joinTask') join(this, p, a.id)
     if (a.t === 'leaveTask') leave(this, p)
+    if (crewAction(this, p, a)) return
     if (a.t === 'use' && p.task?.i !== 5) interact(this, p)
     if (a.t === 'study') study(this, p, a)
     if (a.t === 'action' || a.t === 'answer' || a.t === 'emote') {
@@ -150,6 +153,8 @@ if (dodge(this, p, dt)) return
       move(p, { x: x * 0.3, y: y * 0.3 }, dt)
     })
     tasks(this, dt)
+    // Classmates, visitors and scooters that belong to missions in progress.
+    this.extras = [...this.runs.values()].flatMap(walkers)
   }
   snapshot(p, publicActors) {
     const near = (q) => Math.abs(q.x - p.x) < VIEW && Math.abs(q.y - p.y) < VIEW
@@ -196,6 +201,7 @@ if (dodge(this, p, dt)) return
       if (q.npc) {
         actor.npc = true
         actor.kind = q.kind
+        actor.heading = q.heading
       }
       publicActors?.set(q, actor)
       return actor
@@ -208,7 +214,7 @@ if (dodge(this, p, dt)) return
       ...missionState(this, p),
       parked: p.zone ? [] : this.parked.filter(near),
       players: [...this.players.values()].filter((q) => p !== q && near(q) && visible(p, q)).map(pub),
-      npcs: p.zone ? [] : this.npcs.filter(near).map(pub),
+      npcs: [...(p.zone ? [] : this.npcs), ...this.extras].filter((q) => near(q) && (q.zone || '') === p.zone).map(pub),
       time: this.time,
       hour: this.hour,
     }

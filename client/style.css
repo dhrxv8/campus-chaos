@@ -1373,3 +1373,37 @@ body:has(#lesson:not([hidden])) #toast{top:40%}
 .three #game #lesson{pointer-events:none}
 .three #game #lesson button{pointer-events:auto}
 @media(max-aspect-ratio:1/1){#lesson{top:17.5%}}
+
+/* Missions with friends: one panel, filled in by the server */
+#crew{position:absolute;left:50%;bottom:36px;transform:translateX(-50%);width:min(470px,calc(100vw - 660px));min-width:350px;padding:13px 17px;display:grid;gap:8px;text-align:center;justify-items:center;pointer-events:none}
+#crew header{display:contents}
+#crew strong{font-size:18px;line-height:1.2;color:#ffd360}
+#crew p{color:#fff;font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+#crew .role{background:#1c6b57;color:#fff;border-radius:5px;padding:4px 11px;font-size:15px;font-weight:800}
+#crew .role.bad{background:#a3163a}
+.three #game #crew.ready{border-color:#68ebbd;box-shadow:0 0 0 3px #68ebbd66;background:#0f3a30f2}
+#crew .meters,#crew .roster,#crew .choices{display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:center;width:100%}
+#crew .meters span{display:flex;align-items:center;gap:7px;font-size:12px}
+#crew .meters i{display:block;width:84px;height:7px;border-radius:4px;overflow:hidden;background:#fff2}
+#crew .meters i b{display:block;height:100%;background:#68ebbd}
+#crew .meters i b.low{background:#ff5d5d}
+#crew .roster span{font-size:12px;background:#ffffff16;border-radius:5px;padding:3px 8px}
+#crew .roster .me{outline:1px solid #ffd36099}
+#crew .roster .bad{background:#a3163a}
+#crew .roster em{color:#ffd9a0;font-style:normal;margin-left:5px}
+#crew button{pointer-events:auto;min-height:38px;padding:7px 12px;font-size:14px;line-height:1.25}
+#crew .stack{flex-direction:column}
+#crew .stack button{width:100%;justify-content:flex-start;text-align:left}
+.three #game #crew .on{background:#ffc337;color:#201622}
+#crew .log{font-size:12px;color:#d9d3dd}
+body:has(#crew:not([hidden])) #toast{top:23%}
+@media(max-width:1059px),(pointer:coarse){#crew{bottom:auto;top:132px;width:min(400px,calc(100vw - 230px));min-width:0;padding:9px 11px;gap:6px}}
+@media(max-width:760px){
+ #crew{top:206px;left:6px;right:6px;transform:none;width:auto;gap:5px}
+ #crew strong{font-size:15px}
+ #crew p{font-size:13px}
+ #crew .meters i{width:52px}
+ #crew .log p:nth-child(n+2){display:none}
+ body:has(#crew:not([hidden])) #toast{top:47%}
+}
+@media(pointer:coarse) and (max-height:520px){#crew{top:8px}}
