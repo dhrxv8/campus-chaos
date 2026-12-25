@@ -28,7 +28,25 @@ export function contains(x,y,contours){
   return inside
 }
 const collision=new Grid(),nav=new Grid(),shade=new Grid()
-for(const p of g.solids)collision.add(p,p[0])
+// Tempe City Hall is an inverted pyramid, so its mapped outline is the roof, 12 m wider than
+// the glass at street level. This one solid is replaced by what stands on the ground: the glass
+// base plus a margin that keeps heads out of the 45 degree glass, and the stair tower.
+// client/three/landmarks/city-hall.js draws from the same numbers. Lengths are game units.
+export const cityHall=(()=>{
+ const ring=g.buildings.find(b=>b[0]===182798022)[1][0],xs=ring.map(p=>p[0]),ys=ring.map(p=>p[1])
+ const l=Math.min(...xs),r=Math.max(...xs),half=(r-l)/2/Math.SQRT2,rise=7.85
+ // Tower: distance from the centre to its near and far face along the south-east axis, half width.
+ return {x:(l+r)/2,y:(Math.min(...ys)+Math.max(...ys))/2,half,rise,foot:half-rise+.4,margin:1.1,tower:[12.5,16.3,1.4]}
+})()
+// Rectangle in the building's own axes (across, and out to the south-east) as a map ring.
+const turned=(u0,u1,v0,v1)=>[[u0,v0],[u1,v0],[u1,v1],[u0,v1]].map(([u,v])=>[cityHall.x+(u+v)*Math.SQRT1_2,cityHall.y+(v-u)*Math.SQRT1_2])
+export const cityHallSolids=(()=>{
+ const s=cityHall.foot+cityHall.margin,[near,far,w]=cityHall.tower
+ return [[turned(-s,s,-s,s)],[turned(-w-.15,w+.15,near-.15,far+.15)]]
+})()
+export const replacedSolids=g.solids.filter(p=>contains(cityHall.x,cityHall.y,p))
+for(const p of g.solids)if(!replacedSolids.includes(p))collision.add(p,p[0])
+for(const p of cityHallSolids)collision.add(p,p[0])
 for(let i=0;i<g.triangles.length;i+=3){
  const tri=g.triangles.slice(i,i+3).map(j=>g.vertices[j])
  nav.add([tri],tri)
