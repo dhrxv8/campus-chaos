@@ -7,10 +7,14 @@
 //   node tests/mogoff-browser.js speed      frame rate and draw calls
 import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
 import { arena, play } from './arcade-kit.js'
 const out = 'test-results/mogoff', [mode = 'match', ...args] = process.argv.slice(2)
 mkdirSync(out, { recursive: true })
-const a = await arena()
+// Only ever this process's own children: the kit leaves its server behind if the browser fails to start.
+const sweep = () => { try { execFileSync('pkill', ['-P', String(process.pid)]) } catch {} }
+for (const sign of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sign, () => { sweep(); process.exit(1) })
+const a = await arena().catch((e) => { sweep(); throw e })
 const phase = (page, want, beat = -99) => page.waitForFunction(([w, b]) => { const d = document.querySelector('.mog')?.dataset; return d?.phase === w && +d.beat >= b }, [want, beat], { timeout: 100000, polling: 16 })
 const shot = (page, name) => page.screenshot({ path: `${out}/${name}.png` })
 // Solo rules run in the page, so a capture can start from any moment of a match.
@@ -101,8 +105,15 @@ try {
     await phase(p, 'round', 36)
     console.log('late round', await p.evaluate(() => window.__measure(3)))
   } else if (mode === 'sleep') {
-    const rest = +(args[0] ?? 60), ann = await a.player('Ann'), room = await a.room(ann)
+    const rest = +(args[0] ?? 60)
+    // A dropped socket sends a player to solo play. Say so, with the reason, instead of failing somewhere odd.
+    const wires = (name, context) => context.on('page', (p) => p.on('console', (m) => { if (m.text().startsWith('socket closed')) console.log(name, m.text()) }))
+      && context.addInitScript(() => { const W = WebSocket; window.WebSocket = class extends W { constructor(...x) { super(...x); this.addEventListener('close', (e) => console.log('socket closed', e.code, e.reason, Math.round(performance.now() / 1000) + 's')) } } })
+    const hers = await a.browser.newContext({ viewport: { width: 1280, height: 800 } })
+    await wires('Ann', hers)
+    const ann = await a.player('Ann', { context: hers }), room = await a.room(ann)
     const context = await a.browser.newContext({ viewport: { width: 1280, height: 720 } })
+    await wires('Bob', context)
     // Counts every sound as it is scheduled, and can hold back frames the way a hidden tab does.
     await context.addInitScript(() => {
       window.__sounds = []
@@ -128,14 +139,16 @@ try {
     let frames = 0
     for (let i = 0; i < rest; i += 5) { await ann.waitForTimeout(5000); if ((await state(ann)).phase) frames++ }
     const other = await state(ann)
-    const loud = await bob.evaluate(async () => { const n = window.__sounds.length; window.__wake(); await new Promise((r) => setTimeout(r, 1000)); return window.__sounds.length - n })
+    const loud = await bob.evaluate(async () => { const n = window.__sounds.length, t0 = performance.now(); window.__wake(); await new Promise((r) => setTimeout(r, 4000)); const h = Array(16).fill(0); for (const t of window.__sounds.slice(n)) { const b = Math.floor((t - t0) / 250); if (b < 16) h[b]++ } return h })
     const [x, y] = [await state(ann), await state(bob)]
-    console.log({ rest, before, other, ann: x, bob: y, 'sounds a second, usual': Math.round(usual), 'first second awake': loud })
+    console.log({ rest, before, other, ann: x, bob: y, 'sounds a second before': Math.round(usual), 'each quarter second awake': loud.join(' ') })
     await shot(bob, 'awake')
     assert.equal(y.phase, x.phase, 'back in the same phase')
     assert.ok(Math.abs(y.beat - x.beat) < 1, 'back on the same beat')
     assert.ok(Number.isFinite(+y.beat))
-    assert.ok(loud < usual * 2 + 20, 'no pile of old sounds')
+    // Later rounds are busier, so the first moments are held against the seconds that follow them.
+    const [first, busiest] = [Math.max(loud[0], loud[1]), Math.max(...loud.slice(2))]
+    assert.ok(first <= busiest * 1.5 + 6, 'no pile of old sounds')
     await phase(ann, 'done'); await phase(bob, 'done')
     const verdict = await Promise.all([ann, bob].map((p) => p.locator('.verdict').innerText()))
     assert.equal(verdict[0], verdict[1])
