@@ -41,7 +41,6 @@ const contacts = {
   valet: ['Scooter Valet', 'Brings a scooter · $10', '#3b6fd1'],
   sterling: ['President Sterling', 'Has never once picked up', '#7a2946'],
 }
-const hex = (n) => '#' + n.toString(16).padStart(6, '0')
 const papers = ['Dusk', 'Monsoon', 'Neon', 'Agave', 'Sunburn']
 const tones = ['#e2674a', '#d99a2b', '#3d9c7c', '#4a7fd6', '#9a62cf', '#cf4f86']
 const face = (name, look = 0) => `<span class="ph-face" style="background:${tones[look % 6]}">${escape([...name][0] || '?')}</span>`
@@ -315,7 +314,7 @@ export function phone({ send, voice, net, store, waypoint, share, clearKeys, men
     games() {
       if (!data) return ['Games', loading]
       const busy = state.me.task ? '<p class="ph-fine">You’re on a mission. Finish or leave it before you start a game.</p>' : ''
-      const cards = (act) => busy + games.games.map((g) => `<article class="ph-duel"><i style="background:${hex(g.tint)}">${glyph('games')}</i><div><b>${escape(g.title)}</b><small>${escape(g.blurb)}</small></div>${tap(act + ':' + g.id, act === 'duel' ? 'Challenge' : 'Open lobby', 'ph-go', `aria-label="${act === 'duel' ? 'Challenge to' : 'Open a lobby for'} ${escape(g.title)}"`)}</article>`).join('')
+      const cards = (act) => busy + games.games.map((g) => `<article class="ph-duel"><i style="background:${g.tint}">${glyph('games')}</i><div><b>${escape(g.title)}</b><small>${escape(g.blurb)}</small></div>${tap(act + ':' + g.id, act === 'duel' ? 'Challenge' : 'Open lobby', 'ph-go', `aria-label="${act === 'duel' ? 'Challenge to' : 'Open a lobby for'} ${escape(g.title)}"`)}</article>`).join('')
       if (id === 'link') return ['Invite by link', '<p class="ph-fine">For a friend who isn’t on this campus. Open a lobby, copy its invite link and send it to them. People here can join too.</p>' + cards('lobby')]
       if (id) {
         const q = data.people.find((q) => q.id === id)
