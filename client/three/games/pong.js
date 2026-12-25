@@ -10,7 +10,8 @@ import { director } from './pong/cameras.js'
 import { interface2d } from './pong/hud.js'
 import { clamp } from '../../core/config.js'
 
-const ANCHOR = { x: sites.main.x + 6, y: sites.main.y + 26, up: 5.4, turn: 0 }
+// Beside Palm Walk, turned so a thrower looks past the palms into the sunset.
+const ANCHOR = { x: sites.plaza.x + 11, y: sites.plaza.y + 2, up: 8.4, turn: 2.09 }
 const SOUPS = ['Soup’d', 'Souper', 'Broth moment', 'Minestrone’d']
 const top = TABLE.top, wetY = top + CUP.level
 
@@ -257,7 +258,7 @@ export function create(kit) {
       for (const h of shot.hits) if (h[0] > from && h[0] <= tau) contact(h, tau - from > 0.5)
     }
     const after = shot ? real - shot.end - pace(shot) : -1, thrower = play.stage === 'aim' ? play.seat : shot && after < 0.3 ? shot.seat : -1
-    const want = shot ? real : flung?.id === play.id ? now - flung.at - WINDUP : -9
+    const want = shot ? real : flung && flung.id === play.id ? now - flung.at - WINDUP : -9
     arm = want < -1 ? -9 : arm < -1 ? want : arm + dt + (want - arm - dt) * 0.25
     const lean = mine ? aimX : play.aim?.[0] || 0, act = thrower >= 0 ? { seat: thrower, clock: arm, aim: lean } : null
     if (swing && now - swing.at > 0.6) swing = null
@@ -338,6 +339,9 @@ export function create(kit) {
     } else hud.ring(null)
     const name = match.seats[play.seat]?.name
     hud.tip(match.phase !== 'play' ? '' : mine ? (now < play.since ? 'You’re up' : learned < 2 || power < 0.1 ? (touch ? 'Pull back, aim, let go' : 'Drag back and let go, or hold Space') : power < LOB ? 'Bounce shot: takes two, can be swatted' : 'Let go when it’s lined up') : ringing ? (touch ? 'Tap to swat it' : 'Click or Space to swat it') : play.stage === 'aim' && name && play.seat !== me ? `${name} is lining one up` : '', mine)
+    // The picker can stay open over a solo match. Tuck it away until the shared panel does.
+    const panel = match.phase === 'play' && document.querySelector('#arcade-panel.pick')
+    if (panel) panel.hidden = true
     if (match.phase === 'play') match.seats.forEach((q, i) => {
       if (/^(cup|splash)/.test(film.name) || !cast.head(i, v)) return
       const say = talk.get(i)

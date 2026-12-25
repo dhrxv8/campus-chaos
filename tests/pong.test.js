@@ -207,3 +207,43 @@ test('pong: a leaver mid-throw and an idle table still finish', () => {
   const r = finish(m)
   assert.ok(r.winners.length === 1)
 })
+// The scene runs headless against a stand-in page, through a full match and into the results.
+test('pong: the scene replays a whole match from both ends and the stands', async () => {
+  const T = await import('three'), blank = () => new Proxy(function () {}, { get: (_, k) => (k === Symbol.toPrimitive ? () => 0 : k === 'length' ? 0 : k === 'style' ? { setProperty() {} } : k === 'querySelectorAll' ? () => [blank(), blank()] : blank()), set: () => true, apply: () => blank() })
+  globalThis.document = { createElement: () => blank(), querySelector: () => null, head: blank() }
+  globalThis.matchMedia ??= () => ({ matches: false })
+  globalThis.innerWidth ??= 1280
+  globalThis.innerHeight ??= 720
+  const { create } = await import('../client/three/games/pong.js'), { student } = await import('../client/three/actors.js')
+  const { sfx } = await import('../client/arcade-audio.js')
+  for (const me of [0, 1, -1]) {
+    const m = table(20 + me, { seats: me < 0 ? 4 : 2 }), root = new T.Group(), camera = new T.PerspectiveCamera(50, 1.6, 0.05, 300), bodies = []
+    m.seats.forEach((s, i) => (s.style = { look: i, outfit: i, hair: i, hat: 0, skin: i }))
+    const body = (style) => {
+      const g = new T.Group(), person = student(style), bones = {}
+      g.add(person)
+      person.traverse((o) => { if (o.isBone) bones[o.name] = o })
+      bodies.push(g)
+      return { root: g, person, bones, animate: (t, o) => person.userData.animate(t, 0, o.emote || 0, 0, !!o.sitting, 0), remove: () => g.removeFromParent() }
+    }
+    const game = create({ T, root, scene: new T.Scene(), camera, unit: 1.6, height: () => 0, sites: {}, body, sfx, hud: { append() {} }, act() {}, shake() {} })
+    const focus = new T.Vector3(), view = (phase) => ({ state: {}, match: { phase, seats: m.seats, rounds: 1 }, play: phase === 'lobby' ? {} : m.play, me, now: m.now, t: m.now, dt: 0.05, focus, tag() {} })
+    game.frame(view('lobby'))
+    let seen = 0, last = null, worst = 0
+    for (let i = 0; i < 9000; i++) {
+      const done = step(m), s = view(done ? 'done' : 'play')
+      for (; seen < m.events.length; seen++) game.event({ n: seen + 1, ...m.events[seen] }, { match: s.match })
+      if (i % 40 === 0) { game.key('Space', true); game.pointer('down', 10, 10) }
+      game.frame(s)
+      finite([...camera.position.toArray(), ...camera.quaternion.toArray(), camera.fov])
+      if (last) worst = Math.max(worst, last.distanceTo(camera.position))
+      last = camera.position.clone()
+      if (done) break
+    }
+    assert.ok(worst < 9)
+    let calls = 0
+    root.traverse((o) => { if ((o.isMesh || o.isPoints) && !bodies.some((b) => b === o)) calls++ })
+    if (me === 0) console.log('  objects drawn by the stage', calls)
+    game.dispose()
+  }
+})

@@ -43,10 +43,10 @@ export function director(kit) {
     }
     if (act && !mine(act.seat)) {
       const lean = shot && tau > 0 ? 1 : 0
-      return ['guard', [0.46, 1.86 - lean * 0.1, narrow ? 3.2 : 2.72], [0.04, narrow ? 0.9 : 1.02, -0.95 + lean * 0.75], 43 * wide, 2.6]
+      return ['guard', [0.7, 1.98 - lean * 0.1, narrow ? 3.7 : 3.25], [0.1, narrow ? 0.98 : 1.14, -0.9 + lean * 0.4], 39 * wide, 2.6]
     }
     // Over the right shoulder, low enough to feel the table's length.
-    return ['aim', [u + 0.4, narrow ? 2.12 : 2.02, narrow ? 3.05 : 2.78], [u * 0.25 + 0.03, narrow ? 0.8 : 0.93, -0.85], (narrow ? 50 : 38) - (s.pull || 0) * 3, key === 'chase' ? 3.4 : 3]
+    return ['aim', [u + 0.6, narrow ? 2.05 : 1.96, narrow ? 3.6 : 3.02], [u * 0.25 + 0.1, narrow ? 0.98 : 1.13, -0.95], (narrow ? 50 : 38) - (s.pull || 0) * 3, key === 'chase' ? 3.4 : 3]
   }
   return {
     get name() { return key },
