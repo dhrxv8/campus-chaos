@@ -136,5 +136,13 @@
  {"id": "lm-hay-court", "name": "Hayden Library west court gate", "eye": [33.418577, -111.935242, 2], "aim": [33.418866, -111.935276, 3], "fov": 72, "clear": true},
  {"id": "lm-hay-beacon", "name": "Beacon of Knowledge", "eye": [33.419356, -111.935276, 2], "aim": [33.419155, -111.935276, 3], "fov": 70, "clear": true},
  {"id": "lm-st-south", "name": "Stadium south building from the light rail", "eye": [33.424521, -111.932971, 2.5], "aim": [33.425069, -111.932902, 9], "fov": 66, "clear": true},
- {"id": "lm-ar-st", "name": "Arena from the south lawn", "eye": [33.423554, -111.930855, 2], "aim": [33.424131, -111.93101, 8], "fov": 66, "clear": true}
+ {"id": "lm-ar-st", "name": "Arena from the south lawn", "eye": [33.423554, -111.930855, 2], "aim": [33.424131, -111.93101, 8], "fov": 66, "clear": true},
+ {"id": "ed-cac-ne", "name": "College Avenue Commons from College Avenue", "eye": [33.423944, -111.934898, 3], "aim": [33.42354, -111.935482, 12], "fov": 72, "clear": true},
+ {"id": "ed-cac-s", "name": "College Avenue Commons south side", "eye": [33.423021, -111.934984, 3], "aim": [33.423396, -111.9355, 10], "fov": 70, "clear": true},
+ {"id": "ed-mir-nw", "name": "Mirabella from University Drive", "eye": [33.421953, -111.939646, 3], "aim": [33.421665, -111.938682, 30], "fov": 70, "clear": true},
+ {"id": "ed-mir-ne", "name": "Mirabella from the north-east", "eye": [33.421968, -111.937616, 3], "aim": [33.421578, -111.93851, 28], "fov": 66, "clear": true},
+ {"id": "ed-mir-s", "name": "Mirabella from the south", "eye": [33.420511, -111.938132, 30], "aim": [33.421318, -111.938596, 20], "fov": 65, "clear": true},
+ {"id": "ed-aqua", "name": "Aquatic center", "eye": [33.423309, -111.934037, 45], "aim": [33.423886, -111.934141, 0], "fov": 65, "clear": true},
+ {"id": "ed-hayden-hall", "name": "Hayden Hall from Apache Boulevard", "eye": [33.414654, -111.935672, 2], "aim": [33.415, -111.93593, 5], "fov": 72, "clear": true},
+ {"id": "ed-aqua-st", "name": "Aquatic center pools", "eye": [33.423482, -111.9339, 7], "aim": [33.423843, -111.934278, 1], "fov": 78, "clear": true}
 ]

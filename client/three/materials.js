@@ -49,13 +49,13 @@ function masonry(xCount, yCount, palette, joint = 1.1, offset = true) {
 export function materials() {
   const brick = surface(
     'russet',
-    '#bd9380',
+    '#bd9f86',
     1.85,
     masonry(10, 24, ['#ac5032', '#ae5539', '#9b452f', '#994329', '#bc6640', '#a6492f', '#b34c31'], 1.65),
   )
   const clay = surface(
     'pressed brick',
-    '#915743',
+    '#d3906a',
     1.67,
     masonry(12, 27, ['#a45834', '#a05b38', '#a65837', '#9a5134', '#ac5d39', '#a2593a'], 1.26),
   )
