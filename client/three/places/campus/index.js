@@ -1,4 +1,5 @@
 // Campus buildings modelled one by one from photographs, on surveyed outlines and roof heights.
+import * as T from 'three'
 import { find } from '../halls-kit.js'
 import { Campus } from './kit.js'
 import { buildings as south } from './south.js'
@@ -16,6 +17,7 @@ export function build(root, { m }) {
   for (const b of buildings) {
     const k = new Campus(b.name, m)
     b.build(k, Object.fromEntries(b.ids.map((id) => [id, find(id)])))
-    report.push(k.build(root))
+    const o = new T.Group(); o.name = b.name; root.add(o)
+    report.push(k.build(o))
   }
 }
