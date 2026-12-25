@@ -166,7 +166,7 @@ export const buildings = [
   { ids: union, name: 'Union Tempe', match: 'photo', refs: ['https://www.smithgroup.com/projects/union-tempe'], build: unionTempe },
   { ids: [hotel], name: 'Graduate by Hilton Tempe', match: 'photo', refs: ['https://guide.michelin.com/lu/fr/hotels-stays/Tempe/graduate-tempe-9000'], build: graduate },
   { ids: [police], name: 'ASU Police Department', match: 'photo', refs: [wiki + 'Architecture,_Arizona_State_University_Police_Department_-_panoramio.jpg'], build: policeHall },
-  { ids: [newman], name: 'All Saints Catholic Newman Center', match: 'approximate', refs: ['https://icfmag.com/2014/05/all-saints-catholic-newman-center/'], build: newmanCenter },
+  { ids: [newman], name: 'All Saints Catholic Newman Center', match: 'matched', refs: ['https://icfmag.com/2014/05/all-saints-catholic-newman-center/'], build: newmanCenter },
   { ids: [church], name: "Old St. Mary's Church", match: 'photo', refs: ["https://en.wikipedia.org/wiki/Old_St._Mary's_Church_(Tempe,_Arizona)"], build: stMary },
   { ids: [warehouse], name: 'Art Warehouse', match: 'photo', refs: [wiki + 'Art_Warehouse_-_Arizona_State_University_-_Tempe,_AZ_-_DSC06000.JPG'], build: artWarehouse },
   { ids: [institute], name: 'Institute of Religion', match: 'approximate', refs: [], build: religion },

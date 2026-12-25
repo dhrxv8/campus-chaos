@@ -2,7 +2,10 @@ import {paving} from './surfaces.js'
 import * as T from 'three'
 import {geo} from '../geo/tempe.js'
 import {drawDistrict} from '../geo/cartography.js'
-import {elevation} from '../geo/navigation.js'
+import {elevation,lawn,court} from '../geo/navigation.js'
+// The ground sheet has a point every two units, so it dips below the whole sunken court with room to
+// spare. The court model draws the real floor, walls and the paving around its edge.
+const sheet=(x,z)=>x>718.5&&x<737.5&&z>1150.5&&z<1171.5?lawn(x,z)-court.deep-1.2:elevation(x,z)
 import {texture} from './geometry.js'
 import {rng} from '../core/config.js'
 const size=64, steps=32
@@ -42,7 +45,7 @@ export function terrain(root){
   canvas.anisotropy=8
   const plane=new T.PlaneGeometry(size,size,steps,steps).rotateX(-Math.PI/2)
   const a=plane.attributes.position
-  for(let k=0;k<a.count;k++)a.setY(k,elevation(x+size/2+a.getX(k),z+size/2+a.getZ(k))-.018)
+  for(let k=0;k<a.count;k++)a.setY(k,sheet(x+size/2+a.getX(k),z+size/2+a.getZ(k))-.018)
   plane.computeVertexNormals()
   const ground=new T.Mesh(plane,paving(canvas))
   ground.position.set(x+size/2,0,z+size/2);ground.receiveShadow=true;ground.name='USGS terrain'

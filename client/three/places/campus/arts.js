@@ -775,7 +775,7 @@ function solar(k, x0, z0, x1, z1, y, h, steel, rowsN, axis = 'x', truss) {
 function garages(k, rows) {
   const R = (id) => rows[id][0][1][0]
   { // Fulton Center garage: ribbed tan panels, red steel, green glass stair.
-    const id = 30407351, b = ground(R(id)), tan = 0xbfae99; decks(k, id, R(id), b, 4, 3.25, { hex: tan, colHex: 0xa85a43 })
+    const id = 30407351, b = ground(R(id)), tan = 0xbfae99; decks(k, id, R(id), b, 4, 3.25, { hex: tan, colHex: 0xa99a85 })
     for (const e of k.edges.filter((e) => e.id === id)) for (let j = 1; j <= 4; j++) for (let i = 0; i < 6; i++) k.face(e, 0, e.l, b + j * 3.25 * M - 0.45 + i * 0.19, b + j * 3.25 * M - 0.41 + i * 0.19, 'paint', 0x9f8f7b, 0.012)
     solar(k, 764, 846, 796, 900, b + 13 * M, 2.6, 0x7c3a30, 11, 'x', true)
     const e = k.edges.find((e) => e.id === id && faces(e) === 'S' && e.l < 20 && e.mid[0] > 798); if (e) { k.on(e, e.l * 0.45, b + 7.6 * M, 0.25, e.l * 0.62, 12.6 * M, 0.5, 0x5f9b92, 'rltu'); for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) k.glazed(e, e.l * (0.14 + i * 0.103), e.l * (0.14 + (i + 1) * 0.103) - 0.05, b + (1.3 + j * 2.1) * M, b + (3.3 + j * 2.1) * M, 0.51, 0x8fd0c4, i, j) } }
@@ -811,7 +811,7 @@ const campus = (n) => commons(`Architecture, Arizona State University Campus, Te
 // { ids, name, match: 'matched' | 'approximate', refs: [photo pages], build(k, rows) }
 export const buildings = [
   { ids: [28930749], name: 'Durham Hall', match: 'matched', refs: ['https://ayerssaintgross.com/work/project/arizona-state-university-durham-hall/', 'https://news.asu.edu/20220428-university-news-hailing-reborn-hall'], build: durham },
-  { ids: [554566584], name: 'Student Pavilion', match: 'approximate', refs: ['https://archello.com/nl/project/arizona-state-university-student-pavilion', 'https://hga.com/projects/arizona-state-university-student-pavilion/'], build: pavilion },
+  { ids: [554566584], name: 'Student Pavilion', match: 'matched', refs: ['https://archello.com/nl/project/arizona-state-university-student-pavilion', 'https://hga.com/projects/arizona-state-university-student-pavilion/'], build: pavilion },
   { ids: [30406689], name: 'University Club', match: 'matched', refs: [commons('2021 Arizona State University, Tempe Campus, University Club.jpg'), campus(152), campus(325)], build: club },
   { ids: [28822379], name: 'Art Building', match: 'matched', refs: [commons('Arizona State University, Tempe Main Campus, Tempe, AZ - panoramio (133).jpg'), pinter(14), pinter(17), pinter(19)], build: art },
   { ids: [29215860], name: 'Central Plant', match: 'matched', refs: [commons('Arizona State University Campus, Tempe, Arizona - panoramio (76).jpg')], build: plant },
@@ -830,5 +830,5 @@ export const buildings = [
   { ids: [1123220741], name: 'University Gateway', match: 'approximate', refs: ['https://news.asu.edu/20250114-university-news-new-facilities-focus-enhancing-university-experience'], build: gateway },
   { ids: [30406737], name: 'Piper Writers House', match: 'matched', refs: ["https://commons.wikimedia.org/wiki/Category:Virginia_G._Piper_Writers_House"], build: piper },
   { ids: [30421471, 257009013], name: 'University Center', match: 'matched', refs: ['https://commons.wikimedia.org/wiki/Category:University_Center_(Arizona_State_University)'], build: center },
-  { ids: [30407351, 28822327, 28740179, 30420080, 1327767000], name: 'Campus garages', match: 'approximate', refs: ['https://azbigmedia.com/real-estate/mccarthy-completes-mill-avenue-parking-structure-for-asu/', 'https://commons.wikimedia.org/wiki/Category:Parking_garages_at_Arizona_State_University_Tempe_campus'], build: garages },
+  { ids: [30407351, 28822327, 28740179, 30420080, 1327767000], name: 'Campus garages', match: 'matched', refs: ['https://azbigmedia.com/real-estate/mccarthy-completes-mill-avenue-parking-structure-for-asu/', 'https://commons.wikimedia.org/wiki/Category:Parking_garages_at_Arizona_State_University_Tempe_campus'], build: garages },
 ]

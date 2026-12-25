@@ -35,9 +35,10 @@ for (const [, rings] of additions) {
 }
 // Low walls and monuments that a player must walk around: [x0, z0, x1, z1].
 export const furniture = [
-  // West court of Hayden Library: parapets on three sides, open between the south gate piers.
-  [719.6, 1150.8, 724.4, 1151.5], [731, 1150.8, 735.9, 1151.5], [724.4, 1150.2, 731, 1152.2],
-  [719.2, 1150.8, 719.9, 1170.2], [735.3, 1150.8, 735.9, 1170.2], [719.2, 1169.6, 725.8, 1170.4], [731.8, 1169.6, 735.9, 1170.4],
+  // West court of Hayden Library: parapets all round and beside the steps, open at the south gate.
+  [719, 1150.8, 724.4, 1151.5], [730.6, 1150.8, 736.2, 1151.5], [724.4, 1150.2, 730.6, 1152],
+  [719, 1150.8, 719.7, 1170.4], [735.5, 1150.8, 736.2, 1170.4], [719, 1169.6, 725.6, 1170.4], [729.3, 1169.6, 736.2, 1170.4],
+  [725.2, 1160.6, 725.6, 1170.4], [729.3, 1160.6, 729.7, 1170.4],
   // Beacon of Knowledge, and the planters at the north-east door of Gammage.
   [725.2, 1134.4, 730.4, 1139.4], [590.9, 1319.7, 592.5, 1321.3], [585.3, 1314.1, 586.9, 1315.7],
   // Corner pavilion of the Music Building, porch screens at Student Health, a garage stair tower.

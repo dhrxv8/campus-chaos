@@ -123,19 +123,55 @@ function highRise(k, rows) {
   }
 }
 
-// Campus garages still without a usable photo: concrete decks on the surveyed outline.
-const decks = [65015456, 909831582, 29736099]
-function garages(k, rows) {
-  each(decks, rows, (row) => k.tower(row, (e) => [{ type: 'open', mat: 'concrete', hex: 0xc6b8a0, bay: 8, storey: 3.1, margin: 0.4, win: { w: 7.3, h: 1.45, sill: 1.15, in: 1.3, bar: 0.02, frame: 0x55504a, tint: 0x24221f, reveal: 0x8d8372 } }],
-    { roof: 0xbfb5a2, storey: 3.1, parapet: { h: 1, w: 0.25, hex: 0xc6b8a0 }, plant: { mat: 'brick', hex: 0xb0694f } }))
+// Concrete decks on the surveyed outline. Novus Place follows a published photo: raised corner towers
+// and tan pierced-metal panels hung between the columns. The other two still have no usable photo.
+const novus = 909831582, decks = [65015456, novus, 29736099], vistaDeck = 256992837
+function garages(k, rows, ids) {
+  const deck = { type: 'open', mat: 'concrete', hex: 0xc6b8a0, bay: 8, storey: 3.1, margin: 0.4, win: { w: 7.3, h: 1.45, sill: 1.15, in: 1.3, bar: 0.02, frame: 0x55504a, tint: 0x24221f, reveal: 0x8d8372 } }
+  each(ids, rows, (row) => k.tower(row, () => [row[0] === novus ? { ...deck, hex: 0xbdb8ae } : deck], { roof: 0xbfb5a2, storey: 3.1, parapet: { h: 1, w: 0.25, hex: row[0] === novus ? 0xbdb8ae : 0xc6b8a0 }, plant: { mat: 'brick', hex: 0xb0694f } }))
+  for (const e of k.edges.filter((e) => e.id === novus && !e.level && e.l > 12)) {
+    const n = Math.round(e.l / 5.2), w = e.l / n, lo = e.y0 + 6.2 * M, hi = e.y1 + 0.5
+    for (let i = 0; i <= n; i++) k.on(e, Math.min(e.l - 0.25, Math.max(0.25, i * w)), (e.y0 + hi) / 2 + 0.3, 0.3, 0.5, hi - e.y0 + 0.8, 0.6, 0xbdb8ae, 'frlt')
+    for (let i = 0; i < n; i++) { if (i === n - 1) continue; for (let j = 0; j < 8; j++) { const u = i * w + 0.35 + (j + 0.5) * (w - 0.7) / 8; k.face(e, u - (w - 0.7) / 16 + 0.02, u + (w - 0.7) / 16 - 0.02, lo, hi, 'perf', j % 3 ? 0xb3a284 : 0xa99878, 0.42) } }
+    k.on(e, e.l / 2, hi + 0.5, 0.3, e.l, 0.4, 0.6, 0xbdb8ae, 'frltu')
+  }
+}
+// Vista del Sol garage. Photo: white and lime panels between grey mesh screens, with a dark entry.
+function vistaGarage(k, rows) {
+  for (const row of rows[vistaDeck]) {
+    const b = k.tower(row, () => [{ type: 'none' }], { tiers: [], roof: 0xcfccc4, parapet: { h: 0.6, w: 0.3, out: 0.05, hex: 0xefeee8 } }), lo = b.high, hi = b.main, h = (hi - lo) / 4
+    for (const e of b.edges) {
+      if (e.l < 6) { k.zone(e, lo, hi, { mat: 'stucco', hex: 0xefeee8 }); continue }
+      const n = Math.max(1, Math.round(e.l / 7)), w = e.l / n
+      for (let i = 0; i < n; i++) {
+        const u = i * w, p = { ...e, a: [e.a[0] + e.t[0] * u, e.a[1] + e.t[1] * u], l: w }, screen = i % 3 === 1
+        k.zone(p, lo, lo + h, { type: 'open', mat: 'stucco', hex: 0xefeee8, count: 1, rows: 1, margin: 0, win: { w: (w - 0.6) / M, h: h / M - 0.8, sill: i % 4 === 2 ? 0 : 0.9, in: 1, frame: 0x55575a, tint: 0x232426 } })
+        for (let j = 1; j < 4; j++) k.zone(p, lo + j * h, lo + (j + 1) * h, { type: 'open', mat: 'stucco', hex: (i + j) % 3 === 0 ? 0xefeee8 : j % 2 ? 0xb9cf7c : 0xd3deae, count: 1, rows: 1, margin: 0, win: { w: (w - 0.3) / M, h: h / M * 0.42, sill: h / M * 0.5, in: 0.9, frame: 0x6b6e70, tint: 0x2b2d2e } })
+        if (screen) { k.face(e, u + 0.2, u + w - 0.2, lo + 0.4, hi + 0.5, 'perf', 0x93a49a, 0.35); for (const v of [0.2, w - 0.2]) k.on(e, u + v, (lo + hi) / 2, 0.35, 0.12, hi - lo + 1, 0.16, 0x7c8280, 'frl') }
+      }
+    }
+  }
 }
 
-// First United Methodist. Read from the aerial and a written description: a tall round sanctuary
-// beside plain two-storey wings.
+// First United Methodist. Photo from University Drive: a fluted wall of tall pale panels with a dark
+// red cross on it, red-brown brick beside it with tall narrow glass, and low plain wings behind.
 const methodist = 30406557
-function drum(k, rows) {
-  const buff = 0xc99a6c
-  each([methodist], rows, (row) => k.tower(row, (e) => e.l < 2.4 ? [{ mat: 'brick', hex: buff }] : [{ type: 'open', mat: 'brick', hex: buff, bay: 3.2, storey: 3.6, win: { w: 1.4, h: 1.9, sill: 0.8, in: 0.2, cols: 2, frame: 0x6a5f52 }, bands: { at: 'top', h: 0.3, out: 0.3, hex: 0xe9e1d0 } }], { roof: 0xe9e3d6, storey: 3.6, parapet: { h: 0.25, w: 0.3, out: 0.3, hex: 0xe9e1d0 } }))
+function church(k, rows) {
+  const brick = 0xa8583f, cast = 0xe3d6bd, row = rows[methodist][0], b = k.tower(row, (e) => e.l < 2.4 || e.mid[1] < 966 ? [{ type: 'none' }] : [{ type: 'open', mat: 'brick', hex: brick, bay: 3.6, storey: 3.4, win: { w: 1.2, h: 1.9, sill: 0.8, in: 0.2, cols: 2, frame: 0xd9cdb8 }, bands: { at: 'top', h: 0.3, out: 0.2, hex: cast } }], { roof: 0xe9e3d6, storey: 3.4, parapet: { h: 0.25, w: 0.3, out: 0.3, hex: cast } })
+  const lo = b.high, wing = b.main
+  const hall = k.tower([methodist, [[[673.4, 954.2], [688.9, 954], [688.9, 972], [673.4, 972]]], 0, ''], () => [{ type: 'none' }], { base: lo, main: 7.6, tiers: [], roof: 0xe9e3d6, parapet: { h: 0.2, w: 0.3, out: 0.02, hex: cast } }), hi = 7.6
+  for (const e of b.edges) if (e.l < 2.4) k.zone(e, lo, wing, { mat: 'brick', hex: brick })
+  for (const e of hall.edges) {
+    if (e.n[1] > -0.9) { k.zone(e, lo, hi, { mat: 'brick', hex: brick }); if (Math.abs(e.n[0]) > 0.9) for (let u = 1.6; u < e.l - 0.5; u += 2.3) { k.on(e, u, (lo + hi) / 2, 0.03, 0.62, hi - lo - 0.5, 0.05, 0xd9cdb8, 'f'); k.glazed(e, u - 0.24, u + 0.24, lo + 0.35, hi - 0.35, 0.06, 0x6c7a82, u | 0, 1) } continue }
+    // Eleven shallow scoops bowing toward the street, a little taller than the hall.
+    const n = 11, w = (e.l + 0.6) / n, bow = (u) => 0.25 + 1.1 * Math.sin(Math.PI * Math.min(1, Math.max(0, u / (e.l + 0.6)))), top = hi + 0.9
+    for (let i = 0; i < n; i++) for (let j = 0; j < 4; j++) {
+      const U = (q) => i * w + q * w / 4, D = (q) => bow(U(q)) - 0.22 * Math.sin(Math.PI * q / 4), p = (q, y) => k.P(e, U(q) - 0.3, y, D(q)), g = [1, 0.95, 0.98, 1.03][j]
+      k.quad('wall concrete', p(j, lo - 0.2), p(j + 1, lo - 0.2), p(j + 1, top), p(j, top), cast, [0, 0, 0.2, 2], g); k.quad('paint', p(j, top), p(j + 1, top), k.P(e, U(j + 1) - 0.3, top, -0.1), k.P(e, U(j) - 0.3, top, -0.1), cast)
+    }
+    for (const u of [-0.3, e.l + 0.3]) k.on(e, u, (lo + top) / 2, 0.05, 0.12, top - lo, 0.42, cast, 'frl')
+    const c = e.l * 0.62, d = bow(c) + 0.12; k.on(e, c, lo + 3.5, d, 0.2, 2.9, 0.16, 0x7d2a2a, 'frltu'); k.on(e, c, lo + 4, d, 1.5, 0.2, 0.16, 0x7d2a2a, 'frltu')
+  }
 }
 export const buildings = [
   { ids: [sus], name: 'ISTB 10', match: 'photo', refs: [wiki + 'ASU_Main_-_School_of_Sustainability_-_2009-01-30.JPG'], build: istb10 },
@@ -144,6 +180,8 @@ export const buildings = [
   { ids: [ut], name: 'University Towers', match: 'photo', refs: [wiki + 'University_Towers,_north_building,_Tempe,_AZ.jpg'], build: uTowers },
   { ids: [mash], name: 'Mill Avenue residence hall', match: 'approximate', refs: ['https://disrupt.asu.edu/2024-25/creativity-and-connection', 'https://cfo.asu.edu/mill-ave-housing'], build: millHall },
   { ids: [oliv, atmos, canopy, uhouse], name: 'Student high-rises', match: 'approximate', refs: ['https://www.pac-clad.com/case-study/oliv-apartments/'], build: highRise },
-  { ids: decks, name: 'Apache, Novus and Tyler garages', match: 'approximate', refs: [], build: garages },
-  { ids: [methodist], name: 'First United Methodist', match: 'approximate', refs: [], build: drum },
+  { ids: [novus], name: 'Novus Place garage', match: 'matched', refs: ['https://cfo.asu.edu/novus-parking-structure'], build: (k, rows) => garages(k, rows, [novus]) },
+  { ids: [decks[0], decks[2]], name: 'Apache and Tyler garages', match: 'approximate', refs: [], build: (k, rows) => garages(k, rows, [decks[0], decks[2]]) },
+  { ids: [vistaDeck], name: 'Vista del Sol garage', match: 'matched', refs: ['https://commons.wikimedia.org/wiki/Category:Parking_garages_at_Arizona_State_University_Tempe_campus'], build: vistaGarage },
+  { ids: [methodist], name: 'First United Methodist', match: 'approximate', refs: ['https://shipoffools.com/mystery-worshipper/first-united-methodist-tempe-arizona-usa/'], build: church },
 ]

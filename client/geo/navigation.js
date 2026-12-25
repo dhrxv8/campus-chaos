@@ -110,7 +110,15 @@ for(const t of palmCourt){
  }
 }
 // Bilinear sampling of pixel-centred DEM. Height in simulation units relative to NAVD88 355 m.
-export function elevation(x,z){
+// The dining court west of Hayden Library lies one storey below the lawn, down two flights of steps.
+export const court={x0:719.4,x1:735.8,z0:1151.1,z1:1170,deep:2.6,stair:[725.6,729.3]}
+function sunk(x,z){
+ if(x<court.x0||x>court.x1||z<court.z0||z>court.z1)return 0
+ if(x<court.stair[0]||x>court.stair[1]||z<1160.8)return court.deep
+ return court.deep*(z>1169.4?0:z>1165.6?(1169.4-z)/7.6:z>1164.4?.5:.5+(1164.4-z)/7.2)
+}
+export const elevation=(x,z)=>lawn(x,z)-sunk(x,z)
+export function lawn(x,z){
  const u=Math.min(566.99999,Math.max(0,x/g.W*568-.5)), v=Math.min(596.99999,Math.max(0,z/g.H*598-.5))
  const i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j,o=i+j*568,h=g.terrain
  return ((h[o]*(1-a)+h[o+1]*a)*(1-b)+(h[o+568]*(1-a)+h[o+569]*a)*b)/(10*g.unit)

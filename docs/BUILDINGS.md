@@ -5,6 +5,7 @@ Outlines come from OpenStreetMap and roof heights from USGS lidar, except a few 
 ## Matched
 The main sides were compared with photos. Sides that no photo shows are inferred.
 
+- All Saints Catholic Newman Center ([ref 1](https://icfmag.com/2014/05/all-saints-catholic-newman-center/))
 - Arena ([ref 1](https://commons.wikimedia.org/wiki/Category:Desert_Financial_Arena))
 - Armstrong Hall ([ref 1](https://commons.wikimedia.org/wiki/Category:Armstrong_Hall_%28Arizona_State_University%29), [ref 2](https://tours.asu.edu/tempe/armstrong-hall))
 - Art Building ([ref 1](https://commons.wikimedia.org/wiki/File:Arizona_State_University,_Tempe_Main_Campus,_Tempe,_AZ_-_panoramio_%28133%29.jpg), [ref 2](https://commons.wikimedia.org/wiki/File:Architecture,_Arizona_State_University,_Tempe,_AZ_-_David_Pinter,_davidpinter.com_-_panoramio_%2814%29.jpg), [ref 3](https://commons.wikimedia.org/wiki/File:Architecture,_Arizona_State_University,_Tempe,_AZ_-_David_Pinter,_davidpinter.com_-_panoramio_%2817%29.jpg), [ref 4](https://commons.wikimedia.org/wiki/File:Architecture,_Arizona_State_University,_Tempe,_AZ_-_David_Pinter,_davidpinter.com_-_panoramio_%2819%29.jpg))
@@ -19,6 +20,7 @@ The main sides were compared with photos. Sides that no photo shows are inferred
 - Bulldog Hall ([ref 1](https://tours.asu.edu/tempe/bulldog-hall))
 - Business Administration ([ref 1](https://commons.wikimedia.org/wiki/Category:Business_Administration_building_%28Arizona_State_University%29))
 - Business Administration C Wing ([ref 1](https://commons.wikimedia.org/wiki/Category:Business_Administration_C_Wing), [ref 2](https://commons.wikimedia.org/wiki/Category:McCord_Hall))
+- Campus garages ([ref 1](https://azbigmedia.com/real-estate/mccarthy-completes-mill-avenue-parking-structure-for-asu/), [ref 2](https://commons.wikimedia.org/wiki/Category:Parking_garages_at_Arizona_State_University_Tempe_campus))
 - Campus Store ([ref 1](https://tours.asu.edu/tempe/sun-devil-campus-stores))
 - Center for Family Studies ([ref 1](https://tours.asu.edu/tempe/center-family-studies))
 - Central Plant ([ref 1](https://commons.wikimedia.org/wiki/File:Arizona_State_University_Campus,_Tempe,_Arizona_-_panoramio_%2876%29.jpg))
@@ -44,6 +46,7 @@ The main sides were compared with photos. Sides that no photo shows are inferred
 - Hassayampa Academic Village ([ref 1](https://commons.wikimedia.org/wiki/Category:Hassayampa_Academic_Village))
 - Hayden Hall ([ref 1](https://commons.wikimedia.org/wiki/File:Hayden_Hall,_Arizona_State_University,_Apache_Boulevard,_Tempe,_AZ.jpg))
 - Hayden Library ([ref 1](https://commons.wikimedia.org/wiki/Category:Charles_Trumbull_Hayden_Library))
+- Hayden Library west court ([ref 1](https://commons.wikimedia.org/wiki/Category:Charles_Trumbull_Hayden_Library))
 - Interdisciplinary A ([ref 1](https://commons.wikimedia.org/wiki/Category:Interdisciplinary_A_%28Arizona_State_University%29))
 - Interdisciplinary B ([ref 1](https://commons.wikimedia.org/wiki/Category:Interdisciplinary_B_%28Arizona_State_University%29))
 - Irish Hall ([ref 1](https://tours.asu.edu/tempe/irish-hall))
@@ -67,6 +70,7 @@ The main sides were compared with photos. Sides that no photo shows are inferred
 - Neeb Hall ([ref 1](https://commons.wikimedia.org/wiki/File:Arizona_State_University,_Tempe_Main_Campus,_Tempe,_AZ_-_panoramio_%2893%29.jpg))
 - Nelson Fine Arts Center ([ref 1](https://commons.wikimedia.org/wiki/Category:Arizona_State_University_Art_Museum))
 - Noble Library ([ref 1](https://tours.asu.edu/tempe/noble-library), [ref 2](https://lib.asu.edu/locations/noble))
+- Novus Place garage ([ref 1](https://cfo.asu.edu/novus-parking-structure))
 - Old Main and fountain ([ref 1](https://commons.wikimedia.org/wiki/Category:Old_Main_%28Arizona_State_University%29))
 - Old St. Mary's Church ([ref 1](https://en.wikipedia.org/wiki/Old_St._Mary's_Church_%28Tempe,_Arizona%29))
 - Palo Verde East and West, POD Market
@@ -81,6 +85,7 @@ The main sides were compared with photos. Sides that no photo shows are inferred
 - Social Sciences ([ref 1](https://commons.wikimedia.org/wiki/Category:Social_Sciences_Building_%28Arizona_State_University%29))
 - Stadium south building ([ref 1](https://commons.wikimedia.org/wiki/Category:Sun_Devil_Stadium))
 - Stauffer Communication Arts ([ref 1](https://commons.wikimedia.org/wiki/Category:Stauffer_Communication_Arts_Building))
+- Student Pavilion ([ref 1](https://archello.com/nl/project/arizona-state-university-student-pavilion), [ref 2](https://hga.com/projects/arizona-state-university-student-pavilion/))
 - Student Services ([ref 1](https://commons.wikimedia.org/wiki/Category:Student_Services_Building_%28Arizona_State_University%29))
 - Sun Devil Fitness Complex ([ref 1](https://commons.wikimedia.org/wiki/Category:Sun_Devil_Fitness_Complex))
 - Sun Devil Fitness Complex addition ([ref 1](https://www.sasaki.com/projects/arizona-state-university-sun-devil-fitness-complex/), [ref 2](https://www.architectmagazine.com/project-gallery/arizona-state-university-sun-devil-fitness-complex), [ref 3](https://commons.wikimedia.org/wiki/Category:Sun_Devil_Fitness_Complex))
@@ -93,6 +98,7 @@ The main sides were compared with photos. Sides that no photo shows are inferred
 - University Drive footbridges
 - University Towers ([ref 1](https://commons.wikimedia.org/wiki/File:University_Towers,_north_building,_Tempe,_AZ.jpg))
 - Urban Systems Engineering ([ref 1](https://tours.asu.edu/tempe/urban-systems-engineering))
+- Vista del Sol garage ([ref 1](https://commons.wikimedia.org/wiki/Category:Parking_garages_at_Arizona_State_University_Tempe_campus))
 - Walton Center ([ref 1](https://tours.asu.edu/tempe/walton-center-planetary-health), [ref 2](https://www.burohappold.com/projects/arizona-state-university-the-rob-and-melani-walton-center-for-planetary-health/))
 - West Hall ([ref 1](https://commons.wikimedia.org/wiki/Category:West_Hall_%28Arizona_State_University%29), [ref 2](https://tours.asu.edu/tempe/west-hall))
 - Wexler Hall ([ref 1](https://tours.asu.edu/tempe/charles-wexler-hall))
@@ -101,18 +107,14 @@ The main sides were compared with photos. Sides that no photo shows are inferred
 ## Approximate
 Right place, outline and general look, but few photos were found, or some sides are guessed.
 
-- All Saints Catholic Newman Center ([ref 1](https://icfmag.com/2014/05/all-saints-catholic-newman-center/))
-- Apache, Novus and Tyler garages
-- Campus garages ([ref 1](https://azbigmedia.com/real-estate/mccarthy-completes-mill-avenue-parking-structure-for-asu/), [ref 2](https://commons.wikimedia.org/wiki/Category:Parking_garages_at_Arizona_State_University_Tempe_campus))
+- Apache and Tyler garages
 - Engineering Center A to F ([ref 1](https://commons.wikimedia.org/wiki/File:Architecture,_Arizona_State_University_Campus,_Tempe,_Arizona_-_panoramio_%285%29.jpg), [ref 2](https://commons.wikimedia.org/wiki/File:Architecture,_Arizona_State_University_Campus,_Tempe,_Arizona_-_panoramio_%286%29.jpg))
-- First United Methodist
-- Hayden Library west court ([ref 1](https://commons.wikimedia.org/wiki/Category:Charles_Trumbull_Hayden_Library))
+- First United Methodist ([ref 1](https://shipoffools.com/mystery-worshipper/first-united-methodist-tempe-arizona-usa/))
 - Institute of Religion
 - Mill Avenue residence hall ([ref 1](https://disrupt.asu.edu/2024-25/creativity-and-connection), [ref 2](https://cfo.asu.edu/mill-ave-housing))
 - Mirabella ([ref 1](https://ankrommoisan.com/projects/mirabella-asu/))
 - Student Health Services ([ref 1](https://commons.wikimedia.org/wiki/Category:Health_Service_Building_%28Arizona_State_University%29))
 - Student high-rises ([ref 1](https://www.pac-clad.com/case-study/oliv-apartments/))
-- Student Pavilion ([ref 1](https://archello.com/nl/project/arizona-state-university-student-pavilion), [ref 2](https://hga.com/projects/arizona-state-university-student-pavilion/))
 - Terrace Road garage
 - University Gateway ([ref 1](https://news.asu.edu/20250114-university-news-new-facilities-focus-enhancing-university-experience))
 - Veterans Way apartments

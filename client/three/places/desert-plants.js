@@ -4,7 +4,7 @@
 import * as T from 'three'
 import { rng } from '../../core/config.js'
 import { coverAt, onPath } from '../../geo/cartography.js'
-import { blocked } from '../../geo/navigation.js'
+import { blocked, court } from '../../geo/navigation.js'
 import { medianAt } from './medians.js'
 const CELL = 16, REACH = 58
 const col = new T.Color()
@@ -135,7 +135,7 @@ export function build(root, { elevation }) {
       const median = medianAt(x, z), kind = median ? 2 : coverAt(x, z)
       // Beds are planted thickly, open gravel only here and there.
       if (pick > (kind === 2 ? 0.62 : kind === 0 ? 0.17 : 0)) continue
-      if (blocked(x, z, 0.55) || (!median && onPath(x, z, 0.55))) continue
+      if (blocked({ x, y: z }) || (x > court.x0 - 1 && x < court.x1 + 1 && z > court.z0 - 1 && z < court.z1 + 3) || (!median && onPath(x, z, 0.55))) continue
       // Neighbours tend to match, as planted beds do.
       const drift = Math.floor(3 * Math.sin(x * 0.19 + 1) + 3 * Math.cos(z * 0.23) + 6 + what * 2.2)
       const tall = !median && what > 0.93 && !onPath(x, z, 1.6)
