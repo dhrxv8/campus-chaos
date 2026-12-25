@@ -138,5 +138,17 @@
  {"id": "cx-ecg-s", "name": "Engineering Center G and labs from the south-west", "eye": [33.419659, -111.932868, 30.0], "aim": [33.419948, -111.932059, 2.0], "fov": 60.0, "clear": false},
  {"id": "cx-wex-sw", "name": "Wexler Hall from Palm Walk", "eye": [33.420222, -111.932644, 9.0], "aim": [33.420597, -111.932231, 10.0], "fov": 75.0, "clear": false},
  {"id": "cx-erc-se", "name": "Engineering Research Center from the south", "eye": [33.419126, -111.931147, 24.0], "aim": [33.419515, -111.931371, 12.0], "fov": 75.0, "clear": false},
- {"id": "cx-lab-sw", "name": "Engineering labs from Orange Street", "eye": [33.41826, -111.932231, 14.0], "aim": [33.418722, -111.932111, 3.0], "fov": 75.0, "clear": false}
+ {"id": "cx-lab-sw", "name": "Engineering labs from Orange Street", "eye": [33.41826, -111.932231, 14.0], "aim": [33.418722, -111.932111, 3.0], "fov": 75.0, "clear": false},
+ {"id": "cx-gwc-sw", "name": "Goldwater Center from the south-west", "eye": [33.420193, -111.930803, 1.7], "aim": [33.420525, -111.930545, 11.0], "fov": 80.0, "clear": false},
+ {"id": "cx-gwc-se", "name": "Goldwater Center from the south-east", "eye": [33.420135, -111.929874, 16.0], "aim": [33.420669, -111.93039, 11.0], "fov": 70.0, "clear": false},
+ {"id": "cx-gwc-nw", "name": "Goldwater Center from the north-west", "eye": [33.421405, -111.930803, 4.0], "aim": [33.421001, -111.930545, 11.0], "fov": 80.0, "clear": false},
+ {"id": "cx-sco-se", "name": "Schwada from the south-east", "eye": [33.418347, -111.930012, 2.5], "aim": [33.418794, -111.930459, 5.0], "fov": 75.0, "clear": false},
+ {"id": "cx-sco-w", "name": "Schwada from the north-west", "eye": [33.419414, -111.931113, 18.0], "aim": [33.41901, -111.930597, 3.0], "fov": 70.0, "clear": false},
+ {"id": "cx-ist1-se", "name": "ISTB 1 from Orange Street", "eye": [33.418246, -111.931078, 3.0], "aim": [33.418722, -111.931371, 9.0], "fov": 78.0, "clear": false},
+ {"id": "cx-ist1-s", "name": "ISTB 1 court and prow", "eye": [33.418289, -111.93144, 1.7], "aim": [33.418693, -111.931285, 8.0], "fov": 80.0, "clear": false},
+ {"id": "cx-ist1-ne", "name": "ISTB 1 from the north-east", "eye": [33.419443, -111.930769, 22.0], "aim": [33.41901, -111.931319, 8.0], "fov": 65.0, "clear": false},
+ {"id": "cx-ist2-e", "name": "ISTB 2 from McAllister Avenue", "eye": [33.420857, -111.928859, 1.7], "aim": [33.42103, -111.92922, 6.0], "fov": 80.0, "clear": false},
+ {"id": "cx-ist2-w", "name": "ISTB 2 from the north-west", "eye": [33.421391, -111.93039, 14.0], "aim": [33.421059, -111.929823, 4.0], "fov": 70.0, "clear": false},
+ {"id": "cx-ist5-sw", "name": "ISTB 5 from Tyler Mall", "eye": [33.42028, -111.931371, 1.7], "aim": [33.420482, -111.931027, 4.0], "fov": 80.0, "clear": false},
+ {"id": "cx-ist5-n", "name": "ISTB 5 stepped wing", "eye": [33.421318, -111.930683, 14.0], "aim": [33.420886, -111.930975, 4.0], "fov": 75.0, "clear": false}
 ]
