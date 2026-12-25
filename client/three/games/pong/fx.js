@@ -80,7 +80,7 @@ export function effects(root) {
     puff(x, y, z, to, n = 34) {
       for (let i = 0; i < n; i++) {
         const k = r()
-        soft.add({ x: x + both() * 0.03, y: y + r() * 0.05, z: z + both() * 0.03, vx: (to[0] - x) * (0.45 + k * 0.7) + both() * 0.15, vy: 0.35 + r() * 0.5, vz: (to[2] - z) * (0.45 + k * 0.7) + both() * 0.15, lift: 0.1, r: 0.08, grow: 0.3, life: 1.5 + r() * 1.1, c: [0.4 + r() * 0.16, 0.6 + r() * 0.12, 0.14], a: 0.24, spin: both(), drag: 0.7 })
+        soft.add({ x: x + both() * 0.03, y: y + r() * 0.05, z: z + both() * 0.03, vx: (to[0] - x) * (0.45 + k * 0.7) + both() * 0.15, vy: 0.35 + r() * 0.5, vz: (to[2] - z) * (0.45 + k * 0.7) + both() * 0.15, lift: 0.1, r: 0.07, grow: 0.24, life: 1.5 + r() * 1.1, c: [0.4 + r() * 0.16, 0.6 + r() * 0.12, 0.14], a: 0.17, spin: both(), drag: 0.7 })
       }
     },
     geyser(x, y, z, tint, k) {

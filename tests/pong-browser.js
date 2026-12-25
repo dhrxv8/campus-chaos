@@ -175,6 +175,16 @@ try {
     const racks = await Promise.all([ann, bob, cy].map((p) => p.locator('.pong .rack b').allInnerTexts()))
     console.log('Racks seen by Ann, Bob and the watcher:', JSON.stringify(racks))
     assert.deepEqual([...racks[0]].reverse(), racks[1])
+    // Bob's tab stops drawing, as a hidden tab does, while Ann plays on. Then it comes back.
+    await bob.evaluate(() => { const real = window.requestAnimationFrame.bind(window), held = []; window.requestAnimationFrame = (f) => held.push(f); window.wake = () => { window.requestAnimationFrame = real; held.splice(0).forEach((f) => real(f)) } })
+    await ann.waitForTimeout(32000)
+    assert.ok(await ann.locator('.pong .foot').count(), 'the match goes on for Ann')
+    await bob.evaluate(() => window.wake())
+    await bob.waitForTimeout(900)
+    const after = await Promise.all([ann, bob].map((p) => p.locator('.pong .rack b').allInnerTexts()))
+    console.log('After Bob slept 32 s:', JSON.stringify(after))
+    await Promise.all([shot(ann, 'woke-ann'), shot(bob, 'woke-bob')])
+    assert.deepEqual([...after[0]].reverse(), after[1])
   }
   assert.deepEqual(a.errors, [])
   console.log(part, 'passed')

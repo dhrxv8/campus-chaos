@@ -111,7 +111,9 @@ export function people(kit, field) {
       while (seats.length > list.length) { seats.pop()?.body.remove(); keys.pop() }
       const foes = act && 1 - team(act.seat)
       seats.forEach((a, i) => {
-        const s = side(team(i)), from = spot(i, n), mine = act?.seat === i, feel = moods[i]?.until > now ? moods[i] : null
+        const s = side(team(i)), from = spot(i, n), mine = act?.seat === i, own = moods[i]?.until > now ? moods[i] : null, pal = n > 2 && moods[(i + 2) % 4]
+        // A partner feels it too, a beat later.
+        const feel = own || (pal && pal.until > now && now > pal.at + 0.18 ? { at: pal.at + 0.18, how: pal.how === 'hands' ? 'palm' : pal.how } : null)
         // The ball decides where a thrower stands. Partners spread out so nobody shares a hoodie.
         const wait = !mine && n > 2, x = wait ? s * (i < 2 ? 0.42 : -0.42) : from.x - a.shoulder * s, z = s * (RELEASE.z + 0.6 + (wait && act && team(i) !== foes ? 0.22 : 0)), k = a.fresh ? 1 : 1 - Math.exp(-dt * 7)
         a.fresh = false

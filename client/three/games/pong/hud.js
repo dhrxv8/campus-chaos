@@ -23,7 +23,7 @@ const css = `
 .pong .ring{left:0;top:0;width:86px;height:86px;margin:-43px;border-radius:50%;display:none;place-items:center;font-size:19px;text-shadow:0 2px 4px #000}
 .pong .ring::before,.pong .ring::after{content:"";position:absolute;inset:0;border-radius:50%;border:5px solid #fff8;transform:scale(var(--k,1))}
 .pong .ring::after{transform:none;border-color:#ffcd42}.pong .ring.hot{color:#17101f;text-shadow:none}.pong .ring.hot::after{background:#3fe0cc;border-color:#fff;z-index:-1}
-@media(max-width:760px){.pong .racks{top:auto;bottom:max(104px,calc(env(safe-area-inset-bottom) + 90px));gap:6px}.pong .rack{padding:5px 9px 5px 6px}.pong .rack svg{width:34px;height:30px}.pong .rack b{font-size:18px}.pong .say{top:104px}.pong .foot{font-size:16px}}
+@media(max-width:760px){.pong .racks{top:auto;bottom:max(150px,calc(env(safe-area-inset-bottom) + 140px));gap:6px}.pong .rack{padding:5px 9px 5px 6px}.pong .rack svg{width:34px;height:30px}.pong .rack b{font-size:18px}.pong .say{top:104px}.pong .foot{font-size:16px;bottom:max(66px,calc(env(safe-area-inset-bottom) + 58px))}}
 @media(prefers-reduced-motion:reduce){.pong .say.in{animation-duration:.01s}}
 `
 const hex = (n) => '#' + n.toString(16).padStart(6, '0')
