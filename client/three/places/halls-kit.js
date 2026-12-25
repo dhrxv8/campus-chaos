@@ -301,10 +301,10 @@ export class Kit {
     for (const [key, { pos, nor, uv, col }] of this.bins) {
       const g = new T.BufferGeometry(), f = (n, a, k) => g.setAttribute(n, new T.Float32BufferAttribute(a, k))
       f('position', pos, 3); f('normal', nor, 3)
-      const wall = key.startsWith('skin ')
+      const wall = /^(skin |wall |win)/.test(key)
       if (key !== 'paint') f('uv', uv, 2)
       if (key === 'paint' || wall) f('color', col, 3)
-      const mat = key === 'paint' ? painted : wall ? skin(key.slice(5)) : key === 'sign' ? board : key === 'lobby' ? lobby() : this.m[key]
+      const mat = key === 'paint' ? painted : key.startsWith('skin ') ? skin(key.slice(5)) : key === 'sign' ? board : key === 'lobby' ? lobby() : this.m[key]
       const o = mesh(root, g, mat, 0, 0, 0)
       o.name = this.name + ' ' + key
       o.castShadow = key === 'paint' || wall

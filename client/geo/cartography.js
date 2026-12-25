@@ -20,6 +20,16 @@ const cover=new Grid(),tones={1:'#7f9a55',2:'#8f7f5c',4:'#b9846a',5:'#a89d90',6:
 for(const [kind,rows] of ground)for(const rings of rows){
  const f={kind,rings,order:layers.length};layers.push(f);cover.add(f,rings[0],.5)
 }
+// Lawns that were dormant and brown on the photo day, so the trace read them as gravel: the round
+// lawn between the two Palo Verde domes. Placed from the domes, sized from the same photo.
+{
+ const domes=g.buildings.filter(([id,r])=>(id===3444657||id===3444658)&&r[0].length>18).map(([,r])=>r[0].reduce((a,p)=>[a[0]+p[0]/r[0].length,a[1]+p[1]/r[0].length],[0,0])).sort((a,b)=>a[0]-b[0])
+ if(domes.length===2){
+  const [[a,b],[c,d]]=domes,l=c-a,x=a+l*.503,y=(b+d)/2+l*.041
+  const f={kind:1,rings:[Array.from({length:40},(_,i)=>[x+l*.215*Math.cos(i*.15708),y+l*.215*Math.sin(i*.15708)])],order:layers.length}
+  layers.push(f);cover.add(f,f.rings[0],.5)
+ }
+}
 // Round the corners of traced outlines.
 function soft(c,ring){
  const n=ring.length,mid=i=>[(ring[i%n][0]+ring[(i+1)%n][0])/2,(ring[i%n][1]+ring[(i+1)%n][1])/2]

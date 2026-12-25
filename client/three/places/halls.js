@@ -1,5 +1,6 @@
 // Residence halls and dining halls. The halls themselves are in the halls-*.js files.
 import { nightfall } from './halls-kit.js'
+import { glow } from './campus/kit.js'
 import { north, owns as northern } from './halls-north.js'
 import { homes, owns as others, looks as plain } from './halls-homes.js'
 import { shades } from '../../geo/landscape.js'
@@ -18,5 +19,5 @@ export const report = []
 export function build(root, { m }) {
   report.length = 0
   for (const hall of [...north, ...south, ...homes]) report.push(hall(root, m))
-  return (t, day) => nightfall(day)
+  return (t, day) => { nightfall(day); glow(day) }
 }
