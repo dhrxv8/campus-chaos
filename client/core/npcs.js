@@ -637,6 +637,30 @@ function surprise(g) {
   s.nextShow = g.time + (g.npcs.find((n) => n.who === 'moonwalk').script ? 40 : 4)
 }
 
+// Personal space. Nobody stands inside anybody else, players included.
+const ROOM = 0.72
+function shuffle(n, dx, dy) {
+  const q = { x: n.x + dx, y: n.y + dy }
+  if (n.zone ? !hitsFurniture({ ...n, ...q }) : !blocked(q)) Object.assign(n, q)
+}
+function spread(people, players) {
+  people.sort((a, b) => a.x - b.x)
+  for (let i = 0; i < people.length; i++) {
+    const a = people[i]
+    for (let j = i + 1; j < people.length && people[j].x - a.x < ROOM; j++) {
+      const b = people[j], x = b.x - a.x, y = b.y - a.y, d = Math.hypot(x, y)
+      if (d >= ROOM) continue
+      const k = d > 0.01 ? ((ROOM - d) * 0.22) / d : 0, u = k ? x * k : 0.05, v = k ? y * k : 0.03
+      shuffle(a, -u, -v)
+      shuffle(b, u, v)
+    }
+    for (const p of players) {
+      const x = a.x - p.x, y = a.y - p.y, d = Math.hypot(x, y)
+      if (d < 0.85 && !p.vehicle) shuffle(a, d > 0.01 ? ((0.85 - d) * 0.3 * x) / d : 0.05, d > 0.01 ? ((0.85 - d) * 0.3 * y) / d : 0.05)
+    }
+  }
+}
+
 // ---- One tick --------------------------------------------------------------------
 export function npcTick(g, dt) {
   const s = g.npc
@@ -659,7 +683,11 @@ export function npcTick(g, dt) {
   s.scripts = s.scripts.filter((a) => !a.over)
   // Nobody can see the rest, so they wait.
   for (const n of g.npcs) if (n.far < AWAKE || n.script || n.zone) step(g, n, dt)
-  for (const room of s.rooms.values()) for (const n of room) indoors(g, n, dt)
+  spread(g.npcs.filter((n) => !n.zone && n.far < AWAKE), outdoors(g))
+  for (const [zone, room] of s.rooms) {
+    for (const n of room) indoors(g, n, dt)
+    spread(room.concat(g.npcs.filter((n) => n.zone === zone)), [...g.players.values()].filter((p) => p.zone === zone))
+  }
 }
 export function npcsFor(g, p, near) {
   const all = g.npcs.filter((n) => (n.zone || '') === p.zone && near(n))

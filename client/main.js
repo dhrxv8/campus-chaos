@@ -695,14 +695,14 @@ function frame(ms) {
           ? '<kbd>E</kbd> Ride ' + MODES[v.mode]
           : passenger
             ? '<kbd>E</kbd> Ride with ' + escape(passenger.name)
+            : npcHint(state) ? npcHint(state)
             : dist(p, s) < 3.3 && s.id === 'plaza'
               ? ' <kbd>E</kbd> Plaza vote · <kbd>J</kbd> Missions · <kbd>C</kbd> Social'
-              : npcHint(state) ||
-              (dist(p, s) < 2.35 && s.w
+              : dist(p, s) < 2.35 && s.w
                 ? '<kbd>E</kbd> Enter ' + s.name
                 : p.task
                   ? 'Hold <kbd>Shift</kbd> to sprint'
-                  : dist(p,s)<2.45?'<kbd>E</kbd> '+escape(s.name):'<kbd>WASD</kbd> Move · <kbd>J</kbd> Missions · <kbd>C</kbd> Social')
+                  : dist(p,s)<2.45?'<kbd>E</kbd> '+escape(s.name):'<kbd>WASD</kbd> Move · <kbd>J</kbd> Missions · <kbd>C</kbd> Social'
     $('#event').hidden = !state.event
     if (state.event)
       $('#event').textContent =

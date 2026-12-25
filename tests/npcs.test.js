@@ -85,6 +85,19 @@ test('every building and party has people, who stay inside it', () => {
   run(g, 1)
   assert.equal(g.npc.rooms.size, 0)
 })
+test('nobody stands inside anybody else', () => {
+  const { g } = campus(), p = g.add('a', {})
+  for (const id of ['plaza', 'mill']) {
+    put(g, p, id, 1, 2)
+    run(g, 20)
+    let checks = 0, touching = 0
+    run(g, 30, () => {
+      const near = seen(g, p)
+      near.forEach((a, i) => near.slice(i + 1).forEach((b) => { checks++; if (dist(a, b) < 0.4) touching++ }))
+    })
+    assert.ok(touching / checks < 0.002, touching + ' of ' + checks)
+  }
+})
 test('Space talks to a character and never steals a mission or a building', () => {
   const { g } = campus(), p = g.add('a', {}), pete = g.npcs.find((n) => n.who === 'pete')
   run(g, 1)
@@ -132,7 +145,10 @@ test('hold the door: waiting is rewarded, leaving is remembered inside', () => {
 test('Moonwalk Guy ambushes, indoors too, and backs away facing you', () => {
   for (const zone of ['', 'hayden', 'party']) {
     const { g } = campus(), p = g.add('a', {}), q = g.add('b', {}), guy = g.npcs.find((n) => n.who === 'moonwalk')
-    if (zone === 'party') g.action(p, { t: 'party' })
+    if (zone === 'party') {
+      g.remove(q)
+      g.action(p, { t: 'party' })
+    }
     else if (zone) for (const a of [p, q]) Object.assign(a, { zone, x: sites[zone].x, y: sites[zone].y })
     const joiner = zone === 'party' ? p : q
     until(g, 120, () => script(g, 'show')?.stage === 'invite')
