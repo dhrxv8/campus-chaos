@@ -359,7 +359,7 @@
  {"id": "gr-homes-air", "name": "Houses south of University Drive", "eye": [33.419299, -111.941005, 28], "aim": [33.420453, -111.942123, 1], "fov": 62, "hour": 10.5, "clear": true},
  {"id": "gr-homes", "name": "A Tempe side street", "eye": [33.420222, -111.941211, 1.8], "aim": [33.420741, -111.941693, 2], "fov": 68},
  {"id": "gr-omni", "name": "Omni Tempe at University Drive", "eye": [33.422184, -111.940093, 2], "aim": [33.421535, -111.939405, 16], "fov": 72, "hour": 10.5, "clear": true},
- {"id": "gr-union", "name": "Union Tempe and downtown towers", "eye": [33.421968, -111.937908, 2], "aim": [33.422761, -111.937272, 26], "fov": 74, "hour": 10.5, "clear": true},
+ {"id": "gr-union", "name": "Union Tempe and downtown towers", "eye": [33.423338, -111.938235, 1.9], "aim": [33.42279, -111.937444, 24], "fov": 74, "hour": 10.5, "clear": true},
  {"id": "gr-apache", "name": "Apache Boulevard towers", "eye": [33.414683, -111.925264, 2], "aim": [33.415115, -111.924197, 12], "fov": 70, "hour": 10.5, "clear": true},
  {"id": "gr-apache-air", "name": "Vertex and the Apache apartment courts", "eye": [33.414827, -111.922511, 55], "aim": [33.416846, -111.923801, 4], "fov": 60, "hour": 10.5, "clear": true},
  {"id": "gr-nexa", "name": "Nexa and the south-east houses", "eye": [33.412663, -111.920275, 40], "aim": [33.413961, -111.918726, 5], "fov": 62, "hour": 10.5, "clear": true},
