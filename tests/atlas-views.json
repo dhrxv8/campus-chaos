@@ -159,5 +159,17 @@
  {"id": "ca-mu-sign", "name": "Memorial Union, folded canopy and sign", "eye": [33.418288, -111.934612, 2.0], "aim": [33.418145, -111.934536, 4.0], "fov": 74.0, "clear": false},
  {"id": "ca-mu-door", "name": "Memorial Union, west doors", "eye": [33.417436, -111.934913, 2.0], "aim": [33.417452, -111.934777, 4.0], "fov": 74.0, "clear": false},
  {"id": "ca-coor-s", "name": "Coor Hall, sloping wall", "eye": [33.419033, -111.936993, 2.0], "aim": [33.419183, -111.936996, 6.0], "fov": 80.0, "clear": false},
- {"id": "ca-coor-w", "name": "Coor Hall from the west", "eye": [33.419137, -111.938245, 2.0], "aim": [33.419385, -111.937822, 10.0], "fov": 74.0, "clear": false}
+ {"id": "ca-coor-w", "name": "Coor Hall from the west", "eye": [33.419137, -111.938245, 2.0], "aim": [33.419385, -111.937822, 10.0], "fov": 74.0, "clear": false},
+ {"id": "ca-music-e", "name": "Music Building from the east", "eye": [33.418045, -111.937999, 2.0], "aim": [33.418116, -111.938682, 9.0], "fov": 66.0, "clear": false},
+ {"id": "ca-music-sw", "name": "Music Building, corner pavilion", "eye": [33.417617, -111.939776, 2.0], "aim": [33.417813, -111.939542, 5.0], "fov": 74.0, "clear": false},
+ {"id": "ca-music-s", "name": "Music Building from Gammage Parkway", "eye": [33.417213, -111.93893, 2.0], "aim": [33.417798, -111.938992, 7.0], "fov": 74.0, "clear": false},
+ {"id": "ca-music-air", "name": "Music Building from above", "eye": [33.417299, -111.938166, 45.0], "aim": [33.418073, -111.93894, 8.0], "fov": 55.0, "clear": true},
+ {"id": "ca-nelson-se", "name": "Nelson Fine Arts Center from the south-east", "eye": [33.418127, -111.937757, 2.0], "aim": [33.418505, -111.938029, 9.0], "fov": 74.0, "clear": false},
+ {"id": "ca-nelson-gate", "name": "Nelson Fine Arts Center, museum gate", "eye": [33.418475, -111.938464, 2.0], "aim": [33.418664, -111.938785, 6.0], "fov": 74.0, "clear": false},
+ {"id": "ca-nelson-air", "name": "Nelson Fine Arts Center from above", "eye": [33.4177, -111.938013, 45.0], "aim": [33.41865, -111.938424, 8.0], "fov": 55.0, "clear": true},
+ {"id": "ca-neeb-sw", "name": "Neeb Hall from the south-west", "eye": [33.420118, -111.937213, 2.0], "aim": [33.42028, -111.936928, 5.0], "fov": 72.0, "clear": false},
+ {"id": "ca-murdock-s", "name": "Murdock Lecture Hall from the south", "eye": [33.418241, -111.933322, 2.0], "aim": [33.418534, -111.933194, 6.0], "fov": 74.0, "clear": false},
+ {"id": "ca-murdock-w", "name": "Murdock Lecture Hall, decks", "eye": [33.418326, -111.933351, 2.0], "aim": [33.41852, -111.93328, 5.0], "fov": 78.0, "clear": false},
+ {"id": "ca-health-se", "name": "Student Health from the south-east", "eye": [33.420865, -111.932704, 2.0], "aim": [33.421145, -111.932868, 5.0], "fov": 74.0, "clear": false},
+ {"id": "ca-health-e", "name": "Student Health from the east", "eye": [33.421323, -111.932561, 2.0], "aim": [33.421318, -111.932902, 5.0], "fov": 80.0, "clear": false}
 ]
