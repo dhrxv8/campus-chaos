@@ -1,4 +1,5 @@
 // Memorial Union, Coor, languages, design and arts, University Club, Fulton Center, garages.
+import { Group } from 'three'
 import { elevation } from '../../../geo/navigation.js'
 import { find, nameOf, place, clear } from '../halls-kit.js'
 import { Campus, M, faces } from './kit.js'
@@ -199,6 +200,8 @@ const span = (e, a, b, axis = 0) => [(a - e.a[axis]) * e.t[axis], (b - e.a[axis]
 
 // ---- Memorial Union: buff brick boxes over glass, green steel, and the folded canopy on the north ----
 function union(k, rows) {
+  // Kept together under its own name, as the other campus landmarks are, so the scene can find it.
+  const build = k.build.bind(k); k.build = (root) => { const g = new Group(); g.name = 'Memorial Union'; root.add(g); return build(g) }
   const id = 28822637, base = ground(rows[id][0][1][0]), brick = 0xe2bd8b, green = 0x52695d, white = 0xe9e6de, roof = 0xe9e5dd, dark = 0x3a3733
   const cap = { roof, parapet: { h: 0.35, w: 0.4, out: 0.06, hex: 0xd9c3a5 } }, wall = { mat: 'brick', hex: brick }
   const glass = (o) => ({ type: 'curtain', col: 1.5, frame: white, tint: 0xd5dfe4, ...o })
