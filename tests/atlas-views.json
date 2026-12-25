@@ -336,5 +336,15 @@
   ],
   "fov": 60,
   "clear": true
- }
+ },
+ {"id": "br-palm-air", "name": "Palm Walk Bridge from the air", "eye": [33.422256, -111.93304, 22], "aim": [33.421968, -111.93273, 3], "fov": 50, "clear": true},
+ {"id": "br-palm-road", "name": "Palm Walk Bridge from University Drive", "eye": [33.421932, -111.932437, 1.7], "aim": [33.421996, -111.93273, 4], "fov": 60, "clear": false},
+ {"id": "br-palm-foot", "name": "Foot of the bridge, south end", "eye": [33.42152, -111.932747, 1.7], "aim": [33.421895, -111.93273, 4], "fov": 55, "clear": false},
+ {"id": "br-palm-foot-n", "name": "Foot of the bridge, north end", "eye": [33.422429, -111.932721, 1.7], "aim": [33.422112, -111.93273, 4], "fov": 55, "clear": false},
+ {"id": "br-palm-side", "name": "Abutment and leg", "eye": [33.422198, -111.932558, 1.7], "aim": [33.422083, -111.93273, 3], "fov": 65, "clear": false},
+ {"id": "br-rural-air", "name": "Rural Road bridge from the air", "eye": [33.4224, -111.927294, 28], "aim": [33.422011, -111.927758, 5], "fov": 55, "clear": true},
+ {"id": "br-rural-road", "name": "Rural Road bridge from the east", "eye": [33.421996, -111.927259, 1.7], "aim": [33.421996, -111.92775, 6], "fov": 60, "clear": false},
+ {"id": "br-rural-west", "name": "Rural Road bridge from the west", "eye": [33.422025, -111.928188, 1.7], "aim": [33.421996, -111.92775, 6], "fov": 60, "clear": false},
+ {"id": "br-rural-stair", "name": "North stairs", "eye": [33.422357, -111.927629, 1.7], "aim": [33.422271, -111.927844, 5], "fov": 65, "clear": false},
+ {"id": "br-rural-south", "name": "South stairs", "eye": [33.421722, -111.928016, 1.7], "aim": [33.421852, -111.927793, 5], "fov": 65, "clear": false}
 ]

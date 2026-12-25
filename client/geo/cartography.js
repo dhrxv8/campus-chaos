@@ -2,14 +2,16 @@ import {geo as g} from './tempe.js'
 import {Grid} from './navigation.js'
 // One drawing pass serves both the draped terrain and the north-up maps.
 const shapes=new Grid(), all=[]
-const collect=(kind,rings,width=0,name='')=>{
- const feature={kind,rings,width,name}
+// Modelled in client/three/places/bridges.js, so only the flat maps draw them.
+const raised=new Set([28740161,1123501297])
+const collect=(kind,rings,width=0,name='',above=false)=>{
+ const feature={kind,rings,width,name,above}
  shapes.add(feature,rings[0],width/2+.5);all.push(feature)
 }
 for(const [kind,rings,name] of g.land)collect(kind,rings,0,name)
 for(const kind of ['road','walk','steps','rail'])
  for(const [type,w,name,points,bridge] of g.lines)if(kind===type&&!bridge)collect(kind,[points],w,name)
-for(const [kind,w,name,points,bridge] of g.lines)if(bridge)collect(kind,[points],w,name)
+for(const [kind,w,name,points,bridge,id] of g.lines)if(bridge)collect(kind,[points],w,name,raised.has(id))
 for(const [,p,,name] of g.buildings)collect('house',p,0,name)
 for(const [p] of g.walls)collect('wall',[p],.2)
 const colors={park:'#859a59',water:'#458b9f',lot:'#96918b',road:'#636568',walk:'#dbc6ad',steps:'#c1a78a',rail:'#585354',house:'#b16b52',wall:'#776859'}
@@ -33,8 +35,8 @@ export function drawDistrict(c,x,y,w,h,map=false){
    c.fillRect(802,1021,5.3,12)
  }
  c.lineCap='butt';c.lineJoin='round'
- for(const {kind,rings,width,name} of overview?all:list){
-   if(!map&&kind==='house')continue
+ for(const {kind,rings,width,name,above} of overview?all:list){
+   if(!map&&(above||kind==='house'))continue
    c.beginPath()
    for(const ring of rings){c.moveTo(...ring[0]);for(let j=1;j<ring.length;j++)c.lineTo(...ring[j]);if(!width)c.closePath()}
    if(!width){c.fillStyle=palette[kind];c.fill('evenodd');continue}
