@@ -323,7 +323,8 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
       visible: point.z >= -1 && point.z <= 1 && Math.abs(point.x) < 1 && Math.abs(point.y) < 1,
     }
   }
-  let intro=null, stage, previewEnd=0
+  let intro=null, stage, previewEnd=0, lens=null, faceYaw=0
+  const framed = []
   function draw(state, t, look, keys) {
     const dt = clamp(t - prev, 0, 0.08)
     prev = t
@@ -376,7 +377,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
         ? Math.min(86, shot.fov * Math.max(1, 1.21 / camera.aspect))
         : 47
     fov = p ? fov + (desiredFov - fov) * (1 - Math.exp(-dt * 7)) : desiredFov
-    camera.fov = fov
+    camera.fov = p && lens ? (lens.selfie ? 62 : 52) / lens.zoom : fov
     camera.updateProjectionMatrix()
     if (cinematic) {
       if (hero) hero.visible = false
@@ -452,6 +453,22 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
       camera.lookAt(focus.x + Math.cos(yaw) * shoulder, atY, focus.z - Math.sin(yaw) * shoulder)
       if (back < 0.92)
         camera.lookAt(focus.x - Math.sin(yaw) * 3, atY - 0.32, focus.z - Math.cos(yaw) * 3)
+      if (lens) {
+        // The phone's own camera: from the player's eyes, or at arm's length looking back at them.
+        const eye = focus.y + (p.vehicle >= 4 ? 1.5 : 1.62)
+        if (lens.selfie) {
+          const facing = rigs.get(p.id)?.root.rotation.y ?? Math.PI, turn = Math.atan2(Math.sin(facing - faceYaw), Math.cos(facing - faceYaw))
+          faceYaw += turn * (1 - Math.exp(-dt * 9))
+          const a = faceYaw + 0.3 * Math.sin(yaw), arm = p.vehicle ? 1.9 : 1.25
+          camera.position.set(focus.x + Math.sin(a) * arm, eye + 0.2 + (pitch - cameraSettings.pitch) * 0.7, focus.z + Math.cos(a) * arm)
+          camera.lookAt(focus.x + Math.cos(a) * 0.2, eye - 0.1, focus.z - Math.sin(a) * 0.2)
+        } else {
+          const drop = Math.tan(clamp((pitch - cameraSettings.pitch) * 1.4, -0.9, 1.1))
+          camera.position.set(focus.x - Math.sin(yaw) * 0.12, eye, focus.z - Math.cos(yaw) * 0.12)
+          camera.lookAt(focus.x - Math.sin(yaw) * 3, eye - drop * 3, focus.z - Math.cos(yaw) * 3)
+        }
+      }
+      framed.length = 0
       camera.updateMatrixWorld()
       const visited = new Set()
       for (const q of [p, ...state.players, ...state.npcs, ...(state.chasers || [])]) {
@@ -476,7 +493,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
         model.root.userData.flash?.(t)
         const { root, person, mode, halo } = model,
           speed = Math.hypot(q.vx, q.vy)
-        root.visible = q !== p || back > 0.92
+        root.visible = q !== p || (lens ? lens.selfie : back > 0.92)
         if (q === p) root.position.copy(focus)
         else
           root.position.lerp(tmp.set(unit * q.x, height(q.x, q.y), unit * q.y), 1 - Math.exp(-dt * 24))
@@ -501,6 +518,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
         halo.scale.setScalar(q.speaking ? 1.18 + 0.18 * Math.sin(t * 18) : 1)
         const a = project(root.position.x / unit, root.position.y + 2.32, root.position.z / unit)
         if (!a.visible) continue
+        if (q !== p && dist(p, q) < 16) framed.push(a)
         if ((!q.npc && q !== p) || q.guide || q.kind === 'security' || q.speaking)
           label(
             ctx,
@@ -638,6 +656,11 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
         grade.set(q)
       }
     },
+    // The phone camera: null, or { selfie, zoom }.
+    lens: (l) => {
+      lens = l
+    },
+    seen: () => framed,
     shot: (s) => {
       shot = s
     },

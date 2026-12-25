@@ -54,3 +54,22 @@ export const sterling = [
   'This is Max Sterling. I can’t come to the phone, because I’m looking for the phone.',
   'Sterling here! Your call is important to us. It has been enrolled in an 8 AM.',
 ]
+
+// What the phone thinks of your photo.
+export const shutter = {
+  wanted: ['Evidence. You have photographed evidence.', 'Exhibit A looks great in this light.'],
+  selfie: ['Chin up. No, the other chin.', 'Main character detected. Budget: $11.', 'You look like you have an 8 AM.', '7/10. The palm carried.'],
+  group: ['Everyone blinked. Everyone.', 'Album cover. The album is bad.', 'One of you still owes the others for pizza.', 'Nobody told the one in the back.'],
+  crowd: ['That’s a fire code violation.', 'Forty people, one charger.', 'This is what a group project looks like from space.'],
+  person: ['They will find this and they will ask.', 'Candid. Legally, very candid.', 'They look surprised. Were they surprised?', 'Lighting: 9. Consent: pending.'],
+  vehicle: ['Parking and Transit would like a copy.', 'You were driving. YOU WERE DRIVING.'],
+  inside: ['Moody. Or the lights are broken.', 'Interior design by whoever left first.'],
+  night: ['Is that a ghost or a TA?', 'Very dark. Like your transcript.', 'Bigfoot walks at midnight.'],
+  empty: ['Nice sidewalk. Truly.', 'Postcard. Wish you were in class.', 'Not one person. Did you scare them?', 'The palm tree asked for photo credit.'],
+  video: ['Cinema.', 'Fifteen seconds you will never get back.', 'The sequel nobody funded.'],
+}
+// What bystanders say when someone nearby takes a photo.
+export const posed = {
+  photo: ['Delete that. My hair’s in a group project.', 'Wait, I wasn’t doing the thing yet.', 'Is this for the brochure? I want royalties.', 'Get my good side. It’s at home.', 'Tag me. Actually don’t. Actually do.', 'My lawyer is also my roommate.'],
+  selfie: ['Can I be in it? I’m already in it.', 'Take forty more, that one was bad.', 'They’ve been doing that for ten minutes.', 'The palm is behind you. The palm is always behind you.', 'Bro is posing for nobody.'],
+}

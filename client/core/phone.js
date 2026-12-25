@@ -7,7 +7,7 @@ import { sites, privateZone } from './world.js'
 import { safePoint } from '../geo/navigation.js'
 import { joinParty, leaveRoom } from './community.js'
 import { patrolTick, dispatch } from './patrol.js'
-import { rumors, gossip, reasons, mom, sterling } from './phone-lines.js'
+import { rumors, gossip, reasons, mom, sterling, posed } from './phone-lines.js'
 export { patrol } from './patrol.js'
 
 export const CREW = 8 // One microphone link per crewmate, and voice allows eight of them.
@@ -331,6 +331,18 @@ function call(g, p, a) {
   }
 }
 
+// ---- Camera. The picture stays on the player's device; the campus only learns that one was taken ----
+function snap(g, p, selfie) {
+  if (!allow(g, p, 'snap')) return
+  const near = (q, d) => (q.zone || '') === (p.zone || '') && dist(p, q) < d
+  for (const q of g.players.values()) if (q !== p && near(q, 10) && !strangers(p, q)) g.send(q, { t: 'phone', op: 'flash', id: p.id })
+  const h = g.phone.handsets.get(p.id), witness = g.npcs.filter((n) => near(n, 5) && !n.guide)
+  if (!witness.length || (h.nextPose || 0) > g.time) return
+  h.nextPose = g.time + 7
+  const n = pick(witness)
+  for (const q of g.players.values()) if (near(q, 15)) g.send(q, { t: 'chat', id: n.id, name: n.name || 'Student', text: pick(posed[selfie ? 'selfie' : 'photo']) })
+}
+
 // ---- Pages ----
 function page(g, p, h) {
   const f = g.phone, { app, id } = h.view, everyone = [...g.players.values()].filter((q) => q !== p && !strangers(p, q))
@@ -402,6 +414,7 @@ export function phoneAction(g, p, a) {
   if (['host', 'rsvp', 'go', 'cancel'].includes(op)) return partying(g, p, a)
   if (op === 'call') return call(g, p, a)
   if (op === 'crewSay') return crewSay(g, p, a)
+  if (op === 'snap') return snap(g, p, a.selfie === true)
   if (op === 'crewLeave') return leaveCrew(g, p)
   if (op === 'friendsOnly') h.friendsOnly = a.on === true
   if (op === 'decline') p.requests = p.requests.filter((id) => id !== a.id)

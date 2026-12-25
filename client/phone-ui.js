@@ -8,9 +8,12 @@ import { dist } from './core/config.js'
 import { missions } from './core/missions.js'
 import { chapters } from './core/story.js'
 import { venues } from './core/phone.js'
+import { album, tile, saveShot, shareShot } from './camera.js'
 import { reasons } from './core/phone-lines.js'
 
 const glyphs = {
+  camera: 'M3 8h4l2-3h6l2 3h4v11H3zM12 17a4 4 0 100-8 4 4 0 000 8z',
+  photos: 'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 5M16 9h.1',
   yap: 'M4 5h16v10h-7l-5 5v-5H4zM8 10h.1M12 10h.1M16 10h.1',
   dm: 'M3 6h18v12H3zM3 7l9 7 9-7',
   quad: 'M3 10l12-5v13L3 14zM18 8q3 4 0 8M7 15l1 5h3l-1-4',
@@ -27,7 +30,7 @@ const glyphs = {
   reply: 'M4 5h16v11h-9l-5 4v-4H4z', more: 'M5 12h.1M12 12h.1M19 12h.1', hang: 'M3 14q9-8 18 0l-3 3-3-2v-3q-3-1-6 0v3l-3 2z', plus: 'M12 5v14M5 12h14',
 }
 const glyph = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${glyphs[k]}"/></svg>`
-const names = { yap: 'Yap', dm: 'Messages', quad: 'Quad', crew: 'Crew', party: 'Parties', map: 'Map', friends: 'People', missions: 'Missions', call: 'Calls', boards: 'Boards', games: 'Games', settings: 'Settings' }
+const names = { camera: 'Camera', photos: 'Photos', yap: 'Yap', dm: 'Messages', quad: 'Quad', crew: 'Crew', party: 'Parties', map: 'Map', friends: 'People', missions: 'Missions', call: 'Calls', boards: 'Boards', games: 'Games', settings: 'Settings' }
 const contacts = {
   patrol: ['Cactus Patrol', 'Campus safety. Mostly.', '#1f8a68'],
   mom: ['Mom', 'Will ask if you’re eating', '#c2456b'],
@@ -57,7 +60,7 @@ function speak(text) {
 }
 const hush = () => globalThis.speechSynthesis?.cancel()
 
-export function phone({ send, voice, net, store, waypoint, share, clearKeys, menu }) {
+export function phone({ send, voice, net, store, waypoint, share, clearKeys, menu, snaps }) {
   const prefs = { paper: 0, quiet: false, ...store('phone') }
   let root, state, app = '', id = '', data = null, isOpen = false, trail = [], painted = {}, sort = 'hot', sheet = '', dial = null, pinged = null, pingTimer
   const badges = {}, drafts = {}
@@ -231,6 +234,14 @@ export function phone({ send, voice, net, store, waypoint, share, clearKeys, men
       const fresh = data.people.filter((q) => !data.threads.some((t) => t.id === q.id))
       return ['Messages', data.threads.map((t) => tap('open:dm:' + t.id, `${face(t.name)}<span><b>${escape(t.name)}</b><small>${t.mine ? 'You: ' : ''}${escape(t.text)}</small></span>${t.unread ? `<em>${t.unread}</em>` : `<small>${since(t.at)}</small>`}`, 'ph-row')).join('') + (fresh.length ? '<h4>On campus now</h4>' + fresh.map((q) => tap('open:dm:' + q.id, `${face(q.name, q.look)}<span><b>${escape(q.name)}</b><small>Start a chat</small></span>`, 'ph-row')).join('') : data.threads.length ? '' : empty('Nobody to text', online() ? 'Share your code from the Crew app.' : 'Play online to message people.'))]
     },
+    photos() {
+      album.load().then(() => app === 'photos' && !painted.album && ((painted.album = true), paint()))
+      const s = id && album.get(id)
+      if (s) return ['Photo', `<figure class="ph-photo">${s.kind === 'video' ? `<video src="${album.url(s)}" controls loop playsinline></video>` : `<img src="${album.url(s)}" alt="">`}<figcaption><b>${escape(s.line)}</b><small>${escape(s.place)} · ${new Date(s.at).toLocaleDateString()}</small></figcaption></figure>
+        <div class="ph-line">${tap('shot:save', 'Save', 'ph-go')}${tap('shot:share', 'Share', 'ph-chip')}${tap('shot:delete', 'Delete', 'ph-chip warn')}</div>`]
+      const list = album.list()
+      return ['Photos', list.length ? `<div class="ph-shots">${list.map((s) => tap('open:photos:' + s.id, tile(s), '', 'aria-label="Open"')).join('')}</div><p class="ph-fine">Kept in this browser only. The newest 40 stay.</p>` : empty('No evidence yet', 'Take a photo. Deny everything.') + tap('open:camera', 'Open camera', 'ph-go wide')]
+    },
     quad() {
       if (!data) return ['Quad', loading]
       return ['Quad', data.list.map((m) => `<div class="ph-msg ${m.mine ? 'mine' : ''}">${m.mine ? '' : tap('open:friends:' + m.id, escape(m.name), 'ph-name')}<p>${escape(m.text)}</p></div>`).join('') || empty('Quiet out here', 'Everyone on this campus sees what you say.'), { op: 'quad', hint: 'Message the whole campus', max: 120 }, '', true]
@@ -355,6 +366,10 @@ export function phone({ send, voice, net, store, waypoint, share, clearKeys, men
       case 'home': return app ? ((trail = []), go('', '', true)) : hide()
       case 'back': return back()
       case 'open':
+        if (b === 'camera') {
+          hide()
+          return snaps()
+        }
         if (b === 'games') {
           hide()
           return document.querySelector('nav [data-do=games]')?.click()
@@ -398,6 +413,14 @@ export function phone({ send, voice, net, store, waypoint, share, clearKeys, men
         send('campus', { crew: true })
         break
       case 'travel': return send('campus', b === 'private' ? { private: true } : {})
+      case 'shot': {
+        const s = album.get(id)
+        if (!s) return back()
+        if (b === 'save') return saveShot(s)
+        if (b === 'share') return shareShot(s)
+        album.remove(id)
+        return back()
+      }
       case 'rejoin': return (location.search = '?room=' + (state.me.crew || net().room))
       case 'share': return share(data.code)
       case 'mic': voice.mute = !voice.mute; voice.update(); break

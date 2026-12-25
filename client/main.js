@@ -15,6 +15,7 @@ import { W, H, TICK, dist, MODES } from './core/config.js'
 import { options, curb } from './core/streets.js'
 import { missions } from './core/missions.js'
 import { phone, spell } from './phone-ui.js'
+import { camera } from './camera.js'
 import { $, initIcons, show, close, hud, btn, toast, escape, icon } from './ui.js'
 const store = (key, v) => {
   try {
@@ -65,7 +66,11 @@ const link = (code) => {
   invite.searchParams.set('room', code)
   navigator.clipboard?.writeText(invite.href).then(() => toast('Invite link copied'), () => toast('Friend code: ' + spell(code)))
 }
-const pocket = phone({ send, voice, store, menu, share: link, net: () => net, waypoint: (site) => (point = site), clearKeys: () => { keys.clear(); voice.press(false) } })
+const snaps = camera({
+  canvas: () => $(scene3 ? '#perspective' : '#world'), lens: scene3 && Object.assign((l) => scene3.lens(l), { seen: () => scene3.seen() }), send,
+  gallery: () => pocket.toggle('photos'), clearKeys: () => { keys.clear(); voice.press(false) },
+})
+const pocket = phone({ snaps: () => snaps.open(), send, voice, store, menu, share: link, net: () => net, waypoint: (site) => (point = site), clearKeys: () => { keys.clear(); voice.press(false) } })
 const axes = controls(send, voice, menu)
 const guest =
   store('guest') || globalThis.crypto?.randomUUID?.() || String(Math.random()).slice(2) + Date.now()
@@ -155,6 +160,10 @@ function receive(m) {
     return
   }
   voice.message(m)
+  if (m.t === 'phone' && m.op === 'flash') {
+    beep(1900, 0, 0.03, 0.015)
+    return
+  }
   if (pocket.receive(m)) return
   if (['offline', 'reject'].includes(m.t)) {
     voice.stop()
@@ -162,6 +171,7 @@ function receive(m) {
     keys.clear()
     bubbles.clear()
     pocket.close()
+    snaps.close()
   }
   if (m.t === 'reject') {
     motor(null)
@@ -577,6 +587,7 @@ window.addEventListener('keydown', (e) => {
     }
     return
   }
+  if (snaps.key(e)) return
   if (pocket.key(e)) return
   if (e.code === 'Enter') {
     e.preventDefault()
@@ -676,6 +687,7 @@ function frame(ms) {
   state.pinpoint = point
   if (scene3) scene3.draw(state, t, look, keys)
   else draw(state, t)
+  snaps.frame(state)
   if (ms - lastHud > 140) {
     lastHud = ms
     $('#campus').textContent = net?.online ? spell(net.room) + ' · ' + state.count + ' online · ' + (net.private ? 'Private' : 'Open') : 'Solo'
