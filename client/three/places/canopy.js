@@ -87,10 +87,10 @@ function fingerCrown(rand, live, dry) {
   }
   for (let i = 0; i < live + dry; i++) {
     const old = i >= live, t = old ? (i - live) / dry : i / live, a = i * 2.39996 + rand() * 0.4
-    const e = old ? -1.2 - 0.3 * rand() : 1.35 - 2.15 * t ** 1.1 + rand() * 0.16, stalk = old ? 0.12 + 0.12 * rand() : 0.42 + 0.62 * Math.sin(0.4 + t * 2.4), size = (old ? 0.52 : 0.86) * (0.86 + rand() * 0.28)
+    const e = old ? -1.2 - 0.3 * rand() : 1.35 - 2.15 * t ** 1.1 + rand() * 0.16, stalk = old ? 0.12 + 0.12 * rand() : 0.42 + 0.62 * Math.sin(0.4 + t * 2.4), size = (old ? 0.42 : 0.86) * (0.86 + rand() * 0.28)
     out.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)); side.set(Math.cos(a), 0, -Math.sin(a)); up.crossVectors(side, out); if (up.y < 0) up.negate()
     const foot = new T.Vector3(Math.sin(a) * 0.13, old ? -0.02 - 1.5 * t : 0.1 - 0.14 * t, Math.cos(a) * 0.13), hub = foot.clone().addScaledVector(out, stalk); hub.y -= old ? 0 : 0.09 * t
-    c.set(old ? [0x8a6a42, 0x745634, 0xa07e50][i % 3] : t > 0.92 ? 0xa98a40 : t > 0.84 ? 0x8a9440 : [0x4f8038, 0x5f9040, 0x447434, 0x6a9846][i % 4]); tip.set(old ? 0xc7a26c : t > 0.92 ? 0xd0aa54 : t > 0.8 ? 0xb9b855 : 0x8fb956)
+    c.set(old ? [0x8a6a42, 0x745634, 0xa07e50][i % 3] : t > 0.95 ? 0xa08c44 : [0x3f7a3a, 0x4d8a40, 0x376c36, 0x569244][i % 4]); tip.set(old ? 0xc7a26c : t > 0.95 ? 0xc9ab58 : 0x6fa84c)
     across.copy(side)
     if (!old) strip([[foot, side.clone().multiplyScalar(0.022), up, 0.5], [hub, side.clone().multiplyScalar(0.016), up, 0.7]], 0.9)
     const n = old ? 7 : 19, spread = old ? 1.15 : 2.05
@@ -197,7 +197,7 @@ function soften(material, time, sway) {
       transformed.z+=cos(time*1.07+phase+position.x*2.)*${sway}*max(0.,position.y+.6);
       #endif`)
     // Keep the outward normal on both sides of a leaf card.
-    s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + glowThrough(0.2))
+    s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + glowThrough(0.14))
   }
   return material
 }
