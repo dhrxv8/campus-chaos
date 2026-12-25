@@ -164,15 +164,9 @@ export function courtyards(root) {
         }
     }
   }
-  for (const { x, y: z, side } of palmCourt) {
+  for (const { x, y: z } of palmCourt) {
     const y = elevation(x, z)
-    // The gravel lies flush with the walk, so the plants stand straight in it.
-    for (const k of [-1, 1]) {
-      desert(x - k * 0.24, z + k * 0.64, 0.21 + rand() * 0.24)
-      desert(x + k * 0.44, z + k * 0.38, 0.163)
-      if (k * side > 0) shrub(x + k * 0.152, z + k * 0.94, 0.284, rand() > 0.6 ? 0xc5557b : 0xefb631)
-      else desert(x + k * 0.36, z + k * 0.94, 0.228)
-    }
+    // The gravel lies flush with the walk, so the stones lie straight in it. desert-plants.js adds the plants.
     for (let i = 0; i < 13; i++) {
       const r = rand() * 0.07 + 0.023
       plant(

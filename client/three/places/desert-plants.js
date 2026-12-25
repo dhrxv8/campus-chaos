@@ -7,7 +7,11 @@ import { coverAt, onPath } from '../../geo/cartography.js'
 import { blocked, court } from '../../geo/navigation.js'
 import { inBed, gammage } from '../../geo/plazas.js'
 import { medianAt } from './medians.js'
+import { palmCourt } from '../../geo/navigation.js'
+import { garden } from './old-main-garden.js'
 const CELL = 16, REACH = 58
+// Close by, the detailed garden plants stand in for the light ones: [garden plant, size against the light one].
+const FINE = 13, fine = { agave: ['agaveA', 0.64], pear: ['pearA', 0.82], barrel: ['barrel', 0.6], saguaro: ['saguaro', 0.86], grass: ['tussock', 0.95], spoon: ['agaveB', 0.6] }
 const col = new T.Color()
 class Shape {
   p = []; n = []; c = []
@@ -133,8 +137,22 @@ export function build(root, { elevation }) {
     const m = new T.InstancedMesh(g, material, name === 'saguaro' ? 70 : 420)
     m.name = 'Plants ' + name; m.count = 0; m.frustumCulled = false; m.castShadow = shadow; m.receiveShadow = true; root.add(m); return m
   })
+  const plants = garden(), close = kinds.map(({ name, shadow }) => {
+    if (!fine[name]) return null // the light mounds already hold up close
+    const [g, mat] = plants.kinds[fine[name][0]], m = new T.InstancedMesh(g, mat, 70)
+    m.name = 'Fine ' + name; m.count = 0; m.frustumCulled = false; m.castShadow = shadow; m.receiveShadow = true; root.add(m); return m
+  })
   const cells = new Map(), index = Object.fromEntries(kinds.map((k, i) => [k.name, i]))
   const bed = ['agave', 'spoon', 'lantana', 'grass', 'brittle', 'sage', 'pear', 'lantana', 'grass', 'barrel', 'sage', 'agave'].map((k) => index[k])
+  // Palm Walk: a planted run under each row of palms, thick at the trunks and open between them.
+  const walk = [], w = rng(877)
+  for (const { x, y: z, side } of palmCourt) for (const [a, b, kinds, size] of [
+    [0.1, 0.75, ['agave', 'spoon', 'agave'], 0.72], [-0.15, -0.7, ['lantana', 'brittle', 'sage'], 0.62], [0.6, 1.3, ['pear', 'grass', 'pear', 'barrel'], 0.85], [0.7, -1.25, ['grass', 'sage', 'lantana'], 0.8], [0.25, 1.75, ['brittle', 'lantana', 'barrel'], 0.6], [0.35, -1.95, ['spoon', 'barrel', 'grass', 'agave'], 0.68],
+  ]) {
+    const X = x + side * (a + (w() - 0.5) * 0.2), Z = z + b + (w() - 0.5) * 0.3
+    if (coverAt(X, Z) === 1 || (z > 1047 && z < 1066) || blocked({ x: X, y: Z })) continue
+    walk.push([X, elevation(X, Z) - 0.02, Z, w() * 6.283, size * (0.85 + w() * 0.35), index[kinds[Math.floor(w() * kinds.length)]]])
+  }
   function cell(i, j) {
     const key = i + j * 1000
     if (cells.has(key)) return cells.get(key)
@@ -151,25 +169,26 @@ export function build(root, { elevation }) {
       const tall = !median && !planter && what > 0.93 && !onPath(x, z, 1.6)
       out.push([x, elevation(x, z) + (planter ? gammage.lift : median ? 0.1 : 0) - 0.02, z, turn, s, tall ? index.saguaro : bed[((drift % 12) + 12) % 12]])
     }
+    for (const q of walk) if (Math.floor(q[0] / CELL) === i && Math.floor(q[2] / CELL) === j) out.push(q)
     cells.set(key, out)
     return out
   }
   const o = new T.Object3D()
   let px = Infinity, pz = Infinity
   return (t, day, x, z) => {
-    time.value = t
+    time.value = plants.time.value = t
     if (Math.hypot(x - px, z - pz) < 4) return
     px = x; pz = z
-    for (const m of meshes) m.count = 0
+    for (const m of [...meshes, ...close.filter(Boolean)]) m.count = 0
     const near = [], R = Math.ceil(REACH / CELL), ci = Math.floor(x / CELL), cj = Math.floor(z / CELL)
     for (let i = ci - R; i <= ci + R; i++) for (let j = cj - R; j <= cj + R; j++) for (const p of cell(i, j)) { const d = Math.hypot(p[0] - x, p[2] - z); if (d < REACH) near.push([d, p]) }
     near.sort((a, b) => a[0] - b[0])
     for (const [d, [a, y, b, turn, s, k]] of near) {
-      const m = meshes[k]
+      const detail = d < FINE && close[k] && close[k].count < close[k].instanceMatrix.count, m = detail ? close[k] : meshes[k]
       if (m.count >= m.instanceMatrix.count) continue
-      const grow = s * Math.min(1, (REACH - d) / 7)
+      const grow = (detail ? fine[kinds[k].name][1] : 1) * s * Math.min(1, (REACH - d) / 7)
       o.position.set(a, y, b); o.rotation.set(0, turn, 0); o.scale.setScalar(Math.max(0.01, grow)); o.updateMatrix(); m.setMatrixAt(m.count++, o.matrix)
     }
-    for (const m of meshes) m.instanceMatrix.needsUpdate = true
+    for (const m of [...meshes, ...close.filter(Boolean)]) m.instanceMatrix.needsUpdate = true
   }
 }
