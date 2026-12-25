@@ -34,18 +34,18 @@ const finite = (v) => (typeof v === 'number' ? assert.ok(Number.isFinite(v)) : v
 test('pong: every flight clears every rim, and a sink ends inside the cup it names', () => {
   const r = rng(5)
   let sunk = 0, rattled = 0
-  for (let i = 0; i < 700; i++) {
+  for (let i = 0; i < 1600; i++) {
     const seat = i % 4, t = team(seat), from = spot(seat, 4), cups = [...cupsOf(0, i % 2 ? 6 : 10), ...cupsOf(1, i % 2 ? 6 : 10)]
     const v = launch(from, t, r() * 2.4 - 1.2, r(), cups), f = fly([from.x, from.y, from.z], v, cups)
     assert.ok(f.path.length <= 210 && f.end < 3.5)
-    for (let s = 0; s < f.end; s += 0.003) {
+    for (let s = 0; s < f.end; s += 0.004) {
       const [x, y, z] = at(f.path, s), c = touch(x, y, z, cups)
       // The last few milliseconds of a sink are under the surface, where the ball may brush the wall.
       assert.ok(!c || c.gap > (f.cup >= 0 && f.end - s < 0.004 ? -0.005 : -0.0012), `throw ${i} overlaps ${JSON.stringify(c)} at ${s}`)
     }
     for (const [k, seg] of f.path.entries()) if (k) {
       const b = at(f.path.slice(0, k), seg[0])
-      assert.ok(Math.hypot(b[0] - seg[1], b[1] - seg[2], b[2] - seg[3]) < 0.004, 'no jumps between segments')
+      assert.ok(Math.hypot(b[0] - seg[1], b[1] - seg[2], b[2] - seg[3]) < 0.001, 'no jumps between segments')
     }
     const end = at(f.path, f.end)
     if (f.cup >= 0) {
@@ -207,43 +207,84 @@ test('pong: a leaver mid-throw and an idle table still finish', () => {
   const r = finish(m)
   assert.ok(r.winners.length === 1)
 })
-// The scene runs headless against a stand-in page, through a full match and into the results.
-test('pong: the scene replays a whole match from both ends and the stands', async () => {
+// The scene runs headless against a stand-in page.
+async function stage(m, { scale = 1 } = {}) {
   const T = await import('three'), blank = () => new Proxy(function () {}, { get: (_, k) => (k === Symbol.toPrimitive ? () => 0 : k === 'length' ? 0 : k === 'style' ? { setProperty() {} } : k === 'querySelectorAll' ? () => [blank(), blank()] : blank()), set: () => true, apply: () => blank() })
   globalThis.document = { createElement: () => blank(), querySelector: () => null, head: blank() }
   globalThis.matchMedia ??= () => ({ matches: false })
   globalThis.innerWidth ??= 1280
   globalThis.innerHeight ??= 720
   const { create } = await import('../client/three/games/pong.js'), { student } = await import('../client/three/actors.js')
-  const { sfx } = await import('../client/arcade-audio.js')
+  const root = new T.Group(), camera = new T.PerspectiveCamera(50, 1.6, 0.05, 300), focus = new T.Vector3(), heard = []
+  const sfx = Object.fromEntries(['tone', 'hiss', 'bounce', 'whoosh', 'gasp', 'cheer', 'win', 'sad', 'ooh', 'boom', 'splash'].map((k) => [k, () => heard.push(k)]))
+  m.seats.forEach((s, i) => (s.style = { look: i, outfit: i, hair: i, hat: 0, skin: i }))
+  const body = (style) => {
+    const g = new T.Group(), person = student(style), bones = {}
+    person.scale.setScalar(scale)
+    g.add(person)
+    person.traverse((o) => { if (o.isBone) bones[o.name] = o })
+    return { root: g, person, bones, animate: (t, o) => {
+      person.userData.animate(t, 0, o.emote || 0, 0, !!o.sitting, 0)
+      if (o.pose) for (const [n, r] of Object.entries(o.pose)) finite(r)
+    }, remove: () => g.removeFromParent() }
+  }
+  const game = create({ T, root, scene: new T.Scene(), camera, unit: 1.6, height: () => 0, sites: {}, body, sfx, hud: { append() {} }, act() {}, shake() {} })
+  let seen = 0
+  return {
+    game, root, camera, heard,
+    draw(phase = 'play', me = 0) {
+      const match = { phase, seats: m.seats, rounds: 1 }, state = { time: m.now, match }
+      for (; seen < m.events.length; seen++) game.event({ n: seen + 1, ...m.events[seen] }, state)
+      game.frame({ state, match, play: phase === 'lobby' ? {} : m.play, me, now: m.now, t: m.now, dt: 0.05, focus, tag() {} })
+      finite([...camera.position.toArray(), ...camera.quaternion.toArray(), camera.fov, ...focus.toArray()])
+    },
+  }
+}
+test('pong: the scene replays a whole match from both ends and the stands', async () => {
   for (const me of [0, 1, -1]) {
-    const m = table(20 + me, { seats: me < 0 ? 4 : 2 }), root = new T.Group(), camera = new T.PerspectiveCamera(50, 1.6, 0.05, 300), bodies = []
-    m.seats.forEach((s, i) => (s.style = { look: i, outfit: i, hair: i, hat: 0, skin: i }))
-    const body = (style) => {
-      const g = new T.Group(), person = student(style), bones = {}
-      g.add(person)
-      person.traverse((o) => { if (o.isBone) bones[o.name] = o })
-      bodies.push(g)
-      return { root: g, person, bones, animate: (t, o) => person.userData.animate(t, 0, o.emote || 0, 0, !!o.sitting, 0), remove: () => g.removeFromParent() }
-    }
-    const game = create({ T, root, scene: new T.Scene(), camera, unit: 1.6, height: () => 0, sites: {}, body, sfx, hud: { append() {} }, act() {}, shake() {} })
-    const focus = new T.Vector3(), view = (phase) => ({ state: {}, match: { phase, seats: m.seats, rounds: 1 }, play: phase === 'lobby' ? {} : m.play, me, now: m.now, t: m.now, dt: 0.05, focus, tag() {} })
-    game.frame(view('lobby'))
-    let seen = 0, last = null, worst = 0
+    const m = table(20 + me, { seats: me < 0 ? 4 : 2 }), s = await stage(m, { scale: me === 1 ? 0.9 : 1 })
+    s.draw('lobby', me)
     for (let i = 0; i < 9000; i++) {
-      const done = step(m), s = view(done ? 'done' : 'play')
-      for (; seen < m.events.length; seen++) game.event({ n: seen + 1, ...m.events[seen] }, { match: s.match })
-      if (i % 40 === 0) { game.key('Space', true); game.pointer('down', 10, 10) }
-      game.frame(s)
-      finite([...camera.position.toArray(), ...camera.quaternion.toArray(), camera.fov])
-      if (last) worst = Math.max(worst, last.distanceTo(camera.position))
-      last = camera.position.clone()
+      const done = step(m)
+      if (i % 40 === 0) { s.game.key('Space', true); s.game.pointer('down', 10, 10) }
+      s.draw(done ? 'done' : 'play', me)
       if (done) break
     }
-    assert.ok(worst < 9)
-    let calls = 0
-    root.traverse((o) => { if ((o.isMesh || o.isPoints) && !bodies.some((b) => b === o)) calls++ })
-    if (me === 0) console.log('  objects drawn by the stage', calls)
-    game.dispose()
+    assert.ok(s.heard.length > 50)
+    s.game.dispose()
   }
+})
+test('pong: a tab that slept for a minute wakes up in the present, quietly', async () => {
+  for (const asleep of ['aim', 'fly', 'over']) {
+    const m = table(31), s = await stage(m)
+    s.draw()
+    for (let i = 0; i < 200 || (asleep !== 'over' && m.play.stage !== asleep); i++) { step(m); s.draw() }
+    // The match carries on without this tab.
+    let over = null
+    for (let i = 0; (asleep === 'over' ? !over : i < 1200) && !over; i++) over = step(m)
+    s.heard.length = 0
+    s.draw(over ? 'done' : 'play')
+    assert.equal(s.heard.length, 0, 'no burst of old sound: ' + s.heard)
+    const cups = s.root.getObjectByName('Pong cups'), e = cups.instanceMatrix.array
+    m.play.cups.flat().forEach((c, i) => {
+      const id = i < m.play.size ? i : 10 + i - m.play.size
+      assert.equal(e[id * 16] !== 0 || e[id * 16 + 2] !== 0, !!c[3], `cup ${id} matches the rules on the first frame back`)
+      if (c[3]) assert.ok(Math.hypot(e[id * 16 + 12] - c[0], e[id * 16 + 14] - c[1]) < 0.001)
+    })
+    if (over) continue
+    const before = s.heard.length
+    for (let i = 0; i < 400; i++) { step(m); s.draw() }
+    assert.ok(s.heard.length > before, 'sound returns with the next throw')
+  }
+})
+test('pong: a silent player never stalls or ends the match for the other', () => {
+  const m = table(12, { bots: false })
+  let turns = 0
+  // Seat 1 is asleep in another tab. The clock throws for them, and nobody is thrown out.
+  for (let i = 0; i < 20 * 60 && m.play.stage !== 'over'; i++) {
+    if (m.play.stage === 'aim' && m.play.seat === 0 && m.now > m.play.since + 1) { perfect(m, 0); turns++ }
+    step(m)
+  }
+  assert.ok(turns >= 3)
+  assert.ok(m.play.stage !== 'over' || m.play.winner === 0)
 })

@@ -53,13 +53,15 @@ export function fly(from, v, cups, start = 0) {
     let lo = Math.max(path.at(-1)[0], t - STEP), hi = t
     for (let i = 0; i < 14; i++) {
       const mid = (lo + hi) / 2, m = at(path, mid)
-      if (touch(m[0], m[1] + (g ? 0 : 1e-4), m[2], cups)) hi = mid
+      const met = touch(m[0], m[1] + (g ? 0 : 1e-4), m[2], cups)
+      // Keep the contact from this instant. The later sample may be past an edge, with its normal flipped.
+      if (met) { hi = mid; c = met }
       else lo = mid
     }
     q = at(path, lo)
     const p = q.slice(0, 3), u = q.slice(3), speed = -(u[0] * c.n[0] + u[1] * c.n[1] + u[2] * c.n[2])
     t = lo
-    if (speed <= 0) { for (let i = 0; i < 3; i++) p[i] += c.n[i] * (2e-4 - Math.max(c.gap, -0.003)); if (++grazes > 200) break; put(t + STEP / 4, p, u, g); t += STEP / 4; continue }
+    if (speed <= 0) { for (let i = 0; i < 3; i++) p[i] += c.n[i] * 2e-4; if (++grazes > 200) break; put(t + STEP / 4, p, u, g); t += STEP / 4; continue }
     const flat = c.kind === HIT.table && c.n[1] > 0.99, soft = speed < 0.32
     const e = soft && (flat || c.kind === HIT.floor) ? 0 : give[c.kind], f = keep[c.kind]
     for (let i = 0; i < 3; i++) u[i] = (u[i] + speed * c.n[i]) * f + speed * e * c.n[i]

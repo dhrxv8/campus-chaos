@@ -162,6 +162,7 @@ export function buildCups(field) {
       totalEmissiveRadiance+=vFill.rgb*vFill.a*(inner>.5?(.16+.75*exp(-abs(y-.66)*9.)):below*.36);`)
   }
   const cups = new T.InstancedMesh(geo, mat, n)
+  cups.name = 'Pong cups'
   cups.instanceMatrix.setUsage(T.DynamicDrawUsage)
   cups.castShadow = cups.receiveShadow = true
   cups.frustumCulled = false

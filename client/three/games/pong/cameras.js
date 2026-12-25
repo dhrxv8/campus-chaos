@@ -50,6 +50,7 @@ export function director(kit) {
   }
   return {
     get name() { return key },
+    cut() { key = '' },
     frame(s, dt) {
       const plan = choose(s), [name, p, l, angle, rate] = plan
       a.set(...p)

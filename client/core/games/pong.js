@@ -219,7 +219,7 @@ function plan(m, seat) {
   const { memo, play: p } = m, t = team(seat), from = spot(seat, m.seats.length), cups = list(m).filter((c) => c.team !== t)
   const skill = memo.skill[seat], mood = memo.mood[seat], crowd = (c) => cups.filter((o) => Math.hypot(o.x - c.x, o.z - c.z) < 0.15).length
   const target = pick(m, [...cups].sort((a, b) => crowd(b) - crowd(a)).slice(0, 3)), bounce = cups.length > 2 && p.redeem < 0 && m.rand() < 0.1 + skill * 0.12
-  const spread = (0.118 - skill * 0.044) * (1 - mood * 0.24) * (p.jitter === seat ? 1.2 : 1)
+  const spread = (0.108 - skill * 0.042) * (1 - mood * 0.24) * (p.jitter === seat ? 1.2 : 1)
   const goal = solve(from, t, [target.x + bell(m) * spread, target.z + bell(m) * spread], bounce)
   const think = Math.min(1.5 + m.rand() * 1.9 + (1 - skill) * 0.7, (m.turn?.until ?? m.now + 4) - m.now - 0.5)
   memo.plan = { id: p.id, goal, from: m.now, at: m.now + Math.max(0.2, think), wander: [bell(m) * 0.5, m.rand() * 0.25], tick: 0 }

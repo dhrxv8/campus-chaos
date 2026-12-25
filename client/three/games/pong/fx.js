@@ -23,6 +23,7 @@ function cloud(root, max, blending) {
   root.add(points)
   return {
     points,
+    clear() { live.length = 0 },
     add(p) { if (live.length >= max) live.shift(); live.push({ age: 0, vx: 0, vy: 0, vz: 0, lift: 0, drag: 1, grow: 0, turn: Math.random() * 6, spin: 0, ...p }) },
     step(dt) {
       for (let i = live.length - 1; i >= 0; i--) {
@@ -135,7 +136,7 @@ export function effects(root) {
       cards.count = paper.length
       cards.instanceMatrix.needsUpdate = cards.instanceColor.needsUpdate = true
     },
-    clear() { drops.length = paper.length = 0 },
+    clear() { drops.length = paper.length = 0; soft.clear(); glow.clear() },
   }
   return fx
 }

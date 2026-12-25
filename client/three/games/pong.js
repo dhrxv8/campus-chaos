@@ -13,6 +13,7 @@ import { clamp } from '../../core/config.js'
 // Beside Palm Walk, turned so a thrower looks past the palms into the sunset.
 const ANCHOR = { x: sites.plaza.x + 11, y: sites.plaza.y + 2, up: 8.4, turn: 2.09 }
 const SOUPS = ['Soup’d', 'Souper', 'Broth moment', 'Minestrone’d']
+const GAP = 1.5 // seconds without a frame before the scene stops replaying and simply catches up
 const top = TABLE.top, wetY = top + CUP.level
 
 export function create(kit) {
@@ -84,6 +85,8 @@ export function create(kit) {
     }
   }
   const event = (e, state) => {
+    // A tab that was asleep gets its whole backlog at once. Old news stays old.
+    if (state.time - now > GAP) return
     const mine = me >= 0 && team(e.seat ?? -1) === team(me), who = state.match.seats[e.seat]?.name || '', foe = e.seat === undefined ? -1 : 1 - team(e.seat), foes = state.match.seats.map((_, i) => i).filter((i) => team(i) === foe)
     if (e.kind === 'sink') {
       const p = near(cupAt(e.id)), c = local[e.id]
@@ -155,7 +158,7 @@ export function create(kit) {
     if (e.kind === 'talk') talk.set(e.seat, { text: e.text, until: now + 3.2 })
   }
 
-  function syncCups() {
+  function syncCups(slept) {
     const empty = !play.cups?.length
     for (let id = 0; id < 20; id++) {
       const t = Math.floor(id / 10), i = id % 10, c = local[id], row = empty ? demo(t, i) : play.cups[t][i], up = !!row?.[3]
@@ -164,6 +167,7 @@ export function create(kit) {
         c.kind = kind
         c.tint = set2[(i + t) % set2.length]
       }
+      if (slept) Object.assign(c, { up, x: row?.[0] ?? c.x, z: row?.[1] ?? c.z, leave: null, wob: null, born: clock - 9, full: 1, splash: 9, flare: 0, boil: 0 })
       if (up && !c.up) { Object.assign(c, { up: true, x: row[0], z: row[1], leave: null, born: clock + i * 0.045 + t * 0.12, full: 1, splash: 9, rx: 0, rz: 0, flare: 0, boil: 0 }); rest = null }
       else if (!up && c.up) {
         c.up = false
@@ -219,13 +223,27 @@ export function create(kit) {
   function frame(s) {
     const { t, dt, focus } = s
     frameDt = dt
+    const slept = round >= 0 && Math.abs(s.now - now) > GAP
     clock = t
     now = s.now
     match = s.match
     play = s.play || {}
     me = s.me
-    const fresh = match.rounds !== round
-    if (fresh) { round = match.rounds; shotKey = ''; lastTau = -1; rest = null; flung = null; drag = null; charge = power = 0; geyser = null; focusSeat = -1; later = []; talk.clear(); fx.clear(); for (const c of local) { c.up = false; c.leave = null } }
+    if (match.rounds !== round || slept) {
+      if (!slept) for (const c of local) { c.up = false; c.leave = null }
+      round = match.rounds
+      shotKey = ''
+      lastTau = charge = power = 0
+      rest = flung = drag = geyser = swing = null
+      focusSeat = -1
+      later = []
+      arm = -9
+      talk.clear()
+      fx.clear()
+      hat.hide()
+      cast.wake()
+      film.cut()
+    }
     f = me >= 0 && team(me) ? -1 : 1
     field.rotation.y = f < 0 ? Math.PI : 0
     later = later.filter(([when, run]) => clock < when || void run())
@@ -248,7 +266,7 @@ export function create(kit) {
     const real = shot ? now - shot.at : -9, tau = shot ? Math.min(warp(shot, real), shot.end) : -9
     if (shot && shotKey !== round + ':' + shot.id) {
       shotKey = round + ':' + shot.id
-      lastTau = real > 0.8 ? tau : -1
+      lastTau = real > 0.8 || slept ? tau : -1
       focusSeat = -1
       tall = false
     }
@@ -262,13 +280,14 @@ export function create(kit) {
     arm = want < -1 ? -9 : arm < -1 ? want : arm + dt + (want - arm - dt) * 0.25
     const lean = mine ? aimX : play.aim?.[0] || 0, act = thrower >= 0 ? { seat: thrower, clock: arm, aim: lean } : null
     if (swing && now - swing.at > 0.6) swing = null
-    cast.frame(match, t, dt, now, act, swing && { seat: swing.seat, k: now - swing.at }, play.stage === 'aim' ? play.jitter : -1)
+    cast.frame(match, t, dt, now, act, swing && { seat: swing.seat, k: now - swing.at }, play.stage === 'aim' ? play.jitter : -1, seenBall)
     if ((play.stage === 'over' || match.phase === 'done') && play.winner >= 0) {
       match.seats.forEach((_, i) => cast.feel(i, team(i) === play.winner ? 'party' : 'sad', now, 0.5))
       cast.cheer('joy', now, 0.5)
+      if (partied !== round && slept) partied = round
       if (partied !== round) { partied = round; sfx.cheer(1.3); if (me < 0 || team(me) === play.winner) sfx.win(); else sfx.sad(); for (const x of [-1.2, 0, 1.2]) fx.confetti(x, 1.1, x ? 0.6 : -0.6, [0xffcd42, 0x3fe0cc, 0xff5d8f, 0xfff4de, TEAMS[play.winner]], 52) }
     }
-    syncCups()
+    syncCups(slept)
 
     // Where is the ball?
     let at = null
@@ -295,6 +314,8 @@ export function create(kit) {
     }
     if (!at) ball.visible = false
     else ball.position.set(...at)
+    // Heads follow the ball, or drift to the cups when there is none.
+    seenBall = at || [0.2 * Math.sin(t * 0.4), 1, 0.7 * Math.sin(t * 0.23)]
     cups.ball(ball.visible ? at : null)
     cups.done(t)
 
@@ -349,7 +370,7 @@ export function create(kit) {
       else if (i !== me && !(film.name === 'aim' && team(i) === team(me))) s.tag(v, q.name, i === play.seat ? '#ffcd42' : '#fff4de')
     })
   }
-  let partied = -1
+  let partied = -1, seenBall = null
   return {
     hour: 18.02,
     frame, event,
@@ -392,6 +413,7 @@ function toque(field) {
   g.visible = false
   let from = 0, x = 0, z = 0
   return {
+    hide() { from = 0 },
     fly(c, when) { from = when; x = c.x; z = c.z },
     frame(t) {
       const k = t - from
