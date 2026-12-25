@@ -326,7 +326,7 @@ function istb1(k, rows) {
   const b = k.tower(row, () => none, { tiers: [], roof: 0xeceae5, parapet: { h: 0.6, w: 0.5, out: 0.03, hex: cast } })
   const y0 = b.high, y1 = b.main, g = y0 + 4.6 * M, f = (y1 - g) / 3
   // Three window rows; next to each window a bay of white louvres between fins.
-  const louvred = (e, m0, m1, y, n3 = 3, blades = 11) => {
+  const louvred = (e, m0, m1, y, n3 = 3, blades = 10) => {
     const s = part(e, m0, m1), n = Math.max(1, Math.round((m1 - m0) / 2.9)), w = s.l / n
     k.zone(s, y, y + n3 * f, { type: 'open', mat: 'concrete', hex: cast, rows: n3, count: n, margin: 0, win: { w: 2.9, h: 3, sill: 0.75, in: 0.5, cols: 2, frame: dark, reveal: soft, tint: 0x8fa0ab } })
     for (let j = 0; j < n3; j++) for (let i = 0; i < n; i++) {
@@ -350,9 +350,15 @@ function istb1(k, rows) {
       k.face(right(s, 0, d, 0), 0, -d, g, y1, 'concrete', soft); k.face(left(s, s.l, d, 0), 0, -d, g, y1, 'concrete', soft)
       k.on(s, s.l / 2, g + 0.5 * M - 0.02, d / 2, s.l, 0.04, -d, soft, 't'); k.on(s, s.l / 2, y1 - 0.5 * M + 0.02, d / 2, s.l, 0.04, -d, soft, 'u')
       for (let j = 0; j < 3; j++) { const y = g + 0.5 * M + (j + 0.28) * f * 0.93; for (let q = 0; q < 6; q++) k.on(s, s.l / 2, y, 0.1 + q * 0.13, s.l, 0.03, 0.09, steel, 'fbtu'); for (let q = 0; q <= 4; q++) k.on(s, (s.l * q) / 4, y, 0.05, 0.05, 0.1, 1.5, steel) }
-    } else if (e.i === 11) { // the court side of the wedge: blank prow wall, three balconies, louvred windows
-      const p = l - 9, q = p - 7.5
-      k.zone(part(e, p, l), y0 - 0.2, y1 + 0.55, { mat: 'concrete', hex: cast }, 0.05); under(part(e, 0, q)); louvred(e, 0, q, g)
+    } else if (e.i === 11) { // the court side of the wedge: louvred windows, then the blank prow wall with the name
+      const p = l - 9
+      k.zone(part(e, p, l), y0 - 0.2, y1 + 0.55, { mat: 'concrete', hex: cast }, 0.05); under(part(e, 0, p)); louvred(e, 0, p, g)
+      letters(k, e, l - 4.6, y0 + 4.6 * M, 0.06 * 1.6, 'INTERDISCIPLINARY SCIENCE AND TECHNOLOGY BUILDING 1', 6.6, { h: 0.5, bg: '#c5beb1', fg: '#4a4845' })
+    } else if ([12, 13, 14, 15].includes(e.i)) {
+      if (e.i !== 12) { under(e); louvred(e, 0, l, g, 3, 8); continue }
+      // Street side: the edge of the prow, three glass-railed balconies in a deep recess, then windows.
+      const q = 0.7, p = 7.6
+      k.zone(part(e, 0, q), y0, y1 + 0.55, { mat: 'concrete', hex: cast }); under(part(e, p, l)); louvred(e, p, l, g, 3, 8)
       const s = part(e, q, p)
       k.zone(s, y0, y1 - 0.4 * M, { type: 'curtain', rows: 4, col: 1.9, lines: [0.7], frame: 0x9aa3a6, tint: 0x8d9c98 }, -2.2 * M)
       k.face(e, q * M, p * M, y1 - 0.6 * M, y1, 'concrete', cast); k.face(right(s, 0, -2.2 * M, 0), 0, 2.2 * M, y0, y1, 'concrete', soft); k.face(left(s, s.l, -2.2 * M, 0), 0, 2.2 * M, y0, y1, 'concrete', soft)
@@ -361,9 +367,6 @@ function istb1(k, rows) {
         k.on(s, s.l / 2, y, -0.4, s.l, 0.28, 2.6, cast, 'fbrltu'); k.pane(s, s.l / 2, y + 0.5, 0.88, s.l, 0.7, 'glass'); k.on(s, s.l / 2, y + 0.86, 0.88, s.l, 0.05, 0.06, steel, 'fbtu')
         if (j < 2) { k.bar(s, 0, y + f - 0.1, s.l * 0.7, y, 0.55, 0.22, 0.5, cast, 'fbtu'); k.bar(s, 0, y + f + 0.5, s.l * 0.7, y + 0.6, 0.82, 0.05, 0.05, steel, 'fbtu') }
       }
-      letters(k, e, l - 4.6, y0 + 4.6 * M, 0.06 * 1.6, 'INTERDISCIPLINARY SCIENCE AND TECHNOLOGY BUILDING 1', 6.6, { h: 0.5, bg: '#c5beb1', fg: '#4a4845' })
-    } else if ([12, 13, 14, 15].includes(e.i)) {
-      if (e.i === 12) { const p = l - 0 ; k.zone(part(e, 0, 1), y0, y1, { mat: 'concrete', hex: cast }); under(part(e, 1, p)); louvred(e, 1, p, g, 3, 8) } else { under(e); louvred(e, 0, l, g, 3, 8) }
     } else if (F === 'W' && l > 30) { k.zone(e, y0, g, { type: 'open', mat: 'concrete', hex: soft, storey: 99, bay: 7, win: { w: 3, h: 2.8, sill: 0.4, in: 0.3, frame: dark } }); louvred(e, 0, l, g, 3, 6) }
     else if (l > 12) { k.zone(e, y0, g, { mat: 'concrete', hex: soft }); louvred(e, 0, l, g, 3, 6) } else k.zone(e, y0, y1, { mat: 'concrete', hex: cast })
   }
@@ -631,9 +634,14 @@ function walton(k, rows) {
     const F = faces(e), l = e.l / M
     if (e.i === 11) {
       // Railway side: the screen's lower edge slopes from the tall north-west tip.
-      pleats(e, 1, 11); foot(e, g)
-      const P = (u, y) => k.P(e, u, y, 0.02); k.quad('wall panel', P(0, g + f), P(e.l, g), P(e.l, g + f), P(0, g + f), tan, [0, 0, 8, 1])
-      k.face(e, 0, e.l, g - 0.15, g + f, 'panel', under, -0.6)
+      pleats(e, 1, 11)
+      k.zone(e, y0, g + f, { type: 'arcade', mat: 'panel', hex: under, in: 5, lintel: 0.02, col: { every: 9, w: 1.1, round: true, hex: 0xbdb8ae }, soffit: 0x8f8a82, back: { type: 'none' } })
+      const s = moved(e, -5); k.zone(s, y0, y0 + 4.4 * M, { type: 'open', mat: 'block', hex: block1, storey: 99, bay: 9, win: { w: 6, h: 3.2, sill: 0.2, in: 0.15, cols: 4, frame: dark, tint: 0x9fb8b6 } })
+      k.zone(s, y0 + 4.4 * M, g + f, { type: 'curtain', col: 1.6, lines: [0.4], frame: dark, tint: 0x9cc9c4, storey: 99 })
+      k.on(s, s.l / 2, y0 + 4.4 * M, 0.9, s.l, 0.25, 1.8, 0xb4afa6, 'fbtu'); k.pane(s, s.l / 2, y0 + 4.4 * M + 0.5, 1.75, s.l, 0.7, 'glass')
+      // Folds running down to the sloping edge.
+      const n = Math.round(e.l / 1.3), low = (u) => g + f * (1 - u / e.l)
+      for (let i = 0; i < n; i++) { const u0 = (i * e.l) / n, u2 = ((i + 1) * e.l) / n, u1 = u0 + (u2 - u0) * 0.6, P = (u, y, w) => k.P(e, u, y, w); k.quad('wall panel', P(u0, low(u0), 0.02), P(u1, low(u1), 0.2), P(u1, g + f, 0.2), P(u0, g + f, 0.02), tan, [0, 0, 0.35, 0.6]); k.quad('wall panel', P(u1, low(u1), 0.2), P(u2, low(u2), 0.02), P(u2, g + f, 0.02), P(u1, g + f, 0.2), fold, [0, 0, 0.35, 0.6]) }
     } else if ([8, 9, 10, 7, 6, 13, 12].includes(e.i)) { pleats(e, 0, e.i); foot(e, g, e.i === 8 || e.i === 7) }
     else court(e, g + 0.35 * f)
   }
@@ -685,8 +693,9 @@ function bateman(k, rows) {
     if (id === 30407023) for (const e of vol(k, id, row[1], 4.3, { roof, parapet: flush }).edges) if (e.i >= 2 && e.i <= 11) { solid(e, e.y0, 4.3); k.on(e, e.l / 2, 4.42, -0.05, e.l + 0.06, 0.26, 0.25, 0xc58a60, 'fbtu') }
     if (id === 30407018) for (const e of vol(k, id, row[1], 2.58, { roof, parapet: flush }).edges) if (e.i >= 5 && e.i <= 7) solid(e, e.y0, 2.58)
     for (const e of b.edges) {
-      if (covered(e)) continue
       const l = e.l / M, f = faces(e)
+      // Neighbours can be lower, so a shared wall is still drawn, plain, to its full height.
+      if (covered(e) || (id === 30407045 && (e.i === 0 || e.i === 9))) { solid(e, b.high, top); continue }
       if (l > 9 && f !== 'E') ribbons(e, b.high, top)
       else if (f === 'E' && l > 12) {
         // East ends: plain brick with a dark metal bay.
@@ -697,7 +706,7 @@ function bateman(k, rows) {
   }
   // F: six storeys of deep windows in a brick grid, with turned stair towers at both sides.
   {
-    const id = F[0], top = 17.33, b = k.tower(F, () => none, { main: top, tiers: roofs(F, (t) => t[0] > 18), roof, parapet: cope, plant: { mat: 'brick', hex: brick } }), y0 = b.high, f = (top - y0) / 6
+    const id = F[0], top = 17.33, b = k.tower(F, (e, level) => (level ? [{ mat: 'brick', hex: brick }] : none), { main: top, tiers: roofs(F, (t) => t[0] > 18), roof, parapet: cope, plant: { mat: 'brick', hex: brick } }), y0 = b.high, f = (top - y0) / 6
     for (const e of b.edges) {
       const l = e.l / M, d = faces(e), stairTower = [5, 6, 7, 8, 24, 25, 26, 23].includes(e.i)
       if (e.i === 29) {
@@ -724,7 +733,6 @@ function bateman(k, rows) {
     const b = k.tower(E, levelWall, { tiers, roof, parapet: cope, plant: { mat: 'brick', hex: brick } }), y0 = b.high, y1 = b.main
     for (const e of b.edges) {
       const l = e.l / M
-      if ((e.i === 26 || e.i === 20) && joined(e)) continue
       if (e.i === 12) k.zone(e, y0, y1, { type: 'curtain', col: 1.5, lines: [0.3, 0.72], frame: white, tint: 0xb9c4cb, storey: 99 })
       else if (e.i === 2) k.zone(e, y0, y1, { type: 'open', mat: 'brick', hex: brick, storey: 99, bay: 3.8, win: { w: 1.3, h: 1.4, sill: 2, in: 0.15, frame: white } }); else solid(e, y0, y1)
       if (e.i === 18) { const s = part(e, 1.6, 4); k.zone(s, y0, 10.4, { type: 'curtain', rows: 7, col: 1.2, frame: 0x26282b, tint: 0x4e555c }, 0.03); for (const m of [1.4, 4]) block(k, e, m, m + 0.35, y0, 11.41, 0, 0.6, 'brick', brick); block(k, e, 1.4, 4.35, 10.4, 11.41, 0, 0.6, 'brick', brick) }
@@ -741,7 +749,7 @@ function bateman(k, rows) {
     const b = k.tower(H, (e, level) => (level ? [{ mat: 'brick', hex: brick }] : none), { roof, parapet: cope, plant: { mat: 'brick', hex: brick } }), y0 = b.high, y1 = b.main
     for (const e of b.edges) {
       const l = e.l / M
-      if (e.i === 10) { if (!joined(e)) solid(e, y0, y1); continue }
+      if (e.i === 10) { solid(e, y0, y1); continue }
       if (e.i === 9) {
         k.zone(part(e, 0, 40), y0, y0 + 4.4 * M, { type: 'arcade', mat: 'brick', hex: brick, in: 3, lintel: 0.3, col: { every: 6.6, w: 0.9, round: true, hex: 0xc7a488 }, soffit: 0xcdbba4, back: { col: 1.7, lines: [0.7], frame: dark, tint: 0x6b7478 } })
         solid(part(e, 40, l), y0, y0 + 4.4 * M); solid(e, y0 + 4.4 * M, y1)
@@ -840,7 +848,7 @@ function lifeSciences(k, rows) {
   {
     const id = A[0], top = 8.43, body = roofs(A, (t) => t[0] === top)[0][1]
     const b = vol(k, id, body, top, { tiers: roofs(A, (t) => t[0] > 9), roof, parapet: { h: 0.3, w: 0.4, out: 0.01, hex: 0xd9b08c }, plant: { mat: 'brick', hex: brick } }), y0 = b.high
-    for (const e of vol(k, id, A[1], 5.03, { roof, parapet: flush }).edges) if (e.i >= 8 && e.i <= 16) { k.zone(e, y0, 5.03, { mat: 'brick', hex: brick }); k.on(e, e.l / 2, 5.14, -0.03, e.l + 0.05, 0.24, 0.3, 0xd9b08c, 'fbtu') }
+    for (const e of vol(k, id, A[1], 5.03, { roof, parapet: flush }).edges) if ((e.i >= 8 && e.i <= 16) || e.i === 18) { k.zone(e, y0, 5.03, { mat: 'brick', hex: brick }); k.on(e, e.l / 2, 5.14, -0.03, e.l + 0.05, 0.24, 0.3, 0xd9b08c, 'fbtu') }
     for (const e of b.edges) {
       const l = e.l / M, tail = e.mid[1] > 1109.7 && e.mid[0] > 861
       if (!tail) k.on(e, e.l / 2, top + 0.09, 0.1, e.l + 0.3, 0.2, 0.34, 0xd9b08c)
@@ -861,7 +869,7 @@ function lifeSciences(k, rows) {
   }
   // C: concrete ribs from a brick ground floor to the roof, flared at the foot, rounded at the top.
   {
-    const b = k.tower(C, () => none, { roof, parapet: { h: 0.25, w: 0.5, out: 0.02, hex: cast }, tiers: roofs(C), plant: { mat: 'panel', hex: 0xd7cfbf } }), y0 = b.high, top = b.main, g = y0 + 4.3 * M
+    const b = k.tower(C, (e, level) => (level ? [{ mat: 'panel', hex: 0xd7cfbf }] : none), { roof, parapet: { h: 0.25, w: 0.5, out: 0.02, hex: cast }, tiers: roofs(C), plant: { mat: 'panel', hex: 0xd7cfbf } }), y0 = b.high, top = b.main, g = y0 + 4.3 * M
     for (const e of b.edges) {
       if (e.l / M < 14) { const s = b.edges.find((x) => x.i === 0); if (e !== s && faces(e) === 'S' && e.i !== 4) continue }
       const l = e.l / M, n = Math.max(2, Math.round(l / 2.05)), w = e.l / n, r = 0.27 * w, d = 0.42
