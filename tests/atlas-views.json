@@ -242,5 +242,14 @@
  {"id": "ca-mu-sign", "name": "Memorial Union, folded canopy and sign", "eye": [33.418288, -111.934612, 2.0], "aim": [33.418145, -111.934536, 4.0], "fov": 74.0, "clear": false},
  {"id": "ca-mu-door", "name": "Memorial Union, west doors", "eye": [33.417436, -111.934913, 2.0], "aim": [33.417452, -111.934777, 4.0], "fov": 74.0, "clear": false},
  {"id": "ca-coor-s", "name": "Coor Hall, sloping wall", "eye": [33.419033, -111.936993, 2.0], "aim": [33.419183, -111.936996, 6.0], "fov": 80.0, "clear": false},
- {"id": "ca-coor-w", "name": "Coor Hall from the west", "eye": [33.419137, -111.938245, 2.0], "aim": [33.419385, -111.937822, 10.0], "fov": 74.0, "clear": false}
+ {"id": "ca-coor-w", "name": "Coor Hall from the west", "eye": [33.419137, -111.938245, 2.0], "aim": [33.419385, -111.937822, 10.0], "fov": 74.0, "clear": false},
+ {"id": "tn-un-ne", "name": "Union Tempe", "eye": [33.423338, -111.936532, 16], "aim": [33.422761, -111.937272, 20], "fov": 68, "clear": true},
+ {"id": "tn-un-se", "name": "Union Tempe south", "eye": [33.421939, -111.936532, 9], "aim": [33.422545, -111.93722, 18], "fov": 68, "clear": true},
+ {"id": "tn-gr", "name": "Graduate hotel", "eye": [33.414654, -111.93593, 4], "aim": [33.414322, -111.936239, 8], "fov": 68, "clear": true},
+ {"id": "tn-pol", "name": "ASU Police", "eye": [33.414769, -111.934347, 3], "aim": [33.414423, -111.934416, 5], "fov": 68, "clear": true},
+ {"id": "tn-new", "name": "Newman Center", "eye": [33.422472, -111.934984, 7], "aim": [33.422357, -111.935586, 4], "fov": 68, "clear": true},
+ {"id": "tn-ins", "name": "Institute and garage", "eye": [33.418217, -111.928876, 14], "aim": [33.41901, -111.92953, 4], "fov": 68, "clear": true},
+ {"id": "tn-vet", "name": "Veterans Way apartments", "eye": [33.423338, -111.930683, 6], "aim": [33.423554, -111.929909, 8], "fov": 68, "clear": true},
+ {"id": "tn-aw", "name": "Art Warehouse", "eye": [33.420597, -111.938252, 3], "aim": [33.420958, -111.937822, 3], "fov": 68, "clear": true},
+ {"id": "tn-mary", "name": "Old St. Mary's Church", "eye": [33.421852, -111.935052, 2], "aim": [33.422213, -111.935242, 6], "fov": 72, "clear": true}
 ]
