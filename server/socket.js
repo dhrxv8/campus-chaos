@@ -3,11 +3,14 @@ import { WebSocketServer } from 'ws'
 import { TICK } from '../client/core/config.js'
 import { leaderboard } from './ranking.js'
 import { Hub } from './hub.js'
+import { walkRoute } from '../client/geo/walks.js'
+import { sites } from '../client/core/world.js'
 export function serve(http) {
   const db = leaderboard(process.env.DATA_DIR || './data')
   const guests=profiles(process.env.DATA_DIR||'./data')
   const flush=()=>{db.flush();guests.flush()}
   const hub = new Hub((entry) => console.warn('REPORT', JSON.stringify(entry)), db,guests)
+  walkRoute(sites.mu, sites.plaza) // Build the path network now, not during the first patrol call.
   setInterval(flush, 2500).unref()
   process.on('exit', flush)
   process.on('SIGTERM', () => {

@@ -2,9 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
 <meta name="theme-color" content="#21172f">
 <title>Campus Chaos • Tempe</title>
-<link rel="icon" href="data:,"><link rel="stylesheet" href="./style.css">
+<link rel="icon" href="data:,"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./phone.css">
 </head>
 <body>
 <output id="performance" hidden></output><canvas id="perspective"></canvas><canvas id="labels"></canvas>
@@ -42,6 +43,10 @@
   <label for="nick">Nickname</label>
   <div class="field"><input id="nick" maxlength="18" placeholder="Your nickname" autocomplete="off"><button type="button" aria-label="Random nickname" class="square" data-do="dice"><i data-icon="dice"></i></button></div>
   <div id="inviteField" hidden><label for="room">Room code</label><input id="room" maxlength="10" placeholder="Enter code" autocomplete="off"></div>
+  <div id="campusPick" role="radiogroup" aria-label="Who can join you">
+   <label><input type="radio" name="campus" id="pickOpen" checked><b>Open campus</b><small>Meet whoever’s online</small></label>
+   <label><input type="radio" name="campus" id="pickPrivate"><b>Private</b><small>Only friends with your code</small></label>
+  </div>
   <button class="primary" id="startStory" type="submit"><i data-icon="play"></i> Play story</button>
   <button id="play" type="submit">Free roam</button>
   <button type="button" id="code" data-do="code"><i data-icon="people"></i>Join a friend</button>
@@ -59,13 +64,15 @@
  <button id="event" class="dark" data-do="event" hidden></button>
  <div id="quest" class="dark" hidden></div>
  <button id="mini" class="dark" data-do="map"><canvas width="432" height="276" id="radar"></canvas><span id="location"></span></button>
- <nav id="comms"><button id="campus" data-do="invite"></button><button data-do="people" aria-label="People"><i data-icon="people"></i></button><button id="voice" data-do="voice" aria-label="Voice"><i data-icon="mic"></i><span id="mode">Voice</span></button><button data-do="chat" aria-label="Chat"><i data-icon="chat"></i><span>Chat</span></button></nav>
+ <nav id="comms"><button id="pocket" data-do="phone" aria-label="Phone"><i data-icon="phone"></i><span>Phone</span><em id="pocketBadge" hidden></em></button><button id="campus" data-do="invite"></button><button data-do="people" aria-label="People"><i data-icon="people"></i></button><button id="voice" data-do="voice" aria-label="Voice"><i data-icon="mic"></i><span id="mode">Voice</span></button><button data-do="chat" aria-label="Chat"><i data-icon="chat"></i><span>Chat</span></button></nav>
  <form id="chatbox" hidden><select aria-label="Chat channel" id="channel"><option value="near">Nearby</option><option value="all">Campus</option></select><input id="message" placeholder="Say something nearby…" maxlength="120" autocomplete="off"><button>Send</button></form>
  <div id="touch"><div id="stick"><span></span></div><div id="actions"><button data-do="signature" aria-label="Signature emote">7</button><button data-touch="V">V</button><button data-touch="E">E</button><button data-touch="Space">Act</button></div>
  <div id="answers" hidden><button data-touch="Z">Yes</button><button data-touch="X">No</button></div></div>
  <output id="speed" hidden></output><div id="hint"></div><div id="feed"></div>
 </main>
 <aside id="map-provider" hidden><img src="./geo/google.svg" alt="Google Maps"><span id="provider-source"></span></aside><aside id="credit"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · USGS 3DEP</aside><footer>Unofficial fan project, not affiliated with Arizona State University.</footer>
+<button id="ping" type="button" hidden></button>
+<aside id="phone" aria-label="Phone" hidden></aside>
 <div id="toast" role="status" hidden></div>
 <dialog id="dialog"><button aria-label="Close" class="square" data-do="close">×</button><h2 id="heading"></h2><div id="content"></div></dialog>
 <script type="importmap">{"imports":{"three":"/vendor/three.module.min.js"}}</script>

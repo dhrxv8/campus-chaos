@@ -14,6 +14,7 @@ import { closest, region, sites,places,mapSite } from './core/world.js'
 import { W, H, TICK, dist, MODES } from './core/config.js'
 import { options, curb } from './core/streets.js'
 import { missions } from './core/missions.js'
+import { phone, spell } from './phone-ui.js'
 import { $, initIcons, show, close, hud, btn, toast, escape, icon } from './ui.js'
 const store = (key, v) => {
   try {
@@ -58,6 +59,12 @@ $('#chatbox').onsubmit = (e) => {
 const open = () => $('#dialog').open,
   send = (t, props = {}) => net?.send({ t, ...props })
 const voice = new Voice(send)
+const link = (code) => {
+  const invite = new URL(location.pathname, location.origin)
+  invite.searchParams.set('room', code)
+  navigator.clipboard?.writeText(invite.href).then(() => toast('Invite link copied'), () => toast('Friend code: ' + spell(code)))
+}
+const pocket = phone({ send, voice, store, menu, share: link, net: () => net, waypoint: (site) => (point = site), clearKeys: () => { keys.clear(); voice.press(false) } })
 const axes = controls(send, voice, menu)
 const guest =
   store('guest') || globalThis.crypto?.randomUUID?.() || String(Math.random()).slice(2) + Date.now()
@@ -95,6 +102,18 @@ function receivePendingStory(){
   if(!state.me.zone&&!state.me.task)send('story')
 }
 function receive(m) {
+  if (m.t === 'welcome') {
+    // First arrival, or a move to another campus on the same connection.
+    pocket.reset()
+    if (state) {
+      close()
+      bubbles.clear()
+      point = null
+      scene3?.center()
+      toast(m.private ? 'Private campus' : 'Open campus')
+    }
+    if (m.private) pocket.ping({ app: 'crew', title: 'Private campus', text: 'Your friend code is ' + spell(m.room) })
+  }
   if(m.t==='welcome'&&!m.saving)toast('Guest session · Progress is temporary in this tab.')
   if (m.t === 'state') {
     state = m
@@ -103,11 +122,13 @@ function receive(m) {
     return
   }
   voice.message(m)
+  if (pocket.receive(m)) return
   if (['offline', 'reject'].includes(m.t)) {
     voice.stop()
     close()
     keys.clear()
     bubbles.clear()
+    pocket.close()
   }
   if (m.t === 'reject') {
     motor(null)
@@ -200,6 +221,7 @@ $('#join').onsubmit = (e) => {
   const name = $('#nick').value.trim() || nickname()
   store('name', name)
   store('look', look)
+  store('campus', $('#pickPrivate').checked ? 'private' : 'open')
   $('#lobby').hidden = true
   $('#game').hidden = false
   if (!scene3) draw = renderer($('#world'))
@@ -210,17 +232,19 @@ $('#join').onsubmit = (e) => {
       guest,
       room: $('#inviteField').hidden ? '' : $('#room').value,
       party: url.get('party'),
+      private: $('#inviteField').hidden && !url.get('party') && !!$('#pickPrivate').checked,
       save: store('solo'),
     },
     receive,
   )
 }
+if (store('campus') === 'private') $('#pickPrivate').checked = true
 const help = () =>
   show(
     'How to play',
     `<p>Hang out on Palm Walk, beat the bell and find your people. Murdock Lecture Hall is west of Palm Walk.</p>
 <div class="tile"><div><kbd>WASD</kbd> Move · <kbd>Shift</kbd> Sprint or brake</div><div><kbd>E</kbd> Enter or leave · <kbd>Space</kbd> Action</div>
-<div><kbd>Q</kbd> Jump · <kbd>F</kbd> Sit on a bench</div><div>Drag to look · Arrow keys to orbit · Scroll to zoom · H to reset</div><div><kbd>Enter</kbd> Nearby · Shift + Enter campus chat</div><div><kbd>V</kbd> Talk · <kbd>M</kbd> Mute · <kbd>P</kbd> People</div><div><kbd>C</kbd> Social · <kbd>N</kbd> Notes · <kbd>1–6</kbd> Emotes · <kbd>7</kbd> Signature</div><div><kbd>B</kbd> Map · <kbd>J</kbd> Missions · <kbd>Esc</kbd> Menu</div></div><p>Follow the gold marker. Cool off under palms or duck inside when your heat meter fills.</p>` +
+<div><kbd>Q</kbd> Jump · <kbd>F</kbd> Sit on a bench</div><div>Drag to look · Arrow keys to orbit · Scroll to zoom · H to reset</div><div><kbd>Enter</kbd> Nearby · Shift + Enter campus chat</div><div><kbd>V</kbd> Talk · <kbd>M</kbd> Mute · <kbd>P</kbd> People</div><div><kbd>C</kbd> Social · <kbd>N</kbd> Notes · <kbd>1–6</kbd> Emotes · <kbd>7</kbd> Signature</div><div><kbd>T</kbd> Phone · <kbd>B</kbd> Map · <kbd>J</kbd> Missions · <kbd>Esc</kbd> Menu</div></div><p>Follow the gold marker. Cool off under palms or duck inside when your heat meter fills.</p>` +
       btn('close', 'Got it', 'primary'),
   )
 function people() {
@@ -249,6 +273,9 @@ function menu(a) {
   const [cmd, arg] = a.split(':'),
     p = state?.me
   switch (cmd) {
+    case 'phone':
+      pocket.toggle()
+      break
     case 'watch':
       intro.change('cinema')
       break
@@ -346,7 +373,7 @@ function menu(a) {
         )
         break
       }
-      invite(net.room)
+      invite(state.me.crew || net.room)
       break
     }
     case 'copy':
@@ -508,6 +535,7 @@ window.addEventListener('keydown', (e) => {
     }
     return
   }
+  if (pocket.key(e)) return
   if (e.code === 'Enter') {
     e.preventDefault()
     $('#channel').value=e.shiftKey?'all':'near'
@@ -600,13 +628,14 @@ function frame(ms) {
   const p = state.me
   if (point && dist(p, point) < 1.75) point = null
   state.yaw = scene3?.yaw() || 0
+  voice.crew(state.crew || [], p.crew)
   voice.tick(state)
   state.pinpoint = point
   if (scene3) scene3.draw(state, t, look, keys)
   else draw(state, t)
   if (ms - lastHud > 140) {
     lastHud = ms
-    $('#campus').textContent = net?.online ? net.room + ' · ' + state.count + ' online' : 'Solo'
+    $('#campus').textContent = net?.online ? spell(net.room) + ' · ' + state.count + ' online · ' + (net.private ? 'Private' : 'Open') : 'Solo'
     $('#mode').textContent = !voice.stream
       ? 'Voice'
       : voice.mute
@@ -622,6 +651,7 @@ function frame(ms) {
       toast(radio(station, lastRadio))
     }
     hud(p)
+    pocket.tick(state)
     if(p.task?.story!==undefined)$('#quest').innerHTML=tutorial(p)+$('#quest').innerHTML
     $('#answers').hidden = p.task?.i !== 5
     if (state.race)

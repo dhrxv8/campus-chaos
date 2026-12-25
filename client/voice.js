@@ -12,6 +12,8 @@ export class Voice {
     this.open = false
     this.held = false
     this.circle = false
+    this.crewOnly = false
+    this.mates = new Set()
     this.servers = []
     this.speech = false
     this.samples = new Float32Array(512)
@@ -95,6 +97,25 @@ export class Voice {
   press(v) {
     this.held = v
     this.update()
+  }
+  // Crew only: strangers standing next to you get no audio at all, not just a quieter version.
+  route(id, a) {
+    const on = !this.crewOnly || this.mates.has(id)
+    if (a.sending === on) return
+    a.sending = on
+    for (const tx of a.pc?.getSenders?.() || []) tx.replaceTrack(on ? this.track : null).catch(() => {})
+  }
+  crew(list, code) {
+    this.mates = new Set(list.map((m) => m.id))
+    if (this.crewOnly && !code) {
+      this.crewOnly = false
+      if (this.stream) {
+        this.mute = true
+        toast('You left the crew, so your mic is muted. M turns it back on.')
+      }
+      this.update()
+    }
+    for (const [id, a] of this.people) this.route(id, a)
   }
   update() {
     if (this.track) this.track.enabled = !!(!this.mute && (this.open || this.held))
@@ -180,6 +201,8 @@ export class Voice {
       a.src.connect(a.low).connect(a.pan).connect(a.gain).connect(ctx.destination)
     }
     pc.addTrack(this.track, this.stream)
+    a.sending = true
+    this.route(id, a)
     if (!tag)
       pc.setLocalDescription()
         .then(() => signal({ sdp: pc.localDescription }))
@@ -187,7 +210,12 @@ export class Voice {
     return a
   }
   async message(m) {
-    if (m.t === 'welcome') this.id = m.id
+    if (m.t === 'welcome') {
+      this.id = m.id
+      this.wanted.clear()
+      for (const id of this.people.keys()) this.drop(id)
+      if (this.stream) this.send('voice', { on: true })
+    }
     if (!this.stream) return
     if (m.t === 'ice') this.servers = m.servers
     if (m.t === 'peers') {
@@ -242,7 +270,7 @@ export class Voice {
         pref = this.settings(id)
       if (p) p.audible = !!a.gain && !pref.muted
       if (!a.gain) continue
-      const { volume, pan, hz } = p ? levels(state.me, p, state.yaw) : { volume: 0, pan: 0, hz: 19000 }
+      const { volume, pan, hz } = this.mates.has(id) ? { volume: 1, pan: 0, hz: 19500 } : p ? levels(state.me, p, state.yaw) : { volume: 0, pan: 0, hz: 19000 }
       const value = pref.muted ? 0 : pref.volume * volume
       if (value !== a.value) {
         a.gain.gain.setTargetAtTime(value, now, VOICE.fade)

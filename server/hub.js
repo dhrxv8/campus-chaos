@@ -1,10 +1,15 @@
 import { pack } from '../client/core/wire.js'
-import { joinParty } from '../client/core/community.js'
+import { closet, joinParty } from '../client/core/community.js'
+import { allow, joinCrew, openHandset, rememberBlock } from '../client/core/phone.js'
+import { Limiter } from '../client/core/safety.js'
 import { pair, voiceMessage } from './voice.js'
-import { randomBytes } from 'node:crypto'
+import { randomBytes, randomInt } from 'node:crypto'
 import { Game, idle } from '../client/core/game.js'
 import { CAP, TICK } from '../client/core/config.js'
 const unique = () => randomBytes(4).toString('hex')
+// No 0/O or 1/I/L, so a code survives being read out loud. 31^8 is about 850 billion.
+const letters = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
+export const friendCode = () => Array.from({ length: 8 }, () => letters[randomInt(letters.length)]).join('')
 export function transmit(ws, m) {
   if (ws.readyState === 1 && ws.bufferedAmount < 512 * 1024) ws.send(JSON.stringify(m))
 }
@@ -17,6 +22,7 @@ export class Hub {
     this.rooms = new Map()
     this.sessions = new Map()
     this.frame = 0
+    this.limiter = new Limiter()
   }
   join(ws, data, ip) {
     if (this.sessions.has(ws)) return
@@ -27,38 +33,61 @@ export class Hub {
       ws.close()
       return
     }
-    const code = typeof data.room === 'string' ? data.room.trim().toUpperCase() : ''
-    let room = code ? this.rooms.get(code) : [...this.rooms.values()].find((r) => r.clients.size < CAP)
-    if (code && (!room || room.clients.size >= CAP)) {
-      transmit(ws, {
-        t: 'reject',
-        text: !room
-          ? 'Room not found. Check the code or clear it.'
-          : 'Room full. Ask your friend to switch campuses.',
-      })
+    const found = this.find(data, guest)
+    if (found.text) {
+      transmit(ws, { t: 'reject', text: found.text })
       ws.close()
       return
     }
-    if (!room) {
-      const clients = new Map()
-      let code
-      do {
-        code = unique().slice(0, 6).toUpperCase()
-      } while (this.rooms.has(code))
-      room = { code, clients, g: new Game((p, m) => transmit(clients.get(p.id)?.ws ?? {}, m)) }
-      room.g.best = this.db?.top
-      room.g.record = this.db?.record
-      room.g.report = (m) => this.report({ ...m, time: new Date().toISOString(), room: code })
-      this.rooms.set(code, room)
+    this.enter(ws, found, data, guest, ip)
+  }
+  // Two kinds of campus. Open: matched with whoever is online. Private: only its code gets you in,
+  // and it is never offered to anyone else. A crew code leads to the campus that crew is on.
+  find(data, guest, current) {
+    const code = typeof data.room === 'string' ? data.room.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12) : ''
+    if (code) {
+      const room = this.rooms.get(code) || [...this.rooms.values()].find((r) => r.g.phone.crews.has(code))
+      if (!room) return { text: 'Room not found. Check the code or clear it.' }
+      if (room.bans.has(guest)) return { text: 'The host removed you from that campus.' }
+      if (room !== current && room.clients.size >= CAP) return { text: 'Room full. Ask your friend to switch campuses.' }
+      return { room, crew: room.g.phone.crews.has(code) || room.private ? code : '' }
     }
+    if (data.private === true) {
+      const room = this.open(true)
+      return { room, crew: room.code }
+    }
+    return { room: [...this.rooms.values()].find((r) => !r.private && r.clients.size < CAP && !r.bans.has(guest)) || this.open(false) }
+  }
+  open(secret) {
+    const clients = new Map()
+    let code
+    do {
+      code = secret ? friendCode() : unique().slice(0, 6).toUpperCase()
+    } while (this.rooms.has(code))
+    const room = { code, clients, private: secret, bans: new Set(), g: new Game((p, m) => transmit(clients.get(p.id)?.ws ?? {}, m)) }
+    room.g.best = this.db?.top
+    room.g.record = this.db?.record
+    room.g.report = (m) => this.report({ ...m, time: new Date().toISOString(), room: code })
+    // Rate limits follow the guest from campus to campus.
+    room.g.limiter = this.limiter
+    room.g.clock = () => this.frame / TICK
+    this.rooms.set(code, room)
+    return room
+  }
+  enter(ws, { room, crew }, data, guest, ip, old) {
     const p = room.g.add(unique(), data),
       session = { cache: {}, p, room, ws, guest, ip, last: this.frame }
     const saving=this.profiles?.attach(ws.identity,p)
+    // Changing campus keeps your progress even when this guest has no saved profile.
+    if (old) for (const k of ['chapter', 'cash', 'gpa', 'score', 'owned', 'energy', 'hunger', 'vibes', ...Object.keys(closet)]) p[k] = old[k]
+    // An address can be shared by a whole dorm, so it never stands in for a person here.
+    openHandset(room.g, p, guest === ip ? p.id : guest)
     if (!room.clients.size) room.host = p.id
     room.clients.set(p.id, session)
     this.sessions.set(ws, session)
-    room.g.host = room.host
-    transmit(ws, { t: 'welcome', id: p.id, room: room.code, saving:!!saving })
+    room.g.host = room.private ? room.host : null
+    transmit(ws, { t: 'welcome', id: p.id, room: room.code, private: room.private, saving:!!saving })
+    if (crew) joinCrew(room.g, p, crew)
     if (typeof data.party === 'string' && data.party) joinParty(room.g, p, data.party)
   }
   leave(ws) {
@@ -72,7 +101,7 @@ export class Hub {
     this.sessions.delete(ws)
     if (!room.clients.size) this.rooms.delete(room.code)
     else if (p.id === room.host) room.host = room.clients.keys().next().value
-    room.g.host = room.host
+    room.g.host = room.private ? room.host : null
   }
   message(ws, msg, ip = '') {
     if (!msg || typeof msg.t !== 'string') return
@@ -84,14 +113,16 @@ export class Hub {
       return
     }
     const { p, room } = s
+    if (msg.t === 'campus') return this.travel(s, msg)
     if (voiceMessage(s, msg)) return
     if (['block', 'report', 'kick', 'ban'].includes(msg.t)) {
       const target = room.clients.get(msg.id)
       if (!target || target === s) return
       if (msg.t === 'block') {
         p.blocks.add(msg.id)
+        rememberBlock(room.g, p, target.p)
         pair(room)
-        room.g.tip(p, 'Blocked for this session.')
+        room.g.tip(p, 'Blocked. You can’t see, hear or message each other.')
         return
       }
       if (msg.t === 'report') {
@@ -104,12 +135,15 @@ export class Hub {
           target: target.p.id,
           name: target.p.name,
           kind: 'player',
+          why: ['voice', 'messages', 'behavior'].includes(msg.why) ? msg.why : 'behavior',
         })
         room.g.tip(p, 'Report sent to the server moderator.')
         return
       }
-      if (room.host !== p.id) return
-      if (msg.t === 'ban') this.bans.add(target.guest)
+      // Only the owner of a private campus can remove people, and only from that campus.
+      // On the open campus everyone is a stranger, so nobody gets that power.
+      if (!room.private || room.host !== p.id) return
+      if (msg.t === 'ban') room.bans.add(target.guest)
       transmit(target.ws, { t: 'reject', text: 'Removed by room host.' })
       this.leave(target.ws)
       target.ws.close()
@@ -120,6 +154,27 @@ export class Hub {
       p.seq = Number.isFinite(msg.seq) ? msg.seq >>> 0 : 0
     }
     room.g.action(p, msg)
+  }
+  // Move to another campus on the same connection, or start a crew on this one.
+  travel(s, msg) {
+    const { ws, p, room, guest, ip } = s
+    const oops = (text) => room.g.send(p, { t: 'phone', op: 'oops', text })
+    if (!allow(room.g, p, msg.room ? 'code' : 'campus')) return oops('Give it a few seconds and try again.')
+    if (msg.crew === true) {
+      if (!p.crew) joinCrew(room.g, p, friendCode())
+      return
+    }
+    if (!msg.room && msg.private !== true && !room.private) return oops('You’re already on the open campus.')
+    const found = this.find(msg, guest, room)
+    if (found.text) return oops(found.text)
+    if (found.room === room) {
+      if (!found.crew) oops('You’re already on that campus.')
+      else if (p.crew === found.crew) oops('You’re already in that crew.')
+      else joinCrew(room.g, p, found.crew)
+      return
+    }
+    this.leave(ws)
+    this.enter(ws, found, { name: p.name, look: p.look }, guest, ip, p)
   }
   tick() {
     this.frame++
@@ -136,7 +191,7 @@ export class Hub {
       for (const { p, ws, cache } of room.clients.values()) {
         if (ws.bufferedAmount > 256 * 1024) continue
         const state = room.g.snapshot(p, publicActors)
-        transmit(ws, pack({ ...state, host: room.host, count: room.clients.size }, cache))
+        transmit(ws, pack({ ...state, host: room.private ? room.host : null, private: room.private, count: room.clients.size }, cache))
       }
     }
   }

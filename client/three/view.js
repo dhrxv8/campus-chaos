@@ -12,6 +12,7 @@ import { dist, clamp, EMOTES } from '../core/config.js'
 import { group, unit, release, texture } from './geometry.js'
 import { buildCampus, interior, elevation } from './campus.js'
 import { student, vehicle } from './actors.js'
+import { patrolCart } from './patrol-cart.js'
 export const cameraSettings = { distance: 4.42, pitch: 0.125, fov: 56, shadows: 2048, maxDPR: 1.55 }
 export function rotateInput(x, y, angle) {
   return { x: x * Math.cos(angle) + y * Math.sin(angle), y: y * Math.cos(angle) - x * Math.sin(angle) }
@@ -140,8 +141,9 @@ function rig(p) {
   halo.position.y = 0.04
   const mode = p.kind === 'skater' ? 2 : p.vehicle || 0
   if (mode && !p.ride) {
-    const v = vehicle(mode)
+    const v = p.kind === 'security' && mode === 4 ? patrolCart() : vehicle(mode)
     root.add(v)
+    root.userData.flash = v.userData.flash
   }
   if (mode === 2) person.rotation.y = 1.17
   if (mode === 5) person.visible = false
@@ -471,6 +473,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
           model.root.rotation.y = q === p ? Math.PI : 0
         }
         visited.add(q.id)
+        model.root.userData.flash?.(t)
         const { root, person, mode, halo } = model,
           speed = Math.hypot(q.vx, q.vy)
         root.visible = q !== p || back > 0.92
@@ -523,13 +526,14 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
       for (const v of state.parked || []) {
         if (insideRoom) break
         if (!parking.has(v.id)) {
-          const m = vehicle(v.mode)
+          const m = v.patrol ? patrolCart() : vehicle(v.mode)
           scene.add(m)
           parking.set(v.id, m)
         }
         const m = parking.get(v.id)
         m.position.set(v.x * unit, height(v.x, v.y), v.y * unit)
         m.rotation.y = v.angle || 0
+        m.userData.flash?.(t)
         parked.add(v.id)
       }
       for (const [id, m] of parking)
@@ -565,6 +569,13 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
           if (!s || dist(p, s) > 14) continue
           const a = project(s.x, height(s.x, s.y) + 1.61 + Math.sin(t * 3) * 0.13, s.y)
           if (a.visible) label(ctx, a.x, a.y, '✦ Memory · N', '#73ffcb')
+        }
+      // Crewmates too far away to draw still show which way they are.
+      if (!insideRoom)
+        for (const q of state.crew || []) {
+          if (dist(p, q) < 27) continue
+          const a = project(q.x, height(q.x, q.y) + 3, q.y)
+          if (a.visible) label(ctx, a.x, a.y, (q.talking ? '◖))  ' : '● ') + q.name + ' · ' + Math.round((dist(p, q) * unit) / 10) * 10 + ' m', '#7fe0ff')
         }
       for (const note of state.notes || []) {
         const a = project(note.x, height(note.x, note.y) + 0.71, note.y)

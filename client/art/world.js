@@ -235,6 +235,7 @@ export function map(canvas,s,big=false){
  }
  if(goal)star(c,clamp(goal.x*u+ox,13,w-13),clamp(goal.y*v+oy,13,h-13),gold,big?7:12)
  for(const f of s.friends||[])star(c,f.x*u+ox,f.y*v+oy,'#ff61e9',big?7:12)
+ for(const f of s.crew||[])star(c,big?f.x*u+ox:clamp(f.x*u+ox,13,w-13),big?f.y*v+oy:clamp(f.y*v+oy,13,h-13),'#7fe0ff',big?7:12)
  for(const q of s.players)dot(q.x,q.y,big?3:7,'#68eaca')
  if(big){dot(p.x,p.y,5,cream);label(c,w-13,16,'N',cream,ink,10)}
  else{

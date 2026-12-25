@@ -25,6 +25,8 @@ const cached = [
   'count',
   'music',
   'partyHost',
+  'crew',
+  'private',
 ]
 export function pack(s, cache) {
   const known = cache.people || new Map(),

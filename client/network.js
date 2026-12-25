@@ -99,6 +99,7 @@ export function connect(profile, notify) {
   const net = {
     online: true,
     room: '',
+    private: false,
     send(m) {
       if (backup) return backup.send(m)
       if (!net.room || ws.readyState !== 1 || ws.bufferedAmount > 65536) return
@@ -120,7 +121,7 @@ export function connect(profile, notify) {
     },
     sample() {
       if (backup) return backup.sample()
-      if (!latest) return
+      if (!latest || !predicted) return
       const me = renderPlayer(predicted, command, ((performance.now() - commandAt) * TICK) / 1000)
       return animateSnapshot(latest, old, received, me)
     },
@@ -141,6 +142,7 @@ export function connect(profile, notify) {
         room: profile.room,
         guest: profile.guest,
         party: profile.party,
+        private: profile.private,
       }),
     )
   ws.onclose = fallback
@@ -155,6 +157,11 @@ export function connect(profile, notify) {
     if (m.t === 'welcome') {
       clearTimeout(timeout)
       net.room = m.room
+      net.private = !!m.private
+      // A new campus means a new body. Nothing from the last one may leak into it.
+      cache.people = null
+      queue = []
+      latest = old = predicted = command = undefined
       notify(m)
     }
     if (m.t === 'state') {

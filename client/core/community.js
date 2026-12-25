@@ -1,6 +1,7 @@
 import { dist, clamp } from './config.js'
 import { sites, closest, door, privateZone } from './world.js'
 import { clean, visible } from './social.js'
+import { allow, partyNear, sameCrew } from './phone.js'
 export const stations = ['Quiet', 'Desert Disco', 'Library Lo-Fi', 'Mill After Dark']
 export const prompts = [
   'Where would you take a first-year student?',
@@ -92,7 +93,9 @@ export function community(g, p, a) {
     p.following = near && q.guide ? q.id : null
     if (p.following) g.tip(p, 'Following ' + q.name + ' • move to stop.')
   }
-  if (a.t === 'friend' && near) {
+  // The phone can reach anyone on campus. Walking up to someone still works too.
+  if (a.t === 'friend' && (near || (a.phone && q && q !== p && !p.blocks.has(q.id) && !q.blocks.has(p.id)))) {
+    if (!allow(g, p, 'friend')) return g.tip(p, 'Slow down a little.')
     if (p.friends.includes(q.id)) {
       p.friends = p.friends.filter((id) => id !== q.id)
       q.friends = q.friends.filter((id) => id !== p.id)
@@ -113,7 +116,7 @@ export function community(g, p, a) {
   if (
     a.t === 'teleport' &&
     q &&
-    p.friends.includes(q.id) &&
+    (p.friends.includes(q.id) || sameCrew(p, q)) &&
     visible(p, q) &&
     !p.task &&
     !p.ride &&
@@ -214,7 +217,7 @@ export function socialState(g, p) {
   return {
     friends,
     pins,
-    music: party?.music ?? (p.zone === 'bar' ? 3 : 0),
+    music: party?.music ?? (p.zone === 'bar' ? 3 : partyNear(g, p) ? 1 : 0),
     partyHost: party?.host,
     prompt: prompts[g.day % prompts.length],
     votes: g.tally,
