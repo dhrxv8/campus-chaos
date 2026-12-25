@@ -4,7 +4,7 @@ import * as T from 'three'
 import { canopy, inMall } from '../../geo/planting.js'
 import { trees } from '../../core/world.js'
 import { frame } from '../landmarks/stadium.js'
-import { cleared, palmRows, walkPalms } from '../../geo/plazas.js'
+import { cleared, palmRows, walkPalms, millTrees } from '../../geo/plazas.js'
 import { rng } from '../../core/config.js'
 import { group, cyl, rod, bake, texture } from '../geometry.js'
 import { glowThrough } from '../surfaces.js'
@@ -221,6 +221,9 @@ export function build(root, { elevation }) {
   // Young street trees between Barrett and Rural Road, spaced as in the 2025 aerial.
   for (let z = 1318; z < 1405; z += 4.1) if (z < 1359 || z > 1371) if (!close(1238.6, z)) if (Math.abs(z - 1364.7) > 3) all.push([1238.6, z, 2.5 + (z % 3) * 0.2, 0.8, 0])
   all.push(...walkPalms)
+  const nearMill = (x, y) => x > 440 && x < 462 && y > 585 && y < 890 && millTrees.some((t) => Math.hypot(t[0] - x, t[1] - y) < 4)
+  for (let i = all.length - 1; i >= 0; i--) if (nearMill(all[i][0], all[i][1])) all.splice(i, 1)
+  all.push(...millTrees)
   const cells = new Map()
   all.forEach((t, i) => {
     const key = Math.floor(t[0] / 32) + Math.floor(t[1] / 32) * 100, r = rng(i * 7 + 13)
