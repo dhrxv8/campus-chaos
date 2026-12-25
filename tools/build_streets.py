@@ -1,13 +1,13 @@
 """Place street furniture, kerbs, lane markings and parked cars for the whole map.
 
-python -I tools/build_streets.py DIR_WITH_campus.json client/geo/tempe.js client/geo/streets-data.js
+python tools/build_streets.py DIR_WITH_campus.json     (needs node; writes client/geo/streets-data.js)
 
 Reads the OpenStreetMap extract that import_tempe.py uses plus the finished geographic snapshot,
 so that every object is tested against the roads, paths, walls and sites the game really has.
 Mapped objects come first in every list and `mapped` says how many there are. The rest are
 estimates that follow normal street design. All arithmetic is in game units (1.6 m).
 """
-import sys, json, math, re, collections
+import sys, json, math, re, collections, subprocess, time
 from pathlib import Path
 import numpy as np
 from shapely import STRtree, prepare
@@ -16,8 +16,20 @@ from shapely.geometry import Point, LineString, Polygon, MultiPolygon, box
 from shapely.ops import unary_union, linemerge, nearest_points, substring
 
 osm = json.loads((Path(sys.argv[1])/'campus.json').read_text())['elements']
-raw = Path(sys.argv[2]).read_text()
-geo = json.loads(raw[raw.index('{'):raw.rindex('}')+1])
+root = Path(__file__).resolve().parent.parent
+# Ask the game modules themselves, so that buildings, trees and lamps added after the import count too.
+world = json.loads(subprocess.run(['node', '--input-type=module', '-e', '''
+import {walkLamps} from './client/geo/navigation.js'
+import {geo} from './client/geo/tempe.js'
+import {canopy,shades} from './client/geo/landscape.js'
+import {places} from './client/core/world.js'
+// The same rule as lights in district.js, which cannot load before this script has written its data.
+const lights=[...places.filter(a=>a.job||a.id==='GLVCC'||a.id==='GLVA').map(s=>[s.x+1.7,s.y+1.7]),...walkLamps]
+const {buildings,solids,lines,land,trees,seats,rail,sites,fountain,spawn,W,H,dx,dy,north,west}=geo
+process.stdout.write(JSON.stringify({geo:{buildings,solids,lines,land,trees,seats,rail,sites,fountain,spawn,W,H,dx,dy,north,west},canopy,shades,lights}))
+'''],
+    cwd=root, capture_output=True, check=True, text=True).stdout)
+geo = world['geo']
 W, H = geo['W'], geo['H']
 extent = box(2, 2, W-2, H-2)
 rng = np.random.default_rng(1885)
@@ -44,6 +56,7 @@ nodes = [(xy(e), tags(e)) for e in osm if e['type'] == 'node' and tags(e)]
 nodes = [(p, t) for p, t in nodes if extent.contains(Point(p))]
 
 # ---------------------------------------------------------------- what is already on the ground
+print('what is already on the ground', round(time.process_time(), 1), flush=True)
 class Road: pass
 roads, paths, services, tracks = [], [], [], []
 for kind, width, name, pts, bridge, ident in geo['lines']:
@@ -56,7 +69,7 @@ for kind, width, name, pts, bridge, ident in geo['lines']:
 flat = lambda r, pad=0: r.line.buffer(r.w/2+pad, cap_style='flat')
 ground = [r for r in roads if not r.bridge]
 # Closing removes the slivers between consecutive ways of different widths.
-asphalt = unary_union([r.line.buffer(r.w/2, cap_style='round') for r in ground]).buffer(.35).buffer(-.35)
+asphalt = unary_union([r.line.buffer(r.w/2, quad_segs=4) for r in ground]).simplify(.02).buffer(.35, quad_segs=3).buffer(-.35, quad_segs=3).simplify(.03)
 allroads = unary_union([asphalt]+[flat(r) for r in roads+services])
 solids = [polygon(r) for r in geo['solids']]
 solid_tree = STRtree(solids)
@@ -77,7 +90,7 @@ path_tree = STRtree([p.line for p in paths])
 walk_area = [polygon(r) for k, r, _ in geo['land'] if k == 'walk']
 rail_lines = [t.line for t in tracks]
 rail_tree = STRtree(rail_lines)
-tree_tree = STRtree([Point(x, y) for x, y, _ in geo['trees']])
+tree_tree = STRtree([Point(x, y) for x, y, _ in geo['trees']]+[Point(x, y) for x, y, *_ in world['canopy']])
 site_pts = [Point(s[5], s[6]) for s in geo['sites']]
 doors = [Point(p) for p, t in nodes if t.get('entrance')]
 door_tree = STRtree(site_pts+doors)
@@ -86,7 +99,8 @@ spawn = Point(geo['spawn']).buffer(4)
 # Furnished by courtyards.js, navigation.js and old-main.js already.
 reserved = unary_union([box(866, 1026, 889, 1286), box(738, 1180, 792, 1252), box(778, 1005, 826, 1036), fountain, spawn])
 occupied = [Point(x, y).buffer(.95) for x, y in geo['seats']]
-occupied += [Point(s[5]+1.7, s[6]+1.7).buffer(.4) for s in geo['sites']]
+occupied += [Point(p).buffer(1.5) for p in world['lights']]
+roofs = STRtree([polygon([r]) for *_, r in world['shades'] if len(r) > 2])
 taken = collections.defaultdict(list)
 def claim(shape):
     a, b, c, d = shape.bounds
@@ -96,19 +110,20 @@ for s in occupied: claim(s)
 lakes = unary_union([polygon(r) for k, r, _ in geo['land'] if k == 'water'])
 prepare(reserved); prepare(lakes)
 platforms = []
-def free(shape, path_gap=.5, road_gap=.12, whole_path=False, site_gap=2.4, gap=.25, on_platform=False):
+def free(shape, path_gap=.5, road_gap=.12, whole_path=False, site_gap=2.4, gap=.25, on_platform=False, under_roof=False):
     """True if the footprint is clear of lanes, path centre lines, walls, trees, doors and other props."""
     c = shape.centroid
     if not (4 < c.x < W-4 and 4 < c.y < H-4) or reserved.intersects(shape) or lakes.intersects(shape): return False
     if len(road_tree.query(shape, 'dwithin', road_gap)): return False
     for i in path_tree.query(shape, 'dwithin', 4 if whole_path else path_gap):
         if not whole_path or paths[i].line.distance(shape) < paths[i].w/2+.05: return False
+    if not under_roof and len(roofs.query(shape, 'intersects')): return False
     if len(rail_tree.query(shape, 'dwithin', 1.05)): return False
     if len(solid_tree.query(shape, 'dwithin', .05)): return False
     if len(tree_tree.query(shape, 'dwithin', .55)): return False
     if len(door_tree.query(shape, 'dwithin', site_gap)): return False
     if not on_platform and any(p.distance(shape) < .3 for p in platforms): return False
-    a, b, e, f = shape.buffer(gap).bounds
+    a, b, e, f = shape.bounds; a -= gap; b -= gap; e += gap; f += gap
     for i in range(int(a//16), int(e//16)+1):
         for j in range(int(b//16), int(f//16)+1):
             if any(s.distance(shape) < gap for s in taken[i, j]): return False
@@ -143,6 +158,7 @@ def nearest_road(p, rs=None):
     return r, (c.x, c.y), r.line.distance(q)-r.w/2
 
 # ---------------------------------------------------------------- lanes, stop bars and crossings
+print('lanes, stop bars and crossings', round(time.process_time(), 1), flush=True)
 def lanes(r):
     """Lane edges across the carriageway, as offsets to the right of the way's direction."""
     t = r.t; one = t.get('oneway') in ('yes', '-1') or t.get('junction') == 'roundabout'
@@ -201,7 +217,7 @@ def zone(r):
         s = LineString(crossings[i][:2]); m = s.interpolate(.5, normalized=True)
         d = unit(*s.coords); e = along(r.line, r.line.project(m))[1]
         if abs(d[0]*e[0]+d[1]*e[1]) < .75 and r.line.distance(m) < r.w: cut.append(walk_boxes[i])
-    return unary_union(cut).buffer(2.4).buffer(-2.4) if cut else Polygon()
+    return unary_union(cut).buffer(2.4, quad_segs=2).buffer(-2.4, quad_segs=2) if cut else Polygon()
 marks = collections.defaultdict(list); approaches = []; arrows = collections.defaultdict(list)
 for r in ground:
     L = lanes(r); r.lanes = L
@@ -263,6 +279,7 @@ def joined(kind):
     return out
 
 # ---------------------------------------------------------------- kerbs
+print('kerbs', round(time.process_time(), 1), flush=True)
 ramps = [flat(s, .35) for s in services if not s.bridge]
 edge_tree = STRtree(tiled(asphalt.boundary, 32))
 for p in paths:
@@ -280,6 +297,7 @@ def outward(line, s):
     return c, n
 
 # ---------------------------------------------------------------- rail: platforms, canopies, masts and wire
+print('rail: platforms, canopies, masts and wire', round(time.process_time(), 1), flush=True)
 wired = [t for t in tracks if t.t.get('electrified') == 'contact_line' and not t.bridge]
 light = [t for t in wired if t.t.get('railway') == 'light_rail']
 all_rails = unary_union(rail_lines)
@@ -332,7 +350,7 @@ off_bridge = unary_union([t.line.buffer(3) for t in tracks if t.bridge])
 others = unary_union([t.line for t in light])
 def mast(p, d, reach_r, reach_l):
     foot = rect(p[0], p[1], yaw(d), .3, .3)
-    if not (4 < p[0] < W-4 and 4 < p[1] < H-4) or off_bridge.intersects(foot) or any(m[4].distance(foot) < 15 for m in masts): return False
+    if not (4 < p[0] < W-4 and 4 < p[1] < H-4) or off_bridge.intersects(foot) or any(math.dist(m[:2], p) < 15 for m in masts): return False
     if len(road_tree.query(foot, 'dwithin', .1)) or len(path_tree.query(foot, 'dwithin', .5)) or len(solid_tree.query(foot, 'dwithin', .05)): return False
     if len(rail_tree.query(foot, 'dwithin', .78)) or len(door_tree.query(foot, 'dwithin', 1.6)): return False
     if any(s.distance(foot) < .2 for i in range(-1, 2) for j in range(-1, 2) for s in taken[int(p[0]//16)+i, int(p[1]//16)+j]): return False
@@ -365,6 +383,7 @@ for t in wired:
         s += 26
 
 # ---------------------------------------------------------------- signals
+print('signals', round(time.process_time(), 1), flush=True)
 signals = []; names = []
 def name_id(s):
     s = re.sub(r'\s*\(.*\)', '', s)
@@ -406,6 +425,7 @@ for p in clusters:
         if put('cabinet', p[0]+math.cos(ang)*rad, p[1]+math.sin(ang)*rad, round(ang/1.5708)*1.5708, whole_path=True): break
 
 # ---------------------------------------------------------------- mapped furniture
+print('mapped furniture', round(time.process_time(), 1), flush=True)
 def record(kind): mapped[kind] = len(props[kind])
 def to_road(p, rs=None):
     r, c, gap = nearest_road(p, rs)
@@ -486,6 +506,7 @@ for p, t in nodes:
 record('stop')
 
 # ---------------------------------------------------------------- street name signs
+print('street name signs', round(time.process_time(), 1), flush=True)
 plates = []; corners = []
 for i, r in enumerate(ground):
     if not r.name: continue
@@ -501,6 +522,7 @@ for i, r in enumerate(ground):
                         plates.append((x, z, yaw(right(d)), name_id(r.name), yaw(right(e)), name_id(o.name))); break
 
 # ---------------------------------------------------------------- estimates along streets and malls
+print('estimates along streets and malls', round(time.process_time(), 1), flush=True)
 outer = [k for k in kerbs if k.length > 6]
 road_of = lambda c: nearest_road(c)[0]
 def spaced(kind, gap): 
@@ -544,6 +566,7 @@ line_malls('callbox', 20, 105, .6)
 line_malls('planter', 12, 24, 1.0)
 
 # ---------------------------------------------------------------- parked cars
+print('parked cars', round(time.process_time(), 1), flush=True)
 cars = []
 lots = [polygon(rs) for k, rs, _ in geo['land'] if k == 'lot']
 houses = [polygon(rs) for _, rs, *_ in geo['buildings']]; house_tree = STRtree(houses)
@@ -559,7 +582,7 @@ def park(x, z, a, on_street=False, busy=.66):
     x += rng.normal(0, .06); z += rng.normal(0, .06)
     shape = rect(x, z, a, 1.18, 3.0)
     if not on_street and not any(lots[i].contains(shape) for i in lot_tree.query(shape, 'intersects')): return
-    if not free(shape, whole_path=True, path_gap=1, road_gap=.02, site_gap=2.6, gap=.12): return
+    if not free(shape, whole_path=True, path_gap=1, road_gap=.02, site_gap=2.6, gap=.12, under_roof=True): return
     if any(paths[i].line.distance(shape) < paths[i].w/2+.35 for i in path_tree.query(shape, 'dwithin', 4)): return
     cars.append((x, z, a)); claim(shape)
 for e in osm:
@@ -592,6 +615,7 @@ for s in services:
                 park(c[0]+n[0]*side*o, c[1]+n[1]*side*o, yaw(n), busy=busy)
 
 # ---------------------------------------------------------------- write
+print('write', round(time.process_time(), 1), flush=True)
 alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
 def pack(rows):
     """Seven characters for each object: x and z in 1/32 unit (16 bits), rotation in 1/1024 turn (10 bits)."""
@@ -627,7 +651,7 @@ out = dict(
 text = '// © OpenStreetMap contributors, ODbL 1.0. Regenerate with tools/build_streets.py, which explains the layout.\n'
 text += '// Counts in `mapped` are objects surveyed in OSM. Later entries in the same list are estimates.\n'
 text += ''.join(f'export const {k}={json.dumps(v, separators=(",", ":"), ensure_ascii=False)}\n' for k, v in out.items())
-Path(sys.argv[3]).write_text(text)
+(root/'client/geo/streets-data.js').write_text(text)
 print(len(text), 'bytes')
 for k, v in out.items(): print(k, len(json.dumps(v, separators=(',', ':'))))
 print({k: (len(v), mapped.get(k, 0)) for k, v in props.items()}, 'signals', len(signals), 'approaches', len(approaches), 'plates', len(plates), 'masts', len(masts), 'cars', len(cars), exact, 'platforms', [(n, len(s)) for _, n, s, _ in platform_data])
