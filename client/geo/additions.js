@@ -43,6 +43,8 @@ export const furniture = [
   // Corner pavilion of the Music Building, porch screens at Student Health, a garage stair tower.
   [475.6, 1232.7, 480.2, 1237.3], [864.5, 1008.3, 870.9, 1008.9], [870.5, 1002.8, 871.1, 1008.9],
   [1090.5, 736.4, 1095.1, 741.1],
+  // Museum steps at Nelson Fine Arts: the wide flight and the narrow one beside it.
+  [522.6, 1169.6, 536, 1175], [524.6, 1176, 531.2, 1178.2],
   // Columns of the College of Design bridge.
   [611.8, 990.3, 612.8, 991.3], [615.6, 990.3, 616.6, 991.3], [611.8, 1000.8, 612.8, 1001.8], [615.6, 1000.8, 616.6, 1001.8],
 ]

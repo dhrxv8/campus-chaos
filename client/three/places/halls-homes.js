@@ -9,7 +9,7 @@ export const owns = [...vistas, centre, villas, ...one, ...two]
 const best = [900000001, 900000002, 900000003, 900000004], irish = [900000005, 900000006, 900000007], hayden = [8, 9, 10, 11, 12, 13, 14, 15].map((i) => 900000000 + i)
 // Plain blocks keep the shared wall sheets. Only Hayden Hall and Sonora are known from photos.
 export const looks = [
-  [new Set(hayden), 'ribbon', 0xb98a63], [new Set(best), 'slots', 0xb98d6d], [new Set(irish), 'punched', 0xb07f66],
+  [new Set(hayden), 'ribbon', 0xb98a63], 
   [new Set([30408176, 958965010]), 'stucco', 0xe4dfd4, 0xb3a392], [new Set([256992837]), 'garage', 0xcfc5b6, 0x4a5260], [new Set([56414]), 'punched', 0xb9967c],
 ]
 const steel = 0x55585b

@@ -413,7 +413,7 @@ function peWest(k, rows) {
   for (const [h, n] of [[3.72, 1], [3.5, -1]]) panel(k, P(x0, h, 0), P(x1, h, 0), P(x1, h + 0.4, 5), P(x0, h + 0.4, 5), cast, [0, n, 0])
   panel(k, P(x0, 3.9, 5), P(x1, 3.9, 5), P(x1, 4.12, 5), P(x0, 4.12, 5), 0x9c8672, [0, 0, -1]); for (const x of [x0, x1]) panel(k, P(x, 3.5, 0), P(x, 3.72, 0), P(x, 4.12, 5), P(x, 3.9, 5), cast, [x - 841, 0, 0])
   const wall = k.edges.find((e) => e.id === id && faces(e) === 'N' && Math.abs(e.mid[0] - 841) < 1)
-  if (wall) k.entrance(wall, along(wall, 841.6, 1206), { name: nameOf('SDH'), wide: 5, high: 2.1, frame: 0x6d5b4d, canopy: 0, lamps: false, sign: { out: 0.2, lift: 2.2, fg: '#5a3a2c', bg: '#dbb58c' } })
+  if (wall) k.entrance(wall, along(wall, 841.6, 1206), { name: nameOf('SDH'), wide: 5, high: 2.1, frame: 0x6d5b4d, canopy: 0, lamps: false, sign: { out: 0.2, lift: 0.3, w: 2.6, fg: '#5a3a2c', bg: '#dbb58c' } })
 }
 
 // ---- Creativity Commons ----

@@ -121,7 +121,7 @@ function pavilion(k, rows) {
 // ---- University Club, the old science hall of 1909: brick, arched windows and tiled gables ----
 function club(k, rows) {
   const id = 30406689, ring = rows[id][0][1][0], xs = ring.map((p) => p[0]), zs = ring.map((p) => p[1]), base = ground(ring)
-  const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), brick = 0xc28862, sash = 0x4d564f, trim = 0xe9dfca, tile = 0xb0604a, eaves = 9.6
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), brick = 0xc4694a, sash = 0x4d564f, trim = 0xe9dfca, tile = 0xb0604a, eaves = 9.6
   const lo = { w: 1.35, h: 2.6, sill: 0.7, in: 0.3, frame: sash, rows: [0.5], reveal: 0x9a5438, sillHex: 0xc79478, bar: 0.09 }, up = { ...lo, h: 2.1, sill: 0.8 }
   const zones = (count) => (e) => [{ h: 1.2, mat: 'stone', hex: 0xa9785f }, { h: 4.3, type: 'open', mat: 'brick', hex: brick, storey: 4.3, count, win: lo, skip: (i, j, n) => faces(e) === 'W' && i === (n >> 1) }, { type: 'open', mat: 'brick', hex: brick, count, rows: 1, win: up }]
   const w = (x1 - x0) * 0.34, inset = 1.5, o = { roof: tile, parapet: { h: 0.34, w: 0.5, out: 0.35, hex: trim } }, plain = [{ mat: 'brick', hex: brick }]
@@ -446,7 +446,7 @@ function music(k, rows) {
 
 // ---- Nelson Fine Arts Center: mauve stucco boxes, the fly tower, and the curved brick arcade ----
 function nelson(k, rows) {
-  const id = 12350154, row = rows[id][0], mauve = 0xb3a3a3, brick = 0xcf8560, st = { mat: 'stucco', hex: mauve }, roof = 0xcfc4bc, dark = 0x3a3335
+  const id = 12350154, row = rows[id][0], mauve = 0xac8d84, brick = 0xcf8560, st = { mat: 'stucco', hex: mauve }, roof = 0xcfc4bc, dark = 0x3a3335
   const arc = (e) => e.mid[1] > 1165.5 && e.mid[0] > 531 && e.mid[0] < 578.8 && e.n[1] > 0.05 && e.mid[1] < 1194.6
   const b = k.tower(row, (e, level) => {
     if (!level && arc(e)) return e.mid[0] > 541 ? [{ type: 'arcade', mat: 'brick', hex: brick, in: 3, lintel: 0.9, soffit: 0xc7a795, arch: 1, col: { every: 5.2, w: 1.1, d: 0.7 }, back: { type: 'open', ...st, bay: 0.95, storey: 0.85, margin: 0.3, win: { w: 0.4, h: 0.4, sill: 0.25, in: 0.12, frame: dark, tint: 0x6e6266 } } }] : [{ mat: 'brick', hex: brick }]
@@ -468,24 +468,41 @@ function nelson(k, rows) {
   // Concrete gate over the museum steps: two sloped pylons joined by a steel truss.
   const M1 = k.edges.filter((e) => e.id === id && !e.level && faces(e) === 'E' && e.l > 14 && e.mid[0] < 525)[0], conc = 0xcfc7bb
   if (M1) {
-    const y0 = b.high, u = M1.l / 2, top = 10.5 * M
-    for (const sgn of [-1, 1]) { const c = u + sgn * 3.6; k.on(M1, c, y0 + 1.1, 0.75, 1.9, 4.2, 1.5, conc); k.on(M1, c, y0 + 2.5, 1.51, 0.9, 0.5, 0.03, dark, 'f')
-      const i0 = c - sgn * 0.95, o0 = c + sgn * 0.95, i1 = i0, o1 = i0 + sgn * 0.6, yb = y0 + 3.2, yt = y0 + top
-      const f = (w) => [k.P(M1, i0, yb, w), k.P(M1, o0, yb, w), k.P(M1, o1, yt, w), k.P(M1, i1, yt, w)], F = f(1.2), B = f(0.4), flip = sgn < 0
+    const y0 = b.high, at = (z) => (z - M1.a[1]) * M1.t[1], u = at(1172.4), top = 15 * M
+    for (const sgn of [-1, 1]) { const c = u + sgn * 4.1; k.on(M1, c, y0 + 1.1, 0.75, 2.5, 7, 2, conc); k.on(M1, c, y0 + 3.7, 1.76, 1.2, 0.6, 0.03, dark, 'f')
+      const i0 = c - sgn * 1.25, o0 = c + sgn * 1.25, i1 = i0, o1 = i0 + sgn * 0.45, yb = y0 + 4.6, yt = y0 + top
+      const f = (w) => [k.P(M1, i0, yb, w), k.P(M1, o0, yb, w), k.P(M1, o1, yt, w), k.P(M1, i1, yt, w)], F = f(1.5), B = f(0.2), flip = sgn < 0
       k.quad('paint', ...(flip ? [F[1], F[0], F[3], F[2]] : F), conc); k.quad('paint', ...(flip ? B : [B[1], B[0], B[3], B[2]]), conc)
       k.quad('paint', ...(flip ? [B[1], F[1], F[2], B[2]] : [F[1], B[1], B[2], F[2]]), conc, [0, 0, 1, 1], 0.9); k.quad('paint', ...(flip ? [F[0], B[0], B[3], F[3]] : [B[0], F[0], F[3], B[3]]), conc, [0, 0, 1, 1], 0.85) }
-    const a = u - 2.6, z = u + 2.6, steel = 0x7d5145, y1 = y0 + top - 0.15
-    for (const y of [y1, y1 - 0.95]) k.on(M1, u, y, 0.8, z - a, 0.12, 0.12, steel)
-    for (let i = 0; i < 6; i++) { const p = a + (i * (z - a)) / 6, q = a + ((i + 1) * (z - a)) / 6; k.bar(M1, p, i % 2 ? y1 : y1 - 0.95, q, i % 2 ? y1 - 0.95 : y1, 0.8, 0.09, 0.09, steel) }
+    const a = u - 2.85, z = u + 2.85, steel = 0x7d5145, y1 = y0 + top - 0.15
+    for (const y of [y1, y1 - 0.85]) k.on(M1, u, y, 0.8, z - a, 0.12, 0.12, steel)
+    for (let i = 0; i < 6; i++) { const p = a + (i * (z - a)) / 6, q = a + ((i + 1) * (z - a)) / 6; k.bar(M1, p, i % 2 ? y1 : y1 - 0.85, q, i % 2 ? y1 - 0.85 : y1, 0.8, 0.09, 0.09, steel) }
+      // Two flights fall east from the gate between walls with stepped tops, the wide one's south wall pierced with squares.
+    const flight = (x0, x1, z0, z1, h, n) => {
+      const y = (x) => elevation(x, (z0 + z1) / 2), up = (x) => h * (1 - (x - x0) / (x1 - x0)), d = (x1 - x0) / n
+      for (let i = 0; i < n; i++) { const x = x0 + (i + 0.5) * d, t = up(x0 + i * d); k.box(x, y(x) + t / 2 - 0.15, (z0 + z1) / 2, d + 0.01, t + 0.3, z1 - z0, i % 2 ? 0xd3cbbd : 0xc6beb0)
+        for (const z of [z0 - 0.17, z1 + 0.17]) k.box(x, y(x) + (t + 0.5) / 2 - 0.15, z, d + 0.01, t + 0.8, 0.34, mauve) }
+      return [y, up]
+    }
+    k.box(523.6, y0 + 1.95, 1172.4, 1.6, 3.9, 6, conc)
+    const [gy, up] = flight(524.4, 535.8, 1170, 1174.5, 4, 26); flight(524.8, 531, 1176.5, 1177.7, 3.4, 18)
+    for (let i = 0; i < 17; i++) for (let j = 0; j < 7; j++) { const x = 525 + i * 0.6, y = 0.45 + j * 0.5; if (y > up(x) - 0.05 || (i > 1 && i < 5 && j < 3) || (i < 5 && j === 3 && i % 2)) continue; k.box(x, gy(x) + y, 1174.85, 0.27, 0.27, 0.03, dark, 0, 'fb') }
+    k.box(526.6, gy(526.6) + 0.72, 1174.86, 0.62, 1.44, 0.04, 0x8a5b48, 0, 'fb')
+  }
+  // Six white shade petals on masts over the lower court.
+  for (const [x, z, a] of [[543.6, 1191.4, 0], [549, 1189.4, 0.35], [549, 1193, -0.25], [553, 1193, -0.8], [552.4, 1196.4, 0.6], [557.6, 1195.4, 0.35]]) {
+    const y = elevation(x, z) + 3 + (a + 1) * 0.35, n = 20, c = Math.cos(a), t = Math.sin(a), P = (i, h, q = 1) => { const f = (i / n) * Math.PI * 2, r = 2.7 * q * Math.cos(f), v = 1.25 * q * Math.sin(f); return [x + r * c + v * t, y + h, z - r * t + v * c] }
+    for (let i = 0; i < n; i++) { k.quad('paint', P(i + 1, 0.3), P(i, 0.3), [x, y, z], [x, y, z], 0xf3f1ec); k.quad('paint', P(i, 0.26), P(i + 1, 0.26), [x, y - 0.04, z], [x, y - 0.04, z], 0xe3e0d9, [0, 0, 1, 1], 0.9) }
+    k.post(x, z, elevation(x, z) - 0.2, y, 0.09, 0xe8e6e1, 10)
   }
   door(k, [id], 'FAC', { wide: 4, canopy: mauve, frame: 0x5a4a48 })
-  if (M1) k.entrance(M1, M1.l / 2, { name: 'ART MUSEUM', wide: 3.2, high: 2.2, canopy: 0, frame: 0x5a4a48, sign: { out: 0.12, fg: '#4a3b39', bg: '#c9b7b3' } })
+  if (M1) k.entrance(M1, (1179.3 - M1.a[1]) * M1.t[1], { name: 'ART MUSEUM', wide: 2, high: 2.2, canopy: 0, frame: 0x5a4a48, sign: { out: 0.12, fg: '#4a3b39', bg: '#c9b7b3' } })
 }
 
 // ---- Neeb Hall: fluted brown concrete under a smooth pale band ----
 function neeb(k, rows) {
-  const id = 28822368, conc = 0xb8a797, pale = 0xd9d4ca
-  k.tower(rows[id][0], () => [{ h: 1.3, mat: 'concrete', hex: 0xb9a793, bands: { h: 0.12, out: 0.12, hex: 0xb9a793, at: 'top' } }, { mat: 'concrete', hex: conc, fins: { every: 0.55, w: 0.24, out: 0.16, hex: 0xc1b1a1 } }, { h: 1, mat: 'concrete', hex: pale, bands: { h: 1, out: 0.22, hex: pale, at: 'base' } }], { roof: 0xddd8cf, main: ground(rows[id][0][1][0]) + 8.2 * M, tiers: [], parapet: { h: 0.12, w: 0.4, out: 0.24, hex: pale }, plinth: 0xa59584 })
+  const id = 28822368, conc = 0xaea89f, pale = 0xdedbd4
+  k.tower(rows[id][0], () => [{ h: 1.3, mat: 'concrete', hex: 0xb3aca2, bands: { h: 0.12, out: 0.12, hex: 0xb3aca2, at: 'top' } }, { mat: 'concrete', hex: conc, fins: { every: 0.36, w: 0.16, out: 0.1, hex: 0xbab4aa } }, { h: 1, mat: 'concrete', hex: pale, bands: { h: 1, out: 0.22, hex: pale, at: 'base' } }], { roof: 0xddd8cf, main: ground(rows[id][0][1][0]) + 8.2 * M, tiers: [], parapet: { h: 0.12, w: 0.4, out: 0.24, hex: pale }, plinth: 0xa59584 })
   door(k, [id], 'NEEB', { wide: 4, canopy: pale, frame: 0x54483f, sign: { fg: '#4a4037', bg: '#d9d4ca' } })
 }
 
@@ -512,15 +529,15 @@ function murdock(k, rows) {
 
 // ---- Student Health: brick bars behind bronze slatted bays with lifted canopies ----
 function health(k, rows) {
-  const id = 30406705, base = ground(rows[id][0][1][0]), brick = 0xd99a72, bronze = 0x544f4b, roof = 0xddd9d0, glassy = { type: 'curtain', col: 1.6, frame: 0x6f6c69, tint: 0xb9c6ca }
+  const id = 30406705, base = ground(rows[id][0][1][0]), brick = 0xc67355, bronze = 0x45454a, roof = 0xddd9d0, glassy = { type: 'curtain', col: 1.6, frame: 0x6f6c69, tint: 0xb9c6ca }
   const win = { w: 1.1, h: 2, sill: 0.9, in: 0.22, rows: [0.35], frame: 0x4d4a47 }, wall = { type: 'open', mat: 'brick', hex: brick, bay: 3.4, storey: 4.2, win }, cap = { roof, parapet: { h: 0.3, w: 0.3, out: 0.04, hex: bronze } }
   part(k, id, rect(847, 969.3, 870, 982.4), base, 8.7, () => [wall], cap); part(k, id, rect(846, 991, 867.2, 1006.4), base, 8.7, () => [wall], cap)
   part(k, id, rect(849, 982.2, 869, 991.2), base, 7.2, (e) => faces(e) === 'E' ? [{ ...glassy, lines: [0.5] }] : [wall], cap)
   // North gallery: a deep bronze roof on square posts, two storeys high.
   const deep = (x0, z0, x1, z1, y, lift, side) => { const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, n = Math.round((x1 - x0 + z1 - z0) / 3); const P = (x, z, h) => [x, y + h + (side === 'E' ? (x - x0) / (x1 - x0) : side === 'S' ? (z - z0) / (z1 - z0) : side === 'N' ? (z1 - z) / (z1 - z0) : 0) * lift, z], q = [[x0, z1], [x1, z1], [x1, z0], [x0, z0]]
-    k.quad('paint', ...q.map((p) => P(...p, 0.24)), 0x8f8b86); k.quad('paint', ...[...q].reverse().map((p) => P(...p, 0)), 0x98938c)
+    k.quad('paint', ...q.map((p) => P(...p, 0.24)), 0x8f8b86); k.quad('paint', ...[...q].reverse().map((p) => P(...p, 0)), 0x6b6a6c)
     q.forEach((p, i) => { const r = q[(i + 1) % 4]; k.quad('paint', P(...p, 0), P(...r, 0), P(...r, 0.24), P(...p, 0.24), bronze) }) ; return [cx, cz, n] }
-  deep(845.4, 966.6, 871.6, 969.8, base + 8 * M, 0.35, 'N'); for (let x = 846; x < 871.5; x += 3.55) k.box(x, base + 4 * M, 967.3, 0.34, 8 * M + 0.3, 0.34, 0x6b6763)
+  deep(845.4, 966.6, 871.6, 969.8, base + 8 * M, 0.35, 'N'); for (let x = 846; x < 871.5; x += 3.55) k.box(x, base + 4 * M, 967.3, 0.34, 8 * M + 0.3, 0.34, 0x4c4c50)
   // East bays: glass, slatted screens, and a canopy rising away from the wall.
   const bay = (x0, z0, x1, z1, h) => { part(k, id, rect(x0, z0, x1, z1), base, h, (e) => faces(e) === 'E' || faces(e) === 'S' || faces(e) === 'N' ? [{ ...glassy, lines: [0.33, 0.66] }] : [{ mat: 'brick', hex: brick }], { roof, parapet: { h: 0.1, hex: bronze } }); deep(x0 - 1, z0 - 0.9, x1 + 1.4, z1 + 0.9, base + (h + 0.4) * M, 0.75, 'E') }
   const slats = (e, u0, u1, y0, y1, w, gaps) => { const n = Math.round((y1 - y0) / 0.14); for (let i = 0; i < n; i++) { const y = y0 + (i + 0.5) * (y1 - y0) / n; if (!gaps) { k.on(e, (u0 + u1) / 2, y, w, u1 - u0, 0.1, 0.08, bronze, 'ftu'); continue } let u = u0; while (u < u1 - 0.05) { const r = Math.abs(Math.sin(i * 7.3 + u * 3.1)), l = Math.min(u1 - u, 0.7 + r * 1.5); if (r > 0.2) k.on(e, u + l / 2, y, w, l, 0.105, 0.08, bronze, 'ftu'); u += l } } for (const u of [u0, u1]) k.on(e, u, (y0 + y1) / 2, w, 0.1, y1 - y0, 0.12, bronze) }
@@ -556,7 +573,7 @@ function design(k, rows) {
   for (let i = 0; i < 7; i++) for (const z of [963.6, 967]) vault(608 + i * 4.6, 610.6 + i * 4.6, z - 0.6, z + 0.6, top + 0.02, 0xb3c6a4)
   // Red egg-crate sunscreens hang over the upper windows.
   const crate = (e, u, y, w, h) => { const d = 0.75; for (let i = 0; i <= 5; i++) k.on(e, u - w / 2 + (i * w) / 5, y + h / 2, d / 2 + 0.1, 0.07, h, d, red, 'frltb'); for (let j = 0; j <= Math.round(h / 0.42); j++) k.on(e, u, y + (j * h) / Math.round(h / 0.42), d / 2 + 0.1, w, 0.06, d, red) }
-  for (const e of main.edges) if (e.l > 25) { const n = Math.round((e.l - 1.2 * M) / (4.9 * M)), b = (e.l - 1.2 * M) / n; for (let i = 1; i < n - 1; i += 2) crate(e, 0.6 * M + (i + 0.5) * b, base + 9.9 * M, 1.9, 4.6 * M) }
+  for (const e of main.edges) if (e.l > 25) { const n = Math.round((e.l - 1.2 * M) / (4.9 * M)), b = (e.l - 1.2 * M) / n; for (let i = 1; i < n - 1; i += 2) crate(e, 0.6 * M + (i + 0.5) * b, base + 6.6 * M, 1.7, 7.9 * M) }
   // Design South: smooth pale walls, square windows set in turquoise frames.
   part(k, S, rows[S][0][1][0], sb, 13.7, (e) => e.l < 4 ? [{ mat: 'concrete', hex: pale }] : [{ h: 4.6, type: 'open', mat: 'concrete', hex: pale, bay: 4.4, storey: 4.6, win: { w: 2, h: 2.3, sill: 0.8, in: 0.25, cols: 2, frame: teal, tint: sky, bar: 0.1 } }, { type: 'open', mat: 'concrete', hex: pale, bay: 4.4, storey: 4.5, win: { w: 1.7, h: 1.7, sill: 1.1, in: 0.25, frame: teal, tint: sky, bar: 0.12, hood: { h: 0.1, out: 0.1, hex: pale } } }], { roof, parapet: { h: 0.4, hex: pale } })
   for (const x of [611.2, 617.2]) k.lathe(x, 1001.6, [[0.75, sb - 0.3], [0.75, sb + 14.4 * M], [0, sb + 14.4 * M]], pale, 22)
@@ -605,28 +622,84 @@ function stauffer(k, rows) {
   door(k, [id], 'STAUF', { wide: 3.6, canopy: 0, frame: dark }); door(k, [id], 'STAUF245', { wide: 3, canopy: shade, frame: dark })
 }
 
-// ---- Wilson Hall as rebuilt in 2024: brick and glass strips floating over a glazed base ----
+// ---- Wilson Hall as rebuilt in 2024: tall brick panels over a glazed base, with a glass hall between the wings ----
 function wilson(k, rows) {
-  const id = 1484828002, base = ground(rows[id][0][1][0]), brick = 0xcd8258, screen = 0xb5a47f, dark = 0x34322f, wood = 0xb98a5c
-  const body = [[651.4, 1198.8], [657.2, 1169.4], [680, 1173.2], [680, 1170.2], [715, 1170.2], [715, 1188], [681, 1187.8], [674.2, 1186.6], [671, 1203]], out = float(k, id, body, base, 8.8, 21.4, () => [{ mat: 'paint', hex: dark }], { roof: 0xe3dfd8, soffit: wood, parapet: { h: 0.35, w: 0.5, out: 0.5, hex: 0x3f3b38 } })
-  const y0 = base + 8.8 * M, h = 12.6 * M / 3
+  const id = 1484828002, base = ground(rows[id][0][1][0]), brick = 0xc98560, screen = 0xb9b2a4, dark = 0x34322f, wood = 0xb98a5c, gold = 0xd2a24c
+  const body = [[651.4, 1198.8], [657.2, 1169.4], [680, 1173.2], [680, 1170.2], [715, 1170.2], [715, 1188], [681, 1187.8], [674.2, 1186.6], [671, 1203]], out = float(k, id, body, base, 8.8, 21.4, () => [{ mat: 'paint', hex: dark }], { roof: 0xe3dfd8, soffit: wood, parapet: { h: 0.35, w: 0.5, out: 0.3, hex: 0x3f3b38 } })
+  const y0 = base + 8.8 * M, y1 = base + 21.4 * M, h = (y1 - y0) / 3
   for (const e of out) {
-    const n = Math.max(1, Math.round(e.l / 0.95)), w = e.l / n
-    for (let j = 0; j < 3; j++) for (let i = 0; i < n; i++) {
-      // Three-part rhythm that slips by a module on each storey.
-      const r = (i + j * 2) % 4, a = y0 + j * h + 0.09, b = y0 + (j + 1) * h - 0.05
-      if (r === 0) k.glazed(e, i * w, (i + 1) * w, a, b, 0.03, 0x8fa3ad, i, j)
-      else if (r === 1) { k.face(e, i * w, (i + 1) * w, a, b, 'paint', screen, 0.04); for (let q = 1; q < 5; q++) k.face(e, (i + q / 5) * w - 0.02, (i + q / 5) * w + 0.02, a, b, 'paint', 0x7e7259, 0.05) }
-      else k.face(e, i * w, (i + 1) * w, a, b, 'brick', brick, 0.12)
+    if (e.l < 7.5 && e.n[1] > 0.7) { // the glass hall, three storeys high under a timber ceiling
+      k.zone(e, y0, y1, { type: 'curtain', col: 1.5, rows: 3, lines: [0.5], frame: dark, tint: 0x9db4c0 }, 0.02)
+      k.on(e, e.l / 2, y1 - 0.15, 0.9, e.l, 0.3, 1.7, wood, 'fbrl'); continue
     }
-    for (let j = 0; j <= 3; j++) k.on(e, e.l / 2, y0 + j * h, 0.08, e.l, 0.1, 0.2, dark)
+    // Brick from soffit to roof, then a strip of glass and pierced metal whose windows step from floor to floor.
+    const n = Math.max(1, Math.round(e.l / 5.6)), w = e.l / n, g = 0.09
+    for (let i = 0; i < n; i++) {
+      const u = i * w, a = u + w * 0.5, b = a + w * 0.13, c = b + w * 0.185, d = u + w
+      k.face(e, u, a, y0, y1, 'brick', brick, g); k.on(e, a, (y0 + y1) / 2, g / 2, 0.05, y1 - y0, g + 0.05, gold, 'frl'); k.on(e, u + 0.02, (y0 + y1) / 2, g / 2, 0.04, y1 - y0, g + 0.02, dark, 'frl')
+      for (let j = 0; j < 3; j++) {
+        const p = y0 + j * h, q = p + h, m = p + h * 0.55
+        k.glazed(e, a, b, p, q, 0.02, 0x7f939d, i, j); k.on(e, (a + b) / 2, q - 0.03, 0.04, b - a, 0.06, 0.05, dark, 'f')
+        // Two screen columns: a window takes the lower part of one and the upper part of the other.
+        const s = (i + j) % 2
+        k.face(e, b, c, s ? m : p, s ? q : m, 'perf', screen, 0.05); k.glazed(e, b, c, s ? p : m, s ? m : q, 0.02, 0x7f939d, i, j + 3)
+        k.face(e, c, d, p, q, 'perf', screen, 0.05)
+        if ((i + j) % 3 === 0) k.glazed(e, c + 0.06, d - 0.06, p + 0.05, m, 0.06, 0x7f939d, i, j + 6)
+        k.on(e, (b + d) / 2, p, 0.05, d - b, 0.07, 0.06, dark, 'f')
+      }
+      for (const v of [b, c]) k.on(e, v, (y0 + y1) / 2, 0.05, 0.05, y1 - y0, 0.06, dark, 'f')
+    }
+    k.on(e, e.l / 2, y0, 0.08, e.l, 0.14, 0.2, dark)
   }
   const low = [[654, 1196.4], [659, 1172], [682, 1175.4], [682, 1172.4], [712.6, 1172.4], [712.6, 1188.2], [680, 1185.4], [671.8, 1184.6], [669, 1200]]
   part(k, id, low, base, 8.8, () => [{ h: 4.8, type: 'curtain', col: 1.6, lines: [0.6], frame: dark, tint: 0xb9c6ca }, { h: 0.7, mat: 'paint', hex: dark }, { type: 'curtain', col: 1.4, frame: dark, tint: 0xa9bac2 }], { roof: 0xd9d3c8 })
   for (const [x, z] of [[652.6, 1197.6], [658, 1170.6], [669.9, 1201.4], [681, 1171.2], [713.8, 1171.4], [713.8, 1187]]) k.post(x, z, elevation(x, z) - 0.2, base + 8.8 * M, 0.3, 0xcac3b7, 16)
-  // Two-storey brick teaching block with slit windows between angled piers.
-  part(k, id, [[682.6, 1187.6], [711.2, 1187.6], [711.2, 1196.8], [686.2, 1196.8]], base, 8.6, (e) => [{ type: 'open', mat: 'brick', hex: brick, bay: 2.4, storey: 4.3, win: { w: 0.7, h: 3, sill: 0.7, in: 0.4, frame: dark, tint: 0x90a1a9 }, fins: { every: 2.4, w: 0.5, out: 0.28, hex: 0xc27a52 } }], { roof: 0xcfc6ba, parapet: { h: 0.6, hex: brick } })
+  // Brick teaching block: smooth walls cut by full-height slits, each with one cheek folded inwards.
+  for (const e of part(k, id, [[682.6, 1187.6], [711.2, 1187.6], [711.2, 1196.8], [686.2, 1196.8]], base, 6.2, () => [{ mat: 'brick', hex: brick }], { roof: 0xcfc6ba, parapet: { h: 0.3, hex: dark } }).edges) {
+    if (e.n[0] < -0.5 || e.n[1] < -0.5) continue
+    const n = Math.max(1, Math.round(e.l / 2.7)), w = e.l / n, top = base + 6 * M
+    for (let i = 0; i < n; i++) { const u = (i + 0.5 + (i % 2 ? -0.16 : 0.16)) * w, y = base + 0.05; k.on(e, u, (y + top) / 2, 0.015, 0.86, top - y, 0.03, dark, 'f'); k.glazed(e, u - 0.36, u + 0.12, y, top, 0.04, 0x7f939d, i); k.quad('paint', k.P(e, u + 0.12, y, 0.045), k.P(e, u + 0.42, y, 0.16), k.P(e, u + 0.3, top, 0.1), k.P(e, u + 0.12, top, 0.045), 0x9a5f45, [0, 0, 1, 1]) }
+  }
+  // Outside stair climbing the slanted flank of the brick block to the terrace.
+  const t = k.edges.find((e) => e.id === id && e.n[0] < -0.7 && Math.abs(e.mid[0] - 684.4) < 1.2)
+  if (t) { const rise = 4.6 * M, steps = 18; for (let i = 0; i < steps; i++) k.on(t, t.l * (0.95 - 0.9 * (i + 0.5) / steps), base + rise * (i + 0.5) / steps, 0.55, t.l * 0.9 / steps, 0.1, 1, 0x8d8378, 'frltu'); for (const w of [0.08, 1.02]) for (const o of [0, 0.62]) k.bar(t, t.l * 0.95, base + 0.05 + o, t.l * 0.05, base + rise + o, w, 0.05, o ? 0.05 : 0.2, 0x5a463b) }
   door(k, [id], 'WLSN', { wide: 4, frame: dark, canopy: wood })
+}
+
+// ---- University Gateway on Mill Avenue, 2024: folded bronze panels, a grey and white box and a sun canopy ----
+function gateway(k, rows) {
+  const id = 1123220741, base = ground(rows[id][0][1][0]), bronze = 0xb08d6a, tan = 0xd3ab84, dark = 0x3a322d, x0 = 469, x1 = 492.2, cut = [1086.5, 1099]
+  const lower = (e) => [{ h: 5, type: 'open', mat: 'brick', hex: tan, bay: 9, storey: 5, win: { w: 5.6, h: 3.4, sill: 0.1, in: 0.4, frame: dark, cols: 4, rows: [0.72], tint: 0x9aa7ab } }]
+  part(k, id, rect(x0 + 0.3, 1059.6, x1, 1131), base, 5.4, lower, { roof: 0xcfc6ba, parapet: { h: 0.1, hex: tan } })
+  for (const [z0, z1] of [[1059.4, cut[0]], [cut[1], 1131.2]]) for (const e of float(k, id, rect(x0, z0, x1, z1), base, 5.2, 21.6, () => [{ mat: 'paint', hex: bronze }], { roof: 0xd9d4ca, soffit: 0x6e5444, parapet: { h: 0.3, w: 0.3, out: 0.02, hex: 0x8c654a } })) {
+    const lo = base + 5.2 * M, h = 16.4 * M / 4, n = Math.max(1, Math.round(e.l / 3.75)), w = e.l / n
+    for (let i = 0; i < n; i++) {
+      const u = i * w, P = (a, y, o) => k.P(e, u + a * w, y, o)
+      // One long fold beside each stack of windows, flat at the foot and standing out at the roof.
+      for (const [a, b, c, y0, y1, o0, o1] of [[0.5, 0.72, 1, lo, lo + 2 * h, 0.02, 0.42], [0.5, 0.86, 1, lo + 2 * h, lo + 4 * h, 0.42, 0.05]]) {
+        const r0 = o0 < o1 ? 0.6 : 0.78, r1 = o0 < o1 ? 0.78 : 0.6
+        k.quad('paint', P(a, y0, 0.01), P(r0, y0, o0), P(r1, y1, o1), P(a, y1, 0.01), bronze, [0, 0, 1, 1], 0.84); k.quad('paint', P(r0, y0, o0), P(c, y0, 0.01), P(c, y1, 0.01), P(r1, y1, o1), bronze, [0, 0, 1, 1], 1.06)
+      }
+      for (let j = 0; j < 4; j++) {
+        const y = lo + (j + 0.52) * h, at = u + w * 0.27
+        k.on(e, at, y, 0.03, w * 0.36, h * 0.58, 0.08, dark, 'frlt'); k.glazed(e, at - w * 0.155, at + w * 0.155, y - h * 0.26, y + h * 0.26, 0.075, 0xa9c4c4, i, j)
+        k.on(e, u + w * 0.25, lo + (j + 1) * h, 0.012, w * 0.5, 0.03, 0.01, 0x7f5b43, 'f')
+      }
+    }
+  }
+  // Recessed middle: two storeys of brick, glass above.
+  part(k, id, rect(x0 + 1.8, cut[0] - 0.2, x1 - 0.4, cut[1] + 0.2), base, 17, () => [{ h: 9, type: 'open', mat: 'brick', hex: tan, bay: 3.4, rows: 2, win: { w: 2, h: 2, sill: 1.4, in: 0.3, frame: dark, tint: 0xa9c4c4 } }, { type: 'curtain', col: 1.6, rows: 2, frame: dark, tint: 0x8fa6ad }], { roof: 0xcfc9be, parapet: { h: 0.4, hex: dark } })
+  for (const e of float(k, id, rect(x0 - 0.9, cut[0] + 0.2, x0 + 7, cut[1] - 0.2), base, 9, 18, () => [{ mat: 'paint', hex: 0xd9d8d4 }], { roof: 0xcfc9be, soffit: 0x4a3f38, parapet: { h: 0.12, w: 0.2, out: 0.02, hex: 0xd9d8d4 } })) {
+    const n = Math.round(e.l / 0.52), w = e.l / n, y = base + 9 * M, H = 9 * M / 6
+    for (let i = 0; i < n; i++) for (let j = 0; j < 6; j++) { const v = Math.sin(i * 12.99 + ((j + (i % 3)) >> 1) * 78.2 + e.i * 7) * 43758.5, q = v - Math.floor(v); k.face(e, i * w + 0.012, (i + 1) * w - 0.012, y + j * H, y + (j + 1) * H, 'paint', q < 0.24 ? 0x77787c : q < 0.45 ? 0xb3b4b5 : 0xe9e8e4, 0.012) }
+    for (const j of [0, 1]) for (const f of [0.2, 0.36, 0.6, 0.7, 0.88]) { const u = e.l * f, c = y + (1.6 + j * 2.9) * H; k.on(e, u, c, 0.03, 0.62, H * 1.7, 0.08, dark, 'frlt'); k.glazed(e, u - 0.26, u + 0.26, c - H * 0.78, c + H * 0.78, 0.075, 0x9cc0c4, j, u) }
+    k.on(e, e.l / 2, base + 18.65 * M, 0.02, e.l, 1.1 * M, 0.03, 0xaebcc0, 'fb')
+  }
+  k.post(x0 - 0.2, cut[0] + 1.2, base - 0.2, base + 9 * M, 0.4, 0x4a3f38, 12)
+  // Sun canopy tipped up towards the avenue.
+  const X = [x0 - 2, x0 + 9], Y = [base + 23.5 * M, base + 20.5 * M], Z = [cut[0] - 1.5, cut[1] + 1.5], steel = 0x5f646a, yAt = (x) => Y[0] + (Y[1] - Y[0]) * (x - X[0]) / (X[1] - X[0])
+  for (let i = 0; i < 22; i++) { const a = X[0] + (i + 0.12) * (X[1] - X[0]) / 22, b = X[0] + (i + 0.8) * (X[1] - X[0]) / 22, c = [[a, yAt(a), Z[1]], [b, yAt(b), Z[1]], [b, yAt(b), Z[0]], [a, yAt(a), Z[0]]]; k.quad('paint', ...c, 0x4d5a70, [0, 0, 1, 1]); k.quad('paint', ...[...c].reverse(), steel, [0, 0, 1, 1], 0.8) }
+  for (const z of [Z[0], (Z[0] + Z[1]) / 2, Z[1]]) { for (let i = 0; i < 11; i++) { const x = X[0] + i + 0.5; k.box(x, yAt(x) - 0.12, z, 1.02, 0.24, 0.16, steel) } for (const x of [x0 + 1, x0 + 7.5]) k.post(x, Math.min(cut[1] - 0.6, Math.max(cut[0] + 0.6, z)), base + 17 * M, yAt(x), 0.12, steel, 8) }
 }
 
 // ---- Piper Writers House, the 1907 President's House ----
@@ -659,12 +732,12 @@ function piper(k, rows) {
 
 // ---- University Center: rust-red wings that meet at round corners of glass block ----
 function center(k, rows) {
-  const brick = 0xc9785a, glass = 0xc5dbe0, dark = 0x3a3634
+  const brick = 0xa3695b, glass = 0xc5dbe0, dark = 0x3a3634
   for (const [id, corner] of [[30421471, [1567.6, 877]], [257009013, [1575.4, 876.4]]]) {
     const row = rows[id][0], base = ground(row[1][0]), top = 12.1
-    part(k, id, row[1][0], base, top, (e) => e.l < 4.5 ? [{ mat: 'stucco', hex: brick }] : [{ h: 3.7, type: 'open', mat: 'stucco', hex: brick, bay: 4.6, storey: 3.7, win: { w: 3.2, h: 2.3, sill: 0.6, in: 0.5, cols: 3, frame: dark, tint: 0x9aa9ad, reveal: 0xa9634a } }, { type: 'open', mat: 'stucco', hex: brick, count: 1, storey: 4.2, margin: 1.6, win: { w: 99, h: 1.7, sill: 1.2, in: 0.9, cols: Math.max(2, Math.round(e.l / 1.1)), frame: dark, tint: 0x9aa9ad, reveal: 0xa9634a } }], { roof: 0xe6e2da, parapet: { h: 0.4, hex: brick } })
+    part(k, id, row[1][0], base, top, (e) => e.l < 4.5 ? [{ mat: 'brick', hex: brick }] : [{ h: 3.7, type: 'open', mat: 'brick', hex: brick, bay: 4.6, storey: 3.7, win: { w: 3.2, h: 2.3, sill: 0.6, in: 0.5, cols: 3, frame: dark, tint: 0x9aa9ad, reveal: 0x96604f } }, { type: 'open', mat: 'brick', hex: brick, count: 1, storey: 4.2, margin: 1.6, win: { w: 99, h: 1.7, sill: 1.2, in: 0.9, cols: Math.max(2, Math.round(e.l / 1.1)), frame: dark, tint: 0x9aa9ad, reveal: 0x96604f } }], { roof: 0xe6e2da, parapet: { h: 0.4, hex: brick } })
     // Tall round stair: red drum over a cylinder of glass block.
-    const [x, z] = corner; k.lathe(x, z, [[2, base + 8.6 * M], [2, base + 13.4 * M], [1.8, base + 13.4 * M], [0, base + 13.4 * M]], brick, 30)
+    const [x, z] = corner; k.lathe(x, z, [[2, base + 8.6 * M], [2, base + 13.4 * M], [1.8, base + 13.4 * M], [0, base + 13.4 * M]], 0xb67a63, 30)
     k.lathe(x, z, [[1.86, base - 0.3], [1.86, base + 8.6 * M]], glass, 30); for (let i = 0; i < 18; i++) k.lathe(x, z, [[1.875, base + i * 0.3], [1.875, base + i * 0.3 + 0.03]], 0xe9f1f1, 30)
     for (let i = 0; i < 30; i++) { const t = (i / 30) * Math.PI * 2; k.box(x + 1.87 * Math.sin(t), base + 4.3 * M, z + 1.87 * Math.cos(t), 0.03, 8.6 * M, 0.03, 0xe9f1f1, t) }
   }
@@ -752,6 +825,7 @@ export const buildings = [
   { ids: [28822451, 28822457, 1125253247], name: 'College of Design', match: 'approximate', refs: ['https://commons.wikimedia.org/wiki/Category:College_of_Design_North'], build: design },
   { ids: [28822362], name: 'Stauffer Communication Arts', match: 'approximate', refs: ['https://commons.wikimedia.org/wiki/Category:Stauffer_Communication_Arts_Building'], build: stauffer },
   { ids: [1484828002], name: 'Wilson Hall', match: 'approximate', refs: ['https://news.asu.edu/20250114-university-news-new-facilities-focus-enhancing-university-experience'], build: wilson },
+  { ids: [1123220741], name: 'University Gateway', match: 'approximate', refs: ['https://news.asu.edu/20250114-university-news-new-facilities-focus-enhancing-university-experience'], build: gateway },
   { ids: [30406737], name: 'Piper Writers House', match: 'approximate', refs: ["https://commons.wikimedia.org/wiki/Category:Virginia_G._Piper_Writers_House"], build: piper },
   { ids: [30421471, 257009013], name: 'University Center', match: 'approximate', refs: ['https://commons.wikimedia.org/wiki/Category:University_Center_(Arizona_State_University)'], build: center },
   { ids: [30407351, 28822327, 28740179, 30420080, 1327767000], name: 'Campus garages', match: 'approximate', refs: ['https://azbigmedia.com/real-estate/mccarthy-completes-mill-avenue-parking-structure-for-asu/', 'https://commons.wikimedia.org/wiki/Category:Parking_garages_at_Arizona_State_University_Tempe_campus'], build: garages },

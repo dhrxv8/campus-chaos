@@ -45,6 +45,7 @@ export function wallMats() {
   sheet('aggregate', 3, (c, r) => { for (let i = 0; i < 9000; i++) { const v = 170 + r() * 80; c.fillStyle = `rgb(${v},${v - 8},${v - 18})`; c.beginPath(); c.arc(r() * 512, r() * 512, 1.5 + r() * 2.5, 0, 7); c.fill() } })
   sheet('panel', 3, (c, r) => { speck(c, r, 6000, 0.035); c.fillStyle = 'rgba(50,40,35,.42)'; for (const k of [0, 256]) { c.fillRect(k, 0, 3, 512); c.fillRect(0, k, 512, 3) } }, { roughness: 0.62, metalness: 0.1 })
   sheet('ribbed', 1.6, (c) => { for (let i = 0; i < 16; i++) { const g = c.createLinearGradient(i * 32, 0, i * 32 + 32, 0); g.addColorStop(0, '#8f8b86'); g.addColorStop(0.25, '#ffffff'); g.addColorStop(0.7, '#e6e3de'); g.addColorStop(1, '#8a8681'); c.fillStyle = g; c.fillRect(i * 32, 0, 32, 512) } }, { roughness: 0.5, metalness: 0.25 })
+  sheet('perf', 0.9, (c) => { c.fillStyle = 'rgba(38,36,34,.78)'; for (let j = 0; j < 8; j++) for (let i = -1; i < 8; i++) { c.beginPath(); c.ellipse(i * 64 + 32 + (j % 2) * 32, j * 64 + 32, 21, 15, 0, 0, 7); c.fill() } }, { roughness: 0.6 })
   sheet('stone', 3.6, course(5, 9, 2, 46))
   // Windows: a 4 by 2 sheet of panes with sky glare, blinds and rooms. Some rooms light up at night.
   const night = texture(512, 256, (c) => { c.fillStyle = '#000'; c.fillRect(0, 0, 512, 256); [[1, 0], [2, 1], [3, 0]].forEach(([i, j], k) => { c.fillStyle = ['#ffd694', '#ffe3b4', '#f7c479'][k]; c.fillRect(i * 128, j * 128, 128, 128) }) })
@@ -53,7 +54,7 @@ export function wallMats() {
     for (let j = 0; j < 2; j++) for (let i = 0; i < 4; i++) {
       const x = i * 256, y = j * 256; c.save(); c.beginPath(); c.rect(x, y, 256, 256); c.clip()
       const g = c.createLinearGradient(x, y, x + 60, y + 256)
-      g.addColorStop(0, '#a9c9dc'); g.addColorStop(0.4, '#6f98b0'); g.addColorStop(0.75, '#48697e'); g.addColorStop(1, '#385266')
+      g.addColorStop(0, '#bccbd2'); g.addColorStop(0.4, '#849aa5'); g.addColorStop(0.75, '#56666f'); g.addColorStop(1, '#414d56')
       c.fillStyle = g; c.fillRect(x, y, 256, 256)
       if (r() > 0.4) { c.fillStyle = 'rgba(236,226,206,.72)'; const h = 50 + r() * 130; c.fillRect(x, y, 256, h); c.fillStyle = 'rgba(120,105,85,.25)'; for (let k = 6; k < h; k += 9) c.fillRect(x, y + k, 256, 2) }
       c.fillStyle = 'rgba(255,255,255,.2)'; c.beginPath(); c.moveTo(x + 40, y); c.lineTo(x + 120, y); c.lineTo(x + 20, y + 256); c.lineTo(x - 60, y + 256); c.fill()
@@ -71,11 +72,17 @@ function calm(hex) {
   if (!calmed.has(hex)) { const r = hex >> 16, g = (hex >> 8) & 255, b = hex & 255, l = 0.3 * r + 0.59 * g + 0.11 * b, f = (v) => Math.round((v + (l - v) * 0.3) * 0.96); calmed.set(hex, (f(r) << 16) | (f(g) << 8) | f(b)) }
   return calmed.get(hex)
 }
+// The film grade and the blue sky light push tan brick towards maroon. Photos show it warm even in shade.
+const warmed = new Map()
+function warm(hex) {
+  if (!warmed.has(hex)) { const r = hex >> 16, g = (hex >> 8) & 255, b = hex & 255, t = Math.min(1, Math.max(0, (g / r - 0.52) / 0.12)), f = (v, k) => Math.min(255, Math.round(v * (1 + k * t))); warmed.set(hex, (f(r, 0.05) << 16) | (f(g, 0.12) << 8) | f(b, 0.13)) }
+  return warmed.get(hex)
+}
 const roll = (a, b) => { const v = Math.sin(a * 91.7 + b * 47.3) * 43758.5; return v - Math.floor(v) }
 export class Campus extends Kit {
   constructor(name, m) { super(name, { ...m, ...wallMats() }) }
   // Real walls are duller than the film grade makes them, so every colour is calmed here once.
-  quad(key, a, b, c, d, hex, uv, shade) { super.quad(key, a, b, c, d, calm(hex), uv, shade) }
+  quad(key, a, b, c, d, hex, uv, shade) { super.quad(key, a, b, c, d, calm(key === 'wall brick' ? warm(hex) : hex), uv, shade) }
   P(e, u, y, w) { return [e.a[0] + e.t[0] * u + e.n[0] * w, y, e.a[1] + e.t[1] * u + e.n[1] * w] }
   // Flat piece of wall, u0..u1 along the side and y0..y1 up, standing w out from the wall line.
   face(e, u0, u1, y0, y1, mat, hex, w = 0, shade = 1) {

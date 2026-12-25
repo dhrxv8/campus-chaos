@@ -39,18 +39,20 @@ export const nightfall = (day) => {
   if (room) room.emissiveIntensity = 0.1 + (1 - day) * 1.5
 }
 
-// One canvas carries every sign of the halls.
-const ROWS = 32, labels = new Map()
+// One canvas carries every sign of the halls and the campus: four columns of 64 slots.
+const SLOTS = 256
+export const labels = new Map()
 let board
 function label(text, fg, bg) {
-  board ??= new T.MeshBasicMaterial({ map: texture(1024, 2048, (c) => { c.fillStyle = '#333'; c.fillRect(0, 0, 1024, 2048) }) })
+  board ??= new T.MeshBasicMaterial({ map: texture(2048, 4096, (c) => { c.fillStyle = '#333'; c.fillRect(0, 0, 2048, 4096) }) })
   const key = text + fg + bg
   if (!labels.has(key)) {
-    const row = labels.size % (ROWS * 2), c = board.map.image.getContext('2d'), x = (row % 2) * 512, y = (row >> 1) * 64
+    if (labels.size >= SLOTS) throw new Error('No room left on the sign sheet for ' + text)
+    const n = labels.size, c = board.map.image.getContext('2d'), x = (n % 4) * 512, y = (n >> 2) * 64
     c.fillStyle = bg; c.fillRect(x, y, 512, 64)
     c.fillStyle = fg; c.font = 'bold 42px Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'
     c.fillText(text, x + 256, y + 34, 484)
-    labels.set(key, [(x + 2) / 1024, 1 - (y + 62) / 2048, (x + 510) / 1024, 1 - (y + 2) / 2048])
+    labels.set(key, [(x + 2) / 2048, 1 - (y + 62) / 4096, (x + 510) / 2048, 1 - (y + 2) / 4096])
   }
   return labels.get(key)
 }

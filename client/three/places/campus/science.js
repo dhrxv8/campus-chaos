@@ -213,6 +213,13 @@ function research(k, rows) {
       k.zone(part(e, 2, l - 2), lo, hi - 1.2 * M, glass({ rows: 20 }), -0.35)
       k.zone(e, hi - 1.2 * M, hi, { mat: 'brick', hex: brick }, 0.02)
       for (const [m, s] of [[2, left], [l - 2, right]]) { const q = s(e, m * M, -0.35, 0); k.face(q, 0, q.l, lo, hi, 'brick', brick) }
+    } else if (f === 'E' && l > 30) {
+      // Service side: plain brick with louvred openings at the south end, then a concrete grid with brick infill.
+      const S = e.t[1] > 0 ? [l - 13, l] : [0, 13], G = e.t[1] > 0 ? [0, l - 13] : [13, l], s = part(e, ...S), g = part(e, ...G)
+      k.zone(s, lo, hi, { mat: 'brick', hex: brick })
+      for (let j = 0; j < 6; j++) { const y = lo + (2.4 + j * 4.5) * M, u = s.l / 2, w = 1.9 * M, h = (j ? 2.2 : 3.4) * M; if (y + h / 2 > hi) break; k.on(s, u, y, 0.015, w, h, 0.03, dark, 'f'); for (let q = 0; q < 9; q++) k.on(s, u, y - h / 2 + (q + 0.5) * h / 9, 0.05, w, 0.05, 0.05, 0x7a7168, 'ftu') }
+      k.zone(g, lo, hi, { type: 'open', mat: 'concrete', hex: cast, storey: 4.5, bay: 4.2, margin: 0.4, win: { w: 2.7, h: 3, sill: 0.35, in: 0.6, cols: 2, frame: dark, reveal: 0xc9b295, tint: 0x5f6a72, panel: { h: 0.36, hex: 0xb98a66 } } }, 0.18)
+      for (let u = 0; u <= g.l; u += 4.2 * 2 * M) k.on(g, Math.min(g.l - 0.3, u + 0.3), (lo + hi) / 2, 0.26, 0.75, hi - lo, 0.16, cast, 'frl')
     } else if (f === 'N' && l < 7 && e.mid[1] < 1080) k.zone(e, lo, hi, glass({ rows: 17, frame: 0x4a4a4e, tint: 0x7d8890 }))
     else k.zone(e, lo, hi, l > 12 ? slits : { mat: 'brick', hex: brick })
   }
