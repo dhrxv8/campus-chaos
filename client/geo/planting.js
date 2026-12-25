@@ -20,6 +20,10 @@ const planted = [
   ...at([[1087.5, 1503.2], [1090.7, 1509.7], [1092.3, 1515], [1094, 1519], [1095.7, 1523], [1097.5, 1528], [1099, 1532], [1100.3, 1536.5]], 6.8, 1.75, 'date'),
   ...at([[1083.3, 1502], [1084.9, 1506.5], [1086.4, 1511.5], [1088.3, 1516], [1090.1, 1520], [1091.4, 1525], [1093.6, 1529.5], [1095.3, 1533.5], [1097.3, 1538]], 6.8, 1.75, 'date'),
   ...at([[1100.1, 1544.5], [1103.6, 1542.8], [1101.4, 1548.3], [1103.2, 1552], [1104.9, 1556.5], [1106.2, 1560.5], [1108.8, 1554]], 6.4, 1.7, 'date'),
+  // Fan palms round the lawn between the two Palo Verde domes, in front of Tooker House.
+  ...at([[858.2, 888.6], [860.8, 888.1], [864.4, 888.1], [856.8, 893.7], [856.6, 898.5], [857.6, 903.1], [859.4, 907.8], [862.0, 911.9], [866.3, 914.4], [871.3, 915.3], [880.1, 911.5], [883.3, 907.5], [885.0, 903.0], [885.7, 897.9], [885.2, 893.2], [884.0, 888.3], [881.0, 888.3], [878.1, 887.6]], 7.2, 1.5, 'fan'),
+  // Date palm grove in the court south of the Wexler tower.
+  ...at([[913.0, 1045.8], [913.0, 1049.6], [916.3, 1045.8], [916.3, 1049.6], [916.3, 1053.4], [919.7, 1046.2], [919.9, 1050.0], [919.7, 1053.7], [922.7, 1046.6], [923.0, 1051.8], [924.3, 1055.8], [928.1, 1055.1], [909.3, 1056.2]], 6.6, 1.8, 'date'),
   // Two short rows of fan palms north of the Fulton Center block.
   ...at([[659.2, 1240.5], [659.2, 1244.5], [659, 1249], [659.2, 1251.5], [663.2, 1238], [676.3, 1240], [676.5, 1243], [676.5, 1249], [676.6, 1252]], 8.6, 1.5, 'fan'),
   [667.6, 1247, 7.6, 1.8, 1, 'date'],
@@ -34,12 +38,14 @@ const groves = [
   [697, 1282, 733, 1312], [724, 1233, 753, 1249], [678, 1234, 703, 1266], [890, 1082, 933, 1097], [815, 1016, 823, 1032], // central courts
   [607, 1300, 645, 1338], [602, 1262, 618, 1270], [624, 1292, 629, 1298], [636, 1280, 642, 1288], // Gammage park
 ]
+// Open lawn and paving, where the survey guessed trees that the photo does not show.
+const open = [[857, 883, 885, 918], [911, 1044.5, 929, 1057]]
 const inside = ([a, b, c, d], x, z) => x > a && x < c && z > b && z < d
 // Rows of date palms along the malls. The palms mapped by College Avenue are fan palms in a garden,
 // so they are listed above instead.
 export const inMall = (t) => t.row && t.x > 700
 export const canopy = [
-  ...surveyed.filter(([x, z]) => !planted.some((p) => Math.abs(p[0] - x) < 2.3 && Math.abs(p[1] - z) < 2.3)).map(([x, z, h, r, kind]) => {
+  ...surveyed.filter(([x, z]) => !open.some((b) => inside(b, x, z)) && !planted.some((p) => Math.abs(p[0] - x) < 2.3 && Math.abs(p[1] - z) < 2.3)).map(([x, z, h, r, kind]) => {
     const g = kind < 2 && groves.find((b) => inside(b, x, z))
     if (g) { kind = 0; r = Math.max(r, 1.5) }
     // A broad tree is never a pole: its height follows from its crown.
