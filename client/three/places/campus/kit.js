@@ -104,6 +104,8 @@ export class Campus extends Kit {
     if (o.hood) this.on(e, (u0 + u1) / 2, y1 + o.hood.h * M / 2, w + o.hood.out * M / 2, u1 - u0 + (o.hood.wider ?? 0.2) * M, o.hood.h * M, o.hood.out * M, o.hood.hex, 'frltu')
     if (o.cheeks) for (const u of [u0, u1]) this.on(e, u, (y0 + y1) / 2, w + o.cheeks.out * M / 2, o.cheeks.w * M, y1 - y0 + (o.cheeks.taller ?? 0.1) * M, o.cheeks.out * M, o.cheeks.hex, 'frltu')
   }
+  // Where an open zone puts its bays: left margin, count and bay width, in units.
+  bays(e, z) { const m = Math.min((z.margin ?? 0.6) * M, e.l * 0.2), n = z.count || Math.max(1, Math.round((e.l - 2 * m) / ((z.bay || 3) * M))); return { m, n, b: (e.l - 2 * m) / n } }
   // One height range of one side. z.type: solid, open, curtain, arcade. Extras work on every type.
   zone(e, y0, y1, z, w = 0) {
     if (y1 - y0 < 0.02) return

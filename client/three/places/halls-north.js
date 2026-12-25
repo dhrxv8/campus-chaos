@@ -178,11 +178,11 @@ function dome(k, ring) {
   k.post(x, z, y + 4, y + 4.35, 0.5, 0xbfc2c0, 10)
 }
 function sanPablo(root, m) {
-  const k = new Kit('San Pablo', m), block = 0xb0a393, red = 0x8a6455
-  for (const row of find(71887)) k.raise(row, (e) => e.ring ? { style: 'balcony', wall: block } : { style: 'punched', wall: block }, { roof: 0xb7aca2, rim: 0x9c7a6d })
-  for (const row of find(30420472)) k.raise(row, () => ({ style: 'slots', wall: block }), { roof: 0xd7cfc4, rim: red })
-  // Split-face corner piers in the darker block.
-  for (const e of k.edges) if (!e.level && !e.ring && e.l > 8 && e.id === 71887) for (const u of [0.45, e.l - 0.45]) k.on(e, u, (e.base + e.y1) / 2, 0.1, 0.9, e.y1 - e.base, 0.22, red)
+  const k = new Campus('San Pablo', m), block = 0xc3b3a0, red = 0x9a4a35
+  // Published photos: rough split-face block for two storeys, smooth block above, one pale-framed window a room.
+  const one = { w: 1.35, h: 1.7, sill: 0.9, in: 0.16, rows: [0.5], frame: 0xe7e2d8, reveal: 0xd6cbbb }
+  const wall = (mat) => ({ type: 'open', mat, hex: block, bay: 5, storey: 3.3, margin: 1, win: one })
+  for (const id of [71887, 30420472]) for (const row of find(id)) k.tower(row, (e) => e.l < 3.2 ? [{ mat: 'splitblock', hex: block }] : id === 71887 ? [{ ...wall('splitblock'), h: 6.7 }, wall('block')] : [wall('splitblock')], { roof: 0xb7aca2, storey: 3.3, parapet: { h: 0.35, w: 0.3, out: 0.05, hex: 0x8d8073 } })
   const s = place('PABLO'), f = k.facing([71887], s.x, s.y)
   if (f) {
     const [e, u] = f, y = e.base
@@ -197,8 +197,8 @@ function sanPablo(root, m) {
   return k.build(root)
 }
 function manzanita(root, m) {
-  const k = new Kit('Manzanita Hall', m), row = find(256984986)[0], ring = row[1][0]
-  const clay = 0xb98a72, sandy = 0xc4a78f, cast = 0xf0e6d4, high = Math.max(...ring.map((p) => elevation(...p))), low = Math.min(...ring.map((p) => elevation(...p)))
+  const k = new Campus('Manzanita Hall', m), row = find(256984986)[0], ring = row[1][0]
+  const clay = 0xa9604a, sandy = 0xa17f69, cast = 0xd6c8b2, high = Math.max(...ring.map((p) => elevation(...p))), low = Math.min(...ring.map((p) => elevation(...p)))
   // The long concave south face is a smooth sweep. The lidar steps along it are cell noise.
   const sweep = new T.CatmullRomCurve3([[1008.55, 906.35], [1017.66, 906.6], [1024.8, 907.7], [1030.9, 910.9], [1036.4, 915.6], [1041.7, 922.1]].map(([x, z]) => new T.Vector3(x, 0, z)), false, 'centripetal')
   const south = sweep.getSpacedPoints(20).map((p) => [p.x, p.z])
@@ -208,7 +208,7 @@ function manzanita(root, m) {
   for (const e of sides) {
     e.id = row[0]; e.base = high; e.level = 0; e.floor = h; e.y0 = high; e.y1 = top
     k.wall(e, low - 0.4, high, 'flat', clay)
-    if (!lattice(e)) { k.wall(e, high, top, 'blank', clay, { base: high, floor: h }); k.on(e, e.l / 2, top + 0.45, -0.1, e.l, 0.9, 0.3, clay, 'fbtrl'); continue }
+    if (!lattice(e)) { k.face(e, 0, e.l, high, top, 'brick', clay); k.on(e, e.l / 2, top + 0.45, -0.1, e.l, 0.9, 0.3, clay, 'fbtrl'); continue }
     k.wall(e, high, high + first, 'shop', sandy, { base: high, floor: first })
     k.wall(e, high + first, top, 'trellis', cast, { base: high + first, floor: h })
     // Cast concrete trellis standing clear of the glass, in register with the wall sheet.
@@ -230,7 +230,7 @@ function manzanita(root, m) {
     if (e.i >= 26) continue
     e.id = row[0]; e.base = high; e.level = 0; e.floor = 2.3; e.y0 = high; e.y1 = roof
     k.wall(e, low - 0.4, high, 'flat', sandy, { shade: 0.8 })
-    k.wall(e, high, roof, e.i === 0 ? 'shop' : 'blank', sandy, { base: high, floor: 2.5 })
+    e.i === 0 ? k.wall(e, high, roof, 'shop', sandy, { base: high, floor: 2.5 }) : k.face(e, 0, e.l, high, roof, 'concrete', sandy)
     if (e.i > 1 && e.i < 20) { for (const u of [0, e.l]) k.on(e, u, (high + roof) / 2, 0.1, 0.3, roof - high, 0.32, cast); if (e.l > 1.2) k.pane(e, e.l / 2, high + 1.35, 0.04, e.l * 0.62, 1.7, e.i % 2 ? 'lobby' : 'glass') }
     k.on(e, e.l / 2, roof + 0.15, 0.06, e.l + 0.1, 0.5, 0.35, cast, 'fbt')
     k.edges.push(e)
