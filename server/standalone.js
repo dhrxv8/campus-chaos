@@ -15,8 +15,8 @@ const html = read('client/index.html')
   .replace(/<aside id="map-provider".*?<\/aside>/, '')
   .replace(/<script type="importmap">[^<]*<\/script>/, '')
   .replace(
-    '<link rel="stylesheet" href="./style.css">',
-    () => '<style>' + read('client/style.css') + '</style>',
+    '<link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./start.css">',
+    () => '<style>' + read('client/style.css') + read('client/start.css') + '</style>',
   )
   .replace('<script type="module" src="./main.js"></script>', () => '<script>' + js + '</script>')
   .replace('</html>', () => '<!-- Three.js\n' + read('node_modules/three/LICENSE') + '-->\n</html>')

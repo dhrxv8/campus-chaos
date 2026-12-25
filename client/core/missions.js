@@ -1,5 +1,5 @@
 import {safePoint} from '../geo/navigation.js'
-import { TIMERS, dist, clamp, EVENT_INTERVAL, EVENT_TIME, SPEED } from './config.js'
+import { TIMERS, dist, clamp, SPAWN, EVENT_INTERVAL, EVENT_TIME, SPEED } from './config.js'
 import { sites } from './world.js'
 import { drop, attention } from './streets.js'
 import { joinParty, leaveRoom } from './community.js'
@@ -74,6 +74,8 @@ function enroll(g, p, r) {
       p.speed = SPEED[1]
     }
   }
+  // Roll call is a sprint from Palm Walk. Nobody can make it from the far side of campus.
+  if (r.i === 0 && dist(p, SPAWN) > 60) Object.assign(p, SPAWN, { vx: 0, vy: 0, zone: '' })
   if (r.i === 3) Object.assign(p, safePoint(sites.main.x-2+slot,sites.main.y-4))
 }
 export function start(g, p, i) {

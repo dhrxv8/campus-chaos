@@ -2,7 +2,7 @@ import { cast, chapters, mod } from './story.js'
 import {blocked,benches} from '../geo/navigation.js'
 import { community, socialTick, initSocial, leaveRoom, socialState, daily } from './community.js'
 import { nickname, visible, chat } from './social.js'
-import { VIEW, DAY, SPAWN, clamp, dist } from './config.js'
+import { VIEW, DAY, SPAWN, LAWN, clamp, dist } from './config.js'
 import { sites, crowd, move, closest, shaded } from './world.js'
 import { garage, interact, activity, traffic, dodge, drop, study } from './streets.js'
 import {
@@ -30,7 +30,7 @@ export class Game {
   add(id, data) {
     const look = clamp(Number.isFinite(data.look) ? data.look | 0 : 0, 0, 5)
     const p = {
-      ...SPAWN,
+      ...(data.start === 'lawn' ? LAWN : SPAWN),
       id,
       name: nickname(data.name),
       blocks: new Set(),
@@ -64,7 +64,7 @@ export class Game {
       p.x += Math.sin(a) * r
       p.y += Math.cos(a) * r
     }
-    if(blocked(p))Object.assign(p,SPAWN);this.players.set(id,p)
+    if(blocked(p))Object.assign(p,data.start === 'lawn' ? LAWN : SPAWN);this.players.set(id,p)
     return p
   }
   remove(p) {
@@ -122,7 +122,7 @@ export class Game {
   tick(dt) {
     this.time += dt
     daily(this)
-    this.hour = (9 + (this.time * 24) / DAY) % 24
+    this.hour = (7.2 + (this.time * 24) / DAY) % 24
     for (const p of this.players.values()) {
       const locked = (p.task?.i === 4 && this.runs.get(p.task.id)?.elapsed < 9) || p.task?.hp === 0
       move(p, locked ? idle() : socialTick(this, p), dt)

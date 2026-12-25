@@ -5,10 +5,9 @@ import { wear } from './gear.js'
 // Skinned people. Each file in people/ holds one body with quantised buffers and its texture
 // sheets; hair is shared by all of them. Bones rest with straight arms and identity rotations,
 // so poses written for the simple rig (shoulder1, elbow1, hip1 ...) mean the same thing here.
-const sources = [
-  () => import('./people/p0.js'), () => import('./people/p1.js'), () => import('./people/p2.js'),
-  () => import('./people/p3.js'), () => import('./people/t4.js'), () => import('./people/p5.js'),
-]
+// One finished film-style body so far. The other looks borrow it, with their own colours, until theirs are made.
+const sample = () => import('./people/t4.js')
+const sources = [sample, sample, sample, sample, sample, sample]
 export const tones = [0xb5794f, 0x7f4f35, 0xd6a37e, 0x54331f, 0x9c6240, 0xe9b796]
 const hairs = [0x2c1f1a, 0x1b1614, 0x7a3420, 0x17120f, 0x16151a, 0xb8602c, 0xcf9a4a, 0x5d2f86]
 const cloths = [0xa4143c, 0xf2ab2c, 0x1a887c, 0x7a5ab5, 0x2f5a90, 0xe65a3a, 0x25242f, 0xf4ead8]
@@ -54,17 +53,22 @@ function geometry(raw, p) {
   return g
 }
 let wigs
-const models = [], waiting = []
-async function read(look) {
+const models = [], waiting = [], files = new Map()
+function read(look) {
+  const from = sources[look]
+  if (!files.has(from)) files.set(from, parse(from))
+  return files.get(from).then((m) => (models[look] = m))
+}
+async function parse(from) {
   wigs ??= import('./people/hair.js').then(async ({ default: f }) => {
     const raw = bytes(f.bin).buffer
     return { map: await image(f.cut, true), styles: f.meta.styles.map((s) => geometry(raw, s)) }
   })
-  const [{ default: file }, hair] = await Promise.all([sources[look](), wigs])
+  const [{ default: file }, hair] = await Promise.all([from(), wigs])
   const raw = bytes(file.bin).buffer, parts = {}
   for (const p of file.meta.parts) parts[p.kind] = geometry(raw, p)
   const [color, normal] = await Promise.all([image(file.color, true), image(file.normal)])
-  return (models[look] = { ...file.meta, parts, color, normal, hair, fitted: [] })
+  return { ...file.meta, parts, color, normal, hair, fitted: [] }
 }
 // Bodies load one after another, the asked one first, so the first screen is not held up.
 let queue = Promise.resolve()
@@ -207,7 +211,7 @@ export function person(p) {
   const worn = wear(model, { ...p, shirt })
   const film = model.toon, dress = film ? filmed : tinted
   const own = {
-    tints: { value: [linear('#ffffff', 1), linear(shirt, 1.6), new T.Color(tone.r / avg[0], tone.g / avg[1], tone.b / avg[2]), linear(soles[p.shoes || 0], 1.12), linear(hairs[style], 1.7), linear('#ffffff', 1), linear(look === 4 ? 0xe9e2d2 : 0xf2ead9, 1.35), new T.Color(1, 1, 1), new T.Color(...(film?.legs || [1, 1, 1]))] },
+    tints: { value: [linear('#ffffff', 1), linear(shirt, 1.6), new T.Color(tone.r / avg[0], tone.g / avg[1], tone.b / avg[2]), linear(soles[p.shoes || 0], 1.12), linear(hairs[style], 1.7), linear('#ffffff', 1), linear(look === 4 ? 0xe9e2d2 : 0xf2ead9, 1.35), new T.Color(1, 1, 1), new T.Color(...(film?.legs || [1, 1, 1])).multiply(new T.Color(look === 4 ? 0xffffff : [0x6a6f86, 0xe8c79a, 0x5c5a66, 0x9a7a64, 0, 0x8fb0a6][look]))] },
     ...(film && { eyes: { value: film.eyes.map((c) => new T.Vector3(...c)) }, gaze: { value: new T.Vector2() }, iris: { value: new T.Color(0x4a2a14) }, toecap: { value: film.toe } }),
     brim: { value: worn.brim },
     freckles: { value: p.features === 3 ? 1 : 0 },

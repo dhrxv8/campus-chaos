@@ -1,4 +1,5 @@
 import { introduction, showCast, silence, quip, speakLine, orientation, chapterMenu, chapterResult, tutorial } from './story-ui.js'
+import { wordmark } from './start.js'
 import { ranks } from './core/story.js'
 import {benches} from './geo/navigation.js'
 import { controls } from './controls.js'
@@ -32,7 +33,7 @@ const keys = new Set(),
   portraitCtx = $('#student').getContext('2d')
 let station = 1,
   lastRadio = -1
-let look = store('look') || 0,
+let look = store('look') ?? 4,
   state,
   net,
   draw,
@@ -77,6 +78,7 @@ function choose(i) {
   showCast(look)
 }
 choose(look)
+if (scene3) wordmark($('#wordmark'))
 const intro = introduction(scene3, !!(url.get('room') || url.get('party')))
 let pendingStory=false, nextQuip=0, lesson=null, sprinting=false, lastTask
 function signature() {
@@ -232,7 +234,10 @@ $('#join').onsubmit = (e) => {
   if(net)return
   silence()
   pendingStory = e.submitter?.id==='startStory' && $('#inviteField').hidden
+  // Straight onto the Old Main walk, looking at the building. The story starts at Palm Walk.
+  const lawn = ['walk', 'play'].includes(e.submitter?.id)
   scene3?.center()
+  scene3?.enter(lawn ? Math.PI : 0)
   beep(600)
   beep(850, 0.08)
   const name = $('#nick').value.trim() || nickname()
@@ -246,6 +251,7 @@ $('#join').onsubmit = (e) => {
       name,
       look,
       guest,
+      start: lawn ? 'lawn' : '',
       room: $('#inviteField').hidden ? '' : $('#room').value,
       party: url.get('party'),
       save: store('solo'),
@@ -321,10 +327,13 @@ function menu(a) {
     case 'dice':
       $('#nick').value = nickname()
       break
+    case 'friend':
+      intro.change('cast')
+      if (!$('#inviteField').hidden) break
     case 'code':
       $('#inviteField').hidden = !$('#inviteField').hidden
       $('#startStory').hidden=!$('#inviteField').hidden || !!url.get('party')
-      $('#play').textContent=$('#inviteField').hidden?'Free roam':'Join room'
+      $('#play').textContent=$('#inviteField').hidden?'Walk around campus':'Join room'
       if(!$('#inviteField').hidden)$('#room').focus()
       break
     case 'sound':

@@ -12,7 +12,9 @@ export const DAY = 600,
   EVENT_TIME = 50
 export const W = geo.W,
   H = geo.H,
-  SPAWN = { x: geo.spawn[0], y: geo.spawn[1] }
+  SPAWN = { x: geo.spawn[0], y: geo.spawn[1] },
+  // The walk in front of Old Main, where free roam begins.
+  LAWN = { x: 802.2, y: 1002.6 }
 export const MODES = ['On foot', 'Scooter', 'Longboard', 'Bike', 'Golf cart', 'Delivery car']
 export const SPEED = [1, 9, 7.4, 8.5, 11, 17]
 export const EMOTES = emotes.map((e) => e.name) // EMOTES[i - 1]

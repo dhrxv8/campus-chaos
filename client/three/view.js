@@ -1,4 +1,5 @@
 import {opening} from './opening.js'
+import { lobby, lobbyHour } from './lobby.js'
 import {cast} from '../core/story.js'
 import { grading, preference, presets } from './grading.js'
 import { imagery } from '../geo/imagery.js'
@@ -182,8 +183,6 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
     reading
   const { root: campus, update } = buildCampus(scene),
     commonRoom = interior(scene)
-  const spawn = sites.plaza,
-    floorY = elevation(spawn.x, spawn.y) * unit
   const partyLight = new T.PointLight(0xc723ff, 0, 15)
   scene.add(partyLight)
   const hearing = ring(0x81ffbf, 1, 0.008),
@@ -214,9 +213,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
     distance = cameraSettings.distance,
     drag = null,
     prev = 0,
-    lastZone,
-    lookKey = -1,
-    hero
+    lastZone
   const lightPools = nightLights(campus)
   const contactMap = glowMap()
   const contact = new T.Mesh(
@@ -232,11 +229,8 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
   contact.rotation.x = -Math.PI / 2
   scene.add(contact)
   const streamTiles = imagery(scene, camera, renderer)
-  const parking = new Map(),
-    showcase = vehicle(5, 0x9c1435)
-  showcase.position.set((spawn.x - 1.75) * unit, floorY, (spawn.y - 3.2) * unit)
-  showcase.rotation.y = 1
-  scene.add(showcase)
+  const parking = new Map(), start = lobby(scene)
+  let arrive = null
   const fx = [],
     particles = new T.Points(
       new T.BufferGeometry(),
@@ -318,15 +312,15 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
       const ground = approach(x, z, elevation)
       return (q ? deckHeight(q, x, z, ground) : ground) * unit
     }
-    const hour = state?.hour ?? shot?.hour ?? 15.34,
+    const hour = state?.hour ?? shot?.hour ?? lobbyHour,
       phase = ((hour - 6) * Math.PI) / 12
     const brightness = clamp(Math.sin(phase) * 4 + 0.46, 0, 1),
       warm = clamp(1 - Math.abs(Math.sin(phase)) * 1.82, 0, 1)
     campus.visible = !insideRoom
     commonRoom.visible = insideRoom && !library
     if (reading) reading.visible = library
-    const cinematic = !p && !shot && intro !== null
-    showcase.visible = !p && !shot && !cinematic
+    const cinematic = !p && !shot && intro >= 0 && intro !== null
+    start.root.visible = !p && !shot && !cinematic
     if (cinematic && !stage) stage = opening(scene,height)
     if (stage) stage.root.visible = cinematic
     if (insideRoom) {
@@ -342,16 +336,14 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
       ? cameraSettings.fov + Math.min(12, Math.hypot(p.vx, p.vy) * 1.38)
       : shot
         ? Math.min(86, shot.fov * Math.max(1, 1.21 / camera.aspect))
-        : 47
+        : camera.aspect < 1 ? 58 : 54
     fov = p ? fov + (desiredFov - fov) * (1 - Math.exp(-dt * 7)) : desiredFov
     camera.fov = fov
     camera.updateProjectionMatrix()
     lens.copy(camera.position)
     if (cinematic) {
-      if (hero) hero.visible = false
       stage.frame(t,intro,camera,focus)
     } else if (!p && shot) {
-      if (hero) hero.visible = false
       const [x, y, z] = shot.eye
       camera.position.set((x + 0.098 * Math.sin(t * 0.27)) * unit, y * unit, z * unit)
       focus.set(...shot.target).multiplyScalar(unit)
@@ -361,27 +353,17 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
       }
       camera.lookAt(focus)
     } else if (!p) {
-      if (lookKey !== look) {
-        if (hero) release(hero)
-        hero = student({ look, ...cast[look].style })
-        lookKey = look
-        scene.add(hero)
-      }
-      hero.visible = true
-      hero.position.set((spawn.x - 0.07) * unit, floorY, spawn.y * unit)
-      hero.rotation.y = 0.24 + Math.sin(t * 0.55) * 0.13
-      hero.userData.animate(t, 0, t < previewEnd ? 7 : 0, 0)
-      const portrait = w < h
-      focus.copy(hero.position)
-      const offset = portrait ? -.36 : .3*camera.aspect
-      camera.position.set(
-        spawn.x * unit + offset + 0.107 * Math.sin(t * 0.34),
-        floorY + (portrait ? 1.5 : 1.04),
-        spawn.y * unit + (portrait ? 6 : 3.18),
-      )
-      camera.lookAt(spawn.x * unit + offset, floorY + (portrait ? .11 : .986), spawn.y * unit)
+      start.frame(t, camera, focus, { look, chosen: intro === null, playing: t < previewEnd, release })
     } else {
-      if (hero) hero.visible = false
+      if (arrive === 'soon') {
+        // From the start screen the camera settles in behind the player.
+        start.clear(release)
+        const x = p.x * unit, y = height(p.x, p.y, p), z = p.y * unit
+        if (Math.hypot(camera.position.x - x, camera.position.z - z) > 30) camera.position.set(x + Math.sin(yaw) * 11, y + 9, z + Math.cos(yaw) * 11)
+        arrive = { t, eye: camera.position.clone(), aim: focus.distanceTo(tmp.set(x, y, z)) > 30 ? tmp.clone() : focus.clone() }
+        focus.set(x, y, z)
+        lastZone = p.zone
+      }
       const follow = 1 - Math.exp(-dt * 34)
       yaw += orbit * follow
       pitch += tilt * follow
@@ -422,6 +404,13 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
       camera.lookAt(focus.x + Math.cos(yaw) * shoulder, atY, focus.z - Math.sin(yaw) * shoulder)
       if (back < 0.92)
         camera.lookAt(focus.x - Math.sin(yaw) * 3, atY - 0.32, focus.z - Math.cos(yaw) * 3)
+      if (arrive) {
+        const k = clamp((t - arrive.t) / 1.6, 0, 1), e = k * k * (3 - 2 * k)
+        tmp.set(focus.x + Math.cos(yaw) * shoulder, atY, focus.z - Math.sin(yaw) * shoulder)
+        camera.position.lerpVectors(arrive.eye, camera.position, e)
+        camera.lookAt(tmp.lerpVectors(arrive.aim, tmp, e))
+        if (k === 1) arrive = null
+      }
       camera.updateMatrixWorld()
       const visited = new Set()
       for (const q of [p, ...state.players, ...state.npcs, ...(state.chasers || [])]) {
@@ -440,7 +429,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
           scene.add(model.root)
           rigs.set(q.id, model)
           model.root.position.set(q.x * unit, height(q.x, q.y, q), q.y * unit)
-          model.root.rotation.y = q === p ? Math.PI : 0
+          model.root.rotation.y = q === p ? yaw + Math.PI : 0
         }
         visited.add(q.id)
         const { root, person, mode, halo } = model,
@@ -577,7 +566,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
     const lightDir = tmp.set(Math.cos(phase) * 54, high * (high > 0 ? 38 : 48), -32 + 63 * Math.max(0, high) ** 1.6)
     un.sun.value.copy(lightDir)
     ambient.intensity = insideRoom ? 1.93 : 0.55 + brightness * 0.73
-    fill.intensity = insideRoom ? 0.81 : p || shot ? 0.36 : 0.97
+    fill.intensity = insideRoom ? 0.81 : 0.36
     fill.color.set(insideRoom ? 0xffeacc : 0xffedce)
     ambient.color.set(0x808acf).lerp(new T.Color(0xb6d8ff), brightness)
     ambient.groundColor.set(insideRoom ? 0xb39390 : 0xb68a66)
@@ -611,6 +600,12 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
       pitch = cameraSettings.pitch
       distance = cameraSettings.distance
       boom = 0
+    },
+    // Leave the start screen: face this way and bring the camera down behind the player.
+    enter: (angle = 0) => {
+      yaw = angle
+      orbit = tilt = 0
+      arrive = 'soon'
     },
     burst,
     // Put the camera behind the player, looking at a place.
