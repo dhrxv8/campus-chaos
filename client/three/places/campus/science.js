@@ -647,6 +647,292 @@ function walton(k, rows) {
   door(k, [id], 'WCPH', { wide: 4, frame: dark, canopy: 0, name: 'Walton Center', sign: { w: 2.4, h: 0.34 }, lamps: false })
 }
 
+// Flat four-cornered wall piece of any shape; points are [u, y] in units, anticlockwise from outside.
+function poly(k, e, pts, mat, hex, w = 0) {
+  k.quad('wall ' + mat, ...pts.map(([u, y]) => k.P(e, u, y, w)), hex, [0, 0, 1, 1])
+  k.bin('wall ' + mat).uv.splice(-12, 12, ...[0, 1, 2, 0, 2, 3].flatMap((i) => [pts[i][0] / 2.4, pts[i][1] / 2.4]))
+}
+// Walls that another building already covers up to its own roof are left out below that height.
+const covered = (e) => joined(e, 0.2) && joined(e, 0.5) && joined(e, 0.8)
+// Closed brick footbridge between two points, its deck at y.
+function footbridge(k, [x0, z0], [x1, z1], y, wide, brick) {
+  const l = Math.hypot(x1 - x0, z1 - z0), t = [(x1 - x0) / l, (z1 - z0) / l], e = { a: [x0, z0], t, n: [-t[1], t[0]], l }, r = { a: [x1, z1], t: [-t[0], -t[1]], n: [t[1], -t[0]], l }
+  for (const s of [e, r]) { k.face(s, 0, l, y - 0.25, y + 0.95, 'brick', brick, wide / 2); k.on(s, l / 2, y + 0.35, wide / 2 - 0.12, l, 1.2, 0.2, brick, 'btu') }
+  k.on(e, l / 2, y - 0.13, 0, l, 0.24, wide - 0.05, 0xcdb89f, 'tu')
+}
+
+// ---- Bateman Physical Sciences, wings B to H: tan brick, ribbon windows over pebble panels ----
+function bateman(k, rows) {
+  const brick = 0xd0966c, pale = 0xd9b48a, pebble = 0xc9b99f, dark = 0x3a3430, white = 0xe9ecee
+  const [F, H, E, C, D, B, G] = [30406767, 30406805, 30406865, 30407023, 30407018, 30407045, 30406793].map((i) => rows[i][0])
+  const cope = { h: 0.45, w: 0.4, out: 0.05, hex: 0xc58a60 }, roof = 0xe4dccd, mech = { mat: 'panel', hex: 0xcfc9bd }
+  const solid = (e, y0, y1, w) => k.zone(e, y0, y1, { mat: 'brick', hex: brick }, w)
+  // Three storeys of ribbon windows between pebble panels, split by brick piers.
+  const ribbons = (e, y0, y1) => {
+    const l = e.l / M, n = Math.max(1, Math.round((l - 1.6) / 8.6)), w = (l - 1.6) / n
+    solid(part(e, 0, 0.8), y0, y1); solid(part(e, l - 0.8, l), y0, y1)
+    for (let i = 0; i < n; i++) {
+      const o = 0.8 + i * w
+      solid(part(e, o + w - 0.6, o + w), y0, y1)
+      k.zone(part(e, o, o + w - 0.6), y0, y1 - 0.5 * M, { type: 'open', mat: 'aggregate', hex: pebble, rows: 3, count: 1, margin: 0, win: { w: w - 0.7, h: 1.65, sill: 1.5, in: 0.25, cols: 5, frame: 0x5a4a40, tint: 0x8c9498 } }, -0.12)
+    }
+    k.face(e, 0, e.l, y1 - 0.5 * M, y1, 'brick', brick)
+  }
+  // B, C and D: long three-storey laboratory bars.
+  for (const [row, top] of [[B, 8.59], [C, 8.86], [D, 8.56]]) {
+    const id = row[0], up = roofs(row, (t) => t[0] > top + 0.1), body = roofs(row, (t) => t[0] === top)[0], b = vol(k, id, body ? body[1] : row[1], top, { tiers: up, roof, parapet: cope, plant: mech })
+    // The low outer parts of C: the round lecture room toward Palm Walk.
+    if (id === 30407023) for (const e of vol(k, id, row[1], 4.3, { roof, parapet: flush }).edges) if (e.i >= 2 && e.i <= 11) { solid(e, e.y0, 4.3); k.on(e, e.l / 2, 4.42, -0.05, e.l + 0.06, 0.26, 0.25, 0xc58a60, 'fbtu') }
+    if (id === 30407018) for (const e of vol(k, id, row[1], 2.58, { roof, parapet: flush }).edges) if (e.i >= 5 && e.i <= 7) solid(e, e.y0, 2.58)
+    for (const e of b.edges) {
+      if (covered(e)) continue
+      const l = e.l / M, f = faces(e)
+      if (l > 9 && f !== 'E') ribbons(e, b.high, top)
+      else if (f === 'E' && l > 12) {
+        // East ends: plain brick with a dark metal bay.
+        solid(e, b.high, top); const m = id === 30407018 ? l - 7.5 : l - 3.4, w = id === 30407018 ? 4.6 : 2
+        block(k, e, m, m + w, b.high + 3 * M, top + 0.35, 0, 0.45, 'ribbed', 0x55524f); k.hole(e, (m + 0.35) * M, (m + 1.05) * M, b.high + 3.8 * M, top - 0.3, 0.45 * M + 0.02, { in: 0.02, frame: 0x2c2b2b, rows: [0.33, 0.66] })
+      } else solid(e, b.high, top)
+    }
+  }
+  // F: six storeys of deep windows in a brick grid, with turned stair towers at both sides.
+  {
+    const id = F[0], top = 17.33, b = k.tower(F, () => none, { main: top, tiers: roofs(F, (t) => t[0] > 18), roof, parapet: cope, plant: { mat: 'brick', hex: brick } }), y0 = b.high, f = (top - y0) / 6
+    for (const e of b.edges) {
+      const l = e.l / M, d = faces(e), stairTower = [5, 6, 7, 8, 24, 25, 26, 23].includes(e.i)
+      if (e.i === 29) {
+        k.zone(e, y0, y0 + f, { type: 'open', mat: 'brick', hex: brick, storey: 99, bay: 6.4, win: { w: 3, h: 2.6, sill: 0.1, in: 1, cols: 2, frame: dark, reveal: 0xa8724e } })
+        k.zone(e, y0 + f, top, { type: 'open', mat: 'brick', hex: brick, rows: 5, bay: 4.5, margin: 0.4, win: { w: 3.3, h: 1.9, sill: 1.15, in: 0.75, cols: 2, frame: dark, reveal: 0xa8724e, tint: 0x8a949c } })
+      } else if (d === 'W' && l > 15) k.zone(e, y0, top, { type: 'open', mat: 'brick', hex: brick, rows: 6, count: 1, margin: 0, skip: (i, j) => j === 0, win: { w: l - 3, h: 1.5, sill: 1.4, in: 0.8, cols: 8, frame: dark, reveal: 0xa8724e } })
+      else if ([2, 21, 22, 27].includes(e.i)) k.zone(e, y0, top, { type: 'open', mat: 'brick', hex: brick, rows: 6, count: 1, margin: 0, skip: (i, j) => j === 0, win: { w: Math.max(1, l - 0.7), h: 1.6, sill: 1.5, in: 0.4, cols: Math.max(3, Math.round(l * 2.2)), bar: 0.09, frame: 0x2b2624, tint: 0x4d4a48, reveal: 0xa8724e } })
+      else if (d === 'N' && l > 11) k.zone(e, y0, top, { type: 'open', mat: 'brick', hex: brick, rows: 6, count: 1, margin: 0, shift: () => 0.3, skip: (i, j) => j < 2, win: { w: 2.2, h: 2.4, sill: 0.4, in: 1.4, frame: dark, reveal: 0xa8724e, tint: 0x54504c } })
+      else if (d === 'E' && l > 12) k.zone(e, y0, top, { type: 'open', mat: 'brick', hex: brick, rows: 6, bay: 4.6, skip: (i, j) => j === 0, win: { w: 3, h: 1.6, sill: 1.3, in: 0.6, cols: 2, frame: dark, reveal: 0xa8724e } })
+      else solid(e, y0, stairTower ? 19.89 : top)
+    }
+    // Two pairs of brick footbridges fan out from the west tower to wings B and C.
+    for (const [p, q] of [[[934.2, 1012.4], [931, 1006.8]], [[934.4, 1017.4], [931, 1022.6]]]) for (const y of [y0 + 3.9 * M, y0 + 7.6 * M]) footbridge(k, p, q, y, 1.7, brick)
+  }
+  // E: brick steps climbing from a round corner, white glazed laboratory storeys behind them.
+  {
+    const id = E[0], tiers = roofs(E, (t) => t[0] < 16)
+    const levelWall = (e, level) => {
+      if (!level) return none
+      const f = faces(e), l = e.l / M
+      if ((level > 14 || (level > 5 && e.mid[0] > 897 && e.mid[0] < 909 && e.mid[1] > 960)) && (f === 'N' || f === 'W') && l > 1.5) return [{ type: 'curtain', rows: 1, col: 1.5, lines: [0.3, 0.72], frame: white, tint: 0xb9c4cb }]
+      return [{ mat: 'brick', hex: brick }]
+    }
+    const b = k.tower(E, levelWall, { tiers, roof, parapet: cope, plant: { mat: 'brick', hex: brick } }), y0 = b.high, y1 = b.main
+    for (const e of b.edges) {
+      const l = e.l / M
+      if ((e.i === 26 || e.i === 20) && joined(e)) continue
+      if (e.i === 12) k.zone(e, y0, y1, { type: 'curtain', col: 1.5, lines: [0.3, 0.72], frame: white, tint: 0xb9c4cb, storey: 99 })
+      else if (e.i === 2) k.zone(e, y0, y1, { type: 'open', mat: 'brick', hex: brick, storey: 99, bay: 3.8, win: { w: 1.3, h: 1.4, sill: 2, in: 0.15, frame: white } }); else solid(e, y0, y1)
+      if (e.i === 18) { const s = part(e, 1.6, 4); k.zone(s, y0, 10.4, { type: 'curtain', rows: 7, col: 1.2, frame: 0x26282b, tint: 0x4e555c }, 0.03); for (const m of [1.4, 4]) block(k, e, m, m + 0.35, y0, 11.41, 0, 0.6, 'brick', brick); block(k, e, 1.4, 4.35, 10.4, 11.41, 0, 0.6, 'brick', brick) }
+      // Air ducts standing against the south wall under a steel frame.
+      if (e.i === 23) {
+        solid(e, y1, 14.74, 0.01)
+        for (let i = 0; i < 12; i++) { const m = 3.5 + i * 2.35, x = e.a[0] + e.t[0] * m * M + e.n[0] * 0.75, z = e.a[1] + e.t[1] * m * M + e.n[1] * 0.75, h = y0 + (2.2 + pick(i, 3) * 6) * M; k.lathe(x, z, [[0.24, h], [0.24, 9], [0.36, 9.5], [0.36, 16.4]], 0xdcc3a2, 12); k.on(e, m * M, h + 0.1, 0.36, 0.42, 0.42, 0.8, 0xdcc3a2, 'frltu') }
+        for (const y of [7, 11, 15, 17]) k.on(e, e.l / 2, y, 1.25, e.l - 1.4, 0.1, 0.1, 0xe2cdae); for (let m = 2.3; m < l; m += 4.7) { k.on(e, m * M, (y0 + 17) / 2, 1.25, 0.1, 17 - y0, 0.1, 0xe2cdae, 'frlb'); k.on(e, m * M, 17, 0.6, 0.1, 0.1, 1.3, 0xe2cdae) }
+      }
+    }
+  }
+  // H: blank jointed brick on University Drive, partly raised on round columns; glass entrance corner.
+  {
+    const b = k.tower(H, (e, level) => (level ? [{ mat: 'brick', hex: brick }] : none), { roof, parapet: cope, plant: { mat: 'brick', hex: brick } }), y0 = b.high, y1 = b.main
+    for (const e of b.edges) {
+      const l = e.l / M
+      if (e.i === 10) { if (!joined(e)) solid(e, y0, y1); continue }
+      if (e.i === 9) {
+        k.zone(part(e, 0, 40), y0, y0 + 4.4 * M, { type: 'arcade', mat: 'brick', hex: brick, in: 3, lintel: 0.3, col: { every: 6.6, w: 0.9, round: true, hex: 0xc7a488 }, soffit: 0xcdbba4, back: { col: 1.7, lines: [0.7], frame: dark, tint: 0x6b7478 } })
+        solid(part(e, 40, l), y0, y0 + 4.4 * M); solid(e, y0 + 4.4 * M, y1)
+        for (const y of [y0 + 8.4 * M, y0 + 12.6 * M]) k.on(e, e.l / 2, y, 0.005, e.l, 0.05, 0.02, 0x8f6345, 'f')
+        for (const m of [44, 58]) k.hole(e, m * M, (m + 2.6) * M, y0 + 6 * M, y0 + 8 * M, 0.02, { in: 0.02, frame: 0x8b9194, cols: 1, rows: [0.2, 0.4, 0.6, 0.8] })
+      } else if (e.i === 13 || e.i === 12) {
+        k.zone(e, y0, y0 + 6.4 * M, { type: 'curtain', rows: 2, col: 1.8, frame: white, tint: 0xb9c9cd }, 0.03); k.zone(e, y0 + 6.4 * M, y1, { type: 'curtain', rows: 6, col: 1.9, lines: [0.35], frame: 0x4a5058, tint: 0x5e6878 }, 0.03)
+      } else { solid(e, y0, y1); for (const y of [y0 + 4.2 * M, y0 + 8.4 * M, y0 + 12.6 * M]) k.on(e, e.l / 2, y, 0.005, e.l, 0.05, 0.02, 0x8f6345, 'f') }
+    }
+    for (const [x, z] of [[929.6, 973.6], [929.6, 975.4]]) k.post(x, z, y0 - 0.2, y0 + 4 * M, 0.32, 0xd9b08c, 14)
+  }
+  // G: low split-block service wing.
+  {
+    const b = k.tower(G, () => none, { tiers: [], roof, parapet: { h: 0.5, w: 0.3, out: 0.02, hex: pale } })
+    for (const e of b.edges) { k.zone(e, b.high, b.main, { mat: 'splitblock', hex: pale }); if (e.l / M > 16 && faces(e) !== 'E') { const u = e.l * 0.7; k.face(e, u, u + 1.6 * M, b.high, b.high + 2.2 * M, 'paint', 0xc9b79e, 0.03); k.on(e, u + 0.8 * M, b.high + 2.25 * M, 0.04, 1.8 * M, 0.06, 0.06, dark) } }
+    rim(k, b, 0.5, 'splitblock', pale)
+  }
+  for (const [id, code, name] of [[F[0], 'PSF', 'F Wing'], [H[0], 'PSH', 'H Wing'], [E[0], 'PSE', 'E Wing'], [C[0], 'PSC', 'C Wing'], [D[0], 'PSD', 'D Wing'], [B[0], 'PSB', 'B Wing'], [G[0], 'PSG', 'G Wing']]) door(k, [id], code, { wide: 2.8, frame: dark, canopy: id === D[0] ? 0x4a4744 : 0xc79a74, name: 'Bateman ' + name, sign: { w: 2.2, h: 0.34 }, lamps: false })
+}
+
+// ---- Psychology: brick between heavy concrete bands, splayed concrete window frames, open stairs ----
+function psychology(k, rows) {
+  const id = 29216715, row = rows[id][0], brick = 0xc88257, cast = 0xc4bdb0, dark = 0x34302e, top = 9.48
+  const b = vol(k, id, row[1], top, { tiers: roofs(row, (t) => t[0] > 10), roof: 0xe2dccf, parapet: { h: 0.5, w: 0.5, out: 0.12, hex: cast }, plant: { mat: 'panel', hex: 0xd0cdc6 } }), y0 = b.high
+  const g = y0 + 3.4 * M, a = g + 0.9 * M, c = a + 3 * M, d = c + 0.9 * M
+  for (const e of b.edges) {
+    const l = e.l / M, f = faces(e)
+    if ([1, 2, 3, 7, 8, 9].includes(e.i)) {
+      // Open stair towers: concrete decks with deep waffle undersides on brick corner piers.
+      for (const [p, q] of [[0, 1.1], [l - 1.1, l]]) k.zone(part(e, p, q), y0, top, { mat: 'brick', hex: brick })
+      const s = part(e, 1.1, l - 1.1)
+      for (const [p, q] of [[y0, g + 0.2], [d - 0.6, top]]) {
+        k.zone(s, p, q - 0.55, { type: 'arcade', in: 3, lintel: 0.02, hex: cast, col: { every: 99, w: 0.05 }, soffit: 0xa89a86, back: { mat: 'brick', hex: 0xc27c50, type: 'solid' } })
+        k.face(s, 0, s.l, q - 0.55, q, 'concrete', cast, 0.05); k.on(s, s.l / 2, q - 0.28, 0, s.l, 0.55, 0.1, cast, 'tu')
+        for (let u = 0.4; u < s.l; u += 0.75) k.on(s, u, q - 0.68, -0.9, 0.12, 0.26, 1.8, 0xb7a88f, 'frlu')
+      }
+      k.zone(s, g + 0.2, d - 1.15, { type: 'arcade', in: 3, lintel: 0.02, hex: cast, col: { every: 99, w: 0.05 }, soffit: 0xa89a86, back: { mat: 'brick', hex: 0xc27c50, type: 'solid' } })
+      k.face(s, 0, s.l, d - 1.15, d - 0.6, 'concrete', cast, 0.05)
+      for (const y of [g + 0.2, d - 0.6]) for (const h of [0.25, 0.5]) k.on(s, s.l / 2, y + h, -0.05, s.l, 0.04, 0.04, 0x4c4a48, 'fbtu')
+      k.bar(s, 0.2, g + 0.2, s.l - 0.2, d - 0.6, -0.8, 0.3, 1.1, cast, 'fbtu')
+      continue
+    }
+    if (l > 5) k.zone(e, y0, g, { type: 'arcade', mat: 'concrete', hex: cast, in: 1.8, lintel: 0.05, col: { every: 9, w: 0.8, hex: brick }, soffit: 0xb7ae9f, back: { type: 'open', mat: 'brick', hex: brick, storey: 99, bay: 9, win: { w: 3, h: 1.3, sill: 1.4, in: 0.1, cols: 3, frame: dark } } }); else k.zone(e, y0, g, { mat: 'brick', hex: brick })
+    block(k, e, 0, l, g, a, -0.1, 0.35, 'concrete', cast); block(k, e, 0, l, c, d, -0.1, 0.35, 'concrete', cast)
+    k.zone(e, a, c, { mat: 'brick', hex: brick }); k.zone(e, d, top, { mat: 'brick', hex: brick })
+    if (l > 9) for (let i = 0, n = Math.round((l - 4) / 4.6); i < n; i++) {
+      // Window set deep in a splayed concrete frame.
+      const w = (l - 4) / n, u = (2 + (i + 0.5) * w) * M, P = (x, y, o) => k.P(e, u + x * M, y, o * M), h0 = a + 0.75 * M, h1 = c - 0.45 * M
+      if (f === 'W' || f === 'E') { k.hole(e, u - 0.6 * M, u + 0.6 * M, a + 0.4 * M, c - 0.3 * M, 0.03, { in: 0.02, frame: dark, rows: [0.7] }); continue }
+      const q = (p1, p2, p3, p4, hex) => k.quad('paint', p1, p2, p3, p4, hex)
+      q(P(-1.7, a, 0.6), P(1.7, a, 0.6), P(0.8, h0, 0.05), P(-0.8, h0, 0.05), 0xd2cbbe); q(P(-0.8, h1, 0.05), P(0.8, h1, 0.05), P(1.7, c, 0.6), P(-1.7, c, 0.6), 0x9f988c)
+      q(P(-1.7, a, 0.6), P(-0.8, h0, 0.05), P(-0.8, h1, 0.05), P(-1.7, c, 0.6), 0xb5aea1); q(P(0.8, h0, 0.05), P(1.7, a, 0.6), P(1.7, c, 0.6), P(0.8, h1, 0.05), 0xb5aea1)
+      for (const s of [-1, 1]) k.on(e, u + s * 1.75 * M, (a + c) / 2, 0.3 * M, 0.12 * M, c - a, 0.62 * M, cast, 'frl')
+      k.hole(e, u - 0.8 * M, u + 0.8 * M, h0, h1, 0.05 * M + 0.01, { in: 0.02, frame: dark, cols: 2 })
+    }
+  }
+  for (let i = 0; i < 4; i++) k.post(1052 + i * 1.5, 1081, top, top + 1.1, 0.45, 0xe4e2dc, 14)
+  door(k, [id], 'PSY', { wide: 3.4, frame: dark, canopy: cast })
+}
+// ---- Psychology North: two galleries behind pebble panels with pointed openings ----
+function psychologyNorth(k, rows) {
+  const id = 28866724, row = rows[id][0], brick = 0xa85f43, stone = 0xcdbfae, white = 0xf0ede5, dark = 0x2f2c2b
+  const b = k.tower(row, () => none, { roof: 0xe8e3d8, parapet: { h: 0.25, w: 0.4, out: 0.04, hex: stone } }), y0 = b.high, y1 = b.main, g = y0 + 4.2 * M, f = (y1 - g) / 2
+  for (const e of b.edges) {
+    const l = e.l / M
+    if (l < 20 || faces(e) === 'E' || faces(e) === 'W') { if (l > 5) { k.zone(e, y0, g, { mat: 'brick', hex: brick }, -0.6); k.zone(e, g, y1, { mat: 'brick', hex: brick }); k.on(e, e.l / 2, g, -0.3, e.l, 0.05, 0.6, white, 'u') } else k.zone(e, y0, y1, { mat: 'brick', hex: brick }); continue }
+    k.zone(e, y0, g, { type: 'open', mat: 'brick', hex: brick, storey: 99, bay: 7.4, win: { w: 1.4, h: 0.75, sill: 2.3, in: 0.1, frame: dark, tint: 0x4a4a4a } }, -1.8 * M)
+    for (let u = 0.5; u < e.l; u += 1.05) k.on(e, u, g - 0.1, -0.9 * M, 0.18, 0.2, 1.8 * M, white, 'frlu')
+    k.on(e, e.l / 2, g, -0.9 * M, e.l, 0.03, 1.8 * M, white, 'u')
+    const n = Math.round(l / 2.7), w = e.l / n
+    for (let j = 0; j < 2; j++) {
+      const a = g + j * f, c = a + f, s = moved(e, -1.9)
+      k.zone(s, a, c, { type: 'open', mat: 'brick', hex: brick, storey: 99, bay: 5.4, skip: (i) => i % 3 === 0, win: { w: 1.3, h: 2.6, sill: 0.1, in: 0.1, frame: white, rows: [0.72], tint: 0x7f949c } })
+      k.on(e, e.l / 2, a + 0.02, -0.95 * M, e.l, 0.04, 1.9 * M, 0xd8d0c2, 't'); k.on(e, e.l / 2, c - 0.03, -0.95 * M, e.l, 0.04, 1.9 * M, white, 'u')
+      for (let i = 0; i < n; i++) {
+        const u = i * w, m = u + w / 2, r = 0.19 * w, L = u + r, R = u + w - r, Y = (t) => a + t * f, o = 0.02
+        poly(k, e, [[u, a], [m, a], [m, Y(0.13)], [L, Y(0.24)]], 'aggregate', stone, o); poly(k, e, [[m, a], [u + w, a], [R, Y(0.24)], [m, Y(0.13)]], 'aggregate', stone, o)
+        poly(k, e, [[u, a], [L, Y(0.24)], [L, Y(0.72)], [u, c]], 'aggregate', stone, o); poly(k, e, [[R, Y(0.24)], [u + w, a], [u + w, c], [R, Y(0.72)]], 'aggregate', stone, o)
+        poly(k, e, [[u, c], [L, Y(0.72)], [m, Y(0.88)], [m, c]], 'aggregate', stone, o); poly(k, e, [[R, Y(0.72)], [u + w, c], [m, c], [m, Y(0.88)]], 'aggregate', stone, o)
+        for (const [x, d] of [[L, 1], [R, -1]]) k.on(e, x + d * 0.03, Y(0.48), -0.12, 0.06, 0.48 * f, 0.28, 0xb29a86, d > 0 ? 'r' : 'l')
+        for (let q = 0; q < 6; q++) k.on(e, L + ((q + 0.5) * (R - L)) / 6, Y(0.3), -0.16, 0.025, 0.36 * f, 0.025, 0xe4e2dc, 'frl')
+        k.on(e, m, Y(0.46), -0.16, R - L, 0.045, 0.05, dark, 'ftu'); k.on(e, u, (a + c) / 2, 0.022, 0.025, f, 0.01, 0x7d7266, 'f')
+      }
+    }
+    k.on(e, e.l / 2, g, 0.0, e.l, 0.06, 0.05, stone, 'fu')
+    if (faces(e) === 'S') stair(k, e, l - 13, y0, 2, f / M, { run: 5, hex: white, rail: white })
+  }
+  door(k, [id], 'PSYN', { wide: 3, frame: dark, canopy: white, name: 'Psychology North', sign: { w: 2.4, h: 0.34 } })
+}
+
+// ---- Life Sciences: brick laboratories (A), ribbed concrete cube (C) and the round-ended tower (E) ----
+function lifeSciences(k, rows) {
+  const [A, E, C, B, D] = [60505, 29215974, 29215993, 1498101157, 1498101158].map((i) => rows[i][0])
+  const brick = 0xc27a52, pebble = 0xcdc0ab, cast = 0xd2c4a8, tan = 0xc18f6c, dark = 0x3a3230, roof = 0xe8e2d6
+  // A: three storeys of long window bands over pebble panels.
+  {
+    const id = A[0], top = 8.43, body = roofs(A, (t) => t[0] === top)[0][1]
+    const b = vol(k, id, body, top, { tiers: roofs(A, (t) => t[0] > 9), roof, parapet: { h: 0.3, w: 0.4, out: 0.01, hex: 0xd9b08c }, plant: { mat: 'brick', hex: brick } }), y0 = b.high
+    for (const e of vol(k, id, A[1], 5.03, { roof, parapet: flush }).edges) if (e.i >= 8 && e.i <= 16) { k.zone(e, y0, 5.03, { mat: 'brick', hex: brick }); k.on(e, e.l / 2, 5.14, -0.03, e.l + 0.05, 0.24, 0.3, 0xd9b08c, 'fbtu') }
+    for (const e of b.edges) {
+      const l = e.l / M, tail = e.mid[1] > 1109.7 && e.mid[0] > 861
+      if (!tail) k.on(e, e.l / 2, top + 0.09, 0.1, e.l + 0.3, 0.2, 0.34, 0xd9b08c)
+      if (l < 12 || tail) {
+        k.zone(e, y0, tail ? 10.53 : top, { mat: 'brick', hex: brick }, tail ? 0.02 : 0)
+        if (tail && faces(e) === 'S' && l > 7) { const h = (10.53 - y0) / 4; for (let j = 0; j < 4; j++) { k.hole(e, 0.5 * M, 2.3 * M, y0 + j * h + 0.12, y0 + (j + 1) * h - 0.4, 0.05, { in: 0.01, frame: 0xd99a72, tint: 0x5c4b42 }); k.on(e, 1.4 * M, y0 + j * h + 0.55, 0.08, 1.9 * M, 0.05, 0.05, dark, 'ftu'); k.on(e, 1.4 * M, y0 + j * h + 0.08, 0.15, 2.1 * M, 0.14, 0.3, 0xd99a72) } }
+        continue
+      }
+      const n = Math.max(1, Math.round((l - 3) / 9)), w = (l - 3) / n
+      for (const [p, q] of [[0, 1.5], [l - 1.5, l]]) k.zone(part(e, p, q), y0, top, { mat: 'brick', hex: brick })
+      for (let i = 0; i < n; i++) {
+        const o = 1.5 + i * w
+        k.zone(part(e, o, o + w), y0, top - 0.3 * M, { type: 'open', mat: 'aggregate', hex: pebble, rows: 3, count: 1, margin: 0, win: { w: w - 0.5, h: 1.75, sill: 1.25, in: 0.2, cols: 7, rows: [0.5], frame: 0x6a4638, tint: 0xa7adab } })
+        k.on(e, (o + w) * M, (y0 + top) / 2, 0.05, 0.4 * M, top - y0, 0.12, 0x9a5a3e, 'frl')
+      }
+      k.face(e, 0, e.l, y0, y0 + 0.9 * M, 'brick', brick, 0.02); k.face(e, 0, e.l, top - 0.35 * M, top, 'brick', brick, 0.01)
+    }
+  }
+  // C: concrete ribs from a brick ground floor to the roof, flared at the foot, rounded at the top.
+  {
+    const b = k.tower(C, () => none, { roof, parapet: { h: 0.25, w: 0.5, out: 0.02, hex: cast }, tiers: roofs(C), plant: { mat: 'panel', hex: 0xd7cfbf } }), y0 = b.high, top = b.main, g = y0 + 4.3 * M
+    for (const e of b.edges) {
+      if (e.l / M < 14) { const s = b.edges.find((x) => x.i === 0); if (e !== s && faces(e) === 'S' && e.i !== 4) continue }
+      const l = e.l / M, n = Math.max(2, Math.round(l / 2.05)), w = e.l / n, r = 0.27 * w, d = 0.42
+      k.zone(e, y0, g, { type: 'arcade', mat: 'concrete', hex: cast, in: 3, lintel: 0.55, col: { every: (w * 2) / M, w: 1 }, soffit: 0xc9bca2, back: { type: 'solid', mat: 'brick', hex: 0xb8643f } })
+      k.zone(e, g + 0.9 * M, top - 0.9 * M, { type: 'curtain', rows: 5, col: w / M, lines: [0.32], frame: 0x3c3a40, tint: 0x7683a0 }, -0.08)
+      k.face(e, 0, e.l, top - 0.9 * M, top, 'stucco', cast, d - 0.02); k.on(e, e.l / 2, top - 0.02, d / 2, e.l, 0.03, d, cast, 't'); k.on(e, e.l / 2, top - 0.9 * M, d / 2 - 0.04, e.l, 0.02, d, cast, 'u')
+      for (let i = 0; i <= n; i++) {
+        const u = Math.min(e.l - r / 2, Math.max(r / 2, i * w)), a = g + 0.9 * M, c = top - 0.9 * M
+        k.face(e, u - r / 2, u + r / 2, g, c, 'stucco', cast, d); for (const [x, q] of [[u + r / 2, right], [u - r / 2, left]]) k.face(q(e, x, -0.08, d), 0, d + 0.08, a, c, 'stucco', 0xc2b395)
+        // Flared foot and rounded head on both sides of each rib.
+        for (const s of [-1, 1]) {
+          if ((i === 0 && s < 0) || (i === n && s > 0)) continue
+          const x = u + (s * r) / 2, y = u + (s * w) / 2, T = (p, q, v, hex) => (s > 0 ? k.quad('wall stucco', p, q, v, v, hex, [0, 0, 0.3, 0.3]) : k.quad('wall stucco', q, p, v, v, hex, [0, 0, 0.3, 0.3]))
+          T(k.P(e, x, a, d), k.P(e, x + s * 0.24, a, d), k.P(e, x, a + 0.55, d), cast); T(k.P(e, x + s * 0.26, c, d - 0.01), k.P(e, x, c, d - 0.01), k.P(e, x, c - 0.34, d - 0.01), cast)
+          const v = [k.P(e, x, a, d), k.P(e, y, a, d), k.P(e, y, a + 0.6, -0.07), k.P(e, x, a + 0.6, -0.07)]; k.quad('wall stucco', ...(s > 0 ? v : [v[1], v[0], v[3], v[2]]), 0xdccfb5, [0, 0, 0.4, 0.4])
+        }
+      }
+      k.face(e, 0, e.l, g, g + 0.9 * M, 'stucco', cast, d - 0.015); k.on(e, e.l / 2, g + 0.01, d / 2, e.l, 0.02, d, cast, 'u')
+    }
+  }
+  // E: ten storeys of jointed brick; the west end is a round gallery behind a concrete grid.
+  {
+    const id = E[0], b = k.tower(E, (e, level) => (level ? [level < 27 ? { mat: faces(e) === 'W' ? 'concrete' : 'brick', hex: faces(e) === 'W' ? cast : tan } : { mat: 'panel', hex: 0xc9c7c0 }] : none), { roof, parapet: { h: 0.5, w: 0.4, out: 0.03, hex: cast }, plant: { mat: 'panel', hex: 0xc9c7c0 } }), y0 = b.high, top = b.main, g = y0 + 4 * M, f = (top - g) / 9
+    for (const e of b.edges) {
+      const l = e.l / M
+      if (e.i >= 9 && e.i <= 15) {
+        k.zone(e, y0, g, { type: 'arcade', mat: 'concrete', hex: cast, in: 2.6, lintel: 0.3, col: { every: Math.max(2, l), w: 0.7 }, soffit: 0xb9ab90, back: { type: 'solid', mat: 'brick', hex: tan } })
+        k.zone(e, g, top - 1.5 * M, { type: 'open', mat: 'concrete', hex: cast, rows: 18, bay: 1.75, margin: 0.05, win: { w: 1.32, h: 1.25, sill: 0.2, in: 0.75, frame: 0x5d5344, bar: 0.02, reveal: 0xbcae92, tint: 0x5b5347 } }); k.zone(e, top - 1.5 * M, top, { mat: 'concrete', hex: cast })
+      } else if (e.i === 6 || e.i === 17) {
+        // Open landings between the brick wall and the round gallery.
+        k.zone(e, y0, top, { type: 'solid', mat: 'brick', hex: 0x9b7359 }, -1.2)
+        for (let j = 0; j <= 9; j++) { const y = g + j * f; k.on(e, e.l / 2, y, -0.55, e.l, 0.28, 1.3, cast); if (j < 9) { for (const h of [0.35, 0.65]) k.on(e, e.l / 2, y + h, 0.06, e.l, 0.04, 0.04, 0xe5dfd0, 'fbtu'); k.bar(e, 0, y + 0.2, e.l, y + 0.65, 0.06, 0.035, 0.035, 0xe5dfd0, 'fbtu') } }
+        k.face(right(e, 0, -1.2, 0), 0, 1.2, y0, top, 'brick', tan); k.face(left(e, e.l, -1.2, 0), 0, 1.2, y0, top, 'brick', tan)
+      } else if (e.i === 7 || e.i === 8 || e.i === 16) k.zone(e, y0, top, { mat: 'concrete', hex: cast })
+      else if (l > 30) {
+        const north = faces(e) === 'N', m = north ? l - 9 : 8
+        k.zone(e, y0, top, { mat: 'brick', hex: tan }); for (let j = 1; j < 10; j++) k.on(e, e.l / 2, g + (j - 1) * f, 0.006, e.l, 0.06, 0.02, 0x92684d, 'f')
+        for (let j = 0; j < 9; j++) for (const c of [m, m + (north ? -9 : 9), m + (north ? -18 : 18)]) k.hole(e, (c - 1) * M, (c + 1) * M, g + j * f + 0.9 * M, g + j * f + 2.7 * M, 0.03, { in: 0.02, frame: dark, cols: 2, tint: 0x8c969c })
+      } else k.zone(e, y0, top, l > 15 ? { type: 'open', mat: 'brick', hex: tan, rows: 10, bay: 5, win: { w: 2.2, h: 1.8, sill: 1, in: 0.3, cols: 2, frame: dark } } : { mat: 'brick', hex: tan })
+    }
+  }
+  // B and D: small brick link and the white metal shed with a rounded roof.
+  { const b = k.tower(B, () => none, { roof, parapet: { h: 0.4, w: 0.4, out: 0.03, hex: 0xd9b08c } }); for (const e of b.edges) if (!(faces(e) === 'N' && covered(e))) k.zone(e, b.high, b.main, e.l / M > 12 ? { type: 'open', mat: 'brick', hex: brick, rows: 3, bay: 4.6, win: { w: 2.4, h: 1.5, sill: 1.1, in: 0.2, cols: 3, frame: dark } } : { mat: 'brick', hex: brick }) }
+  {
+    const b = k.tower(D, () => none, { main: 4.6, roof: 0xe9ebea, parapet: flush }), y0 = b.high, metal = 0xdfe3e2, [x0, x1, z0, z1] = [842.6, 859.5, 1109.3, 1114.7], N = 10
+    for (const e of b.edges) { k.zone(e, y0, 4.6, { mat: 'ribbed', hex: metal }); if (e.l / M > 20) for (const m of [5, 13, 21]) k.hole(e, m * M, (m + 2) * M, y0 + 3 * M, y0 + 4.2 * M, 0.02, { in: 0.02, frame: 0x8b9194, rows: [0.33, 0.66] }) }
+    const R = (i) => { const a = (Math.PI * i) / N; return [(z0 + z1) / 2 + ((z1 - z0) / 2) * Math.cos(a), 4.6 + 1.1 * Math.sin(a)] }
+    for (let i = 0; i < N; i++) { const [p, q] = [R(i), R(i + 1)]; k.quad('wall ribbed', [x0, p[1], p[0]], [x1, p[1], p[0]], [x1, q[1], q[0]], [x0, q[1], q[0]], 0xe6e9e8, [0, 0, 6, 0.3]); const m = (z0 + z1) / 2; k.quad('paint', [x1, 4.6, m], [x1, p[1], p[0]], [x1, q[1], q[0]], [x1, q[1], q[0]], metal); k.quad('paint', [x0, 4.6, m], [x0, q[1], q[0]], [x0, p[1], p[0]], [x0, p[1], p[0]], metal) }
+  }
+  for (const [row, code, name] of [[A, 'LSA', 'A'], [B, 'LSB', 'B'], [C, 'LSC', 'C'], [D, 'LSD', 'D'], [E, 'LSE', 'E']]) door(k, [row[0]], code, { wide: 2.8, frame: dark, canopy: 0xcfc3ad, name: 'Life Sciences ' + name, sign: { w: 2.2, h: 0.34 }, lamps: false })
+}
+// ---- Urban Systems Engineering: brick fins and white concrete pilasters under a floating roof slab ----
+function urbanSystems(k, rows) {
+  const id = 30407183, row = rows[id][0], brick = 0xc06f4c, white = 0xe3dfd6, dark = 0x2f2b2a
+  const b = k.tower(row, () => none, { roof: 0xeae6de, parapet: flush, plant: { mat: 'brick', hex: brick } }), y0 = b.high, y1 = b.main
+  for (const e of b.edges) {
+    const l = e.l / M
+    k.zone(e, y0, y1, { mat: 'brick', hex: brick })
+    // Slab reaching out over the walls, with a pale underside.
+    k.on(e, e.l / 2, y1 + 0.14, 0.45, e.l + 1.9, 0.36, 1.1, white)
+    if (l < 5) continue
+    const n = Math.max(2, Math.round(l / 1.75)), w = l / n
+    for (let i = 1; i < n; i++) {
+      const m = i * w
+      if (i % 6 === 3) { block(k, e, m - 0.28, m + 0.28, y0 - 0.1, y1, 0, 0.5, 'concrete', white); for (const s of [-1, 1]) k.hole(e, (m + s * 0.5 - 0.2) * M, (m + s * 0.5 + 0.2) * M, y0 + 0.1, y1 - 0.05, 0.02, { in: 0.02, frame: dark, bar: 0.03, tint: 0x59636a, rows: [0.5] }) }
+      else block(k, e, m - 0.17, m + 0.17, y0 - 0.1, y1, 0, 0.35, 'brick', brick)
+    }
+  }
+  door(k, [id], 'USE', { wide: 3.4, frame: dark, canopy: 0, name: 'Urban Systems Engineering', sign: { w: 3.2, h: 0.34 }, lamps: false })
+}
+
 // { ids, name, match: 'matched' | 'approximate', refs: [photo pages], build(k, rows) }
 export const buildings = [
   { ids: [157628503], name: 'Noble Library', match: 'approximate', refs: ['https://tours.asu.edu/tempe/noble-library', 'https://lib.asu.edu/locations/noble'], build: noble },
@@ -663,4 +949,9 @@ export const buildings = [
   { ids: [30407331, 30407279], name: 'Biodesign A and B', match: 'matched', refs: ['https://commons.wikimedia.org/wiki/File:Arizona_State_University,_Bio_Science_Center,_Tempe,_AZ_-_panoramio_(13).jpg', 'https://commons.wikimedia.org/wiki/File:Arizona_State_University,_Bio_Science_Center,_Tempe,_AZ_-_panoramio.jpg'], build: biodesign },
   { ids: [561567562], name: 'Biodesign C', match: 'matched', refs: ['https://tours.asu.edu/tempe/biodesign-institute-bldg-c', 'https://news.asu.edu/20200529-biodesign-c-shines-copper-awards'], build: biodesignC },
   { ids: [1123501296], name: 'Walton Center', match: 'matched', refs: ['https://tours.asu.edu/tempe/walton-center-planetary-health', 'https://www.burohappold.com/projects/arizona-state-university-the-rob-and-melani-walton-center-for-planetary-health/'], build: walton },
+  { ids: [30406767, 30406805, 30406865, 30407023, 30407018, 30407045, 30406793], name: 'Bateman Physical Sciences', match: 'approximate', refs: ['https://tours.asu.edu/tempe/bateman-physical-sciences-center', 'https://commons.wikimedia.org/wiki/Category:Bateman_Physical_Sciences_Center'], build: bateman },
+  { ids: [29216715], name: 'Psychology', match: 'approximate', refs: ['https://tours.asu.edu/tempe/psychology-building'], build: psychology },
+  { ids: [28866724], name: 'Psychology North', match: 'approximate', refs: ['https://tours.asu.edu/tempe/psychology-north'], build: psychologyNorth },
+  { ids: [60505, 29215974, 29215993, 1498101157, 1498101158], name: 'Life Sciences', match: 'approximate', refs: ['https://commons.wikimedia.org/wiki/File:ASU_Life_Sciences_Building_1.jpg', 'https://commons.wikimedia.org/wiki/File:Arizona_State_University,_Tempe_Main_Campus,_Tempe,_AZ_-_panoramio_(73).jpg'], build: lifeSciences },
+  { ids: [30407183], name: 'Urban Systems Engineering', match: 'approximate', refs: ['https://tours.asu.edu/tempe/urban-systems-engineering'], build: urbanSystems },
 ]
