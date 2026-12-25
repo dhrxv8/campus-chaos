@@ -2,19 +2,20 @@
 // One browser at a time: the machine has little memory, so a lock file serialises runs.
 import { chromium } from 'playwright-core'
 import { createServer } from 'node:http'
-import { mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync, rmdirSync, statSync } from 'node:fs'
 import { respond } from '../../server/static.js'
 import { serve } from '../../server/socket.js'
 const [label = 'now', ...names] = process.argv.slice(2)
-const lock = '/tmp/campus-chaos-studio.lock', wait = ms => new Promise(r => setTimeout(r, ms))
-for (let n = 0; ; n++) {
-  try { mkdirSync(lock); writeFileSync(lock + '/pid', String(process.pid)); break } catch {
-    let alive = true
-    try { process.kill(Number(readFileSync(lock + '/pid', 'utf8')), 0) } catch { alive = n < 2 }
-    if (!alive) rmSync(lock, { recursive: true, force: true })
-    else await wait(1500)
+const lock = '/tmp/campus-chaos-browser.lock', wait = ms => new Promise(r => setTimeout(r, ms))
+// Shared with every other thread on this machine. A turn older than 15 minutes counts as abandoned.
+for (;;) {
+  try { mkdirSync(lock); break } catch {
+    try { if (Date.now() - statSync(lock).mtimeMs > 9e5) rmdirSync(lock); else await wait(2000) } catch { await wait(2000) }
   }
 }
+const giveBack = () => { try { rmdirSync(lock) } catch {} }
+for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => process.exit(1))
+process.on('exit', giveBack)
 const out = 'test-results/studio/' + label
 mkdirSync(out, { recursive: true })
 process.env.DATA_DIR ??= './test-results/profiles'
@@ -42,13 +43,16 @@ const game = {
   play: async p => { await p.click('#bypass'); await p.locator('#nick').fill('Alex'); await p.click('#play'); await p.waitForTimeout(5000) },
   run: async p => { await p.click('#bypass'); await p.locator('#nick').fill('Alex'); await p.click('#play'); await p.waitForTimeout(3500); await p.keyboard.down('Shift'); await p.keyboard.down('w'); await p.waitForTimeout(1800) },
 }
+const panel = tap => async p => { await game.play(p); await (tap ? p.tap('.emotes') : p.keyboard.press('g')); await p.waitForTimeout(400) }
+game.emotepanel = panel(false)
+game.phoneemotes = panel(true)
 game.phoneplay = game.play
 game.phoneselect = game.select
 const wanted = names.length ? names : ['cast', 'castback', 'castrun', 'signature', 'npc', 'vehicles', 'car', 'cart', 'face0', 'face2', 'face4', 'title', 'select', 'tour1', 'tour2', 'tour5', 'tour10', 'play', 'run']
 const log = {}
 try {
   for (const name of wanted) {
-    const page = await browser.newPage({ viewport: name.startsWith('phone') ? { width: 390, height: 844 } : { width: 1600, height: 900 } })
+    const page = await browser.newPage({ ...(name === 'phoneemotes' && { hasTouch: true, isMobile: true }), viewport: name.startsWith('phone') ? { width: 390, height: 844 } : studio[name] && name.startsWith('emote') ? { width: 1600, height: 620 } : { width: 1600, height: 900 } })
     const errors = []
     page.on('pageerror', e => errors.push(String(e)))
     page.on('console', m => m.type() === 'error' && errors.push(m.text().slice(0, 400)))
@@ -70,5 +74,5 @@ try {
   }
 } finally {
   writeFileSync(out + '/log.json', JSON.stringify(log, null, 1))
-  await browser.close(); http.close(); rmSync(lock, { recursive: true, force: true }); process.exit()
+  await browser.close(); http.close(); process.exit()
 }

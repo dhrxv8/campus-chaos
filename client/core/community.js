@@ -2,6 +2,7 @@ import { dist, clamp } from './config.js'
 import { sites, closest, door, privateZone } from './world.js'
 import { clean, visible, voiceLine } from './social.js'
 import { mod } from './story.js'
+import { emotes } from './emotes.js'
 export const stations = ['Quiet', 'Desert Disco', 'Library Lo-Fi', 'Mill After Dark']
 export const prompts = [
   'Where would you take a first-year student?',
@@ -75,9 +76,11 @@ export function community(g, p, a) {
   const q = g.players.get(a.id),
     now = g.time,
     near = q && q !== p && visible(p, q) && dist(p, q) < 31
-  if(['party','enterParty','teleport','follow','joinParty'].includes(a.t))p.seated=null; if (a.t === 'emote' && Number.isInteger(a.i) && a.i >= 1 && a.i <= 7) {
+  if(['party','enterParty','teleport','follow','joinParty'].includes(a.t))p.seated=null; if (a.t === 'emote' && Number.isInteger(a.i) && emotes[a.i - 1]) {
+    const { seconds } = emotes[a.i - 1], left = p.emote === a.i ? p.poseEnd - now : 0
+    // Repeating a long emote queues one more full run, so a gag is never cut off half way.
+    p.poseEnd = a.i < 8 || !(left > 0) ? now + seconds : left < seconds ? p.poseEnd + seconds : p.poseEnd
     p.emote = a.i
-    p.poseEnd = now + 2.6
     const groove = a.i === 2 || a.i === 7 ? mod(p, 'danceVibes', 0) : 0
     if (groove && !(p.nextDance > now)) {
       p.vibes = Math.min(100, p.vibes + groove)
@@ -179,6 +182,8 @@ export function community(g, p, a) {
 }
 export function socialTick(g, p) {
   if (p.poseEnd <= g.time) p.emote = 0
+  // The long ones need the whole body, so running or riding ends them.
+  if (p.emote > 7 && (p.vehicle || p.ride || p.seated != null || Math.hypot(p.vx, p.vy) > 1.6)) p.emote = 0
   const leader = g.players.get(p.following)
   if (
     !leader?.guide ||

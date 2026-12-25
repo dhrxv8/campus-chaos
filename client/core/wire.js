@@ -36,8 +36,8 @@ export function pack(s, cache) {
       Math.round(q.y * 100),
       Math.round(q.vx * 10),
       Math.round(q.vy * 10),
-      // Three bits of emote, so 7 is the last one that fits. Widen both ends to add more.
-      (q.emote || 0) + (q.speaking ? 8 : 0),
+      // The low three bits of the emote, then 8 for speaking, then the rest of the emote.
+      (q.emote & 7) | (q.speaking ? 8 : 0) | ((q.emote >> 3) << 4),
     ]
     const old = known.get(q.id)
     if (!old || fields.some((k) => old[k] !== q[k])) row.push(fields.map((k) => q[k] ?? null))
@@ -71,7 +71,7 @@ export function unpack(m, cache) {
       y: y / 100,
       vx: u / 10,
       vy: v / 10,
-      emote: status & 7,
+      emote: (status & 7) | ((status >> 4) << 3),
       speaking: !!(status & 8),
       face: u < 0 ? -1 : 1,
     }

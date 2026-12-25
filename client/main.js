@@ -7,6 +7,7 @@ import { motor, music, beep, toggle, win, radio } from './audio.js'
 import { tourUI } from './three/tour.js'
 import { view } from './three/view.js'
 import { Voice } from './voice.js'
+import { emotePanel, EMOTE_KEY } from './emote-ui.js'
 import { title, portrait } from './art/title.js'
 import { renderer, map } from './art/world.js'
 import { connect } from './network.js'
@@ -60,6 +61,7 @@ const open = () => $('#dialog').open,
   send = (t, props = {}) => net?.send({ t, ...props })
 const voice = new Voice(send)
 const axes = controls(send, voice, menu)
+const emotes = emotePanel((i) => (i === 7 ? signature() : send('emote', { i })))
 const guest =
   store('guest') || globalThis.crypto?.randomUUID?.() || String(Math.random()).slice(2) + Date.now()
 store('guest', guest)
@@ -256,7 +258,7 @@ const help = () =>
     'How to play',
     `<p>Hang out on Palm Walk, beat the bell and find your people. Murdock Lecture Hall is west of Palm Walk.</p>
 <div class="tile"><div><kbd>WASD</kbd> Move · <kbd>Shift</kbd> Sprint or brake</div><div><kbd>E</kbd> Enter or leave · <kbd>Space</kbd> Action</div>
-<div><kbd>Q</kbd> Jump · <kbd>F</kbd> Sit on a bench</div><div>Drag to look · Arrow keys to orbit · Scroll to zoom · H to reset</div><div><kbd>Enter</kbd> Nearby · Shift + Enter campus chat</div><div><kbd>V</kbd> Talk · <kbd>M</kbd> Mute · <kbd>P</kbd> People</div><div><kbd>C</kbd> Social · <kbd>N</kbd> Notes · <kbd>1–6</kbd> Emotes · <kbd>7</kbd> Signature</div><div><kbd>B</kbd> Map · <kbd>J</kbd> Missions · <kbd>Esc</kbd> Menu</div></div><p>Follow the gold marker. Cool off under palms or duck inside when your heat meter fills.</p>` +
+<div><kbd>Q</kbd> Jump · <kbd>F</kbd> Sit on a bench</div><div>Drag to look · Arrow keys to orbit · Scroll to zoom · H to reset</div><div><kbd>Enter</kbd> Nearby · Shift + Enter campus chat</div><div><kbd>V</kbd> Talk · <kbd>M</kbd> Mute · <kbd>P</kbd> People</div><div><kbd>C</kbd> Social · <kbd>N</kbd> Notes · <kbd>1–6</kbd> Emotes · <kbd>7</kbd> Signature · <kbd>G</kbd> All emotes</div><div><kbd>B</kbd> Map · <kbd>J</kbd> Missions · <kbd>Esc</kbd> Menu</div></div><p>Follow the gold marker. Cool off under palms or duck inside when your heat meter fills.</p>` +
       btn('close', 'Got it', 'primary'),
   )
 function people() {
@@ -299,6 +301,9 @@ function menu(a) {
     case 'sample':
     case 'signature':
       signature()
+      break
+    case 'emotes':
+      emotes.toggle()
       break
     case 'story':
       close()
@@ -575,6 +580,7 @@ window.addEventListener('keydown', (e) => {
   if (k === 'KeyN') menu('pins')
   if (/^Digit[1-6]$/.test(k)) send('emote', { i: +k.at(-1) })
   if (k === 'Digit7')signature()
+  if (k === EMOTE_KEY) emotes.key()
   if (k === 'KeyP') menu('people')
   if (k === 'KeyR' && state.me.vehicle) {
     station = (station + 1) % 4

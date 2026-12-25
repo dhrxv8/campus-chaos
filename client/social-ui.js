@@ -30,7 +30,7 @@ export function communityMenu(cmd, arg, s, net, send) {
   <div class="row">${btn('guide', p.guide ? 'End tour' : 'Be a tour guide') + btn('outfits', 'Wardrobe')}</div>
   ${s.partyHost ? '<div class="tile"><b>Apartment • ' + stations[s.music] + '</b>' + (hosting ? btn('music', 'Change station') + (net.online ? btn('partyInvite', 'Private link') : '') : 'The host controls the music.') + btn('exitParty', hosting ? 'End party' : 'Leave party') + '</div>' : btn('party', 'Host an apartment party')}
   <section class="tile"><b>Plaza board</b><p>${s.prompt}</p>${btn('poll', 'Vote for a landmark')}</section>
-  <div class="row">${EMOTES.map((name, i) => btn('emote:' + (i + 1), i + 1 + ' ' + name)).join('')}</div>
+  <div class="row">${EMOTES.map((name, i) => btn('emote:' + (i + 1), (i < 7 ? i + 1 + ' ' : '') + name)).join('')}</div>
   <b>Campus Announcements</b>${s.news.map((n) => '<p>' + escape(n) + '</p>').join('') || '<p>Watch this space for flash mobs and free food.</p>'}`,
     )
   } else if (cmd === 'pins') {
