@@ -43,7 +43,7 @@ function terrace(root, hole, o) {
       const [x, z] = spots[i >> 1], s = 0.38 + r() * 0.2, low = x > x1 - 1 ? 0.75 : 1
       m.position.set(x + (r() - 0.5) * 0.3, y + 0.24 + (i & 1 ? s * 0.45 : 0), z + (r() - 0.5) * 0.24)
       m.scale.set(s, s * 0.95 * low, s); m.rotation.y = r() * 6
-      return new T.Color().setHSL(0.26 + r() * 0.07, 0.42 + r() * 0.12, 0.36 + r() * 0.1)
+      return new T.Color().setHSL(0.26 + r() * 0.07, 0.6 + r() * 0.12, 0.2 + r() * 0.07)
     })
     const petals = [0xffd257, 0xff7d6b, 0xffffff, 0xe98cc0]
     scatter(root, new T.IcosahedronGeometry(0.055, 1), new T.MeshStandardMaterial({ roughness: 0.6 }), 130, (i, m) => {
@@ -90,7 +90,7 @@ function rails(root, hole, hue, o) {
     }
   }
   const { x, y, z } = hole.tee
-  for (const k of [-1, 1]) ball(p.gloss, x + k * 0.62, y + 0.05, z, 0.07, 0.07, 0.07, k > 0 ? coral : sun)
+  for (const k of [-1, 1]) soft(p.gloss, x + k * 0.62, y + 0.045, z, 0.2, 0.09, 0.09, sun, 0.035)
   p.done()
 }
 function plinth(root, hole, patches, mat, to = hole.base - 0.05) {
@@ -149,7 +149,7 @@ function lawn(root, hole) {
     look.push(e)
     return { j, pop, e }
   })
-  const N = 90, drops = scatter(root, new T.IcosahedronGeometry(0.034, 1), new T.MeshPhysicalMaterial({ color: 0xd8f4ff, roughness: 0.1, transparent: true, opacity: 0.85, emissive: 0x6fb6cc, emissiveIntensity: 0.35 }), N * 3, () => {}, false)
+  const N = 90, drops = scatter(root, new T.IcosahedronGeometry(0.022, 1), new T.MeshPhysicalMaterial({ color: 0xd8f4ff, roughness: 0.1, transparent: true, opacity: 0.85, emissive: 0x6fb6cc, emissiveIntensity: 0.35 }), N * 3, () => {}, false)
   const o = new T.Object3D()
   return {
     look,
@@ -316,7 +316,7 @@ function roof(root, hole) {
   rails(root, hole, () => cream)
   // Hedge backstop.
   const h = hole.rails[1].line, r2 = rng(8)
-  scatter(root, puff(), leafy, h.length * 4, (i, m) => { const [x, , z] = h[(i / 4) | 0], a = Math.atan2(z + 18, x); m.position.set(x + Math.cos(a) * 0.12, y + 0.3 + (i % 4) * 0.62, z + Math.sin(a) * 0.12); m.scale.setScalar(0.42 + r2() * 0.12); m.rotation.y = r2() * 6; return new T.Color().setHSL(0.29, 0.45, 0.34 + r2() * 0.08) })
+  scatter(root, puff(), leafy, h.length * 4, (i, m) => { const [x, , z] = h[(i / 4) | 0], a = Math.atan2(z + 18, x); m.position.set(x + Math.cos(a) * 0.12, y + 0.3 + (i % 4) * 0.62, z + Math.sin(a) * 0.12); m.scale.setScalar(0.42 + r2() * 0.12); m.rotation.y = r2() * 6; return new T.Color().setHSL(0.29, 0.62, 0.2 + r2() * 0.06) })
   board(root, ['ROOF', 'CLOSED'], -2.6, H - 0.1, -0.7, 0.3, 1.1, 0.8, red)
   board(root, ['MOVE-OUT DAY', 'was yesterday'], -3.6, y, -14.4, 0.5, 1.7, 0.8, yellow)
   festoon(root, [[-4.9, 7.1], [-4.9, -1], [4.9, -1], [4.9, 7.1]], H, 2.6)

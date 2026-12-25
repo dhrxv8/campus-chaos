@@ -242,7 +242,8 @@ export function create(kit) {
     const used = new Set()
     tints = match.seats.map((s) => {
       let c = colors[s.style.outfit ?? s.style.look] ?? spare[0]
-      if (used.has(c) || c === 0x222031) c = spare.find((q) => !used.has(q))
+      const near = (q) => [...used].some((u) => Math.abs((q >> 16) - (u >> 16)) + Math.abs(((q >> 8) & 255) - ((u >> 8) & 255)) + Math.abs((q & 255) - (u & 255)) < 190)
+      if (near(c) || c === 0x222031) c = spare.find((q) => !near(q)) ?? c
       used.add(c)
       return c
     })
@@ -397,6 +398,8 @@ export function create(kit) {
         else if (shot.out || shot.capped) act.mode = (i + shot.n) % 2 ? 'laugh' : 'palm'
         else if (plan?.kiss) act.mode = 'hands'
       }
+      // Nobody gets to walk through the lens.
+      if (Math.hypot(p.root.position.x - eye.x, p.root.position.z - eye.z) < 1.15 && Math.abs(p.root.position.y + 1 - eye.y) < 1.8) act.shown = false
       p.frame(t + i * 1.7, dt, act)
     })
     if (!b) told = 'line' + at + people.length
@@ -458,7 +461,7 @@ export function create(kit) {
     } else if (!shot) {
       // Behind the ball, looking down the line. A held drag never moves the camera under your finger.
       const a = (aiming ? yaw : yaw + turnTo(yaw, aimA) * 0.25) + orbitYaw, high = hole.id === 'butte' ? 0.5 : 0, r = (tall ? 4.5 : 3.7) * zoom, h = (1.65 + high + orbitPitch * 2.6) * Math.sqrt(zoom)
-      wantEye.set(b[0] - Math.sin(a) * r, b[1] + h, b[2] + Math.cos(a) * r)
+      wantEye.set(b[0] - Math.sin(a) * r + Math.cos(a) * 0.4, b[1] + h, b[2] + Math.cos(a) * r + Math.sin(a) * 0.4)
       wantLook.set(b[0] + Math.sin(a) * 2.2, b[1] + 0.12 - orbitPitch, b[2] - Math.cos(a) * 2.2)
       rate = 5
     } else {
@@ -483,8 +486,9 @@ export function create(kit) {
       } else {
         const flat = Math.hypot(cur.vx, cur.vz)
         if (tau > 0.35 && flat > 0.8 && tau < shot.len) chase += turnTo(chase, Math.atan2(cur.vx, -cur.vz)) * (1 - Math.exp(-dt * 1.9))
-        const a = chase + orbitYaw, r = (tall ? 4.6 : 3.7) + speed * 0.16, h = 1.6 + speed * 0.07 + (hole.id === 'butte' ? 0.7 : 0) + orbitPitch * 2.6
-        wantEye.set(cur.x - Math.sin(a) * r, Math.max(cur.y, hole.base + 0.6) + h, cur.z + Math.cos(a) * r)
+        // Drift to the open side at first, so the camera passes the golfer instead of meeting them.
+        const side = 1.1 * Math.exp(-Math.max(0, tau) * 0.8), a = chase + orbitYaw, r = (tall ? 4.6 : 3.7) + speed * 0.16, h = 1.6 + speed * 0.07 + (hole.id === 'butte' ? 0.7 : 0) + orbitPitch * 2.6
+        wantEye.set(cur.x - Math.sin(a) * r + Math.cos(a) * side, Math.max(cur.y, hole.base + 0.6) + h, cur.z + Math.cos(a) * r + Math.sin(a) * side)
         wantLook.set(cur.x + Math.sin(a) * 1.1, cur.y + 0.1, cur.z - Math.cos(a) * 1.1)
         if (shot.out && tau > shot.len + 0.5) { const g = people[shot.seat].root.position; wantLook.set(g.x, g.y + 1.1, g.z); wantEye.set(g.x + Math.cos(shot.a) * 3 + Math.sin(shot.a) * 1.6, g.y + 1.4, g.z + Math.sin(shot.a) * 3 - Math.cos(shot.a) * 1.6); if (stage !== 'react') cut = true; stage = 'react' }
         else if (stage === 'fall' || stage === 'cup') { cut = true; stage = 'chase' } else if (stage !== 'react') stage = 'chase'

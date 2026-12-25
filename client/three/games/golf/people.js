@@ -21,6 +21,8 @@ const a = V(), b = V(), c = V(), up = new T.Vector3(0, 1, 0), P = V()
 export function golfer(kit, parent, style, color) {
   const body = kit.body(style), { root, bones } = body, have = {}, eye = V()
   parent.add(root)
+  // The rig's spine turns about the feet. Move it as it turns, so people bend at the waist.
+  const rest = bones.spine.position.clone(), waist = new T.Vector3(0, bones.hip1.position.y + 0.02, 0)
   const fore = (bones['elbow-1']?.position.length() || 0.3) * 1.15
   // The putter: head at the bottom, shaft stretched to wherever the hands are.
   const club = group(parent), shaft = group(club), s = parts(shaft), h = parts(club)
@@ -68,6 +70,7 @@ export function golfer(kit, parent, style, color) {
       for (let m = 0; m < n; m++) { dipV += ((low - dip) * 190 - dipV * 17) * q; dip += dipV * q }
       const beat = Math.abs(Math.sin(t * 6.2)), breath = Math.sin(t * 2.1) * 0.006
       body.animate(t, { pose: Object.fromEntries(names.map((k) => [k, have[k].r])) })
+      bones.spine.position.copy(waist).applyEuler(bones.spine.rotation).negate().add(waist).add(rest)
       body.person.position.y = beat * 0.26 * hop - dip
       const sq = hop ? (beat - 0.4) * 0.09 * hop : breath
       body.person.scale.y = 1 + sq

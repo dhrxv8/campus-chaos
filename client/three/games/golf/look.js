@@ -316,7 +316,7 @@ export function eyes(parent, x, y, z, size = 0.1, gap = 0.95, lid = 0) {
   }
 }
 export const puff = () => { // one soft leafy clump, dark underneath and sunny on top
-  const g = new T.IcosahedronGeometry(1, 3), a = g.attributes.position, col = new Float32Array(a.count * 3), v = new T.Vector3()
+  const g = new T.SphereGeometry(1, 16, 11), a = g.attributes.position, col = new Float32Array(a.count * 3), v = new T.Vector3()
   for (let i = 0; i < a.count; i++) {
     v.fromBufferAttribute(a, i)
     const n = Math.sin(v.x * 9 + v.y * 4) * Math.sin(v.y * 8 + 1) * Math.sin(v.z * 9 - v.x * 3)

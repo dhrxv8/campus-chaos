@@ -35,8 +35,7 @@ try {
   if (job === 'holes') for (const id of only.split(',')) {
     const page = await solo([id])
     await golfUp(page, 'title')
-    await page.waitForTimeout(300)
-    for (let i = 0; i < 3; i++) { await page.screenshot({ path: `${out}/h${id}-fly${i}.png` }); await page.waitForTimeout(500) }
+    await page.screenshot({ path: `${out}/h${id}-fly.png` })
     await golfUp(page, 'aim')
     await page.waitForTimeout(300)
     await pull(page, 6, 200, `${out}/h${id}-aim.png`)
