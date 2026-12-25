@@ -1,10 +1,12 @@
 import {facilities} from '../geo/facilities.js'
 import {clamp,dist,rng} from './config.js'
 import {geo} from '../geo/tempe.js'
+import {nameOf} from '../geo/names.js'
 import {blocked,safePoint,inShade,path} from '../geo/navigation.js'
 export {blocked,path,trees} from '../geo/navigation.js'
 const activities={"plaza":["Club recruitment season is all twelve months.",""],"mu":["The lunch line is a three-credit seminar.","food"],"hayden":["Four silent floors. One very loud bag of chips.","study"],"main":["A cap tossed here in May is still waiting to land.","study"],"palm":["The palms have perfect attendance.",""],"stadium":["The student section registers on local seismographs.","gym"],"lake":["Home to the undefeated duck rowing team.",""],"hill":["The A stands for Almost caught the bus.",""],"dorm":["Quiet hours begin approximately never.","rest"],"eng":["The vending machine accepts pull requests.","gig"],"gym":["The squat rack has a waitlist until graduation.","gym"],"mill":["The neon signs are powered by group chat drama.",""],"bar":["Every night is open mic. Even finals night.","dance"],"taco":["The salsa comes with a liability waiver.","food"],"loft":["The upstairs neighbor is training a bowling team.","party"],"cafe":["Espresso counts toward your lab requirement.","coffee"],"hall":["Seats in the back cost extra.","study"],"lab":["Somebody reserved Room B for a nap.","private"],"pizza":["The pizza is cut into irrational numbers.","food"],"gammage":["Even the ramps have a flair for the dramatic.",""],"stage":["A suspicious number of DJs major in accounting.",""]}
 export const places=geo.sites.map(([id,name,code,cx,cy,x,y],i)=>{
+ name=nameOf(id,name)
  const [info,job]=activities[id]||[name+' · '+code,'']
  if(id==='hill')name='A-Mountain · Hayden Butte'
  if(id==='plaza')name='Palm Walk · Campus board'

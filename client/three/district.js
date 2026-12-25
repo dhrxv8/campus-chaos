@@ -4,6 +4,7 @@ import {elevation,benches,walkLamps,contains} from '../geo/navigation.js'
 import {massing} from '../geo/massing.js'
 import {finish,onMill} from '../geo/finishes.js'
 import {facade} from './facades.js'
+import {owned,looks} from './places/index.js'
 import {sites,places} from '../core/world.js'
 import {box,group,cyl,mesh,bake,sign,maroon,metal,gold} from './geometry.js'
 // Landmarks with their own models: Old Main, Hayden, Gammage, stadium, arena, City Hall.
@@ -36,11 +37,11 @@ export function blocks(root){
    const a=ring[i],d=ring[(i+1)%ring.length];fn(a,d,Math.max(1,Math.round(Math.hypot(a[0]-d[0],a[1]-d[1])/1.79))/4)
  }}
  geo.buildings.forEach(([id,rings,height,name],index)=>{
-   if(models.has(id))return
+   if(models.has(id)||owned.has(id))return
    const [x,y]=rings[0][0],floor=rings.flat().map(([x,y])=>elevation(x,y))
    const low=Math.min(...floor),high=Math.max(...floor),size=area(rings[0])
    const [main,tiers]=massing[index]||[high+height,[]]
-   const look=finish(id,name,size,(main-low)*1.6,x,y,rings[0].some(([x,y])=>onMill(x,y)))
+   const look=finish(id,name,size,(main-low)*1.6,x,y,rings[0].some(([x,y])=>onMill(x,y)),looks)
    const b=batch(x,y,skin(look.style)),r=batch(x,y,flat)
    const storeys=Math.max(1,Math.round((main-high)/2.3)),floorHeight=Math.max(1.5,(main-high)/storeys)
    let base=high

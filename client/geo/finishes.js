@@ -56,9 +56,11 @@ const shops = [0xa6553d, 0xc28b67, 0xdac6a8, 0x9b5a44, 0xcbb497, 0xb5735a]
 export const roofs = { low: 0xd9d3c8, house: [0xa98a74, 0x8d7a6c, 0xb5a08a, 0x977060] }
 // Shops line Mill Avenue between University Drive and Rio Salado Parkway.
 export const onMill = (x, y) => Math.abs(x - 452) < 24 && y > 440 && y < 946
-export function finish(id, name, area, height, x, y, mill) {
-  const rule = name && rules.find(([r]) => r.test(name))
-  if (rule) return { style: rule[1], wall: rule[2], roof: rule[3] || roofs.low, shop: false }
+// extra: rules contributed by client/three/places. A rule matches a name pattern or a set of ids.
+export function finish(id, name, area, height, x, y, mill, extra = []) {
+  const hit = ([r]) => (r instanceof Set ? r.has(id) : name && r.test(name))
+  const rule = extra.find(hit) || rules.find(hit)
+  if (rule) return { style: rule[1], wall: rule[2], roof: rule[3] || roofs.low, shop: !!rule[4] }
   if (area < 330 && height < 7) return { style: 'house', wall: stucco[id % 6], roof: roofs.house[id % 4], shop: false }
   if (mill) return { style: 'punched', wall: shops[id % 6], roof: roofs.low, shop: true }
   if (height > 22) return { style: 'balcony', wall: stucco[id % 6], roof: roofs.low, shop: false }

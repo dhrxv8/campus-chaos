@@ -9,6 +9,7 @@ import {elevation,tram} from '../geo/navigation.js'
 import {blocks,furnishing,lake} from './district.js'
 import {terrain} from './terrain.js'
 import {court} from './old-main.js'
+import {places as detail} from './places/index.js'
 export {elevation}
 const glass=0x385468
 export function buildCampus(scene){
@@ -23,9 +24,10 @@ export function buildCampus(scene){
  groves(root,elevation)
  furnishing(root)
  const gardens=courtyards(root)
+ const nearby=detail(root,{geo,elevation,m})
  function update(t,day,focus,clock=t){
    const x=focus.x/unit,z=focus.z/unit
-   gardens(x,z);ground(x,z);facades(day);waves(t)
+   gardens(x,z);ground(x,z);facades(day);waves(t);nearby(t,day,x,z)
    m.lit.emissiveIntensity=.018+(1-day)*1.36
    if(Math.hypot(geo.fountain[0]-x,geo.fountain[1]-z)<65)fountain(t)
    const q=tram(clock)
