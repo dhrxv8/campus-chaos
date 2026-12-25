@@ -405,5 +405,13 @@
  {"id": "ha-bar-court", "name": "Barrett college court and refectory", "eye": [33.415462, -111.92738, 1.7], "aim": [33.415721, -111.927569, 4], "fov": 80, "clear": false},
  {"id": "ha-bar-st", "name": "Barrett from Apache Boulevard", "eye": [33.414812, -111.928016, 1.7], "aim": [33.415187, -111.927707, 9], "fov": 75, "clear": false},
  {"id": "ha-bar-walk", "name": "Barrett covered walks", "eye": [33.415534, -111.928068, 1.7], "aim": [33.415736, -111.928326, 3], "fov": 80, "clear": false},
- {"id": "ha-bar-night", "name": "Barrett refectory at night", "eye": [33.415519, -111.927431, 1.7], "aim": [33.415736, -111.927603, 4], "fov": 80, "clear": false, "hour": 20.5}
+ {"id": "ha-bar-night", "name": "Barrett refectory at night", "eye": [33.415519, -111.927431, 1.7], "aim": [33.415736, -111.927603, 4], "fov": 80, "clear": false, "hour": 20.5},
+ {"id": "ha-vista-air", "name": "Vista del Sol", "eye": [33.41122, -111.929565, 55], "aim": [33.413096, -111.929737, 0], "fov": 62, "clear": true},
+ {"id": "ha-vista-dome", "name": "Vista del Sol dome", "eye": [33.413918, -111.929169, 1.7], "aim": [33.413759, -111.928859, 4], "fov": 75, "clear": false},
+ {"id": "ha-vista-st", "name": "Vista del Sol at street level", "eye": [33.413947, -111.92984, 1.7], "aim": [33.414134, -111.929496, 6], "fov": 78, "clear": false},
+ {"id": "ha-adelphi", "name": "Adelphi Commons", "eye": [33.413961, -111.928498, 1.7], "aim": [33.41412, -111.928292, 3], "fov": 78, "clear": false},
+ {"id": "ha-sonora", "name": "Sonora Center", "eye": [33.41122, -111.928188, 30], "aim": [33.411942, -111.927535, 4], "fov": 65, "clear": true},
+ {"id": "ha-older-air", "name": "Best, Irish and Hayden halls", "eye": [33.41425, -111.935758, 42], "aim": [33.415462, -111.935758, 0], "fov": 62, "clear": true},
+ {"id": "ha-older-st", "name": "Hayden Hall from Apache Boulevard", "eye": [33.414805, -111.935482, 1.7], "aim": [33.415, -111.935758, 3], "fov": 75, "clear": false},
+ {"id": "ha-mu-dining", "name": "Memorial Union dining patio", "eye": [33.417842, -111.934832, 1.7], "aim": [33.417972, -111.934674, 2], "fov": 78, "clear": false}
 ]

@@ -3,6 +3,7 @@
 import * as T from 'three'
 import { geo } from '../../geo/tempe.js'
 import { massing } from '../../geo/massing.js'
+import { canopy } from '../../geo/landscape.js'
 import { blocked, contains, elevation, trees, benches, walkLamps } from '../../geo/navigation.js'
 import { places } from '../../core/world.js'
 import { mesh, painted, texture } from '../geometry.js'
@@ -61,6 +62,7 @@ export function clear(x, z, r) {
   for (let i = 0; i < 8; i++) if (blocked({ x: x + r * Math.cos(i * 0.785), y: z + r * Math.sin(i * 0.785) })) return false
   if (blocked({ x, y: z })) return false
   if (trees.some((t) => Math.hypot(t.x - x, t.y - z) < r + 0.5) || benches.some((b) => Math.hypot(b.x - x, b.y - z) < r + 0.8)) return false
+  if (canopy.some((t) => Math.abs(t[0] - x) < r + 0.35 && Math.abs(t[1] - z) < r + 0.35)) return false
   if (walkLamps.some(([a, b]) => Math.hypot(a - x, b - z) < r + 0.4) || places.some((s) => Math.hypot(s.x - x, s.y - z) < r + 1.3)) return false
   for (const [, w, , pts] of routes) for (let i = 1; i < pts.length; i++) {
     const [a, b] = pts[i - 1], [c, d] = pts[i], reach = w / 2 + r + 0.25
