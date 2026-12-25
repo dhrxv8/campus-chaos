@@ -337,6 +337,52 @@
   "fov": 60,
   "clear": true
  },
+ {
+  "id": "n-best",
+  "name": "Best, Irish and Hayden halls",
+  "eye": [
+   33.4139,
+   -111.9367,
+   40
+  ],
+  "aim": [
+   33.4156,
+   -111.9358,
+   3
+  ],
+  "fov": 60,
+  "clear": true
+ },
+ {
+  "id": "n-walk",
+  "name": "Walking by the Memorial Union",
+  "eye": [
+   33.41735,
+   -111.9352,
+   1.7
+  ],
+  "aim": [
+   33.4184,
+   -111.9346,
+   3
+  ],
+  "fov": 65
+ },
+ {
+  "id": "n-univ",
+  "name": "University Drive at Palm Walk",
+  "eye": [
+   33.42195,
+   -111.9341,
+   1.7
+  ],
+  "aim": [
+   33.42195,
+   -111.931,
+   3
+  ],
+  "fov": 65
+ },
  {"id": "ha-tooker-air", "name": "Tooker House from the south", "eye": [33.422256, -111.932799, 38], "aim": [33.423223, -111.932799, 10], "fov": 62, "clear": true},
  {"id": "ha-tooker-st", "name": "Tooker House from the round lawn", "eye": [33.422646, -111.932799, 1.7], "aim": [33.423078, -111.932799, 12], "fov": 75, "clear": false},
  {"id": "ha-tooker-west", "name": "Tooker House south-west corner", "eye": [33.422775, -111.933934, 1.7], "aim": [33.423021, -111.933435, 13], "fov": 70, "clear": false},
