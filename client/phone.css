@@ -216,3 +216,5 @@
 .ph-duel>i{flex:none;width:40px;height:40px;border-radius:12px 12px 12px 4px;display:grid;place-items:center;color:#fff}.ph-duel>div{flex:1;min-width:0;display:grid}
 .ph-duel svg{width:22px;height:22px}#phone .ph-duel .ph-go{flex:none;padding:8px 11px;font-size:13px}
 .ph-row>u{margin-left:auto;text-decoration:none;font-size:13px;font-weight:700;color:#b3431f}
+/* A challenge has to be answerable while your own phone or camera is open. */
+body:has(#arcade-invite:not([hidden])) #arcade{z-index:13}
