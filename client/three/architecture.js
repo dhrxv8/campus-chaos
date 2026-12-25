@@ -248,7 +248,6 @@ export function architecture(root, geo, elevation, m) {
   const definitions = [
     [30406665, 'Old Main', 13, 7, Math.PI],
     [28822655, 'Hayden Library', 13, 7, 0],
-    [28822637, 'Memorial Union', 12, 7, -Math.PI / 2],
   ]
   for (const [id, name, w, h, rotation] of definitions) {
     const row = geo.buildings.find((r) => r[0] === id)
