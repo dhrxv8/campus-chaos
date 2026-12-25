@@ -8,7 +8,9 @@ import * as canopy from './canopy.js'
 import * as shades from './shades.js'
 import * as medians from './medians.js'
 import * as plants from './desert-plants.js'
-const all = [bridges, halls, campus, greek, streetscape, canopy, shades, medians, plants]
+import * as turf from './turf.js'
+import * as dress from './plaza-dress.js'
+const all = [bridges, halls, campus, greek, streetscape, canopy, shades, medians, plants, turf, dress]
 export const owned = new Set(all.flatMap((p) => p.owns || []))
 export const looks = all.flatMap((p) => p.looks || [])
 export function places(root, tools) {

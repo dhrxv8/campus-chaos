@@ -37,7 +37,7 @@ export function terrain(root){
    drawDistrict(c,x,z,size,size)
    c.restore()
    if(detail>=512){
-    for(let k=0;k<detail*14;k++){
+    for(let k=0;k<7000;k++){
       c.fillStyle=k%2?'#fff1d417':'#54250c14';c.fillRect(r()*detail,r()*detail,r()*2+.6,r()*2+.6)
     }
    }
@@ -52,13 +52,14 @@ export function terrain(root){
   root.add(ground)
   return {ground,detail}
  }
+ const drop=({ground})=>{ground.removeFromParent();ground.geometry.dispose();ground.material.map.dispose();ground.material.dispose()}
  let last='',pending=[]
  return function refresh(x,z){
   const i=Math.floor(x/size),j=Math.floor(z/size)
   const key=i+j*100
   if(last===key){
    const e=pending.shift()
-   if(e)chunks.set(e[0],patch(...e[1]))
+   if(e){const old=chunks.get(e[0]);chunks.set(e[0],patch(...e[1]));if(old)drop(old)}
    return
   }
   last=key;far(i,j)
@@ -66,15 +67,17 @@ export function terrain(root){
   for(let a=i-3;a<=i+3;a++)for(let b=j-3;b<=j+3;b++){
    if(a<0||b<0||a*size>geo.W||b*size>geo.H)continue
    const d=Math.max(Math.abs(a-i),Math.abs(b-j))
-   want.set(a+b*100,[a,b,d===0?1024:d===1?512:128])
+   want.set(a+b*100,[a,b,d===0?2048:d===1?1024:128])
   }
   // Retain the higher resolution mesh when it moves one ring out.
-  for(const [k,{ground,detail}] of chunks)if(!want.has(k)||want.get(k)[2]>detail){
-    ground.removeFromParent();ground.geometry.dispose();ground.material.map.dispose();ground.material.dispose();chunks.delete(k)
-  }
+  for(const [k,c] of chunks)if(!want.has(k)){drop(c);chunks.delete(k)}
   pending=[]
-  for(const [k,args] of want)if(!chunks.has(k)){
-    if(args[2]>128)chunks.set(k,patch(...args))
+  // Draw missing ground at once. Sharpen the coarser tiles one frame at a time, nearest first.
+  const first=!chunks.size
+  for(const [k,args] of [...want].sort((a,b)=>b[1][2]-a[1][2])){
+    const old=chunks.get(k)
+    if(old&&old.detail>=args[2])continue
+    if(!old&&(first||args[2]>128)&&args[2]>128)chunks.set(k,patch(args[0],args[1],args[2]))
     else pending.push([k,args])
   }
  }

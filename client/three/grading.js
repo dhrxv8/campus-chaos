@@ -66,11 +66,11 @@ swap(
   x=clamp((log2(max(x,1e-6))+12.47393)/16.5,0.,1.);
   vec3 y=x*x,z=y*y;
   x=15.5*z*y-40.14*z*x+31.96*z-6.868*y*x+.4298*y+.1191*x-.00232;
-  x=1.06*pow(max(x,vec3(0.)),vec3(1.56));
+  x=1.05*pow(max(x,vec3(0.)),vec3(1.42));
   float l=dot(x,vec3(.2126,.7152,.0722));
-  x=l+(x-l)*1.52;
+  x=l+(x-l)*1.24;
   // Cool the deep shadows, warm the highlights, by a hair.
-  x*=mix(vec3(1.0,.99,1.03),vec3(1.05,1.005,.93),smoothstep(.05,.7,l));
+  x*=mix(vec3(1.07,1.0,.89),vec3(1.03,1.005,.955),smoothstep(.05,.7,l));
   return pow(clamp(back*x,0.,1.),vec3(2.2));
 }`,
 )

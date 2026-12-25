@@ -49,7 +49,7 @@ export function paint(c, x, y, w, h) {
     if (p.every(([a]) => a < x - 2) || p.every(([a]) => a > x + w + 2) || p.every(([, b]) => b < y - 2) || p.every(([, b]) => b > y + h + 2)) continue
     c.beginPath(); p.forEach((q, i) => (i ? c.lineTo(...q) : c.moveTo(...q)))
     c.setLineDash(kind === 'ladder' ? [.38, .5] : on ? [on, off] : []); c.lineWidth = width; c.strokeStyle = '#' + hex.toString(16)
-    if (kind === 'lines') { c.stroke(); c.lineWidth = 1.3; c.strokeStyle = '#636568' }
+    if (kind === 'lines') { c.stroke(); c.lineWidth = 1.3; c.strokeStyle = '#6b6764' }
     c.stroke()
   }
   c.restore()
@@ -91,7 +91,7 @@ export function build(root, { geo, elevation }) {
     if (kind === 'lines' || kind === 'ladder') {
       const [[x, z], [X, Z]] = polyline(row), l = Math.hypot(X - x, Z - z), u = (X - x) / l, v = (Z - z) / l
       // Asphalt first, because the terrain sheet paints the footpath straight across the road.
-      steps(row, 1.9, (s) => add(s, 1.76, 0x636568, .01))
+      steps(row, 1.9, (s) => add(s, 1.76, 0x6b6764, .01))
       for (const k of [-.8, .8]) steps([(x - v * k) * 20, (z + u * k) * 20, (X - x) * 20, (Z - z) * 20], 1.9, (s) => add(s, .15))
       if (kind === 'ladder') for (let s = .35; s < l - .2; s += .85) add([x + u * s, z + v * s, x + u * (s + .36), z + v * (s + .36)], 1.6)
     } else steps(row, 1.9, (s) => add(s), on, off)

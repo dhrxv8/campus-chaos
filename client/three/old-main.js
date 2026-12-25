@@ -74,7 +74,10 @@ function finial(o, x, y, z, k = 1) {
   cyl(o, x, y + 0.6 * k, z, 0.006, 0.03 * k, 0.3 * k, hex, 8)
 }
 export function oldMain(o, s, m) {
-  const { clay, rock, glass, lit } = m
+  const { rock, glass, lit } = m
+  // Sandstone and brick: a dusty red, less orange than the common brick.
+  const clay = m.clay.clone()
+  clay.color.set(0xf2d6bd)
   // The metal roof is a clear red, brighter than the brick below it.
   const terracotta = m.terracotta.clone()
   terracotta.color.set(0xd8433c)

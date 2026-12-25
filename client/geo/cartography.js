@@ -1,6 +1,7 @@
 import {geo as g} from './tempe.js'
 import {Grid,contains} from './navigation.js'
 import {ground} from './landscape.js'
+import {plazas} from './plazas.js'
 // One drawing pass serves both the draped terrain and the north-up maps.
 const shapes=new Grid(), all=[]
 // Modelled in client/three/places/bridges.js, so only the flat maps draw them.
@@ -16,7 +17,7 @@ for(const [kind,w,name,points,bridge,id] of g.lines)if(bridge)collect(kind,[poin
 for(const [,p,,name] of g.buildings)collect('house',p,0,name)
 for(const [p] of g.walls)collect('wall',[p],.2)
 // Real ground cover under the mapped paths and roads, from 2025 aerial photography.
-const cover=new Grid(),tones={1:'#7f9a55',2:'#8f7f5c',4:'#b9846a',5:'#a89d90',6:'#77777a',7:'#3fa9c4'},layers=[]
+const cover=new Grid(),tones={1:'#7f9a55',2:'#8f7f5c',4:'#b9846a',5:'#a89d90',6:'#7a7672',7:'#3fa9c4'},layers=[]
 for(const [kind,rows] of ground)for(const rings of rows){
  const f={kind,rings,order:layers.length};layers.push(f);cover.add(f,rings[0],.5)
 }
@@ -30,6 +31,7 @@ for(const [kind,rows] of ground)for(const rings of rows){
   layers.push(f);cover.add(f,f.rings[0],.5)
  }
 }
+for(const [kind,ring] of plazas){const f={kind,rings:[ring],order:layers.length,own:true};layers.push(f);cover.add(f,ring,.5)}
 // Round the corners of traced outlines.
 function soft(c,ring){
  const n=ring.length,mid=i=>[(ring[i%n][0]+ring[(i+1)%n][0])/2,(ring[i%n][1]+ring[(i+1)%n][1])/2]
@@ -39,7 +41,8 @@ function drawCover(c,x,y,w,h){
  let list=layers
  if(w<=500){const s=new Set();for(let j=Math.floor(y/16);j<=(y+h)/16;j++)for(let i=Math.floor(x/16);i<=(x+w)/16;i++)for(const f of cover.at(i*16,j*16))s.add(f);list=[...s].sort((a,b)=>a.order-b.order)}
  c.lineJoin='round'
- for(const {kind,rings} of list){
+ for(const {kind,rings,own} of list){
+  if(own)continue
   c.beginPath();for(const r of rings)soft(c,r)
   c.fillStyle=c.strokeStyle=tones[kind];c.lineWidth=.5;c.stroke();c.fill('evenodd')
   if(kind===7){c.lineWidth=.55;c.strokeStyle='#e9e2d4';c.stroke()}
@@ -48,6 +51,7 @@ function drawCover(c,x,y,w,h){
 // Topmost surveyed ground class at a point, 0 for open gravel, and whether a road or path is close.
 export function coverAt(x,y){let kind=0,order=-1;for(const f of cover.at(x,y))if(f.order>order&&contains(x,y,f.rings)){kind=f.kind;order=f.order}return kind}
 export function onPath(x,y,r=0){
+ if(plazas.length&&x>778&&x<827&&y>957&&y<1026){const k=coverAt(x,y);if([[r,0],[-r,0],[0,r],[0,-r]].every(([a,b])=>coverAt(x+a,y+b)===k)&&k<3&&k)return false}
  for(const f of shapes.at(x,y)){
   if(!f.width){if(f.kind!=='park'&&contains(x,y,f.rings))return true;continue}
   const p=f.rings[0],reach=f.width/2+r
@@ -58,7 +62,7 @@ export function onPath(x,y,r=0){
  }
  return false
 }
-const colors={park:'#859a59',water:'#458b9f',lot:'#96918b',road:'#636568',walk:'#c0b4a5',steps:'#c1a78a',rail:'#585354',house:'#b16b52',wall:'#776859'}
+const colors={park:'#859a59',water:'#458b9f',lot:'#96918b',road:'#6b6764',walk:'#c0b4a5',steps:'#c1a78a',rail:'#585354',house:'#b16b52',wall:'#776859'}
 const atlas={...colors,park:'#98ae83',water:'#5a9fae',road:'#fff5dc',walk:'#f6e9cf',house:'#9f5961',steps:'#f5dec0',lot:'#c4bcb1'}
 export function drawDistrict(c,x,y,w,h,map=false){
  const palette=map?atlas:colors, list=new Set()
@@ -97,6 +101,13 @@ export function drawDistrict(c,x,y,w,h,map=false){
      if(name==='Palm Walk'){stroke(width-.39,'#dfbc9a');stroke(width-.82,'#c18362');stroke(width-1,'#dcb693');c.setLineDash([.037,.86]);stroke(width-.51,'#805c4761');c.setLineDash([])}
    }
    if(!map&&kind==='rail'){stroke(width*.85,'#c2bbb3');stroke(width*.66,'#655f5e')}
+ }
+ // Measured plazas last: brick with a pale soldier course, then lawns and beds with a concrete edge.
+ if(!map)for(const [kind,ring] of plazas){
+  if(ring.every(p=>p[0]<x-1)||ring.every(p=>p[0]>x+w+1)||ring.every(p=>p[1]<y-1)||ring.every(p=>p[1]>y+h+1))continue
+  c.beginPath();ring.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.closePath()
+  if(kind!==4){c.lineWidth=.34;c.strokeStyle='#c0b4a5';c.stroke()}
+  c.fillStyle=tones[kind];c.fill()
  }
 }
 

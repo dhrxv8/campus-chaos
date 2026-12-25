@@ -227,7 +227,7 @@ uniform float time;uniform sampler2D noiseMap;
 float hash(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
 float heap(vec2 p){
   float a=texture2D(noiseMap,p).r,b=texture2D(noiseMap,p*2.7+.31).g,c=texture2D(noiseMap,p*8.3-.17).g;
-  return a*.62+b*.27+c*.11;
+  return a*.76+b*.17+c*.07;
 }
 void main(){
   vec3 v=normalize(ray);
@@ -252,12 +252,12 @@ void main(){
   }
   // Fair-weather cumulus under thin cirrus, both lit from the side of the sun.
   if(v.y>.015){
-    vec2 p=v.xz/(v.y+.11)*.105+vec2(time*.00042,time*.00016);
+    vec2 p=v.xz/(v.y+.42)*.21+vec2(time*.0009,time*.00034);
     vec2 toSun=normalize((night>.9?moon.xz:airSun.xz)+1e-5);
-    float d=heap(p),cover=smoothstep(.585,.68,d-night*.055);
+    float d=heap(p),cover=smoothstep(.592,.642,d-night*.055);
     float fade=smoothstep(.02,.17,v.y);
     float wisp=texture2D(noiseMap,v.xz/(v.y+.7)*mat2(.97,.24,-.24,.97)*vec2(.3,.42)+(texture2D(noiseMap,p*.9).rg-.5)*.22+vec2(time*.0002,.2)).b;
-    wisp=smoothstep(.44,.84,wisp)*.3*(1.-night*.6)*smoothstep(.4,.62,texture2D(noiseMap,p*.31+.6).r)*fade;
+    wisp=smoothstep(.44,.84,wisp)*.14*(1.-night*.6)*smoothstep(.4,.62,texture2D(noiseMap,p*.31+.6).r)*fade;
     vec3 lit=key*(night>.9?0.:1.)*.72+airHigh*.42+airAway*.16;
     float rim=pow(max(c,0.),9.);
     col=mix(col,lit*.62+airToward*(.16+rim*.55),wisp);
