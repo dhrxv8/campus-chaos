@@ -1,14 +1,13 @@
 import * as T from 'three'
 import { box, group, rod, cyl, mesh, ball } from './geometry.js'
-import { finish, lettering } from './materials.js'
+import { finish } from './materials.js'
 import { sites, fountain } from '../core/world.js'
 import { clamp, rng } from '../core/config.js'
 
 const trim = 0xf1ddbb,
   ashlar = 0xafa491,
   iron = 0x27262a,
-  wood = 0x4b241b,
-  copper = 0x675344
+  wood = 0x4b241b
 const rise = 1.28,
   run = 2.25,
   foot = sites.main.y + 1.49
@@ -66,13 +65,30 @@ function sash(o, x, y, z, w, h, glass, isArched = false, base = false) {
   for (const side of [-1, 1])
     box(o, x + side * (w / 2 + 0.03), y + h * 0.5, z + 0.074, 0.053, h + 0.05, 0.053, wood)
 }
+// Copper finial: square base, two knobs and a spike.
+function finial(o, x, y, z, k = 1) {
+  const hex = 0x6fa08d
+  box(o, x, y + 0.09 * k, z, 0.17 * k, 0.24 * k, 0.17 * k, hex)
+  cyl(o, x, y + 0.25 * k, z, 0.05 * k, 0.12 * k, 0.12 * k, hex, 10)
+  for (const [h, r] of [[0.34, 0.085], [0.47, 0.055]]) ball(o, x, y + h * k, z, r * k, r * 0.75 * k, r * k, hex)
+  cyl(o, x, y + 0.6 * k, z, 0.006, 0.03 * k, 0.3 * k, hex, 8)
+}
+export const panes = { material: null }
 export function oldMain(o, s, m) {
-  const { clay, terracotta, rock, glass, lit } = m
+  const { rock, lit } = m
+  // Rooms light up after sunset; campus.js sets the level.
+  const glass = m.glass, warm = (panes.material ||= Object.assign(m.glass.clone(), { emissive: new T.Color(0xffb45e), emissiveIntensity: 0 }))
+  // Sandstone and brick: a dusty red, less orange than the common brick.
+  const clay = m.clay.clone()
+  clay.color.set(0xf2d6bd)
+  // The metal roof is a clear red, brighter than the brick below it.
+  const terracotta = m.terracotta.clone()
+  terracotta.color.set(0xd8433c)
   o.position.z = s.y - 2.11
   const d = s.h - 2.26,
     sides = [-1, 1],
     rand = rng(234)
-  const wnd = () => (rand() > 0.946 ? lit : glass)
+  const wnd = () => (rand() > 0.42 ? warm : glass)
   const eave = 5.38,
     red = 0x80351e,
     ledge = 0x965336,
@@ -87,7 +103,8 @@ export function oldMain(o, s, m) {
   ]) {
     box(o, 0, h, -d / 2, s.w + 0.084, height, d + 0.05, col)
   }
-  const ridge = 6.77
+  // The survey averages 13.2 over the top of the roof; the crest line itself is set from photos.
+  const ridge = 7.75
   for (const side of sides) {
     const half = d * 0.5 + 0.144
     box(
@@ -134,48 +151,59 @@ export function oldMain(o, s, m) {
     for (const y of [1.337, 1.51, 3.14, 3.528, 5.279]) {
       box(wing, 0, y, 0.036, w + 0.02, 0.058, 0.137, ledge)
     }
-    for (const x of [-1.53, -0.765, 0, 0.765, 1.53]) {
-      sash(wing, x, 0.227, 0.015, 0.42, 0.721, wnd(), false, true)
-      sash(wing, x, 1.657, 0, 0.418, 1.284, wnd())
-      sash(wing, x, 3.645, 0, 0.416, 1.178, wnd(), Math.abs(x) < 1.48)
+    // As built: the west wing has four equal bays, the east wing three arches between square windows.
+    const bays = sign > 0 ? [-1.14, -0.38, 0.38, 1.14] : [-1.42, -0.57, 0, 0.57, 1.42]
+    for (const x of bays) {
+      const arched = sign > 0 || Math.abs(x) < 1
+      sash(wing, x, 0.3, 0.015, 0.4, 0.5, wnd(), true, true)
+      sash(wing, x, 1.657, 0, 0.43, 1.284, wnd())
+      sash(wing, x, 3.645, 0, 0.42, arched ? 1.02 : 1.178, wnd(), arched)
+      if (arched) arch(wing, x, 3.645 + 1.02, 0.05, 0.31, 0.06, 0.09, ledge, 11)
+      if (sign < 0 && arched) continue
       box(wing, x, 3.329, 0.032, 0.465, 0.209, 0.038, 0x6b3220)
       for (let j = -2; j <= 2; j++) box(wing, x + j * 0.097, 3.329, 0.061, 0.034, 0.209, 0.021, ledge)
       box(wing, x, 3.329, 0.069, 0.45, 0.025, 0.02, ledge)
     }
-    for (const x of [-0.562, 0, 0.562])
-      sash(wing, x, 5.584, 0, x === 0 ? 0.369 : 0.28, 0.687, glass, true)
+    if (sign < 0) {
+      // Shallow ledge on brackets under the three arches.
+      box(wing, 0, 3.55, 0.12, 1.86, 0.08, 0.24, ledge)
+      for (let j = -5; j <= 5; j++) box(wing, j * 0.165, 3.44, 0.09, 0.06, 0.15, 0.17, ledge)
+    }
+    for (const x of [-0.56, 0, 0.56]) {
+      const w = x ? 0.28 : 0.42, y = x ? 5.6 : 5.6
+      sash(wing, x, y, 0, w, x ? 0.6 : 0.62, glass, true)
+      arch(wing, x, y + (x ? 0.6 : 0.62), 0.05, w / 2 + 0.12, 0.05, 0.09, ledge, 11)
+    }
     box(wing, 0, 5.48, 0.051, 1.867, 0.075, 0.162, ledge)
-    // Narrow pilasters between the window groups, on the front of each wing.
-    for (const x of [-1.13, 1.13]) box(wing, x, 3.425, 0.045, 0.175, 3.947, 0.118, clay)
+    // The tip of the gable is hung with dark red shingles, under a copper finial.
+    peak(wing, 0, eave + 1.5, 0.075, 1.12, 0.51, 0.05, 0x6d2a22)
+    for (let j = 0; j < 4; j++) box(wing, 0, eave + 1.52 + j * 0.115, 0.085, 1.08 - j * 0.25, 0.018, 0.03, 0x4d1d18)
+    finial(wing, 0, eave + 2.06, 0.1)
   }
   // Recessed, two-storey porch, with a shallow bowed balustrade.
   for (const side of sides) {
-    sash(o, side * 1.539, 1.347, 0.033, 0.762, 1.006, glass, true)
-    box(o, side * 1.539, 1.948, 0.123, 0.035, 1.271, 0.042, iron)
+    sash(o, side * 1.539, 1.347, 0.033, 0.762, 1.006, warm, true)
     sash(o, side * 1.657, 3.471, 0.028, 0.44, 1.387, glass)
-    sash(o, side * 0.225, 3.38, 0.015, 0.369, 1.453, glass)
+    sash(o, side * 0.225, 3.38, 0.015, 0.369, 1.453, warm)
   }
-  box(o, 0, 2.029, 0.069, 0.69, 1.234, 0.069, wood)
-  box(o, 0, 2.011, 0.115, 0.561, 1.05, 0.081, 0x794328)
-  arch(o, 0, 2.544, 0.166, 0.299, 0.064, 0.089, ledge)
-  // Paired glazed doors with sidelights, timber stiles and brass pulls.
-  for(const side of sides){
-    const X=.136*side
-    box(o,X,2.227,.161,.218,.451,.016,glass)
-    box(o,X,1.737,.164,.204,.324,.019,wood)
-    for(const row of [2.094,2.25,2.389])box(o,X,row,.177,.234,.018,.023,wood)
-    rod(o,[.047*side,1.802,.198],[.047*side,2.002,.198],.011,0xc59963)
-    box(o,side*.318,2.006,.175,.042,1.142,.056,wood)
-    for(const h of [1.864,2.15]) box(o,side*.508,h,.151,.086,.046,.117,iron)
-    box(o,side*.508,2.007,.151,.073,.247,.094,lit)
-    rod(o,[side*.92,1.737,1.38],[side*.92,.504,3.599],.015,iron)
-    for(let i=0;i<=4;i++){
-      const h=1.74-i*.306
-      cyl(o,side*.92,h-.235,1.38+i*.553,.012,.012,.475,iron)
+  // Blind brick arch in the middle, between two arched pairs of teal doors.
+  arch(o, 0, 2.3, 0.05, 0.36, 0.1, 0.1, ledge, 13)
+  for (const side of sides) {
+    box(o, side * 0.41, 1.83, 0.05, 0.1, 0.96, 0.1, ledge)
+    const x = side * 1.539
+    box(o, x, 1.8, 0.1, 0.78, 0.92, 0.05, 0x3f7a78)
+    for (const k of sides) {
+      box(o, x + k * 0.185, 1.94, 0.13, 0.25, 0.5, 0.02, glass)
+      box(o, x + k * 0.05, 1.78, 0.15, 0.02, 0.16, 0.03, 0xc59963)
     }
+    box(o, x, 2.3, 0.115, 0.8, 0.06, 0.06, 0x3f7a78)
   }
-  box(o,0,2.568,.179,.673,.18,.053,wood)
-  lettering(o,'OLD MAIN',0,2.572,.211,.631,.155,'#ffe4a1','',true)
+  cyl(o, 0, 2.42, 0.2, 0.05, 0.035, 0.16, lit, 6)
+  // Handrails on the stair.
+  for (const side of sides) {
+    rod(o, [side * 0.92, 1.737, 1.38], [side * 0.92, 0.504, 3.599], 0.015, iron)
+    for (let i = 0; i <= 4; i++) cyl(o, side * 0.92, 1.505 - i * 0.306, 1.38 + i * 0.553, 0.012, 0.012, 0.475, iron)
+  }
   for (const [y, height, mat] of [
     [0.646, 1.286, clay],
     [1.3, 0.065, rock],
@@ -211,13 +239,16 @@ export function oldMain(o, s, m) {
   }
   const tower = group(o, 0, 5.372, 0.52)
   box(tower, 0, 0.567, -0.783, 1.842, 1.133, 1.633, clay)
-  for (const x of [-0.469, 0, 0.469]) sash(tower, x, 0.133, 0.032, 0.262, 0.654, glass, true)
-  box(tower, 0, 1.158, -0.731, 2.043, 0.147, 1.85, red)
-  cyl(tower, 0, 1.607, -0.736, 0.043, 1.451, 0.861, 0x447b71, 4).rotation.y = Math.PI / 4
-  for (const side of sides)
-    for (const z of [-1, 1])
-      rod(tower, [0, 2.055, -0.736], [side * 1.026, 1.197, -0.736 + z * 1.026], 0.026, 0x467068)
-  cyl(tower, 0, 2.164, -0.736, 0.015, 0.036, 0.36, copper)
+  for (const x of [-0.469, 0, 0.469]) sash(tower, x, 0.133, 0.032, 0.262, 0.654, x ? glass : warm, true)
+  // Pediment with a dark red face and copper edges, on a small gabled roof.
+  box(tower, 0, 1.15, -0.73, 2.02, 0.1, 1.85, red)
+  peak(tower, 0, 1.2, 0.06, 1.98, 0.66, 1.8, 0x6d2a22)
+  const slope = Math.atan(0.66 / 0.99), len = Math.hypot(0.66, 0.99) + 0.14
+  for (const side of sides) {
+    box(tower, side * 0.51, 1.565, -0.8, len, 0.06, 1.86, terracotta).rotation.z = -side * slope
+    box(tower, side * 0.51, 1.575, 0.12, len, 0.12, 0.13, 0x7fb09b).rotation.z = -side * slope
+  }
+  finial(tower, 0, 1.9, 0.1, 0.9)
   // The stair width flares at the foot, under the paired stone finials.
   const steps = 14
   for (let i = 0; i < steps; i++) {

@@ -1,3 +1,4 @@
+import { hedges } from '../geo/additions.js'
 import * as T from 'three'
 import { path, elevation, palmCourt, bikeStands, walkLamps } from '../geo/navigation.js'
 import { rng } from '../core/config.js'
@@ -82,7 +83,7 @@ function pennant() {
     c.fillStyle = '#efaf23'
     c.fillRect(-128, 306, 256, 22)
   })
-  return new T.MeshStandardMaterial({ map, side: T.DoubleSide, roughness: 0.9 })
+  return new T.MeshStandardMaterial({ map, side: T.FrontSide, roughness: 0.9 })
 }
 export function courtyards(root) {
   const fine = [],
@@ -165,11 +166,8 @@ export function courtyards(root) {
   }
   for (const { x, y: z, side } of palmCourt) {
     const y = elevation(x, z)
-    // Shallow gravel beds do not extend into the centre lane.
-    plant(boxGeo, x, y - 0.024, z, 1.39, 0.115, 2.56, 0, 0x8e6444)
+    // The gravel lies flush with the walk, so the plants stand straight in it.
     for (const k of [-1, 1]) {
-      plant(boxGeo, x + k * 0.68, y + 0.023, z, 0.072, 0.122, 2.62, 0, 0xb29b82)
-      plant(boxGeo, x, y + 0.023, z + k * 1.286, 1.32, 0.12, 0.063, 0, 0xbfa58a)
       desert(x - k * 0.24, z + k * 0.64, 0.21 + rand() * 0.24)
       desert(x + k * 0.44, z + k * 0.38, 0.163)
       if (k * side > 0) shrub(x + k * 0.152, z + k * 0.94, 0.284, rand() > 0.6 ? 0xc5557b : 0xefb631)
@@ -238,6 +236,10 @@ export function courtyards(root) {
       )
     }
   }
+  // Clipped hedges: two rows of overlapping leafy clumps, level on top.
+  for (const [a, b, c, d] of hedges)
+    for (let z = b + 0.3; z < d; z += 0.42)
+      for (const x of [a + 0.28, c - 0.28]) plant(hedge, x, elevation(x, z) + 0.34, z, 0.42, 0.44 + rand() * 0.05, 0.44, rand() * 6, [0x5c8a3c, 0x528036, 0x679644][Math.floor(rand() * 3)])
   for (const bin of chunks.values())
     for (const [g, items] of bin) {
       const o = new T.InstancedMesh(
@@ -263,7 +265,9 @@ export function courtyards(root) {
     const y = elevation(x, z),
       k = x < 877 ? -1 : 1
     for (const h of [1.59, 2.66]) rod(details, [x, y + h, z], [x + k * 0.641, y + h, z], 0.014, metal)
-    mesh(details, cloth, banner, x + k * 0.34, y + 2.126, z)
+    // One plane for each side, so the lettering is never mirrored.
+    mesh(details, cloth, banner, x + k * 0.34, y + 2.126, z + 0.006)
+    mesh(details, cloth, banner, x + k * 0.34, y + 2.126, z - 0.006).rotation.y = Math.PI
   }
   const cycles = [vehicle(3, maroon), vehicle(3, 0xcfa84e), vehicle(3, 0x3d595c)]
   for (const { x, y: z } of bikeStands) {

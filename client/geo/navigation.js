@@ -1,4 +1,6 @@
+import './additions.js'
 import {geo as g} from './tempe.js'
+import {obstacles} from './plazas.js'
 export const project=(lat,lon)=>({x:(lon-g.west)*g.dx,y:(g.north-lat)*g.dy})
 export const coordinates=({x,y})=>({lat:g.north-y/g.dy,lon:g.west+x/g.dx})
 const key=(x,y)=>Math.floor(x/16)+Math.floor(y/16)*256
@@ -27,7 +29,26 @@ export function contains(x,y,contours){
   return inside
 }
 const collision=new Grid(),nav=new Grid(),shade=new Grid()
-for(const p of g.solids)collision.add(p,p[0])
+// Tempe City Hall is an inverted pyramid, so its mapped outline is the roof, 12 m wider than
+// the glass at street level. This one solid is replaced by what stands on the ground: the glass
+// base plus a margin that keeps heads out of the 45 degree glass, and the stair tower.
+// client/three/landmarks/city-hall.js draws from the same numbers. Lengths are game units.
+export const cityHall=(()=>{
+ const ring=g.buildings.find(b=>b[0]===182798022)[1][0],xs=ring.map(p=>p[0]),ys=ring.map(p=>p[1])
+ const l=Math.min(...xs),r=Math.max(...xs),half=(r-l)/2/Math.SQRT2,rise=7.85
+ // Tower: distance from the centre to its near and far face along the south-east axis, half width.
+ return {x:(l+r)/2,y:(Math.min(...ys)+Math.max(...ys))/2,half,rise,foot:half-rise+.4,margin:1.1,tower:[12.5,16.3,1.4]}
+})()
+// Rectangle in the building's own axes (across, and out to the south-east) as a map ring.
+const turned=(u0,u1,v0,v1)=>[[u0,v0],[u1,v0],[u1,v1],[u0,v1]].map(([u,v])=>[cityHall.x+(u+v)*Math.SQRT1_2,cityHall.y+(v-u)*Math.SQRT1_2])
+export const cityHallSolids=(()=>{
+ const s=cityHall.foot+cityHall.margin,[near,far,w]=cityHall.tower
+ return [[turned(-s,s,-s,s)],[turned(-w-.15,w+.15,near-.15,far+.15)]]
+})()
+export const replacedSolids=g.solids.filter(p=>contains(cityHall.x,cityHall.y,p))
+for(const p of g.solids)if(!replacedSolids.includes(p))collision.add(p,p[0])
+for(const p of cityHallSolids)collision.add(p,p[0])
+for(const p of obstacles)collision.add([p],p)
 for(let i=0;i<g.triangles.length;i+=3){
  const tri=g.triangles.slice(i,i+3).map(j=>g.vertices[j])
  nav.add([tri],tri)
@@ -91,7 +112,15 @@ for(const t of palmCourt){
  }
 }
 // Bilinear sampling of pixel-centred DEM. Height in simulation units relative to NAVD88 355 m.
-export function elevation(x,z){
+// The dining court west of Hayden Library lies one storey below the lawn, down two flights of steps.
+export const court={x0:719.4,x1:735.8,z0:1151.1,z1:1170,deep:2.6,stair:[725.6,729.3]}
+function sunk(x,z){
+ if(x<court.x0||x>court.x1||z<court.z0||z>court.z1)return 0
+ if(x<court.stair[0]||x>court.stair[1]||z<1160.8)return court.deep
+ return court.deep*(z>1169.4?0:z>1165.6?(1169.4-z)/7.6:z>1164.4?.5:.5+(1164.4-z)/7.2)
+}
+export const elevation=(x,z)=>lawn(x,z)-sunk(x,z)
+export function lawn(x,z){
  const u=Math.min(566.99999,Math.max(0,x/g.W*568-.5)), v=Math.min(596.99999,Math.max(0,z/g.H*598-.5))
  const i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j,o=i+j*568,h=g.terrain
  return ((h[o]*(1-a)+h[o+1]*a)*(1-b)+(h[o+568]*(1-a)+h[o+569]*a)*b)/(10*g.unit)

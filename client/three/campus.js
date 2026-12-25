@@ -1,5 +1,5 @@
 import {courtyards} from './courtyards.js'
-import {masonry} from './surfaces.js'
+import {masonry,dusk} from './surfaces.js'
 import { group, box, cyl, bake, white, maroon, gold, metal, unit } from './geometry.js'
 import { materials } from './materials.js'
 import { architecture } from './architecture.js'
@@ -8,7 +8,8 @@ import {geo} from '../geo/tempe.js'
 import {elevation,tram} from '../geo/navigation.js'
 import {blocks,furnishing,lake} from './district.js'
 import {terrain} from './terrain.js'
-import {court} from './old-main.js'
+import {court,panes} from './old-main.js'
+import {places as detail} from './places/index.js'
 export {elevation}
 const glass=0x385468
 export function buildCampus(scene){
@@ -23,10 +24,13 @@ export function buildCampus(scene){
  groves(root,elevation)
  furnishing(root)
  const gardens=courtyards(root)
+ const nearby=detail(root,{geo,elevation,m})
  function update(t,day,focus,clock=t){
    const x=focus.x/unit,z=focus.z/unit
-   gardens(x,z);ground(x,z);facades(day);waves(t)
+   gardens(x,z);ground(x,z);facades(day);waves(t);nearby(t,day,x,z)
    m.lit.emissiveIntensity=.018+(1-day)*1.36
+   dusk.value=(1-day)*(1-.72*Math.min(1,Math.max(0,(.16-day)/.12)))
+   if(panes.material)panes.material.emissiveIntensity=(1-day)*.85
    if(Math.hypot(geo.fountain[0]-x,geo.fountain[1]-z)<65)fountain(t)
    const q=tram(clock)
    train.position.set(q.x,elevation(q.x,q.y)+.12,q.y)
