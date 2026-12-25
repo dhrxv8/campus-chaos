@@ -67,7 +67,7 @@ export function crowd(kit, root, light, amount) {
         const { b, seed, hand: k } = p
         // Nobody stands between the lens and the performers. Shots cut, so nobody sees them duck.
         const f = (eye.z - p.z) / eye.z, l = eye.x + (-gap - 1.15 - eye.x) * f, r = eye.x + (gap + 1.15 - eye.x) * f
-        p.b.root.visible = !(p.z < eye.z + 0.5 && p.z > 3 && eye.y < 2.4 && ((p.x > l - 0.4 && p.x < r + 0.4) || eye.z - p.z < 0.9)) && !(seated && p.z > 3)
+        p.b.root.visible = !(p.z < eye.z + 0.5 && p.z > 3 && eye.y < 2.4 && ((p.x > l - 0.4 && p.x < r + 0.4) || eye.z - p.z < 1.7)) && !(seated && p.z > 3)
         if (i % 2 === tick || dt > 0.03) {
           const hop = Math.max(0, Math.sin((beat + (i % 3) * 0.04) * Math.PI)) ** 2 * (0.02 + energy * 0.07)
           let pose = { spine: [0.04 + Math.sin(t * 1.3 + seed) * 0.03, Math.sin(t * 0.7 + seed) * 0.12, 0], neck: [-0.24, Math.sin(t * 0.9 + seed) * 0.16, 0] }

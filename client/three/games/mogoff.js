@@ -16,6 +16,7 @@ const keysOf = { ArrowLeft: 0, KeyA: 0, ArrowDown: 1, KeyS: 1, ArrowUp: 2, KeyW:
 const word = { perfect: 'Perfect', good: 'Good', miss: 'Miss', flinch: 'Flinched', chill: 'Unbothered' }
 // Beats of the finale, in seconds after the bass drop
 const PEEL = 2, LOOK = 3.05, SHAKE = 3.65, EXIT = 5, DOWN = 5.25
+const BACK = [0.3, -0.85]
 
 export function create(kit) {
   const { root, camera, unit, height, sfx, hud: host } = kit
@@ -200,13 +201,15 @@ export function create(kit) {
 
     const w = both ? 0 : f.winner ? gap : -gap, l = both ? 0 : -w, side = Math.sign(l) || 1
     const was = seen.shot, wide2 = reach(gap + 1.15, 40, aspect)
-    const chin = f.winner < 0 ? 1.5 : root.worldToLocal(at.setFromMatrixPosition(seats[f.winner].body.bones.neck.matrixWorld)).y
+    if (both) at.set(0, 1.5, 0)
+    else root.worldToLocal(at.setFromMatrixPosition(seats[f.winner].body.bones.neck.matrixWorld))
+    const chin = at.y, lean = at.x - w
     const pick = both ? (s < 1.9 ? 'a' : 'wide') : s < 0.42 ? 'a' : s < PEEL - 0.05 ? 'hero' : s < DOWN + 0.15 ? 'peel' : s < DOWN + LAND[f.fall] + 1.25 ? 'fall' : 'end'
     if (pick !== was) { seen.shot = pick; cut = true }
     const q = s
     if (pick === 'a') shot([0, 1.1, Math.max(3.4, wide2 * (0.98 - q * 0.45))], [0, 1.15, 0], 40, 30, dt)
-    else if (pick === 'hero') { const r = reach(tall ? 0.95 : 1.9, 44, aspect); shot([w * 0.62 + side * 0.5, 0.42, Math.max(2.5, r) - (q - 0.4) * 0.28], [w + side * (tall ? 0 : 0.3), Math.max(0.95, chin - 0.22), 0], 44, 40, dt) }
-    else if (pick === 'peel') { const r = Math.max(3.5, reach(tall ? 1.05 : 1.9, 36, aspect)); shot([l * 0.72 - side * 0.35, 1.25, r + 0.35 - (q - PEEL) * 0.12], [l * 0.72, tall ? 0.95 : 1.06, 0], 36, 40, dt) }
+    else if (pick === 'hero') { const r = reach(tall ? 1.2 : 1.9, 44, aspect); shot([w * 0.62 + side * 0.5, 0.42, Math.max(2.5, r) - (q - 0.4) * 0.28], [w + (tall ? lean * 0.6 : side * 0.3), Math.max(0.95, chin - 0.22), 0], 44, 40, dt) }
+    else if (pick === 'peel') { const r = Math.max(3.5, reach(tall ? 1.05 : 1.9, 36, aspect)); shot([l * 0.72 - side * (tall ? 0.1 : 0.35), 1.25, r + 0.35 - (q - PEEL) * 0.12], [l * 0.72, tall ? 0.95 : 1.06, 0], 36, 40, dt) }
     else if (pick === 'fall') {
       // Wide enough to watch the aura go, then in close for the landing.
       const k = f.fall, close = smoothstep(q, DOWN + 0.5, DOWN + 2.1), r = Math.max(4.7, reach(tall ? 1.35 : 2.6, 42, aspect)), near = Math.max(3.5, reach(tall ? 1.2 : 1.7, 42, aspect))
@@ -250,7 +253,7 @@ export function create(kit) {
         yaw += smoothstep(q, 0.4, 2.6) * -side * 5.4
         px += Math.sin(q * 1.7) * 0.12
       } else {
-        const go = exit === 1 ? [stand - side * 0.5, 4.6] : [-x0 + side * 0.98, 0.02]
+        const go = exit === 1 ? [stand - side * 0.5, 4.6] : [-x0 + side * (0.98 - BACK[0]), BACK[1] + 0.1]
         const T0 = 0.35, span = exit === 1 ? 3.6 : 2.4, k = clamp((q - T0) / span, 0, 1), dx = go[0] - stand, dz = go[1] - pz
         const face = Math.atan2(dx, dz), moving = smoothstep(q, 0.1, 0.4) * (1 - smoothstep(k, 0.93, 1))
         yaw = lerp(yaw, face, smoothstep(q, 0, 0.45))
@@ -330,6 +333,8 @@ export function create(kit) {
     frame(f) {
       const { match, play, t, dt, tag, focus } = f, clockNow = song.frame(f.now), aspect = camera.aspect, tall = aspect < 0.9
       now = clockNow
+      // The shared picker can stay open over a solo match: it skips a repaint to "nothing".
+      if (!warm && match.phase === 'play') { const panel = document.querySelector('#arcade-panel.pick'); if (panel) panel.hidden = true }
       last = f
       if (me !== f.me) { me = f.me; mine = null; chartKey = '' }
       if (round !== match.rounds) { round = match.rounds; reset() }
@@ -376,13 +381,15 @@ export function create(kit) {
         if (!p) continue
         const { root: r } = p.body
         r.position.set(p.side * gap, 0, 0)
+        // On the cut to the loser the winner takes a step back, so nothing covers the ghost.
+        if (live === 'finale' && play.finale.winner === i && now - play.finale.at > PEEL - 0.05) r.position.set(p.side * (gap + BACK[0]), 0, BACK[1])
         r.rotation.y = 0
         if (live !== 'finale') {
           const chart2 = chart, b = chart2 && chart2.beats.find((q) => q.k === 1 && Math.abs(now - chart2.t0 - q.t * chart2.spb) < 0.62 * chart2.spb + 0.12)
           if (now > p.until || p.until === Infinity && live !== 'round' && live !== 'tally') {
             let rest = b ? chill : idle
             if (live === 'lobby') { const n = Math.floor(beat / 4 + i * 0.5); rest = beat / 4 + i * 0.5 - n < 0.62 ? [...calls, ...finishers][(n * 3 + i) % 7] : idle }
-            else if (live === 'intro') { const s = now - play.at; rest = s > 1.1 + i * 1.2 && s < 2.2 + i * 1.2 ? finishers[i] : s > 3.4 ? idle : folded }
+            else if (live === 'intro') { const s = now - play.at; rest = s > 1.1 + i * 1.2 && s < 2.2 + i * 1.2 ? finishers[i * 2] : s > 3.4 ? idle : folded }
             else if (live === 'tally') rest = play.tally?.winner === i ? folded : now - play.at > 1.2 ? slump : idle
             p.rig.aim(rest, { snap: 17, settle: 0.6 })
           }
@@ -413,6 +420,7 @@ export function create(kit) {
         set.screen.uShow.value = 1
         set.screen.uRow.value = 2
         const s = live === 'intro' ? now - play.at : 9
+        if (live === 'intro' && s > 1.05) set.screen.uShow.value = 0
         if (live === 'lobby') shot([Math.sin(t * 0.13) * 2.4 - (tall ? 0 : 0.6), 1.25, far + 1.5], [tall ? 0 : -1.35, tall ? -0.5 : 1.15, 0], lens, 3, dt)
         else if (s < 1.05) shot([lerp(2.6, 1.1, s), 3.3 - s * 0.9, far + 2.6 - s], [0, 1.7, 0], lens, 30, dt)
         else if (s < 3.45) {
@@ -451,7 +459,7 @@ export function create(kit) {
         const ms = (i) => (off[i] === null ? 'no finisher' : off[i] + ' ms off')
         ui.say(name ? `${esc(name)} takes it` : 'Nobody takes it', `Finisher: ${esc(match.seats[0]?.name || '')} ${ms(0)}, ${esc(match.seats[1]?.name || '')} ${ms(1)}`)
         const x = winner < 0 ? 0 : winner ? gap : -gap, r = Math.max(tall ? 0 : 4.6, reach(tall ? 1.3 : 2.5, 44, aspect))
-        shot([x * 0.55 + Math.sin(s * 0.5) * 0.4, 0.75, r - s * 0.08], [x * 0.75, tall ? 0.75 : 1.2, 0], 44, 4, dt)
+        shot([x * 0.55 + Math.sin(s * 0.5) * 0.4, 0.75, r - s * 0.08], [x * 0.75, tall ? 0.9 : 1.5, 0], 44, 4, dt)
       } else {
         set.screen.uWin.value = play.finale.winner
         set.screen.uShow.value = now - play.finale.at > DOWN + 3 && play.finale.winner >= 0 ? 1 : 0
@@ -476,7 +484,7 @@ export function create(kit) {
         // Once it peels away, the flame belongs to the ghost.
         const gone = live === 'finale' && i !== play.finale.winner && now - play.finale.at > PEEL
         if (gone) { const a = p.ghost.uniforms.uAlpha.value; p.aura.frame(camera, 0.55, 0, floorY, a * smoothstep(now - play.finale.at, PEEL, PEEL + 0.7), p.spirit) }
-        else p.aura.frame(camera, p.size, Math.min(1.4, p.hot), floorY)
+        else p.aura.frame(camera, p.size, Math.min(1.4, p.hot), floorY, live === 'finale' && tall ? 0.7 : 1)
         p.aura.rim.visible = !gone
         const { bones } = p.body, fallen = live === 'finale' && p.landed
         ;[fallen ? ['spine', 1.25, 0.42] : ['knee1', -0.45, 0.2], fallen ? ['spine', 0.8, 0.42] : ['knee-1', -0.45, 0.2]].forEach(([name, y, size], j) => {

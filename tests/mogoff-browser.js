@@ -22,30 +22,32 @@ const stageAt = (page, jump) => page.evaluate(async (jump) => {
     else if (jump.round !== undefined) { p.round = jump.round; p.at = m.now - 9 }
   }
 }, jump)
-// Plays like a person with a metronome: reads the same chart the server published.
-const autopilot = (page, skill = 1) => page.evaluate(async (skill) => {
-  const rules = (await import('/core/games/mogoff/chart.js')), codes = ['ArrowLeft', 'ArrowDown', 'ArrowUp', 'ArrowRight']
-  void rules
-  const el = document.querySelector('.mog')
+// Plays like a person with a metronome: reads the chart off the wire, like the HUD does.
+const autopilot = (page, skill) => page.evaluate((skill) => {
+  const codes = ['ArrowLeft', 'ArrowDown', 'ArrowUp', 'ArrowRight'], parse = JSON.parse, seen = new Set()
   const fire = (type, code) => dispatchEvent(new KeyboardEvent(type, { code, key: code, bubbles: true, cancelable: true }))
-  let last = ''
-  window.__pilot = (beats, bpm) => {
-    const spb = 60 / bpm, done = new Set()
-    const tick = () => {
-      const beat = +el.dataset.beat
-      if (el.dataset.phase !== 'round') return
-      beats.forEach((b, i) => {
-        if (done.has(i) || beat < b.t - 0.03) return
+  const run = ({ beats, spb, round }) => {
+    const done = new Set(), start = () => {
+      const { phase, beat } = document.querySelector('.mog').dataset
+      if (phase === 'round') beats.forEach((b, i) => {
+        if (done.has(i) || +beat < b.t - 0.03 || +beat > b.t + 0.5) return
         done.add(i)
         if (b.k === 1 || Math.random() > skill) return
-        fire('keydown', codes[Math.max(0, b.p)])
-        setTimeout(() => fire('keyup', codes[Math.max(0, b.p)]), (b.h || 0.2) * spb * 1000 + 60)
+        const code = codes[b.k === 2 ? 2 : b.p]
+        fire('keydown', code)
+        setTimeout(() => fire('keyup', code), (b.h || 0.2) * spb * 1000 + 60)
       })
-      requestAnimationFrame(tick)
+      if (window.__round === round) requestAnimationFrame(start)
     }
-    tick()
+    window.__round = round
+    start()
   }
-  void last
+  const look = (v, deep = 0) => {
+    if (!v || typeof v !== 'object' || deep > 5) return
+    if (Array.isArray(v.beats) && v.t0) { if (!seen.has(v.t0)) { seen.add(v.t0); run(v) } return }
+    for (const k in v) look(v[k], deep + 1)
+  }
+  JSON.parse = (...x) => { const v = parse(...x); look(v); return v }
 }, skill)
 try {
   if (mode === 'fall') {
@@ -63,7 +65,7 @@ try {
     await p.waitForTimeout(300)
     await stageAt(p, { round: +(args[0] ?? 1) })
     await play(p, 'mogoff')
-    for (const s of [-2, 5, 9.2, 13.4, 17.6, 24, 33, 40.1, 40.5]) { await phase(p, 'round', s); await shot(p, 'round-' + String(s).padStart(4, '0')) }
+    for (const s of [-2, 9.2, 17.6, 33, 40.1]) { await phase(p, 'round', s); await shot(p, 'round-' + String(s).padStart(4, '0')) }
     await phase(p, 'tally', 2); await shot(p, 'tally')
   } else if (mode === 'poses') {
     const p = await a.player('Dana', { query: '?solo', width: 1280, height: 720 })
@@ -89,16 +91,14 @@ try {
       window.__measure = (s) => new Promise((done) => { let n = 0, worst = 0, last = performance.now(); const t0 = last, d0 = window.__draws; const f = () => { const t = performance.now(); worst = Math.max(worst, t - last); last = t; n++; if (t - t0 > s * 1000) done({ fps: +(n / (t - t0) * 1000).toFixed(1), worst: +worst.toFixed(1), draws: Math.round((window.__draws - d0) / n) }); else requestAnimationFrame(f) }; requestAnimationFrame(f) })
     })
     const p = await a.player('Dana', { query: '?solo', context })
+    await p.waitForTimeout(3000)
+    const before = await p.evaluate(() => window.__measure(3))
     await play(p, 'mogoff')
+    console.log('campus before', before)
     await phase(p, 'round', 0)
     console.log('round', await p.evaluate(() => window.__measure(6)))
-    console.log('without this set', await p.evaluate(async () => {
-      const T = await import('three'), f = T.Object3D.prototype.updateMatrixWorld
-      T.Object3D.prototype.updateMatrixWorld = function (x) { if (this.children.some((c) => c.isInstancedMesh)) { this.visible = false } return f.call(this, x) }
-      const r = await window.__measure(3)
-      T.Object3D.prototype.updateMatrixWorld = f
-      return r
-    }))
+    await phase(p, 'round', 36)
+    console.log('late round', await p.evaluate(() => window.__measure(3)))
   } else {
     const ann = await a.player('Ann'), room = await a.room(ann)
     const bob = await a.player('Bob', { query: '?room=' + room })
@@ -113,19 +113,15 @@ try {
     await ann.waitForTimeout(1500)
     await shot(ann, 'lobby')
     await autopilot(ann, 1); await autopilot(bob, 0.55)
-    // The pilots read the chart off the wire, like the HUD does.
-    const { chart, bpm } = await import('../client/core/games/mogoff/chart.js')
-    void chart
-    for (const p of [ann, bob]) await p.evaluate(() => { window.__drift = []; const el = document.querySelector('.mog'); const t0 = performance.now(); setInterval(() => window.__drift.push([el.dataset.phase, +el.dataset.beat, performance.now() - t0]), 250) })
     await ann.click('[data-go=start]')
     for (let r = 0; r < 3; r++) {
       await phase(ann, 'round')
       const scores = async (p) => (await p.locator('#arcade-seats strong').allInnerTexts()).join(' to ')
-      for (const p of [ann, bob]) p.evaluate(([bpm]) => window.__pilot(window.__beats, bpm), [bpm[r]]).catch(() => {})
       await phase(ann, 'round', 12)
       await Promise.all([shot(ann, 'versus-ann'), shot(cy, 'versus-watch')])
       await phase(ann, 'round', 34)
       console.log('round', r + 1, 'Ann sees', await scores(ann), '· Bob sees', await scores(bob), '· Cy sees', await scores(cy))
+      assert.equal(await scores(ann), await scores(cy), 'the watcher sees the same score')
       const next = await Promise.race([phase(ann, 'tally').then(() => 'tally'), phase(ann, 'finale').then(() => 'finale')])
       if (next === 'finale') break
     }
