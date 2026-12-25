@@ -58,7 +58,7 @@ export const cast = [
   {
     name: 'Club President', role: 'Campus organizer', signature: 'Motion carried',
     perk: '+$3 flex on every campus job shift.', mods: { gigWage: 25 },
-    style: { hat: 0, hair: 4, pack: 3, shoes: 0, features: 3, extra: 2 },
+    style: { hat: 0, hair: 4, outfit: 1, pack: 1, shoes: 1, features: 3, extra: 2 },
     voices: ['Shelley', 'Samantha'], pitch: 1.19, rate: 1.03,
     lines: [
       'Your aura has been approved by committee.',

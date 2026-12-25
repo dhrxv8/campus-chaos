@@ -15,7 +15,7 @@ if race:m['race']=dict(dict(asian=0,caucasian=0,african=0),**race)
 h=H.create_human(scale=0.1,macro_detail_dict=m)
 troot=os.path.join(os.path.dirname(I(B[:-1]).__file__),'data/targets')
 for name,w in spec.get('targets',{}).items():
-    f=glob.glob(f'{troot}/*/{name}.target.gz')
+    f=glob.glob(f'{troot}/*/{name}.target.gz')+glob.glob(f"{troot}/expression/units/{spec.get('folk','caucasian')}/{name}.target.gz")
     if not f:print('NO TARGET',name);continue
     TS.load_target(h,f[0],weight=w,name=name)
 rig=H.add_builtin_rig(h,'game_engine')
@@ -34,7 +34,7 @@ def shapes():
     if h.data.shape_keys:
         bpy.ops.object.select_all(action='DESELECT');bpy.context.view_layer.objects.active=h;h.select_set(True);bpy.ops.object.shape_key_remove(all=True,apply_mix=True)
     co=coords(h.data);folk=spec.get('folk','caucasian');res={}
-    for key,use in dict(blink=[('eye-left-closure',1),('eye-right-closure',1)],talk=[('mouth-open',.55)],smile=[('mouth-corner-puller',.8),('mouth-elevation',.15)],brow=[('eyebrows-left-up',.9),('eyebrows-right-up',.9)]).items():
+    for key,use in {**dict(blink=[('eye-left-closure',1),('eye-right-closure',1)],talk=[('mouth-open',.55)],smile=[('mouth-corner-puller',.8),('mouth-elevation',.15)],brow=[('eyebrows-left-up',.9),('eyebrows-right-up',.9)]),**{k:[tuple(q) for q in v] for k,v in spec.get('faces',{}).items()}}.items():
         d=np.zeros_like(co)
         for n,w in use:
             for l in gzip.open(f'{troot}/expression/units/{folk}/{n}.target.gz','rt'):
@@ -49,7 +49,7 @@ def garment(name,o,g):
     import bmesh
     me=o.data;uvl=me.uv_layers[0].data;split=1-spec.get('split',.412)
     top=[ (sum(uvl[l].uv[1] for l in p.loop_indices)/len(p.loop_indices)>split) or (sum(uvl[l].uv[0] for l in p.loop_indices)/len(p.loop_indices)>.735) for p in me.polygons]
-    top=[k and not(p.center.z<.9 and abs(p.center.x)<.17) for k,p in zip(top,me.polygons)]
+    top=[k and not(p.center.z<g.get('cut',.9) and abs(p.center.x)<.17) for k,p in zip(top,me.polygons)]
     bpy.ops.object.select_all(action='DESELECT');bpy.context.view_layer.objects.active=o;o.select_set(True)
     t=o.copy();t.data=me.copy();bpy.context.collection.objects.link(t)
     for ob,keep in((o,False),(t,True)):
@@ -201,6 +201,26 @@ if spec.get('garment'):
 bones={b.name:(list(rig.matrix_world@b.head_local),list(rig.matrix_world@b.tail_local),b.parent.name if b.parent else None) for b in rig.data.bones}
 json.dump(bones,open(out+'/bones.json','w'))
 eye=next((np.array(o.matrix_world@__import__('mathutils').Vector(coords(o.data).mean(0))) for n,o in parts if n=='low-poly'),np.zeros(3))
+def shade_tree():
+    # Everything solid as one tree, for baking soft contact shade.
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    V=[];F=[];dg=bpy.context.evaluated_depsgraph_get()
+    for n,o in parts:
+        if 'eyelash' in n or 'eyebrow' in n:continue
+        e=o.evaluated_get(dg);me=e.to_mesh();mw=np.array(e.matrix_world);b=len(V);V+=[tuple(c) for c in coords(me)@mw[:3,:3].T+mw[:3,3]];F+=[tuple(b+i for i in p.vertices) for p in me.polygons];e.to_mesh_clear()
+    return BVHTree.FromPolygons([Vector(v) for v in V],F)
+def contact(co,nr,reach=.16,n=40):
+    from mathutils import Vector
+    rng=np.random.default_rng(2);d=rng.normal(size=(n,3));d/=np.linalg.norm(d,axis=1)[:,None];r=np.empty(len(co))
+    for i,(c,m) in enumerate(zip(co,nr)):
+        q=d+m*1.02;q/=np.linalg.norm(q,axis=1)[:,None];o=Vector(c+m*.0022);s=0
+        for v in q:
+            h=TREE.ray_cast(o,Vector(v),reach)[3]
+            if h is not None:s+=1-h/reach
+        r[i]=1-s/n
+    return r
+TREE=None
 def dump(name,o,tag=''):
     dg=bpy.context.evaluated_depsgraph_get();dg.update();e=o.evaluated_get(dg);me=e.to_mesh();me.calc_loop_triangles()
     mw=np.array(e.matrix_world)
@@ -214,17 +234,20 @@ def dump(name,o,tag=''):
     for v in me.vertices:
         for g in v.groups:
             if g.group in kid:W[v.index,kid[g.group]]=g.weight
-    np.savez_compressed(f'{out}/{tag}{name}.npz',co=co,tri=tri.reshape(-1,3),lv=lv,uv=uv.reshape(-1,2),n=nr.reshape(-1,3),W=W,groups=np.array(keep))
+    np.savez_compressed(f'{out}/{tag}{name}.npz',co=co,tri=tri.reshape(-1,3),lv=lv,uv=uv.reshape(-1,2),n=nr.reshape(-1,3),W=W,groups=np.array(keep),**({'ao':contact(co,nr.reshape(-1,3))} if TREE and not tag else {}))
     print(tag+name,len(co),len(tri)//3,co.min(0).round(3),co.max(0).round(3),(W.sum(1)==0).sum());e.to_mesh_clear()
-faceward=lambda c:.12 if c.z>eye[2]-.12 and c.y<eye[1]+.06 else 1.
-cuts={'body':(.62,.24),'shoes':(.55,.2),'_top':(1,.3),'suit':(1,.4)}
+faceward=(lambda c:0. if c.z>eye[2]-.16 else 1.) if spec.get('toon') else (lambda c:.12 if c.z>eye[2]-.12 and c.y<eye[1]+.06 else 1.)
+cuts={'body':(.75 if spec.get('toon') else .62,.24),'culturalibre_hair':(1,.3),'teeth':(.3,.1),'shoes':(.55,.2),'_top':(1,.3),'suit':(1,.4)}
 for name,o in parts:
     for m_ in o.modifiers:
         if m_.type=='SUBSURF':m_.show_viewport=False
+if spec.get('toon'):TREE=shade_tree()
+for name,o in parts:
     hi,lo=next((v for k,v in cuts.items() if k in name),(1,1))
     if hi<1:thin(o,hi,faceward if name=='body' else None)
     dump(name,o)
     if lo<1 and 'hair' not in spec:
         if hi<1:o.modifiers['thin'].ratio=lo
         else:thin(o,lo)
+        o.modifiers['thin'].vertex_group='' if spec.get('toon') else o.modifiers['thin'].vertex_group
         dump(name,o,'lod_')

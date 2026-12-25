@@ -7,7 +7,7 @@ import { wear } from './gear.js'
 // so poses written for the simple rig (shoulder1, elbow1, hip1 ...) mean the same thing here.
 const sources = [
   () => import('./people/p0.js'), () => import('./people/p1.js'), () => import('./people/p2.js'),
-  () => import('./people/p3.js'), () => import('./people/p4.js'), () => import('./people/p5.js'),
+  () => import('./people/p3.js'), () => import('./people/t4.js'), () => import('./people/p5.js'),
 ]
 export const tones = [0xb5794f, 0x7f4f35, 0xd6a37e, 0x54331f, 0x9c6240, 0xe9b796]
 const hairs = [0x2c1f1a, 0x1b1614, 0x7a3420, 0x17120f, 0x16151a, 0xb8602c, 0xcf9a4a, 0x5d2f86]
@@ -28,8 +28,8 @@ async function image(url, srgb) {
   map.needsUpdate = true
   return map
 }
-const types = { pos: [Int16Array, 3, 1], nor: [Int8Array, 3, 1], uv: [Uint16Array, 2, 1], ji: [Uint8Array, 4, 0], jw: [Uint8Array, 4, 1], tint: [Uint8Array, 1, 0], scalp: [Uint8Array, 1, 1] }
-const names = { pos: 'position', nor: 'normal', uv: 'uv', ji: 'skinIndex', jw: 'skinWeight', tint: 'tint', scalp: 'scalp' }
+const types = { pos: [Int16Array, 3, 1], nor: [Int8Array, 3, 1], uv: [Uint16Array, 2, 1], ji: [Uint8Array, 4, 0], jw: [Uint8Array, 4, 1], tint: [Uint8Array, 1, 0], shade: [Uint8Array, 1, 1], scalp: [Uint8Array, 1, 1] }
+const names = { pos: 'position', nor: 'normal', uv: 'uv', ji: 'skinIndex', jw: 'skinWeight', tint: 'tint', shade: 'shade', scalp: 'scalp' }
 function geometry(raw, p) {
   const g = new T.BufferGeometry()
   for (const [k, [Type, size, norm]] of Object.entries(types)) {
@@ -115,6 +115,77 @@ function tinted(mat, own) {
   mat.customProgramCacheKey = () => 'person'
   return mat
 }
+// The animated-film look for one character: painted skin that glows at the shadow edge, drawn eyes,
+// a soft fuzz on cloth, a sheen along sculpted hair, and baked contact shade. Light, sky and
+// grading stay with the campus; this only changes how the character answers them.
+// Slots as above, plus 7 for teeth.
+const softLight = T.ShaderChunk.lights_physical_pars_fragment.replace('reflectedLight.directSpecular += irradiance *', 'reflectedLight.directSpecular += dotNL * directLight.color *').replace('vec3 irradiance = dotNL * directLight.color;', `
+  vec3 irradiance = dotNL * directLight.color;
+  float bare = dot( geometryNormal, directLight.direction );
+  if(kind==2) irradiance = directLight.color * mix( vec3(saturate(bare)), pow( vec3(saturate((bare+.36)/1.36)), vec3(1.,1.4,1.6) ), .7 );
+  else if(kind==4||kind==1||kind==5) irradiance = directLight.color * saturate((bare+.16)/1.16);`)
+function filmed(mat, own) {
+  mat.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, own)
+    s.vertexShader = 'attribute float tint;attribute float scalp;attribute float shade;varying float slot;varying float crown;varying float nook;varying vec3 still;\n' +
+      s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n slot=tint;crown=scalp;nook=shade;still=position;')
+    s.fragmentShader =
+      'uniform vec3 tints[9];uniform vec4 brim;uniform float freckles;uniform vec3 nose;uniform vec3 eyes[2];uniform vec2 gaze;uniform vec3 iris;uniform float toecap;varying float slot;varying float crown;varying float nook;varying vec3 still;int kind;float gloss=0.;float grain=0.;\n' +
+      s.fragmentShader
+        .replace('#include <lights_physical_pars_fragment>', softLight)
+        .replace('#include <map_fragment>', `#include <map_fragment>
+  kind=int(slot+.5);
+  if(kind==4&&still.y>brim.x+brim.y*(still.z-brim.z)&&brim.w>.5)discard;
+  float ink=kind==1?smoothstep(.06,.2,max(max(diffuseColor.r,diffuseColor.g),diffuseColor.b)-min(min(diffuseColor.r,diffuseColor.g),diffuseColor.b)):0.;
+  diffuseColor.rgb=mix(diffuseColor.rgb*tints[kind],diffuseColor.rgb,ink);
+  if(kind==0){
+    vec3 d=normalize(still-(still.x>0.?eyes[0]:eyes[1]));
+    vec2 q=d.xy/max(.2,d.z+.25)-gaze;float r=length(q),px=fwidth(r)+.012,an=atan(q.y,q.x);
+    vec3 white=vec3(.93,.90,.87)*mix(vec3(1.),vec3(.95,.80,.76),smoothstep(.62,1.05,length(d.xy/max(.2,d.z+.25))));
+    float fibre=.88+.12*sin(an*38.+sin(an*11.)*2.);
+    vec3 ring=mix(iris*2.1,iris*.8,smoothstep(.16,.42,r))*fibre*mix(1.45,.55,smoothstep(-.3,.3,q.y));
+    ring=mix(ring,iris*.12,smoothstep(.35,.43,r));
+    ring=mix(vec3(.006),ring,smoothstep(.185-px,.185+px,r));
+    vec3 e=mix(ring,white,smoothstep(.435-px,.435+px,r));
+    e*=mix(1.,.42,smoothstep(.18,.62,d.y));
+    vec2 k=q-vec2(-.14,.17);gloss=1.-smoothstep(.062-px,.062+px,length(k));
+    gloss+=.35*(1.-smoothstep(.03-px,.03+px,length(q-vec2(.16,-.17))));
+    diffuseColor.rgb=e;
+  }
+  if(kind==2){
+    if(freckles>.5){
+      vec3 f=(still-nose)*vec3(.8,1.3,.6);float near=exp(-dot(f.xy,f.xy)*520.)*step(nose.z-.07,still.z);
+      vec2 cell=still.xy*170.,id=floor(cell);float r=fract(sin(dot(id,vec2(41.3,289.1)))*43758.5);
+      vec2 at=fract(cell)-.5-vec2(r-.5,fract(r*17.)-.5)*.5;
+      diffuseColor.rgb*=1.-near*step(.5,r)*smoothstep(.26,.1,length(at))*vec3(.22,.36,.4);
+    }
+    diffuseColor.rgb=mix(diffuseColor.rgb,tints[4]*.25,crown*.9);
+  }
+  if(kind==4){ // fine strands inside each sculpted lock
+    float f=vMapUv.x*2048.;float a=fract(sin(floor(f*.9)*12.9898)*43758.5),b=fract(sin(floor(f*.31)*78.233)*43758.5),wide=1.-smoothstep(.25,.9,fwidth(f)*.6);
+    diffuseColor.rgb*=1.+((a-.5)*.7+(b-.5)*.6)*wide;grain=(a-.5)*.22*wide;
+  }
+  if(kind==3){
+    // Canvas sneakers: white rubber sole and toe, coloured upper, pale sock.
+    float up=still.y,toe=smoothstep(.0,.004,still.z-nose.y*0.-toecap)*step(up,.062);
+    diffuseColor.rgb=mix(tints[3]*mix(.75,1.,smoothstep(.1,.7,sampledDiffuseColor.r)),vec3(.86,.83,.77),max(1.-smoothstep(.027,.030,up),max(toe,smoothstep(.098,.102,up))));
+    diffuseColor.rgb*=1.-.35*smoothstep(.0022,.0008,abs(up-.029));
+  }
+  // Baked contact shade keeps some colour, so folds and creases never go grey.
+  vec3 deep=kind==2?vec3(.62,.30,.24):vec3(.42,.36,.40);
+  float hid=1.-smoothstep(.12,.82,nook);
+  if(kind!=0)diffuseColor.rgb*=mix(vec3(1.),deep*mix(1.,.35,smoothstep(.25,.0,nook)),hid);`)
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor=kind==0?.12:kind==2?.52:kind==4?.46+grain:kind==3?.62:kind==7?.3:.92;')
+        .replace('#include <opaque_fragment>', `float edge=pow(1.-saturate(dot(normal,normalize(vViewPosition))),kind==2?3.:2.4);
+  if(kind==2)outgoingLight+=diffuseColor.rgb*vec3(.20,.07,.035)*edge;
+  if(kind==1||kind==5||kind==6)outgoingLight+=diffuseColor.rgb*edge*.38*nook;
+  if(kind==4)outgoingLight+=(diffuseColor.rgb+.02)*edge*.5*nook;
+  if(kind==0)outgoingLight+=vec3(1.05,1.,.92)*gloss;
+#include <opaque_fragment>`)
+  }
+  mat.customProgramCacheKey = () => 'film'
+  return mat
+}
 const linear = (hex, gain) => new T.Color(hex).multiplyScalar(gain)
 
 export function person(p) {
@@ -131,17 +202,19 @@ export function person(p) {
     inverse.push(m.clone().invert())
   }
   root.userData.bones = Object.fromEntries(bones.map((b) => [b.name, b]))
-  const skeleton = new T.Skeleton(bones, inverse), style = p.hair ?? i, tone = new T.Color(tones[p.skin ?? i]), avg = model.skin
+  const skeleton = new T.Skeleton(bones, inverse), style = p.hair ?? i, tone = new T.Color(tones[p.skin ?? i]).multiply(model.toon ? new T.Color(1.06, 1.2, 1.42) : new T.Color(1, 1, 1)), avg = model.skin
   const shirt = p.kind === 'security' ? 0x273a56 : cloths[p.outfit ?? i]
   const worn = wear(model, { ...p, shirt })
+  const film = model.toon, dress = film ? filmed : tinted
   const own = {
-    tints: { value: [linear('#ffffff', 1), linear(shirt, 1.6), new T.Color(tone.r / avg[0], tone.g / avg[1], tone.b / avg[2]), linear(soles[p.shoes || 0], 1.12), linear(hairs[style], 1.7), linear('#ffffff', 1), linear(look === 4 ? 0xe9e2d2 : 0xf2ead9, 1.35)] },
+    tints: { value: [linear('#ffffff', 1), linear(shirt, 1.6), new T.Color(tone.r / avg[0], tone.g / avg[1], tone.b / avg[2]), linear(soles[p.shoes || 0], 1.12), linear(hairs[style], 1.7), linear('#ffffff', 1), linear(look === 4 ? 0xe9e2d2 : 0xf2ead9, 1.35), new T.Color(1, 1, 1), new T.Color(...(film?.legs || [1, 1, 1]))] },
+    ...(film && { eyes: { value: film.eyes.map((c) => new T.Vector3(...c)) }, gaze: { value: new T.Vector2() }, iris: { value: new T.Color(0x4a2a14) }, toecap: { value: film.toe } }),
     brim: { value: worn.brim },
     freckles: { value: p.features === 3 ? 1 : 0 },
     nose: { value: new T.Vector3(0, model.head.eye[1] - 0.026, model.head.front) },
   }
-  const cloth = tinted(new T.MeshStandardMaterial({ map: model.color, normalMap: model.normal, roughness: 0.88 }), own)
-  const strands = tinted(new T.MeshStandardMaterial({ map: model.hair.map, roughness: 0.55, alphaTest: 0.32, side: T.DoubleSide }), own)
+  const cloth = dress(new T.MeshStandardMaterial({ map: model.color, normalMap: model.normal, roughness: 0.88 }), own)
+  const strands = dress(new T.MeshStandardMaterial({ map: model.hair.map, roughness: 0.55, alphaTest: 0.32, side: T.DoubleSide }), own)
   const put = (geo, mat, shadow = true) => {
     const mesh = new T.SkinnedMesh(geo, mat)
     mesh.bind(skeleton, new T.Matrix4())
@@ -151,23 +224,26 @@ export function person(p) {
     root.add(mesh)
     return mesh
   }
-  const near = put(model.parts.body, cloth), far = put(model.parts.lod, cloth), lids = put(model.parts.cut, strands, false)
-  put(fit(model, style), strands)
+  const near = put(model.parts.body, cloth), far = put(model.parts.lod, cloth), lids = model.parts.cut ? put(model.parts.cut, strands, false) : near
+  const tuft = film && put(model.parts.brow, cloth, false)
+  if (!film) put(fit(model, style), strands)
   for (const [geo, mat] of worn.parts) put(geo, mat).userData.baked = true
   near.userData.person = strands.userData.person = true
   far.visible = false
   root.userData.free = () => { cloth.dispose(); strands.dispose() }
   // Faces: rounder or narrower heads, blinking, talking and grinning.
   const { head } = root.userData.bones, wide = [1, 1.06, 0.95, 1][p.features || 0]
-  head.scale.set(1.05 * wide, 1.05, 1.05 * (wide > 1 ? 1.02 : 1))
+  if (!film) head.scale.set(1.05 * wide, 1.05, 1.05 * (wide > 1 ? 1.02 : 1))
   const seed = Math.random() * 60, move = motion(root, { seed, cast: look > 2 ? 0 : 1 })
   const state = { speed: 0, emote: 0, mode: 0, sitting: false, lift: 0, look: 0, style: look }, at = new T.Vector3()
   const face = near.morphTargetInfluences, lid = lids.morphTargetInfluences
+  const eased = new T.Vector2()
   let last = 0, smile = 0, mouth = 0, brow = 0, tick = Math.floor(seed)
   root.userData.animate = (t, speed, emote, mode, sitting = false, lift = 0) => {
     root.getWorldPosition(at)
     const away = at.distanceTo(lens), distant = away > 13 && lens.y > -1e3
     near.visible = lids.visible = !distant
+    if (tuft) tuft.visible = !distant
     far.visible = distant
     if (distant && tick++ % (away > 38 ? 4 : 2) && !lift) return
     Object.assign(state, { speed: speed * 1.6, emote, mode: mode || 0, sitting, lift, look })
@@ -182,7 +258,19 @@ export function person(p) {
     face[0] = lid[0] = b
     face[1] = Math.max(0, mouth)
     face[2] = smile
-    face[3] = lid[1] = brow
+    if (film) { // a closed smile at rest that opens into a grin
+      face[2] = emote && emote !== 5 && emote !== 11 ? smile : 0
+      face[4] = Math.max(0, 0.85 - face[2] - face[1] * 0.5)
+      eased.set(Math.sin(t * 0.31 + seed) * 0.1 * Math.sign(Math.sin(t * 0.83 + seed)), 0.02 * Math.sin(t * 0.47))
+      own.gaze.value.lerp(eased, 1 - Math.exp(-dt * 22))
+    }
+    face[3] = brow
+    if (!film) lid[1] = brow
+    if (tuft) {
+      const w = tuft.morphTargetInfluences
+      w[0] = b
+      w[1] = brow
+    }
   }
   return root
 }

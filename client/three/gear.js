@@ -29,8 +29,9 @@ function surface(model) {
 // How high the cloth reaches at a spot on the shoulder.
 function ridge(model, x) {
   const { position: a, tint } = model.parts.body.attributes
+  const top = model.toon ? model.bones.find(([n]) => n === 'neck')[6] - 0.012 : 9
   let best = [0, 0]
-  for (let i = 0; i < a.count; i++) if (tint.getX(i) === 1 && Math.abs(a.getX(i) - x) < 0.018 && a.getY(i) > best[0]) best = [a.getY(i), a.getZ(i)]
+  for (let i = 0; i < a.count; i++) if (tint.getX(i) === 1 && Math.abs(a.getX(i) - x) < 0.018 && a.getY(i) > best[0] && a.getY(i) < top) best = [a.getY(i), a.getZ(i)]
   return best
 }
 // A flat strap along a curve. `out` gives the outward direction at each point.
@@ -176,7 +177,7 @@ export function wear(model, p) {
   }
   if (own && i === 2) drape(dull.chest, 0.095, 0.1, chest - 0.14, 0.095, 0.016, white, 0.011)
   if (own && i === 4) { // lanyard and committee badge
-    drape(dull.chest, 0.066, 0.006, chest - 0.05, 0.012, 0.0025, 0xf29a1c)
+    drape(dull.chest, 0.066, 0.006, chest - 0.05, 0.012, 0.0025, model.toon ? 0x8c1d40 : 0xf29a1c)
     const y = chest - 0.115, z = tuck(y) + 0.012
     soft(dull.chest, 0, y, z, 0.066, 0.092, 0.005, 0.005, white)
     box(dull.chest, 0, y + 0.032, z + 0.003, 0.06, 0.018, 0.002, maroon)
@@ -211,7 +212,7 @@ export function wear(model, p) {
     for (const k of [-1, 1]) soft(o, k * 0.152, y - 0.1, z + 0.01, 0.03, 0.15, 0.1, 0.013, shade(col, 0.7))
     const loop = ring(o, 0, y + 0.205, z + 0.03, 0.026, 0.006, shade(col, 0.6), 16); loop.scale.y = 1.2
     for (const k of [-1, 1]) {
-      const x = 0.1, [top, tz] = ridge(model, k * x), pts = [v(k * 0.075, y + 0.15, z + 0.06), v(k * x, top + 0.006, tz - 0.035), v(k * x, top + 0.007, tz + 0.02)]
+      const x = model.toon ? 0.118 : 0.1, [top, tz] = ridge(model, k * x), pts = [v(k * 0.075, y + 0.15, z + 0.06), v(k * x, top + 0.006, tz - 0.035), v(k * x, top + 0.007, tz + 0.02)]
       for (const [q, w] of [[0.06, 0.108], [0.14, 0.118], [0.23, 0.13], [0.31, 0.148]]) pts.push(v(k * w, top - q, skin(k * w, top - q, 1) + 0.007))
       pts.push(v(k * 0.17, top - 0.36, 0.02), v(k * 0.13, y - 0.15, z + 0.05))
       strap(o, pts, 0.046, 0.013, shade(col, 0.72), (c, u) => (u < 0.3 ? v(0, 1, u < 0.18 ? -0.6 : 0.3) : u < 0.72 ? v(k * 0.25, 0.15, 1) : v(k, 0, 0.3)))
