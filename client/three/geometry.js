@@ -137,6 +137,7 @@ export function bake(root, mat = painted, bones = null) {
 }
 export function release(group) {
   group.traverse((o) => {
+    o.userData.free?.()
     if (o.userData.baked) o.geometry.dispose()
     if (o.isSkinnedMesh) o.skeleton.dispose()
     if (o.userData.temporary) {

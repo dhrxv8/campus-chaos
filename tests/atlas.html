@@ -4,6 +4,7 @@
 <script type="module">
 import * as T from 'three'
 import {view,cameraSettings} from '/three/view.js'
+import {air} from '/three/sky.js'
 import {views} from '/three/tour.js'
 import {project} from '/geo/navigation.js'
 import {elevation} from '/geo/navigation.js'
@@ -14,7 +15,7 @@ renderer.info.autoReset=false
 // Inspection views lift the in-game haze and draw distance. Tour and street views do not.
 let clear=false
 const render=renderer.render.bind(renderer)
-renderer.render=(scene,camera)=>{if(clear&&scene.fog&&camera.isPerspectiveCamera){scene.fog.density=.0006;camera.far=2600;camera.updateProjectionMatrix()}render(scene,camera)}
+renderer.render=(scene,camera)=>{if(clear&&scene.fog&&camera.isPerspectiveCamera){scene.fog.density=.0006;air.airShape.value.z=2300;camera.far=2600;camera.updateProjectionMatrix()}render(scene,camera)}
 // eye and aim as [lat, lon, metres above ground]
 const at=([la,lo,h])=>{const {x,y}=project(la,lo);return [x,elevation(x,y)+h/1.6,y]}
 window.shoot=async(s,frames=24)=>{
