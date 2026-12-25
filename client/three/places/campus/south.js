@@ -212,7 +212,7 @@ function fitnessWest(k, rows) {
 // Ribbed precast block over sea-green glass on the north, and a three-storey brick office wing with
 // white concrete ledges and outdoor stairs on the south.
 function carey(k, rows) {
-  const id = 28821988, g = top(rows[id][0][1][0]), cast = 0xdcd5c7, blue = 0x2d4886, brick = 0xc89673, teal = 0xa5d3c8
+  const id = 28821988, g = top(rows[id][0][1][0]), cast = 0xdcd5c7, blue = 0x2d4886, brick = 0xc39a68, teal = 0xa5d3c8
   const ribs = (e, u0, u1, y0, y1) => {
     k.face(e, u0, u1, y0, y1, 'concrete', cast, 0.05)
     const n = Math.max(1, Math.round((u1 - u0) / (2.9 * M))), b = (u1 - u0) / n
@@ -259,12 +259,12 @@ function carey(k, rows) {
 // ---- W. P. Carey: C Wing ----
 // Seven-storey brick square turned 45 degrees. Ribbon windows step down at every fourth pane.
 function careyC(k, rows) {
-  const id = 28821973, g = top(rows[id][0][1][0]), brick = 0xbc7a60, cast = 0xd8d2c6, white = 0xe3e4e2, dark = 0x35312f
+  const id = 28821973, g = top(rows[id][0][1][0]), brick = 0xb8895f, cast = 0xd8d2c6, white = 0xe3e4e2, dark = 0x35312f
   const N = [809.2, 1304.9], W = [793.9, 1320.1], S = [811, 1337.4], E = [827.8, 1320.1], ring = [N, E, S, W]
   // Side 0 looks to McCord Hall, 1 to the street corner, 2 to the south-west walk, 3 to the plaza.
   const stepped = (n) => ({ type: 'open', mat: 'brick', hex: brick, h: 3.75, bay: 10, margin: 1.2, win: [{ at: -0.33, w: 2.6, h: 1.4, sill: 1.55, in: 0.35, cols: 2, frame: dark, reveal: cast, sillHex: cast }, { at: 0.17, w: 5.4, h: 0.75, sill: 2.2, in: 0.35, cols: 5, frame: dark, reveal: cast, sillHex: cast }], skip: (i) => i < n })
   const thin = (n) => ({ ...stepped(n), h: 5.4, win: [{ at: 0.05, w: 7.6, h: 0.8, sill: 3, in: 0.35, cols: 6, frame: dark, reveal: cast, sillHex: cast }] })
-  const base = { h: 4.7, type: 'arcade', mat: 'brick', hex: brick, in: 5, lintel: 0.25, soffit: 0x9a9088, col: { every: 9.5, w: 1.5, d: 2.2, hex: 0xa1684f }, back: { col: 1.9, lines: [0.6], frame: dark, tint: 0x9aa4a4 } }
+  const base = { h: 4.7, type: 'arcade', mat: 'brick', hex: brick, in: 5, lintel: 0.25, soffit: 0x9a9088, col: { every: 9.5, w: 1.5, d: 2.2, hex: 0xa87b55 }, back: { col: 1.9, lines: [0.6], frame: dark, tint: 0x9aa4a4 } }
   const walls = volume(k, id, ring, g, 0, 27, (e) => {
     const lower = e.i === 3 ? { ...stepped(0), h: 5.4, win: stepped(0).win.map((w) => ({ ...w, sill: w.sill + 1 })) } : thin(0)
     return [e.i === 0 ? { h: 4.7, mat: 'brick', hex: brick } : base, lower, e.i === 2 ? { h: 3.75, mat: 'brick', hex: brick } : e.i === 3 ? stepped(0) : { ...thin(0), h: 3.75, win: [{ ...thin(0).win[0], sill: 2.2 }] }, stepped(0), stepped(0), stepped(0), { mat: 'brick', hex: brick }]

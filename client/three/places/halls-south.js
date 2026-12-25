@@ -5,6 +5,10 @@ import { elevation } from '../../geo/navigation.js'
 import { Kit, find, nameOf, place, clear } from './halls-kit.js'
 import { sail } from './halls-north.js'
 import { Campus, M } from './campus/kit.js'
+import { volume } from './campus/south.js'
+import { massing } from '../../geo/massing.js'
+import { geo } from '../../geo/tempe.js'
+import { gateway } from '../../geo/additions.js'
 export const owns = [30407982, 30407994, 30407997, 30408001, 30408013, 12347002, 256986544, 256986545, 256986546, 256986547, 338921486, 338921487, 338921488, 4799951]
 
 function hassayampa(root, m) {
@@ -26,6 +30,7 @@ function hassayampa(root, m) {
       const hue = court(e) && !level ? c?.[1] ?? 0xbfa87c : sand
       if (e.l < 4) return [{ h: 3.7, mat: 'block', hex: dark }, { mat: 'block', hex: e.n[1] < -0.8 && hue === sand ? umber : hue }]
       if (level) return [{ ...high, hex: hue }]
+      if (id === 30408013 && e.n[1] < -0.8) return [low, { ...high, hex: 0x4c484c, win: { ...strip, tint: 0xa9c6ee } }]
       return [id === 12347002 ? { ...low, type: 'curtain', col: 1.6, lines: [0.7], frame: 0x4b4d50 } : low, { ...high, hex: hue }]
     }, { roof: 0xeceae4, storey: 3.4, plant: { mat: 'ribbed', hex: 0xe6e8e8 }, parapet: { h: 0.35, w: 0.35, out: 0.06, hex: 0xd6d8d8 } })
     for (const e of k.edges) if (e.id === id && e.l > 4 && !court(e)) {
@@ -33,10 +38,20 @@ function hassayampa(root, m) {
       // Charcoal panels in runs of two or three bays, thin raised tan strips in the rest.
       for (let i = 0; i <= n; i++) {
         const u0 = i ? a + (i - 0.5) * w + 0.6 * M : 0, u1 = i < n ? a + (i + 0.5) * w - 0.6 * M : e.l, grey = Math.sin(i * 0.95 + e.a[0] * 0.13 + e.a[1] * 0.07) > (e.n[1] < -0.8 ? -0.75 : 0.35)
-        if (grey) k.face(e, u0, u1, y, e.y1, 'block', umber, 0.03)
+        if (id === 30408013 && e.n[1] < -0.8) k.face(e, u0, u1, y, e.y1, 'block', i % 3 ? 0x4c484c : 0x59545a, 0.03)
+        else if (grey) k.face(e, u0, u1, y, e.y1, 'block', umber, 0.03)
         else if (u1 - u0 > 1) k.face(e, u0 + (u1 - u0) * 0.66, u1 - 0.04, y, e.y1, 'block', 0xab9069, 0.05)
       }
     }
+  }
+  // Mohave Hall's north side has an open lounge cut into its top floors, near the west end.
+  const north = k.edges.find((e) => e.id === 30408013 && e.n[1] < -0.8 && e.l > 30)
+  if (north) {
+    const e = north, u0 = e.l * 0.77, u1 = u0 + 4.6, y1 = e.y1 - 0.5, y0 = y1 - 6.8 * M
+    k.face(e, u0, u1, y0, y1, 'paint', 0x24222a, 0.05)
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) k.glazed(e, u0 + 0.5 + i * 0.95, u0 + 1.38 + i * 0.95, y0 + 0.5 + j * 3.4 * M, y0 + 0.2 + (j + 1) * 3.4 * M - 0.3, 0.07, 0x8aa6cc, i, j)
+    for (const y of [y0, y0 + 3.4 * M]) { k.on(e, (u0 + u1) / 2, y, 0.12, u1 - u0, 0.16, 0.2, 0x6a6470); for (const r of [0.35, 0.65]) k.on(e, (u0 + u1) / 2, y + r, 0.14, u1 - u0, 0.035, 0.035, 0xaeb1b8) }
+    for (const u of [u0, u1]) k.on(e, u, (y0 + y1) / 2, 0.1, 0.14, y1 - y0, 0.2, 0x6a6470)
   }
   // Open steel galleries join the wings at each floor, high enough to walk under.
   const gallery = (x0, z0, x1, z1, y, floors) => {
@@ -68,21 +83,31 @@ function barrett(root, m) {
   const drum = (e) => e.id === HON && e.i >= 7 && e.i <= 16 && !e.level, curve = (e) => e.id === HON && e.i >= 17 && e.i <= 46 && !e.level
   // Published photos: warm grey block laid in shifting tones, windows that step sideways from floor to
   // floor beside a darker vertical strip, blank end towers with inlaid patches, tall ground-floor windows.
-  const wall = 0xc3b095, mauve = 0x927a67, light = 0xcfc0a6, stone = 0x9ba4b1
-  const room = { w: 1.55, h: 1.75, sill: 0.85, in: 0.22, cols: 2, frame: 0xd9d4ca, bar: 0.07, reveal: 0x9d8a76 }
+  const wall = 0xb5a998, mauve = 0x7b6456, light = 0xa99a86, stone = 0x9ba4b1
+  const room = { w: 1.55, h: 1.75, sill: 0.85, in: 0.22, cols: 2, frame: 0xd9d4ca, bar: 0.07, reveal: 0x857465 }
   const rooms = { type: 'open', mat: 'block', hex: wall, bay: 3.6, storey: 3.25, shift: (i, j) => (j % 2 ? 0.13 : -0.13), win: room, }
   // Seen from Rural Road: three pale storeys, then brown ones; each storey has its own raised pier strips.
   const pale = (e) => Math.min(3, Math.max(1, Math.round((e.y1 - e.y0) / (3.25 * M)) - 3))
   // The middle of the long front is set back and striped, with a tall white-framed gateway.
-  const striped = (e) => !e.level && e.n[0] > 0.9 && e.a[0] > 1234.9 && e.a[0] < 1235.2
-  for (const id of Object.keys(tones).map(Number)) for (const row of find(id)) k.tower(row, (e, level) => {
+  const striped = (e) => !e.level && e.n[0] > 0.9 && e.a[0] > 1234.9 && e.a[0] < 1235.2 && e.a[1] > 1359 && e.a[1] < 1379
+  const brown = { ...rooms, hex: mauve, bay: 4.2, shift: undefined, win: { ...room, w: 1.9, h: 1.25, sill: 1.1, cols: 2 } }
+  // Thin pale courses, in pairs of different lengths, run between the windows.
+  const stripes = (e, from) => { for (let y = from + 0.35, j = 0; y < e.y1 - 0.15; y += 0.62, j++) { const s = Math.abs(Math.sin(j * 2.7 + e.a[1])), a = e.l * (j % 3 ? s * 0.45 : 0), b = Math.min(e.l, a + e.l * (0.4 + 0.5 * Math.abs(Math.sin(j * 1.9 + 1)))); if (((y - e.base) / (3.25 * M)) % 1 < 0.3 || ((y - e.base) / (3.25 * M)) % 1 > 0.76) k.face(e, a, b, y, y + 0.13, 'block', 0xb39a80, 0.03) } }
+  // Juniper Hall is drawn in two parts, with the gateway between them.
+  const juniper = massing[geo.buildings.findIndex((b) => b[0] === 338921486)][1][0][0]
+  const parts = (row) => {
+    if (row[0] !== 338921486) return [row]
+    const clip = (z, s) => row[1][0].flatMap((p, i, r) => { const q = r[(i + 1) % r.length], a = (p[1] - z) * s, b = (q[1] - z) * s, o = a >= 0 ? [p] : []; if (a * b < 0) o.push([p[0] + ((q[0] - p[0]) * a) / (a - b), z]); return o })
+    return [[row[0], [clip(gateway.z0, -1)], ...row.slice(2)], [row[0], [clip(gateway.z1, 1)], ...row.slice(2)]]
+  }
+  for (const id of Object.keys(tones).map(Number)) for (const row of find(id).flatMap(parts)) k.tower(row, (e, level) => {
     e.id = id; e.level = level
     if (drum(e)) return [{ mat: 'stucco', hex: 0xb0412f }]
     if (curve(e)) return [{ h: 3.6, type: 'curtain', col: 1.2, lines: [0.75], frame: iron }, { type: 'open', mat: 'block', hex: light, bay: 1.6, margin: 0, storey: 3.4, win: { w: 0.8, h: 2.4, sill: 0.5, in: 0.3, frame: iron, reveal: 0xa58e7b } }]
+    if (striped(e)) return [e.l < 3 ? { mat: 'block', hex: mauve } : brown]
     if (e.l < 8.5) return [{ mat: 'block', hex: Math.abs(e.n[1]) > 0.8 ? stone : wall }]
-    if (striped(e)) return [{ ...rooms, hex: mauve, bay: 4.4, shift: undefined, win: { ...room, w: 2.1, h: 1.3, sill: 1.1 }, bands: { at: 'base', h: 0.35, out: 0.03, hex: 0xb7a088 } }]
     return [{ ...rooms, h: pale(row[0] ? { y0: 0, y1: row[2] } : e) * 3.25, hex: wall }, { ...rooms, hex: mauve }]
-  }, { roof: 0xe9e4dc, storey: 3.25, plant: { mat: 'block', hex: 0xd0bda6 }, parapet: { h: 0.4, w: 0.3, out: 0.03, hex: 0xdccab4 } })
+  }, { ...(id === 338921486 && { main: juniper }), roof: 0xe9e4dc, storey: 3.25, plant: { mat: 'block', hex: 0xd0bda6 }, parapet: { h: 0.4, w: 0.3, out: 0.03, hex: 0xb9aa98 } })
   for (const e of k.edges) {
     if (curve(e)) {
       // Refectory and commons: a loggia of thin white posts under a deep block screen.
@@ -94,29 +119,35 @@ function barrett(root, m) {
     if (drum(e)) { k.pane(e, e.l / 2, e.base + 2.6, 0.03, Math.min(0.34, e.l * 0.5), 3, e.i % 2 ? 'lobby' : 'glass'); continue }
     if (e.y1 - e.y0 < 3) continue
     const y = e.y0, low = pale({ y0: 0, y1: heights.get(e.id) }), rest = Math.max(1, Math.round((e.y1 - y - low * 3.25 * M) / (3.25 * M))), top = (e.y1 - y - low * 3.25 * M) / rest, rows = low + rest, at = (j) => (j <= low ? y + j * 3.25 * M : y + low * 3.25 * M + (j - low) * top)
-    if (striped(e)) continue
+    if (striped(e)) { stripes(e, e.y0); continue }
     if (e.l < 8.5) { // inlaid patches on the blank ends
-      if (e.l > 3) for (let j = 0; j < rows; j++) { const u = e.l * (0.12 + 0.5 * ((j * 7 + e.i * 3) % 5) / 5), w = Math.min(1.5, e.l * 0.3); k.face(e, u, u + w, at(j) + 0.2, at(j + 1), 'block', j % 2 ? mauve : 0xb29f86, 0.02) }
+      if (e.l > 3) for (let j = 0; j < rows; j++) { const u = e.l * (0.12 + 0.5 * ((j * 7 + e.i * 3) % 5) / 5), w = Math.min(1.5, e.l * 0.3); k.face(e, u, u + w, at(j) + 0.2, at(j + 1), 'block', j % 2 ? mauve : 0x8d7a68, 0.02) }
       continue
     }
     const { m: a, n, b: w } = k.bays(e, rooms), half = 0.775 * M
     for (let j = 0; j < rows; j++) for (let i = 0; i < n; i++) {
       const c = a + (i + 0.5 + ((j < low ? j : j - low) % 2 ? 0.13 : -0.13)) * w, r = c + half + 0.04, l = c - half - 0.04, y0 = at(j) + 0.05, y1 = at(j + 1) - 0.02
-      if (r + 0.5 < e.l) k.on(e, r + 0.17, (y0 + y1) / 2, 0.06, 0.3, y1 - y0, 0.12, j < low ? light : 0xae9a82, 'frltu')
-      if ((i * 5 + j * 3 + e.i) % 4 === 0 && l > 0.7) k.face(e, l - 0.62, l, y0, y1, 'block', j < low ? mauve : 0x7c6656, 0.03)
+      if (r + 0.5 < e.l) k.on(e, r + 0.17, (y0 + y1) / 2, 0.06, 0.3, y1 - y0, 0.12, j < low ? light : 0x94806e, 'frltu')
+      if ((i * 5 + j * 3 + e.i) % 4 === 0 && l > 0.7) k.face(e, l - 0.62, l, y0, y1, 'block', j < low ? 0xb08c70 : 0x6b5648, 0.03)
     }
   }
-  // The gateway: a white frame four storeys high, a glazed floor across the top, steel columns, red wall behind.
-  const front = k.edges.find((e) => striped(e) && e.id === 338921486)
-  if (front) {
-    const s = Math.sign(front.t[1]) || 1, u = (1361.2 - front.a[1]) * s, w = 7.4, y = front.base, H = 13.6 * M, lilac = 0xd6d3dc
-    const e = front, U = Math.min(Math.max(u, w / 2 + 0.2), e.l - w / 2 - 0.2)
-    k.face(e, U - w / 2, U + w / 2, y - 0.3, y + H, 'paint', 0x2e2b2d, 0.05)
-    k.face(e, U - w / 2 + 0.3, U - 0.6, y - 0.3, y + 5.2, 'paint', 0x7d3a30, 0.07); k.face(e, U + 0.9, U + w / 2 - 0.3, y - 0.3, y + 4.2, 'paint', 0x6e322a, 0.07)
-    for (let i = 0; i < 6; i++) k.glazed(e, U - w / 2 + 0.3 + i * (w - 0.6) / 6, U - w / 2 + 0.3 + (i + 1) * (w - 0.6) / 6 - 0.06, y + H - 1.75, y + H - 0.35, 0.3, 0xb9d3dc, i, 1)
-    for (const v of [-1, 1]) k.on(e, U + v * w / 2, y + H / 2 - 0.15, 0.3, 0.34, H + 0.3, 0.7, lilac)
-    k.on(e, U, y + H, 0.3, w + 0.34, 0.36, 0.7, lilac); k.on(e, U, y + H - 1.95, 0.3, w, 0.34, 0.7, lilac)
-    for (const v of [-1.9, -0.65, 0.65, 1.9]) k.post(e.a[0] + e.t[0] * (U + v) + e.n[0] * 0.35, e.a[1] + e.t[1] * (U + v) + e.n[1] * 0.35, y - 0.3, y + H - 2, 0.15, 0x8f8d94, 12)
+  // The gateway: people walk through under two floors of rooms. A white frame, a glazed floor across
+  // the top, round steel columns, and a red wall on the north side.
+  {
+    const { z0, z1, x0, x1, posts } = gateway, id = 338921486, g = elevation(x1, (z0 + z1) / 2), H = 13.7, open = 9.6, high = g + H * M, lilac = 0xe2dfea
+    const top = (juniper - g) / M, glassy = { h: H - open, type: 'curtain', col: 2.4, lines: [0.18], frame: 0xd8d6de, tint: 0xb9d3dc }
+    for (const e of volume(k, id, [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], g, open, top, (e) => (Math.abs(e.n[0]) > 0.9 ? [glassy, brown] : [{ mat: 'block', hex: mauve }]), { roof: 0xe9e4dc, soffit: 0x9d938c, rim: { h: 0.4, w: 0.3, out: 0.03, hex: 0xb9aa98 }, storey: 3.25 })) {
+      if (Math.abs(e.n[0]) < 0.9) continue
+      if (e.n[0] > 0) stripes(e, high)
+      for (const u of [0.22, e.l - 0.22]) k.on(e, u, (g - 0.3 + high) / 2, 0.22, 0.44, high - g + 0.3, 0.6, lilac)
+      k.on(e, e.l / 2, high, 0.22, e.l, 0.44, 0.6, lilac); k.on(e, e.l / 2, g + open * M, 0.22, e.l, 0.36, 0.6, lilac)
+    }
+    for (const [x, z] of posts) k.post(x, z, elevation(x, z) - 0.2, g + open * M, 0.17, 0xa9a6b0, 14)
+    const y = g + open * M, side = (z, n) => ({ a: n > 0 ? [x0, z] : [x1, z], t: [n, 0], n: [0, n], l: x1 - x0 })
+    const north = side(z0, 1), south = side(z1, -1)
+    k.face(north, 0, north.l, g - 0.3, y, 'block', mauve, 0.03); k.face(south, 0, south.l, g - 0.3, y, 'block', mauve, 0.03)
+    k.quad('paint', k.P(north, 0.6, g - 0.3, 0.06), k.P(north, north.l - 1.2, g - 0.3, 0.06), k.P(north, north.l - 1.2, g + 1.4, 0.06), k.P(north, 0.6, g + 4.2, 0.06), 0xa8322a, [0, 0, 1, 1])
+    for (let i = 0; i < 4; i++) k.glazed(south, 1 + i * 1.9, 2.75 + i * 1.9, g + 0.1, g + 2.6, 0.06, 0xb9d3dc, i, 2)
   }
   // Covered walks. Roofs and heights are measured: 2.5 units, and 5.1 beside the hall.
   const walk = (x0, z0, x1, z1, high = 2.5) => k.canopy(x0, z0, x1, z1, elevation((x0 + x1) / 2, (z0 + z1) / 2) + high, 0xcaa75e, { slats: 0.5, gap: 4.4, post: 0x54504b })

@@ -1,3 +1,4 @@
+import { hedges } from '../geo/additions.js'
 import * as T from 'three'
 import { path, elevation, palmCourt, bikeStands, walkLamps } from '../geo/navigation.js'
 import { rng } from '../core/config.js'
@@ -238,6 +239,10 @@ export function courtyards(root) {
       )
     }
   }
+  // Clipped hedges: two rows of overlapping leafy clumps, level on top.
+  for (const [a, b, c, d] of hedges)
+    for (let z = b + 0.3; z < d; z += 0.42)
+      for (const x of [a + 0.28, c - 0.28]) plant(hedge, x, elevation(x, z) + 0.34, z, 0.42, 0.44 + rand() * 0.05, 0.44, rand() * 6, [0x5c8a3c, 0x528036, 0x679644][Math.floor(rand() * 3)])
   for (const bin of chunks.values())
     for (const [g, items] of bin) {
       const o = new T.InstancedMesh(

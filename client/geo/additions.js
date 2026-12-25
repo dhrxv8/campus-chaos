@@ -59,3 +59,21 @@ for (const [a, b, c, d] of furniture) geo.solids.push([[[a, b], [c, b], [c, d], 
     geo.solids.push([ring.filter(([, y]) => y < z)], [ring.filter(([, y]) => y > z)])
   }
 }
+// Barrett's gateway on Rural Road is an open passage through Juniper Hall, four storeys high.
+// The 2025 aerial shows it as a separate roof. The joined wall is split into the two sides.
+export const gateway = { z0: 1360.9, z1: 1368.6, x0: 1225.9, x1: 1235.05, posts: [[1234, 1363.5], [1234, 1366], [1230.5, 1363.5], [1230.5, 1366], [1227, 1363.5], [1227, 1366]] }
+export const hedges = [[1240.9, 1316.5, 1241.9, 1357.5], [1240.9, 1376, 1241.9, 1404]]
+{
+  const at = geo.solids.findIndex(([r]) => r.length > 40 && r.some(([x, y]) => Math.hypot(x - 1235.2, y - 1359.6) < 0.3) && r.some(([x, y]) => Math.hypot(x - 1235.1, y - 1378.3) < 0.3))
+  const cut = (ring, z, side) => ring.flatMap((p, i) => {
+    const q = ring[(i + 1) % ring.length], a = (p[1] - z) * side, b = (q[1] - z) * side, out = a >= 0 ? [p] : []
+    if (a * b < 0) out.push([p[0] + ((q[0] - p[0]) * a) / (a - b), z])
+    return out
+  })
+  if (at >= 0) {
+    const [ring] = geo.solids.splice(at, 1)[0]
+    geo.solids.push([cut(ring, gateway.z0, -1)], [cut(ring, gateway.z1, 1)])
+  }
+  for (const [x, z] of gateway.posts) geo.solids.push([[[x - 0.2, z - 0.2], [x + 0.2, z - 0.2], [x + 0.2, z + 0.2], [x - 0.2, z + 0.2]]])
+  for (const [a, b, c, d] of hedges) geo.solids.push([[[a, b], [c, b], [c, d], [a, d]]])
+}

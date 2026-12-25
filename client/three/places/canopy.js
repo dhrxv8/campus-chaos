@@ -180,6 +180,8 @@ export function build(root, { elevation }) {
     if (palm) all.push([x, y, palm[2] * (0.93 + 0.14 * Math.abs(Math.sin(y))), palm[2] > 9 ? 1.6 : 1.3, 1])
     else if (!row && !close(x, y)) all.push([x, y, 3.6, 1.9, 0])
   }
+  // Young street trees between Barrett and Rural Road, spaced as in the 2025 aerial.
+  for (let z = 1318; z < 1405; z += 4.1) if (z < 1359 || z > 1371) if (!close(1238.6, z)) if (Math.abs(z - 1364.7) > 3) all.push([1238.6, z, 2.5 + (z % 3) * 0.2, 0.8, 0])
   const cells = new Map()
   all.forEach((t, i) => {
     const key = Math.floor(t[0] / 32) + Math.floor(t[1] / 32) * 100, r = rng(i * 7 + 13)
