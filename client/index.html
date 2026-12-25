@@ -59,9 +59,10 @@
  <canvas id="world"></canvas>
  <header>
   <div id="stats" class="dark"></div>
-  <nav id="tools"><button data-do="social" aria-label="Campus life"><i data-icon="people"></i><span>Campus life</span></button><button data-do="missions"><i data-icon="star"></i><span>Missions</span></button><button data-do="map" aria-label="Map"><i data-icon="map"></i></button><button data-do="pause" aria-label="Menu"><i data-icon="menu"></i></button></nav>
+  <nav id="tools"><button data-do="games" aria-label="Mini games"><i data-icon="pad"></i><span>Games</span></button><button data-do="social" aria-label="Campus life"><i data-icon="people"></i><span>Campus life</span></button><button data-do="missions"><i data-icon="star"></i><span>Missions</span></button><button data-do="map" aria-label="Map"><i data-icon="map"></i></button><button data-do="pause" aria-label="Menu"><i data-icon="menu"></i></button></nav>
  </header>
  <button id="event" class="dark" data-do="event" hidden></button>
+ <div id="aura" class="dark" hidden></div>
  <div id="quest" class="dark" hidden></div>
  <section id="lesson" class="dark" hidden aria-live="polite"></section>
  <button id="mini" class="dark" data-do="map"><canvas width="432" height="276" id="radar"></canvas><span id="location"></span></button>
@@ -74,6 +75,7 @@
 <aside id="map-provider" hidden><img src="./geo/google.svg" alt="Google Maps"><span id="provider-source"></span></aside><aside id="credit"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · USGS 3DEP</aside><footer>Unofficial fan project, not affiliated with Arizona State University.</footer>
 <button id="ping" type="button" hidden></button>
 <aside id="phone" aria-label="Phone" hidden></aside>
+<section id="arcade" hidden></section>
 <div id="toast" role="status" hidden></div>
 <dialog id="dialog"><button aria-label="Close" class="square" data-do="close">×</button><h2 id="heading"></h2><div id="content"></div></dialog>
 <script type="importmap">{"imports":{"three":"/vendor/three.module.min.js"}}</script>

@@ -16,6 +16,8 @@ import {
   missionState,
 } from './missions.js'
 import { initPhone, openHandset, closeHandset, phoneAction, phoneTick, crewState, patrol } from './phone.js'
+import { initAura, auraTick } from './aura.js'
+import { initArcade, matchAction, arcadeTick, arcadeState, leaveMatch } from './arcade.js'
 export const idle = () => ({ x: 0, y: 0, run: false })
 export class Game {
   constructor(send) {
@@ -28,6 +30,8 @@ export class Game {
     initMissions(this)
     this.parked = garage()
     initPhone(this)
+    initArcade(this)
+    initAura(this)
   }
   add(id, data) {
     const look = clamp(Number.isFinite(data.look) ? data.look | 0 : 0, 0, 5)
@@ -59,6 +63,7 @@ export class Game {
       input: idle(),
       vehicle: 0,
       score: 0,
+      aura: 0,
     }
     if (this.players.size) {
       const a = this.players.size * 2.4,
@@ -72,6 +77,7 @@ export class Game {
   }
   remove(p) {
     closeHandset(this, p)
+    leaveMatch(this, p)
     leave(this, p)
     drop(this, p)
     leaveRoom(this, p)
@@ -83,7 +89,10 @@ export class Game {
     this.send(p, { t: 'tip', text })
   }
   action(p, a) {
-    if (a.t === 'phone') return phoneAction(this, p, a)
+    if (a.t === 'phone' && (!p.match || a.op === 'close')) return phoneAction(this, p, a)
+    if (a.t === 'match') return matchAction(this, p, a)
+    // Seated or watching, only social actions pass. Everything else belongs to the campus.
+    if (p.match && !['chat', 'emote', 'friend', 'scores', 'input'].includes(a.t)) return
     if(a.t==='jump' && !p.ride&&!p.vehicle&&p.seated==null&&p.energy>3&&this.time-(p.jumpAt??-1)>.8){p.jumpAt=this.time;p.energy-=2}
     if(a.t==='sit'){
       if(p.seated!=null){p.seated=null;return}
@@ -156,6 +165,8 @@ if (dodge(this, p, dt)) return
     })
     tasks(this, dt)
     phoneTick(this, dt)
+    arcadeTick(this, dt)
+    auraTick(this, dt)
   }
   snapshot(p, publicActors) {
     const near = (q) => Math.abs(q.x - p.x) < VIEW && Math.abs(q.y - p.y) < VIEW
@@ -193,6 +204,7 @@ if (dodge(this, p, dt)) return
         guide,
         ride,
         speaking,
+        aura: q.npc ? undefined : Math.round(q.aura / 100) * 100,
         jumpAt:q.jumpAt,seated:q.seated,sitSide:q.sitSide,skin:q.skin,features:q.features,shoes:q.shoes,pack:q.pack,
         x: +q.x.toFixed(2),
         y: +q.y.toFixed(2),
@@ -213,6 +225,7 @@ if (dodge(this, p, dt)) return
       ...socialState(this, p),
       ...missionState(this, p),
       crew: crewState(this, p),
+      ...arcadeState(this, p),
       parked: p.zone ? [] : this.parked.filter(near),
       players: [...this.players.values()].filter((q) => p !== q && near(q) && visible(p, q)).map(pub),
       npcs: p.zone ? [] : [...this.npcs, ...patrol(this)].filter(near).map(pub),

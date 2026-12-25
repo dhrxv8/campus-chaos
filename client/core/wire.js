@@ -11,6 +11,7 @@ const fields = [
   'guide',
   'ride',
   'kind',
+  'aura',
 ]
 const cached = [
   'parked',
@@ -27,6 +28,8 @@ const cached = [
   'partyHost',
   'crew',
   'private',
+  'match',
+  'matches',
 ]
 export function pack(s, cache) {
   const known = cache.people || new Map(),
@@ -56,6 +59,18 @@ export function pack(s, cache) {
       out[key] = s[key] ?? null
     }
   }
+  // A match changes a few fields at a time, so only those travel.
+  delete out.play
+  if (s.play || cache.play) {
+    const last = cache.play || {}, now = {}, delta = {}
+    for (const key of new Set([...Object.keys(last), ...Object.keys(s.play || {})])) {
+      const value = JSON.stringify(s.play?.[key] ?? null)
+      if (value !== 'null') now[key] = value
+      if (value !== (last[key] ?? 'null')) delta[key] = s.play?.[key] ?? null
+    }
+    cache.play = s.play && now
+    out.play = s.play ? delta : null
+  }
   return out
 }
 export function unpack(m, cache) {
@@ -82,6 +97,10 @@ export function unpack(m, cache) {
     if (Object.hasOwn(m, k)) cache[k] = m[k]
     else m[k] = cache[k]
   }
+  if (m.play) {
+    cache.play = { ...cache.play, ...m.play }
+    m.play = cache.play
+  } else if (m.play === null) cache.play = null
   m.players = m.players.map(expand)
   m.npcs = m.npcs.map((row) => ({ ...expand(row), npc: true }))
   cache.people = next

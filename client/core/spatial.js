@@ -1,7 +1,7 @@
 import { VOICE, dist, clamp } from './config.js'
 import { barrier } from './world.js'
 export function shared(a, b) {
-  return a.zone === b.zone && ((a.zone || '').startsWith('party:') || a.ride === b.id || b.ride === a.id)
+  return a.zone === b.zone && (/^(party|game):/.test(a.zone || '') || a.ride === b.id || b.ride === a.id)
 }
 // Crewmates hear each other anywhere. Everyone else needs to be close and on the same side of a door.
 export const audible = (a, b) =>

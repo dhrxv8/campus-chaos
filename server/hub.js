@@ -3,6 +3,7 @@ import { pack } from '../client/core/wire.js'
 import { closet, joinParty } from '../client/core/community.js'
 import { allow, joinCrew, openHandset, rememberBlock } from '../client/core/phone.js'
 import { Limiter } from '../client/core/safety.js'
+import { resume, joinMatch } from '../client/core/arcade.js'
 import { pair, voiceMessage } from './voice.js'
 import { randomBytes, randomInt } from 'node:crypto'
 import { Game, idle } from '../client/core/game.js'
@@ -21,6 +22,7 @@ export class Hub {
     this.profiles=profiles
     this.db = db
     this.report = report
+    this.auraBook = new Map()
     this.bans = new Set()
     this.rooms = new Map()
     this.sessions = new Map()
@@ -68,6 +70,7 @@ export class Hub {
       code = secret ? friendCode() : unique().slice(0, 6).toUpperCase()
     } while (this.rooms.has(code))
     const room = { code, clients, private: secret, bans: new Set(), g: new Game((p, m) => transmit(clients.get(p.id)?.ws ?? {}, m)) }
+    room.g.auraBook = this.auraBook
     room.g.best = this.db?.top
     room.g.record = this.db?.record
     room.g.report = (m) => this.report({ ...m, time: new Date().toISOString(), room: code })
@@ -83,6 +86,8 @@ export class Hub {
   enter(ws, { room, crew }, data, guest, ip, old) {
     const p = room.g.add(unique(), data),
       session = { cache: {}, p, room, ws, guest, ip, last: this.frame }
+    const key = ws.identity ?? data.guest
+    if (typeof key === 'string') room.g.keys.set(p, key)
     const saving=this.profiles?.attach(ws.identity,p)
     // Changing campus keeps your progress even when this guest has no saved profile.
     if (old) for (const k of ['chapter', 'cash', 'gpa', 'score', 'owned', 'energy', 'hunger', 'vibes', ...Object.keys(closet)]) p[k] = old[k]
@@ -94,7 +99,9 @@ export class Hub {
     room.g.host = room.private ? room.host : null
     transmit(ws, { t: 'welcome', id: p.id, room: room.code, private: room.private, saving:!!saving, champion: this.ballot?.champion() })
     if (crew) joinCrew(room.g, p, crew)
-    if (typeof data.party === 'string' && data.party) joinParty(room.g, p, data.party)
+    if (resume(room.g, p)) return
+    if (typeof data.match === 'string' && data.match) joinMatch(room.g, p, data.match)
+    else if (typeof data.party === 'string' && data.party) joinParty(room.g, p, data.party)
   }
   leave(ws) {
     const s = this.sessions.get(ws)

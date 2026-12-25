@@ -45,6 +45,7 @@ export function local(profile, notify) {
   p.chapter = chapterIndex(profile.save?.chapter)
   const { cash, gpa, score } = profile.save || {}
   if (Number.isFinite(cash) && Number.isFinite(gpa)) Object.assign(p, { cash, gpa, score: score || 0 })
+  if (Number.isFinite(profile.save?.aura)) p.aura = profile.save.aura
   if (profile.save?.style && profile.save.look === p.look) Object.assign(p, profile.save.style)
   let latest, old, received
   const tick = () => {
@@ -54,14 +55,14 @@ export function local(profile, notify) {
     notify(latest)
   }
   function sample() {
-    if (document.querySelector('dialog').open) return latest
+    if (document.querySelector('dialog').open && !latest.match) return latest
     const me = renderPlayer(latest.me, p.input, ((performance.now() - received) * TICK) / 1000)
     return animateSnapshot(latest, old, received, me)
   }
   g.tick(0)
   tick()
   const timer = setInterval(() => {
-    if (!document.querySelector('dialog').open) {
+    if (!document.querySelector('dialog').open || latest.match) {
       g.tick(1 / TICK)
       tick()
     }
@@ -143,6 +144,7 @@ export function connect(profile, notify) {
         guest: profile.guest,
         party: profile.party,
         private: profile.private,
+        match: profile.match,
       }),
     )
   ws.onclose = fallback

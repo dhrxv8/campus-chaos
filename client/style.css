@@ -1373,3 +1373,4 @@ body:has(#lesson:not([hidden])) #toast{top:40%}
 .three #game #lesson{pointer-events:none}
 .three #game #lesson button{pointer-events:auto}
 @media(max-aspect-ratio:1/1){#lesson{top:17.5%}}
+@media(max-width:430px){.three #game #tools{gap:4px}.three #game #tools button{padding:0;width:33px;min-width:33px;height:36px;justify-content:center}}

@@ -5,6 +5,7 @@ import { houseName } from '../core/houses.js'
 import { imagery } from '../geo/imagery.js'
 import { blocked } from '../geo/navigation.js'
 import * as T from 'three'
+import { arcadeStage } from './arcade.js'
 import { readingRoom } from './reading-room.js'
 import { approach } from './architecture.js'
 import { lights } from './district.js'
@@ -326,6 +327,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
   }
   let intro=null, stage, previewEnd=0, lens=null, faceYaw=0
   const framed = []
+  const arcade = arcadeStage(scene, (x, z) => approach(x, z, elevation) * unit, camera, () => { shake = 0.2 })
   function draw(state, t, look, keys) {
     const dt = clamp(t - prev, 0, 0.08)
     prev = t
@@ -346,13 +348,14 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
     ctx.clearRect(0, 0, w, h)
     const p = state?.me,
       zone = p ? p.zone : shot?.zone,
-      insideRoom = !!zone,
+      playing = arcade.sync(state),
+      insideRoom = !!zone && !playing,
       library = zone === 'hayden',
       party = insideRoom && (zone.startsWith('party:') || zone === 'bar')
     if (library && !reading) reading = readingRoom(scene)
     const room = library ? reading : commonRoom
     const height = (x, z) => (insideRoom ? 0 : approach(x, z, elevation) * unit)
-    const hour = state?.hour ?? shot?.hour ?? 15.34,
+    const hour = playing?.hour ?? state?.hour ?? shot?.hour ?? 15.34,
       phase = ((hour - 6) * Math.PI) / 12
     const brightness = clamp(Math.sin(phase) * 4 + 0.46, 0, 1),
       warm = clamp(1 - Math.abs(Math.sin(phase)) * 1.82, 0, 1)
@@ -360,6 +363,12 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
     commonRoom.visible = insideRoom && !library
     if (reading) reading.visible = library
     const cinematic = !p && !shot && intro !== null
+    if (playing) {
+      for (const list of [rigs, parking]) {
+        for (const a of list.values()) release(a.root || a)
+        list.clear()
+      }
+    }
     showcase.visible = !p && !shot && !cinematic
     if (cinematic && !stage) stage = opening(scene,height)
     if (stage) stage.root.visible = cinematic
@@ -377,10 +386,18 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
       : shot
         ? Math.min(86, shot.fov * Math.max(1, 1.21 / camera.aspect))
         : 47
-    fov = p ? fov + (desiredFov - fov) * (1 - Math.exp(-dt * 7)) : desiredFov
-    camera.fov = p && lens ? (lens.selfie ? 62 : 52) / lens.zoom : fov
+    fov = p && !playing ? fov + (desiredFov - fov) * (1 - Math.exp(-dt * 7)) : desiredFov
+        camera.fov = p && lens ? (lens.selfie ? 62 : 52) / lens.zoom : fov
     camera.updateProjectionMatrix()
-    if (cinematic) {
+    if (playing) {
+      if (hero) hero.visible = false
+      hearing.visible = target.visible = false
+      lastZone = p.zone
+      arcade.frame(state, t, dt, focus, (at, ...rest) => {
+        const a = project(at.x / unit, at.y, at.z / unit)
+        if (a.visible) label(ctx, a.x, a.y, ...rest)
+      })
+    } else if (cinematic) {
       if (hero) hero.visible = false
       stage.frame(t,intro,camera,focus)
     } else if (!p && shot) {
@@ -527,7 +544,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
             ctx,
             a.x,
             a.y,
-            (q.guide ? '★ GUIDE  ' : '') + (q.speaking ? '◖))  ' : '') + q.name,
+            (q.guide ? '★ GUIDE  ' : '') + (q.speaking ? '◖))  ' : '') + q.name + (Math.abs(q.aura) >= 100 ? '  ✦' + q.aura.toLocaleString('en-US') : ''),
             q.speaking ? '#7cffbd' : '#ffdc74',
           )
         const speech = state.bubbles.get(q.id)
@@ -612,7 +629,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
     if (!p) {
       hearing.visible = target.visible = false
     }
-    contact.visible = !shot && !cinematic
+    contact.visible = !shot && !cinematic && !playing
     contact.position.copy(focus)
     contact.position.y += 0.023
     contact.scale.setScalar(p?.vehicle >= 4 ? 2.1 : 1)
@@ -650,11 +667,12 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
     scene.fog.density = shot?.eye[1] > 16 ? 0.00275 : quality === 'low' ? 0.009 : 0.0064
     scene.fog.color.set(0x1b2035).lerp(haze, brightness)
 
-    streamTiles(!insideRoom && !!(p || shot) && !document.querySelector?.('#big'), campus)
+    streamTiles(!insideRoom && !playing && !!(p || shot) && !document.querySelector?.('#big'), campus)
     grade.draw(lightDir, brightness, t)
   }
   return {
     draw,
+    arcade,
     cinematic: elapsed => {intro = elapsed},
     preview: () => { previewEnd = performance.now()/1000 + 2.5 },
     quality: () => quality,
