@@ -17,7 +17,7 @@ for(const [kind,w,name,points,bridge,id] of g.lines)if(bridge)collect(kind,[poin
 for(const [,p,,name] of g.buildings)collect('house',p,0,name)
 for(const [p] of g.walls)collect('wall',[p],.2)
 // Real ground cover under the mapped paths and roads, from 2025 aerial photography.
-const cover=new Grid(),tones={1:'#7f9a55',2:'#7d6c52',4:'#b9846a',5:'#a89d90',6:'#7a7672',7:'#3fa9c4'},layers=[]
+const cover=new Grid(),tones={1:'#7f9a55',2:'#7d6c52',3:'#ab9478',4:'#b9846a',5:'#a89d90',6:'#7a7672',7:'#3fa9c4'},layers=[]
 for(const [kind,rows] of ground)for(const rings of rows){
  const f={kind,rings,order:layers.length};layers.push(f);cover.add(f,rings[0],.5)
 }
@@ -106,7 +106,7 @@ export function drawDistrict(c,x,y,w,h,map=false){
  if(!map)for(const [kind,ring] of plazas){
   if(ring.every(p=>p[0]<x-1)||ring.every(p=>p[0]>x+w+1)||ring.every(p=>p[1]<y-1)||ring.every(p=>p[1]>y+h+1))continue
   c.beginPath();ring.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.closePath()
-  if(kind!==4){c.lineWidth=.34;c.strokeStyle='#c0b4a5';c.stroke()}
+  if(kind!==4&&kind!==3){c.lineWidth=.34;c.strokeStyle='#c0b4a5';c.stroke()}
   c.fillStyle=tones[kind];c.fill()
  }
 }

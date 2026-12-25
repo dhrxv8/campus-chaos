@@ -4,6 +4,7 @@ import { group, cyl, rod, texture, bake } from './geometry.js'
 import { surface } from './materials.js'
 import { rng } from '../core/config.js'
 import { trees } from '../core/world.js'
+import { inMall } from '../geo/planting.js'
 
 // Separate leaflets on a bent ribbon give each palm a feathered silhouette.
 export function palmLeaf() {
@@ -224,6 +225,7 @@ export function groves(root, elevation) {
     shadows.push([x, y + 0.019, z, a, 2.46 * size])
   }
   for (const { x, y: z, type, row, garden, h } of trees) {
+    if (row && !inMall({ row, x })) continue
     if (!row && !garden) continue // drawn by places/canopy.js at the measured size
     const y = elevation(x, z)
     if (row) {

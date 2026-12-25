@@ -1,7 +1,7 @@
 // Trees where the lidar survey saw them, at their measured height and crown width.
 // Rendering only. Instances are refilled around the player at three levels of detail.
 import * as T from 'three'
-import { canopy } from '../../geo/landscape.js'
+import { canopy, inMall } from '../../geo/planting.js'
 import { trees } from '../../core/world.js'
 import { frame } from '../landmarks/stadium.js'
 import { cleared, palmRows } from '../../geo/plazas.js'
@@ -174,7 +174,9 @@ export function build(root, { elevation }) {
   const inRow = (x, y) => y > 956 && y < 1001 && palmRows.find(([a, b]) => x > a && x < b)
   // Nothing grows inside the football bowl.
   const bowl = (x, y) => { const c = Math.cos(frame.turn), s = Math.sin(frame.turn), a = x - frame.x, b = y - frame.z; return Math.abs(a * c - b * s) < 43 && Math.abs(a * s + b * c) < 60 }
-  const all = canopy.filter(([x, y]) => !inRow(x, y) && !bowl(x, y) && !cleared.some(([a, b, c, d]) => x > a && x < c && y > b && y < d))
+  // The mapped palm rows are drawn on their own, so the survey's copies of them are skipped.
+  const rows = trees.filter(inMall), twin = (x, y) => rows.some((t) => Math.abs(t.x - x) < 1.7 && Math.abs(t.y - y) < 1.7)
+  const all = canopy.filter(([x, y]) => !inRow(x, y) && !twin(x, y) && !bowl(x, y) && !cleared.some(([a, b, c, d]) => x > a && x < c && y > b && y < d))
   for (const { x, y, row } of trees) {
     const palm = inRow(x, y)
     if (palm) all.push([x, y, palm[2] * (0.93 + 0.14 * Math.abs(Math.sin(y))), palm[2] > 9 ? 1.6 : 1.3, 1])
@@ -186,7 +188,7 @@ export function build(root, { elevation }) {
   all.forEach((t, i) => {
     const key = Math.floor(t[0] / 32) + Math.floor(t[1] / 32) * 100, r = rng(i * 7 + 13)
     if (!cells.has(key)) cells.set(key, [])
-    cells.get(key).push({ x: t[0], z: t[1], y: elevation(t[0], t[1]), h: t[2], r: t[3], kind: t[4], turn: r() * 6.283, fine: i % 5 < 2, tone: new T.Color(i % 5 < 2 ? olives[i % 4] : greens[i % 6]).multiplyScalar(0.86 + r() * 0.3), lean: r() })
+    cells.get(key).push({ x: t[0], z: t[1], y: elevation(t[0], t[1]), h: t[2], r: t[3], kind: t[4], turn: r() * 6.283, type: t[5], fine: t[5] === 'fine' || i % 5 < 2, tone: new T.Color(t[5] === 'fine' || i % 5 < 2 ? olives[i % 4] : greens[i % 6]).multiplyScalar(0.86 + r() * 0.3), lean: r() })
   })
   const time = { value: 0 }
   const [leaf, airy] = [false, true].map((fine) => soften(new T.MeshStandardMaterial({ map: foliage(fine), vertexColors: true, alphaTest: 0.36, side: T.DoubleSide, roughness: 0.95, envMapIntensity: 0.6 }), time, fine ? '.026' : '.018'))
@@ -213,7 +215,7 @@ export function build(root, { elevation }) {
     [make(fanCrown(rand, 28, 18, 2), fan, 700, false), make(pole2, husk, 700, false)],
     [make(fanCrown(rand, 15, 6, 1), fan, 3000, false), make(pole2, husk, 3000, false)],
   ]
-  const walk = trees.filter((t) => t.row)
+  const walk = trees.filter(inMall)
   // Vista del Sol's palm walk is planted with date palms too, as photographed.
   const date = (x, z) => (x > 1078 && x < 1118 && z > 1455 && z < 1562) || walk.some((t) => Math.abs(t.x - x) < 9 && Math.abs(t.y - z) < 9)
   const blot = make(new T.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({
@@ -239,7 +241,7 @@ export function build(root, { elevation }) {
       const d = Math.hypot(t.x - x, t.z - z), k = d < reach[0] ? 0 : d < reach[1] ? 1 : d < reach[2] ? 2 : 3
       if (k > 2) continue
       const [leaves, stem, head, pole] = levels[k]
-      if (t.kind === 1 && !(t.date ??= date(t.x, t.z) ? 1 : 2) || t.date === 2) {
+      if (t.kind === 1 && !(t.date ??= t.type === 'date' || (!t.type && date(t.x, t.z)) ? 1 : 2) || t.date === 2) {
         const [top, stem2] = fans[k], s = Math.max(0.8, Math.min(1.25, 0.62 + t.r * 0.42)), w = 0.8 + t.lean * 0.35
         put(stem2, t.x, t.y + t.h * 0.46, t.z, t.turn, w, t.h * 0.92, w)
         put(top, t.x, t.y + t.h * 0.92, t.z, t.turn, s, s, s)
@@ -248,8 +250,8 @@ export function build(root, { elevation }) {
         put(pole, t.x, t.y + t.h * 0.46, t.z, t.turn, 0.8 + t.lean * 0.25, t.h * 0.92, 0.8 + t.lean * 0.25)
         put(head, t.x, t.y + t.h * 0.92 - 0.1, t.z, t.turn, s, s, s)
       } else {
-        const shrub = t.kind === 2, tall = shrub ? t.h * 0.52 : Math.max(t.h * 0.27, Math.min(t.h * 0.36, t.r * 0.95)), w = t.r * (shrub ? 1 : 1.06)
-        put(t.fine && !shrub ? wisps[k] : leaves, t.x, t.y + t.h - tall * 1.02, t.z, t.turn, w, tall, w, t.tone)
+        const shrub = t.kind === 2, tall = shrub ? t.h * 0.62 : Math.max(t.h * 0.27, Math.min(t.h * 0.36, t.r * 0.95)), w = t.r * (shrub ? 1 : 1.06)
+        put(t.fine && !shrub ? wisps[k] : leaves, t.x, shrub ? t.y + tall * 0.44 : t.y + t.h - tall * 1.02, t.z, t.turn, w, tall, w, t.tone)
         if (!shrub) put(stem, t.x, t.y - 0.04, t.z, t.turn, w * 0.9, t.h * 0.92, w * 0.9)
       }
       if (k < 2) put(blot, t.x, t.y + 0.03, t.z, 0, t.r * 0.9, 1, t.r * 0.9)

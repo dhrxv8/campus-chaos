@@ -1,6 +1,15 @@
 // Ground of the Old Main lawn, measured from public-domain USDA NAIP 2025 photography: brick walks (4),
 // lawns (1) and planted beds (2). Drawn with straight edges over the mapped paths.
 export const plazas=[
+ // Hassayampa: bare tan ground under the trees beside the tracks, then pale paving along Mohave Hall.
+ [3,[[1042,1356.2],[1053.3,1344.3],[1064,1336.7],[1070.5,1337],[1071,1346],[1076.7,1360.3],[1060.4,1361.2],[1048.3,1359.8]]],
+ [5,[[1040,1357.5],[1042,1356.2],[1048.3,1359.8],[1060.4,1361.2],[1076.7,1360.3],[1078.3,1362],[1078.3,1368],[1037.5,1368]]],
+ // The palm lawn between Hassayampa and Barrett, cut by a diagonal brick path.
+ [1,[[1089.8,1367.4],[1113.6,1367.4],[1113.6,1387],[1089.8,1387]]],
+ [4,[[1087.6,1364.6],[1089,1363.8],[1106,1387.6],[1104.2,1387.6]]],
+ // W. P. Carey courts: concrete paving, and the palm bed below the C Wing.
+ [5,[[784.8,1297],[803,1297],[810.6,1304],[793.5,1320.7],[810.8,1337.6],[806,1344],[784.8,1344]]],
+ [2,[[829,1322],[828.4,1330],[823,1336.6],[815,1340.6],[811.2,1338.2]]],
  // McCord Hall court: pale concrete between the two curved wings.
  [5,[[826,1303.5],[838,1302],[846,1298.2],[853,1292.4],[857,1291.8],[858,1302],[855.5,1311],[851.7,1317.6],[845.6,1324.7],[840,1328],[829,1331]]],
  [4,[[778.4,957.4],[826.2,957.4],[826.2,1003.2],[778.4,1003.2]]],

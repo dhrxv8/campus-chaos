@@ -3,7 +3,7 @@
 import * as T from 'three'
 import { geo } from '../../geo/tempe.js'
 import { massing } from '../../geo/massing.js'
-import { canopy } from '../../geo/landscape.js'
+import { canopy } from '../../geo/planting.js'
 import { blocked, contains, elevation, trees, benches, walkLamps } from '../../geo/navigation.js'
 import { places } from '../../core/world.js'
 import { mesh, painted, texture } from '../geometry.js'

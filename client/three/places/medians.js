@@ -2,7 +2,7 @@
 // survey saw trees standing in the gap. Rendering only.
 import * as T from 'three'
 import { geo } from '../../geo/tempe.js'
-import { canopy } from '../../geo/landscape.js'
+import { canopy } from '../../geo/planting.js'
 const near = new Map(), key = (x, z) => Math.floor(x / 8) + Math.floor(z / 8) * 1000
 for (const [x, z] of canopy) { const k = key(x, z); if (!near.has(k)) near.set(k, []); near.get(k).push([x, z]) }
 const treeBy = (x, z, r) => { for (let i = -2; i < 3; i++) for (let j = -2; j < 3; j++) for (const [u, v] of near.get(key(x, z) + i + j * 1000) || []) if (Math.hypot(u - x, v - z) < r) return true; return false }
