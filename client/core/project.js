@@ -248,7 +248,7 @@ export const project = {
       ...base,
       title: r.caught ? 'Caught.' : 'They got away with it.',
       line: 'It was ' + named(r.secret) + '. ' + (r.accused ? 'You all blamed ' + named(r.accused) + '.' : 'The vote was a tie, like every group decision.'),
-      roster: all.map((q) => ({ name: q.name, me: q === p, tag: (r.tally.get(q.id) || 0) + ' votes', bad: q.id === r.secret })),
+      roster: all.map((q) => ({ name: q.name, me: q === p, tag: (r.tally.get(q.id) || 0) + (r.tally.get(q.id) === 1 ? ' vote' : ' votes'), bad: q.id === r.secret })),
     }
   },
 }
