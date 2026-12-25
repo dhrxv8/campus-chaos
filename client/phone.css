@@ -148,7 +148,7 @@
 #pocketBadge{position:absolute;top:-7px;right:-6px}
 .phone-up #feed{right:362px!important;bottom:36px!important}
 .phone-up #comms{visibility:hidden}
-#campusPick{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:11px;flex:none}
+#campusPick{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:11px 0;flex:none}
 #inviteField:not([hidden])+#campusPick{display:none}
 #campusPick label,.three #campusPick label{margin:0;padding:9px 11px;border-radius:7px;border:1px solid #ffffff30;background:#ffffff12;display:grid;gap:1px;cursor:pointer;color:#fff;font-size:14px;line-height:1.25}
 #campusPick b{color:inherit}

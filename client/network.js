@@ -132,7 +132,7 @@ export function connect(profile, notify) {
     fallback()
     return net
   }
-  timeout = setTimeout(fallback, 4000)
+  timeout = setTimeout(fallback, 9000)
   ws.onopen = () =>
     ws.send(
       JSON.stringify({

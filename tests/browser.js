@@ -31,7 +31,7 @@ try {
       if (msg.type() === 'error' && msg.text().includes('Shader')) errors.push(msg.text())
     })
     await page.goto(link)
-    await page.locator('body.three').waitFor()
+    await page.locator('body.three').waitFor({ state: 'attached' })
     if (!link.includes('?room=')) await page.click('#bypass')
     await page.locator('#nick').fill(name)
     await page.click('#play')
