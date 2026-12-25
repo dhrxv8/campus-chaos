@@ -1,9 +1,12 @@
-// Greek village, Mill Avenue and off-campus buildings.
+// Greek village, Mill Avenue and off-campus buildings. Each part has its own file.
+import { night } from './town-kit.js'
+import * as village from './greek-village.js'
+import * as street from './mill-avenue.js'
 // OSM building ids whose walls and roof this file draws itself. blocks() skips them.
-export const owns = []
+export const owns = [...village.ids, ...street.ids]
 // [name pattern, facade style, wall colour, roof colour?, shop?] tried before finishes.js.
 export const looks = []
-// root is in game units (1 unit = 1.6 m), y up. Returns an optional per-frame update.
-export function build(root, { geo, elevation, m }) {
-  return null // or (t, day, x, z) => {}
+export function build(root, tools) {
+  const updates = [village.village(root, tools), street.avenue(root, tools)]
+  return (t, day, x, z) => { night(day); for (const fn of updates) fn(t, day, x, z) }
 }

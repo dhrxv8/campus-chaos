@@ -336,5 +336,24 @@
   ],
   "fov": 60,
   "clear": true
- }
+ },
+ {"id": "gr-glv-air", "name": "Greek village from the air", "eye": [33.417827, -111.926089, 48], "aim": [33.418751, -111.925333, 2], "fov": 58, "hour": 10.5, "clear": true},
+ {"id": "gr-glv-lawn", "name": "Greek village lawn", "eye": [33.418491, -111.925745, 1.8], "aim": [33.418981, -111.925419, 4], "fov": 68},
+ {"id": "gr-glv-lawn2", "name": "Greek village second lawn", "eye": [33.418217, -111.924834, 1.8], "aim": [33.418505, -111.925229, 4], "fov": 68},
+ {"id": "gr-glv-walk", "name": "Greek village promenade", "eye": [33.418197, -111.925986, 1.8], "aim": [33.418246, -111.925264, 4.5], "fov": 66},
+ {"id": "gr-glv-street", "name": "Greek village on Rural Road", "eye": [33.418289, -111.926262, 1.9], "aim": [33.418751, -111.926021, 5], "fov": 66},
+ {"id": "gr-glv-terrace", "name": "Greek village on Terrace Road", "eye": [33.419299, -111.925436, 1.9], "aim": [33.418924, -111.925229, 5.5], "fov": 68},
+ {"id": "gr-glv-door", "name": "A chapter house porch", "eye": [33.419133, -111.925281, 1.7], "aim": [33.419039, -111.925419, 3], "fov": 62},
+ {"id": "gr-glv-night", "name": "Greek village at night", "eye": [33.418491, -111.925745, 1.8], "aim": [33.418981, -111.925419, 4], "fov": 68, "hour": 21},
+ {"id": "gr-glv-hall", "name": "Greek village community center", "eye": [33.419717, -111.925608, 1.9], "aim": [33.419544, -111.925917, 5], "fov": 66},
+ {"id": "gr-mill-air", "name": "Mill Avenue from the air", "eye": [33.422545, -111.941005, 60], "aim": [33.424492, -111.939714, 2], "fov": 62, "hour": 10.5, "clear": true},
+ {"id": "gr-mill-6", "name": "Mill Avenue south of 6th Street", "eye": [33.424406, -111.939895, 1.8], "aim": [33.423886, -111.940127, 4], "fov": 68},
+ {"id": "gr-mill-5", "name": "Mill Avenue at 5th Street, east side", "eye": [33.425617, -111.940127, 1.8], "aim": [33.425185, -111.939783, 4], "fov": 70},
+ {"id": "gr-mill-w", "name": "Mill Avenue west shops", "eye": [33.424752, -111.939904, 1.8], "aim": [33.425185, -111.940196, 3.6], "fov": 68},
+ {"id": "gr-mill-walk", "name": "Mill Avenue pavement", "eye": [33.424752, -111.939876, 1.75], "aim": [33.425185, -111.939852, 2.6], "fov": 64},
+ {"id": "gr-mill-night", "name": "Mill Avenue at night", "eye": [33.424377, -111.940007, 2], "aim": [33.425213, -111.940076, 5], "fov": 68, "hour": 21},
+ {"id": "gr-mill-night2", "name": "Mill Avenue east side at night", "eye": [33.423973, -111.940102, 1.8], "aim": [33.42429, -111.939818, 3.4], "fov": 66, "hour": 21},
+ {"id": "gr-mill-north", "name": "Mill Avenue north of 5th Street", "eye": [33.425502, -111.940024, 2], "aim": [33.426367, -111.940024, 5], "fov": 70, "hour": 17},
+ {"id": "gr-flour", "name": "Hayden Flour Mill and silos", "eye": [33.428387, -111.940076, 2], "aim": [33.428993, -111.939474, 13], "fov": 66, "hour": 16.5, "clear": true},
+ {"id": "gr-flour-air", "name": "Hayden Flour Mill from the air", "eye": [33.428315, -111.940231, 40], "aim": [33.428964, -111.939439, 10], "fov": 55, "hour": 10.5, "clear": true}
 ]
