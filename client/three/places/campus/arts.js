@@ -168,9 +168,9 @@ function art(k, rows) {
 // ---- Central Plant: louvred bays between concrete blades that curve out over brick ----
 function plant(k, rows) {
   const id = 29215860, blade = 0xc7ad93, louvre = 0xd8c29a, brick = 0xc9a288
-  const b = k.tower(rows[id][0], () => [{ h: 4.6, mat: 'brick', hex: brick }, { mat: 'paint', hex: 0x8a7458, louvres: { every: 0.42, h: 0.2, out: 0.3, gap: 0.45, hex: louvre } }], { roof: 0x9c958b, parapet: { h: 1.1, w: 0.9, out: 0.95, hex: blade } })
+  const b = k.tower(rows[id][0], () => [{ h: 4.6, mat: 'brick', hex: brick }, { mat: 'paint', hex: 0x8a7458, louvres: { every: 0.42, h: 0.2, out: 0.3, gap: 0.45, hex: louvre } }], { main: 7.74, tiers: [], roof: 0x9c958b, parapet: { h: 0.7, w: 0.9, out: 0.95, hex: blade } })
   for (const e of k.edges.filter((e) => e.id === id && !e.level)) {
-    const n = Math.round(e.l / (3 * M)), mid = b.high + 4.6 * M, top = b.main + 0.9
+    const n = Math.round(e.l / (3 * M)), mid = b.high + 4.6 * M, top = b.main + 0.45
     k.on(e, e.l / 2, mid, 0.25, e.l, 0.3, 0.5, blade)
     for (let i = 0; i <= n; i++) {
       const u = Math.min(e.l - 0.15, Math.max(0.15, (i * e.l) / n)), on = (y0, y1, out) => k.on(e, u, (y0 + y1) / 2, out / 2, 0.26, y1 - y0, out, blade, 'frlu')
@@ -810,23 +810,23 @@ const campus = (n) => commons(`Architecture, Arizona State University Campus, Te
 export const buildings = [
   { ids: [28930749], name: 'Durham Hall', match: 'matched', refs: ['https://ayerssaintgross.com/work/project/arizona-state-university-durham-hall/', 'https://news.asu.edu/20220428-university-news-hailing-reborn-hall'], build: durham },
   { ids: [554566584], name: 'Student Pavilion', match: 'approximate', refs: ['https://archello.com/nl/project/arizona-state-university-student-pavilion', 'https://hga.com/projects/arizona-state-university-student-pavilion/'], build: pavilion },
-  { ids: [30406689], name: 'University Club', match: 'approximate', refs: [commons('2021 Arizona State University, Tempe Campus, University Club.jpg'), campus(152), campus(325)], build: club },
+  { ids: [30406689], name: 'University Club', match: 'matched', refs: [commons('2021 Arizona State University, Tempe Campus, University Club.jpg'), campus(152), campus(325)], build: club },
   { ids: [28822379], name: 'Art Building', match: 'matched', refs: [commons('Arizona State University, Tempe Main Campus, Tempe, AZ - panoramio (133).jpg'), pinter(14), pinter(17), pinter(19)], build: art },
-  { ids: [29215860], name: 'Central Plant', match: 'approximate', refs: [commons('Arizona State University Campus, Tempe, Arizona - panoramio (76).jpg')], build: plant },
+  { ids: [29215860], name: 'Central Plant', match: 'matched', refs: [commons('Arizona State University Campus, Tempe, Arizona - panoramio (76).jpg')], build: plant },
   { ids: [28822637], name: 'Memorial Union', match: 'matched', refs: ['https://tours.asu.edu/tempe/memorial-union', 'https://commons.wikimedia.org/wiki/Category:Memorial_Union_(Arizona_State_University)'], build: union },
   { ids: [12350155], name: 'Coor Hall', match: 'matched', refs: ['https://commons.wikimedia.org/wiki/Category:Lattie_F._Coor_Hall'], build: coor },
   { ids: [18100432], name: 'Fulton Center', match: 'matched', refs: ['https://commons.wikimedia.org/wiki/Category:Fulton_Center_(Arizona_State_University)'], build: fulton },
-  { ids: [29216912], name: 'School of Human Evolution and Social Change', match: 'approximate', refs: ['https://commons.wikimedia.org/wiki/File:Industrial_Arts_Building_(Tempe,_Arizona).jpg'], build: evolution },
+  { ids: [29216912], name: 'School of Human Evolution and Social Change', match: 'matched', refs: ['https://commons.wikimedia.org/wiki/File:Industrial_Arts_Building_(Tempe,_Arizona).jpg'], build: evolution },
   { ids: [28822215], name: 'Music Building', match: 'matched', refs: ['https://commons.wikimedia.org/wiki/Category:Music_Building_(Arizona_State_University)'], build: music },
-  { ids: [12350154], name: 'Nelson Fine Arts Center', match: 'approximate', refs: ['https://commons.wikimedia.org/wiki/Category:Arizona_State_University_Art_Museum'], build: nelson },
-  { ids: [28822368], name: 'Neeb Hall', match: 'approximate', refs: ['https://commons.wikimedia.org/wiki/File:Arizona_State_University,_Tempe_Main_Campus,_Tempe,_AZ_-_panoramio_(93).jpg'], build: neeb },
+  { ids: [12350154], name: 'Nelson Fine Arts Center', match: 'matched', refs: ['https://commons.wikimedia.org/wiki/Category:Arizona_State_University_Art_Museum'], build: nelson },
+  { ids: [28822368], name: 'Neeb Hall', match: 'matched', refs: ['https://commons.wikimedia.org/wiki/File:Arizona_State_University,_Tempe_Main_Campus,_Tempe,_AZ_-_panoramio_(93).jpg'], build: neeb },
   { ids: [554566585], name: 'Murdock Lecture Hall', match: 'approximate', refs: ['https://commons.wikimedia.org/wiki/Category:Murdock_Lecture_Hall'], build: murdock },
   { ids: [30406705], name: 'Student Health Services', match: 'approximate', refs: ['https://commons.wikimedia.org/wiki/Category:Health_Service_Building_(Arizona_State_University)'], build: health },
-  { ids: [28822451, 28822457, 1125253247], name: 'College of Design', match: 'approximate', refs: ['https://commons.wikimedia.org/wiki/Category:College_of_Design_North'], build: design },
-  { ids: [28822362], name: 'Stauffer Communication Arts', match: 'approximate', refs: ['https://commons.wikimedia.org/wiki/Category:Stauffer_Communication_Arts_Building'], build: stauffer },
-  { ids: [1484828002], name: 'Wilson Hall', match: 'approximate', refs: ['https://news.asu.edu/20250114-university-news-new-facilities-focus-enhancing-university-experience'], build: wilson },
+  { ids: [28822451, 28822457, 1125253247], name: 'College of Design', match: 'matched', refs: ['https://commons.wikimedia.org/wiki/Category:College_of_Design_North'], build: design },
+  { ids: [28822362], name: 'Stauffer Communication Arts', match: 'matched', refs: ['https://commons.wikimedia.org/wiki/Category:Stauffer_Communication_Arts_Building'], build: stauffer },
+  { ids: [1484828002], name: 'Wilson Hall', match: 'matched', refs: ['https://news.asu.edu/20250114-university-news-new-facilities-focus-enhancing-university-experience'], build: wilson },
   { ids: [1123220741], name: 'University Gateway', match: 'approximate', refs: ['https://news.asu.edu/20250114-university-news-new-facilities-focus-enhancing-university-experience'], build: gateway },
-  { ids: [30406737], name: 'Piper Writers House', match: 'approximate', refs: ["https://commons.wikimedia.org/wiki/Category:Virginia_G._Piper_Writers_House"], build: piper },
-  { ids: [30421471, 257009013], name: 'University Center', match: 'approximate', refs: ['https://commons.wikimedia.org/wiki/Category:University_Center_(Arizona_State_University)'], build: center },
+  { ids: [30406737], name: 'Piper Writers House', match: 'matched', refs: ["https://commons.wikimedia.org/wiki/Category:Virginia_G._Piper_Writers_House"], build: piper },
+  { ids: [30421471, 257009013], name: 'University Center', match: 'matched', refs: ['https://commons.wikimedia.org/wiki/Category:University_Center_(Arizona_State_University)'], build: center },
   { ids: [30407351, 28822327, 28740179, 30420080, 1327767000], name: 'Campus garages', match: 'approximate', refs: ['https://azbigmedia.com/real-estate/mccarthy-completes-mill-avenue-parking-structure-for-asu/', 'https://commons.wikimedia.org/wiki/Category:Parking_garages_at_Arizona_State_University_Tempe_campus'], build: garages },
 ]

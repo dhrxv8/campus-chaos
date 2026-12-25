@@ -134,9 +134,9 @@ function mcclintock(k, rows) {
 }
 
 export const buildings = [
-  { ids: [30406539], name: 'Cowden Family Resources', match: 'approximate', refs: ['https://tours.asu.edu/tempe/cowden-family-resources'], build: cowden },
-  { ids: [28822952], name: 'Center for Family Studies', match: 'approximate', refs: ['https://tours.asu.edu/tempe/center-family-studies'], build: family },
-  { ids: [56414], name: 'McClintock Hall', match: 'approximate', refs: ['https://tours.asu.edu/tempe/mcclintock-hall'], build: mcclintock },
-  { ids: [900000001, 900000002, 900000003, 900000004], name: 'Best Hall', match: 'approximate', refs: ['https://tours.asu.edu/tempe/best-hall'], build: best },
-  { ids: [900000005, 900000006, 900000007], name: 'Irish Hall', match: 'approximate', refs: ['https://tours.asu.edu/tempe/irish-hall'], build: irish },
+  { ids: [30406539], name: 'Cowden Family Resources', match: 'matched', refs: ['https://tours.asu.edu/tempe/cowden-family-resources'], build: cowden },
+  { ids: [28822952], name: 'Center for Family Studies', match: 'matched', refs: ['https://tours.asu.edu/tempe/center-family-studies'], build: family },
+  { ids: [56414], name: 'McClintock Hall', match: 'matched', refs: ['https://tours.asu.edu/tempe/mcclintock-hall'], build: mcclintock },
+  { ids: [900000001, 900000002, 900000003, 900000004], name: 'Best Hall', match: 'matched', refs: ['https://tours.asu.edu/tempe/best-hall'], build: best },
+  { ids: [900000005, 900000006, 900000007], name: 'Irish Hall', match: 'matched', refs: ['https://tours.asu.edu/tempe/irish-hall'], build: irish },
 ]

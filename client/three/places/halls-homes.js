@@ -20,11 +20,13 @@ function vista(root, m) {
   const volume = (id) => (e) => {
     const c = [e.mid[0] - e.n[0] * 1.6, e.mid[1] - e.n[1] * 1.6], q = Math.abs(Math.round(c[0] / 7) * 7 + Math.round(c[1] / 7) * 13 + (id % 5)) % 10
     const tall = id === 256986553 || id === 256986550
-    const hex = q < 2 && !tall ? olive : q === 2 && !tall ? rust : q < 5 ? taupe : white
+    const flat = id === villas // the Villas are only white panels and olive bays
+    const hex = flat ? (q < 4 && e.l < 16 ? olive : 0xe9e2d6) : q < 2 && !tall ? olive : q === 2 && !tall ? rust : q < 5 ? taupe : white
     // Published photos: smooth render in cream and tan volumes, slate inner bays, paired windows in
     // shallow recesses, and a glazed ground floor under a wide white canopy on the two tall blocks.
     const rooms = { type: 'open', mat: 'stucco', hex: tall && e.l < 5 ? slate : hex, bay: 3.9, storey: 3.2, margin: 0.8, win: { w: 1.9, h: 1.6, sill: 0.85, in: 0.2, cols: 2, frame: 0x4d4a47, reveal: 0xd9cbb2 } }
     if (e.l < 2.6) return [{ mat: 'stucco', hex }]
+    if (flat) return [{ ...rooms, bay: hex === olive ? 3.2 : 5.5, win: { ...rooms.win, w: hex === olive ? 1.9 : 1, h: hex === olive ? 2 : 1.6, in: hex === olive ? 0.45 : 0.15, cols: hex === olive ? 2 : 1 }, bands: { h: 0.04, out: 0.012, hex: hex === olive ? 0x7d7d49 : 0xb9b0a2, first: 1 } }]
     return tall ? [{ h: 4.6, type: 'curtain', col: 1.6, lines: [0.7], frame: 0x4d4a47, bands: { at: 'top', h: 0.45, out: 1.9, hex: 0xf4efe4 } }, rooms] : [{ ...rooms, bands: { h: 0.04, out: 0.012, hex: 0xb7a78e, first: 1 } }]
   }
   for (const id of [...vistas, villas]) for (const row of find(id)) k.tower(row, volume(id), { roof: 0xeeebe4, storey: 3.2, parapet: { h: 0.6, w: 0.3, out: 0.06, hex: 0xf4efe4 } })
@@ -39,6 +41,14 @@ function vista(root, m) {
       k.pane(e, e.l / 2, y + 0.82, 0.03, w * 0.6, 1.45, 'glass')
     }
   }
+  // The two tall blocks face the palm walk with tall plain fins from the canopy to a thin overhanging roof.
+  for (const e of k.edges) if ([256986553, 256986550].includes(e.id) && !e.level && e.l > 25) {
+    const y0 = e.base + 4.6 * M, n = Math.round(e.l / 3.9)
+    for (let i = 0; i <= n; i++) k.on(e, Math.min(e.l - 0.35, Math.max(0.35, i * e.l / n)), (y0 + e.y1) / 2, 0.42, 0.62, e.y1 - y0, 0.84, 0xf0e6d4, 'frl')
+    k.on(e, e.l / 2, e.y1 + 0.1, 0.7, e.l + 1.2, 0.2, 1.4, 0xd9b98c, 'frltu')
+  }
+  // Cream shades with orange lining over the cafe tables between them.
+  k.patio(1079.6, 1468, 1081, 1494, 0xe8b27c, { step: 5.2, max: 5 }); k.patio(1087.4, 1470, 1088.8, 1494, 0xe8b27c, { step: 5.2, max: 5 })
   // Community centre: rust and yellow volumes under one broad white roof.
   for (const row of find(centre)) {
     const b = k.tower(row, (e) => e.i % 3 === 1 ? { type: 'curtain', col: 1.6, lines: [0.6], frame: 0x4d4a47 } : { type: 'open', mat: 'stucco', hex: [rust, 0, rust, 0x6f8568, 0xe0a63c][e.i % 5] || rust, bay: 6, storey: 8, margin: 1, win: { w: 2, h: 1.6, sill: 3.4, in: 0.2, frame: 0x4d4a47, reveal: 0xa04a30 } }, { roof: 0xf2f0ea, tiers: [] })
