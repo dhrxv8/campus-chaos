@@ -3,7 +3,7 @@ import { massing } from '../../geo/massing.js'
 import { blocked, path, contains } from '../../geo/navigation.js'
 import { nameOf } from '../../geo/names.js'
 import { rng } from '../../core/config.js'
-import { Kit, Atlas, area, centre, at, frame, shift, spin, turned, edges, windowAt, doorAt, railing, nearOnly } from './town-kit.js'
+import { Kit, Atlas, area, centre, at, shift, spin, turned, edges, windowAt, doorAt, railing, nearOnly } from './town-kit.js'
 import * as prop from './town-props.js'
 // Mill Avenue from University Drive to Rio Salado Parkway. Footprints and heights are measured.
 // Materials and building types follow what is publicly known of each block. Shop names, signs

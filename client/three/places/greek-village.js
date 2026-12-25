@@ -2,7 +2,7 @@ import * as T from 'three'
 import { contains } from '../../geo/navigation.js'
 import { nameOf, marks } from '../../geo/names.js'
 import { rng } from '../../core/config.js'
-import { Kit, Atlas, area, at, frame, shift, spin, turned, edges, windowAt, doorAt, railing, nearOnly } from './town-kit.js'
+import { Kit, Atlas, at, shift, spin, turned, edges, windowAt, doorAt, railing, nearOnly } from './town-kit.js'
 import * as prop from './town-props.js'
 // Greek Leadership Village: 27 connected chapter houses in four rows, two courtyards and a
 // community center. Rows, roof heights, dark red porch canopies, lawns and pavilions follow the

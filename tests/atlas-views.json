@@ -355,5 +355,14 @@
  {"id": "gr-mill-night2", "name": "Mill Avenue east side at night", "eye": [33.423973, -111.940102, 1.8], "aim": [33.42429, -111.939818, 3.4], "fov": 66, "hour": 21},
  {"id": "gr-mill-north", "name": "Mill Avenue north of 5th Street", "eye": [33.425502, -111.940024, 2], "aim": [33.426367, -111.940024, 5], "fov": 70, "hour": 17},
  {"id": "gr-flour", "name": "Hayden Flour Mill and silos", "eye": [33.428387, -111.940076, 2], "aim": [33.428993, -111.939474, 13], "fov": 66, "hour": 16.5, "clear": true},
- {"id": "gr-flour-air", "name": "Hayden Flour Mill from the air", "eye": [33.428315, -111.940231, 40], "aim": [33.428964, -111.939439, 10], "fov": 55, "hour": 10.5, "clear": true}
+ {"id": "gr-flour-air", "name": "Hayden Flour Mill from the air", "eye": [33.428315, -111.940231, 40], "aim": [33.428964, -111.939439, 10], "fov": 55, "hour": 10.5, "clear": true},
+ {"id": "gr-homes-air", "name": "Houses south of University Drive", "eye": [33.419299, -111.941005, 28], "aim": [33.420453, -111.942123, 1], "fov": 62, "hour": 10.5, "clear": true},
+ {"id": "gr-homes", "name": "A Tempe side street", "eye": [33.420222, -111.941211, 1.8], "aim": [33.420741, -111.941693, 2], "fov": 68},
+ {"id": "gr-omni", "name": "Omni Tempe at University Drive", "eye": [33.422184, -111.940093, 2], "aim": [33.421535, -111.939405, 16], "fov": 72, "hour": 10.5, "clear": true},
+ {"id": "gr-union", "name": "Union Tempe and downtown towers", "eye": [33.421968, -111.937908, 2], "aim": [33.422761, -111.937272, 26], "fov": 74, "hour": 10.5, "clear": true},
+ {"id": "gr-apache", "name": "Apache Boulevard towers", "eye": [33.414683, -111.925264, 2], "aim": [33.415115, -111.924197, 12], "fov": 70, "hour": 10.5, "clear": true},
+ {"id": "gr-apache-air", "name": "Vertex and the Apache apartment courts", "eye": [33.414827, -111.922511, 55], "aim": [33.416846, -111.923801, 4], "fov": 60, "hour": 10.5, "clear": true},
+ {"id": "gr-nexa", "name": "Nexa and the south-east houses", "eye": [33.412663, -111.920275, 40], "aim": [33.413961, -111.918726, 5], "fov": 62, "hour": 10.5, "clear": true},
+ {"id": "gr-court", "name": "A walk-up apartment court", "eye": [33.416414, -111.923956, 1.8], "aim": [33.416096, -111.924214, 3], "fov": 70},
+ {"id": "gr-court-night", "name": "Apartment pool at night", "eye": [33.414827, -111.923199, 40], "aim": [33.415332, -111.922339, 3], "fov": 60, "hour": 21, "clear": true}
 ]

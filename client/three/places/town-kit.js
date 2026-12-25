@@ -37,7 +37,7 @@ function sheets(m) {
   })
   const std = (o) => new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, ...o })
   const brick = std({ map: m.brick.map, bumpMap: m.brick.bumpMap, bumpScale: 0.02 })
-  brick.color.setRGB(1.55, 1.62, 1.55)
+  brick.color.setRGB(1.2, 1.24, 1.2)
   shared = {
     solid: std({ map: stucco }), brick,
     roof: std({ map: stucco, side: T.DoubleSide, roughness: 0.9 }),
@@ -55,11 +55,12 @@ export function night(day) {
 }
 const col = new T.Color()
 export class Kit {
-  constructor(root, m, name, atlas) {
+  constructor(root, m, name, atlas, cell = CELL) {
+    this.cell = cell
     this.root = root; this.mats = { ...sheets(m), sign: atlas?.mat }; this.name = name; this.tiles = new Map(); this.atlas = atlas
   }
   slot(kind, x, z) {
-    const key = kind + Math.floor(x / CELL) + '/' + Math.floor(z / CELL)
+    const key = kind + Math.floor(x / this.cell) + '/' + Math.floor(z / this.cell)
     let b = this.tiles.get(key)
     if (!b) this.tiles.set(key, (b = { kind, pos: [], nor: [], uv: [], color: [], index: [] }))
     return b
@@ -219,9 +220,11 @@ export function edges(rings, fn) {
     if (l < 0.02) return
     let nx = (d[1] - a[1]) / l, nz = (a[0] - d[0]) / l
     const mx = (a[0] + d[0]) / 2, mz = (a[1] + d[1]) / 2
-    if (contains(mx + nx * 0.06, mz + nz * 0.06, rings)) { nx = -nx; nz = -nz }
+    let dir = -1
+    if (contains(mx + nx * 0.06, mz + nz * 0.06, rings)) { nx = -nx; nz = -nz; dir = 1 }
     // Frame origin at the middle of the wall, so x runs from -l/2 to l/2.
-    fn(frame(mx, 0, mz, nx, nz), l)
+    // dir is 1 when x also runs from the first corner to the second.
+    fn(frame(mx, 0, mz, nx, nz), l, dir)
   }))
 }
 // Split a right-angled outline into at most `most` rectangles in its own axes.
