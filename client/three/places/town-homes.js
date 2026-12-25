@@ -66,6 +66,8 @@ function balcony(solid) {
   }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); return g
 }
+// Drawn as landmarks, so nothing may be hung on their plain outlines.
+const landmarks = new Set([30406665, 28822655, 30407398, 15635252, 28753079, 182798022])
 export function homes(root, { m }) {
   const k = new Kit(root, m, 'Off-campus', null, 150), fine = new Kit(root, m, 'Off-campus yard', null, 110)
   const water = new T.MeshStandardMaterial({ color: 0x35b4c6, roughness: 0.08, metalness: 0.1, emissive: 0x1fa9c0, emissiveIntensity: 0 })
@@ -78,7 +80,7 @@ export function homes(root, { m }) {
   }
   const tops = geo.buildings.map(([, rings, height], i) => massing[i] || [Math.max(...rings[0].map((p) => elevation(...p))) + height, []])
   geo.buildings.forEach(([id, rings, height, name], index) => {
-    if (owned.has(id)) return
+    if (owned.has(id) || landmarks.has(id)) return
     const ring = rings[0], size = area(ring) * 2.56, ys = rings.flat().map((p) => elevation(...p)), low = Math.min(...ys), high = Math.max(...ys), [top, tiers] = tops[index]
     const look = finish(id, name, size, (top - low) * 1.6, ...ring[0], ring.some((p) => onMill(...p)), rules)
     if (look.style === 'house') { if (size < 330) house(index, id, ring, size, top, high, look); return }
