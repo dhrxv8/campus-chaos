@@ -4,7 +4,7 @@ import { sites } from './world.js'
 // The bucket list. Each item pays its points once. Points only ever add up, so a level never
 // drops. The same number is paid as aura, which can: aura is your reputation this week, the
 // level is everything you have ever done. Only the server's Game calls this.
-export const groups = ['Tempe sights', 'Traditions', 'Campus life', 'Questionable decisions', 'With friends', 'Only when the real sky agrees']
+export const groups = ['Sights', 'Traditions', 'Campus life', 'Bad ideas', 'Friends', 'Real weather']
 const inTown = (p) => !p.zone, foot = (p) => !p.zone && !p.vehicle && !p.ride
 const near = (p, id, r) => foot(p) && dist(p, cards.get(id) || sites[id]) < (r || 9)
 const between = (h, a, b) => (a < b ? h >= a && h < b : h >= a || h < b)

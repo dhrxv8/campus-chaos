@@ -10,7 +10,6 @@ export function readWeather(w) {
     wind: part(w.wind, 150), text: String(w.text || '').slice(0, 40), at: Number(w.at) || 0,
   }
 }
-export const weatherText = (w) => w.f + '°F' + (w.text ? ' ' + w.text : '')
 // How fast the heat meter fills outside in the sun: not at all at 60, the old speed at 105.
 export const heatRate = (w) => (w ? clamp((w.f - 60) / 45, 0, 1.6) : 1)
 export const jokes = {
@@ -72,6 +71,6 @@ export function weatherTick(g, dt) {
     const kind = mood(w)
     if (!kind || (kind === m.kind && g.time - m.at < AGAIN)) continue
     Object.assign(m, { at: g.time, kind, n: m.n + 1 })
-    g.send(p, { t: 'weather', kind, n: m.n, f: w.f })
+    g.send(p, { t: 'weather', kind, n: m.n, f: w.f, sky: w.text })
   }
 }

@@ -242,6 +242,12 @@ For a coturn host, enable `use-auth-secret`, set `static-auth-secret` to the sam
 | server/hub.js and server/voice.js | Instance allocation, moderation, voice edge selection and signaling. |
 | client/voice.js and audio.js | Web Audio routing, microphone controls, synthesized music and DJ banter. |
 
+### Bucket list, place cards and weather
+
+- `client/core/bucket.js` holds the list. Each entry has an id, a group, its text, its points and one rule. Points only add up, and `level(player)` turns them into a level that never falls. The same points are paid once as aura where aura is present.
+- `client/core/facts.js` holds the place cards. Lines that start with `!` are true and need a source in `docs/FACTS.md`.
+- `server/weather.js` reads Tempe's weather, `client/core/weather.js` holds the jokes, `client/three/weather.js` changes the sky. Start the server with `WEATHER=off` to play without it, or with `WEATHER='{"f":112,"cloud":0,"text":"Sunny"}'` to pretend. `cloud` runs from 0 to 1 and `rain` from 0 to 3.
+
 ### Verification commands
 
 ```sh

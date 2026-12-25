@@ -1438,8 +1438,10 @@ body:has(#card:not([hidden])) #toast{top:300px}
 .tabs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px}
 .tabs button{width:auto;margin:0;min-height:36px;padding:6px 10px;font-size:13px}
 .tabs .on{background:#ffc337;color:#201622}
+.tabs small,.goal small{color:inherit}
 .tabs small{opacity:.8}
 @media(max-width:1059px),(pointer:coarse){#card{top:132px;width:min(360px,calc(100vw - 230px));min-width:0;padding:9px 13px}#card b{font-size:18px}#card p{font-size:14px}body:has(#card:not([hidden])) #toast{top:47%}}
 @media(max-width:760px){#card{top:142px;left:8px;right:8px;width:auto;transform:none;animation:none}}
-@media(pointer:coarse) and (max-height:520px){#card{top:8px}}
+@media(pointer:coarse) and (max-height:520px){#card{top:10px;left:256px;width:228px;transform:none;animation:none;padding:7px 11px}#card b{font-size:16px}#card p{font-size:13px}}
+@media(max-width:1059px),(pointer:coarse){.three #location{max-width:158px}}
 @media(prefers-reduced-motion:reduce){#card{animation:none}}

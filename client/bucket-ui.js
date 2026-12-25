@@ -37,7 +37,7 @@ const faces = {
     return { tag: 'Bucket list', title: a.name, text: '+' + a.points + ' points', foot: m.level ? 'You reached level ' + m.level + '!' : '', win: true }
   },
   weather(m) {
-    return { tag: 'Tempe, right now', title: m.f + '°F outside. Really.', text: weatherLine(m.kind, m.n, m.f), foot: 'Live from Sky Harbor' }
+    return { tag: 'Tempe, right now', title: m.f + '°F outside. Really.', text: weatherLine(m.kind, m.n, m.f), foot: 'Live from Sky Harbor' + (m.sky ? ' · ' + m.sky : '') }
   },
 }
 let queue = [], until = 0

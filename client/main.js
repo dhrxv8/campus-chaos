@@ -5,7 +5,6 @@ import { crewPanel, cue } from './crew-ui.js'
 import { crewSize } from './core/crew.js'
 import { bucketPanel, cards } from './bucket-ui.js'
 import { items, spotOf, levelAt } from './core/bucket.js'
-import { weatherText } from './core/weather.js'
 import { controls } from './controls.js'
 import { invite, communityMenu } from './social-ui.js'
 import { motor, music, beep, toggle, win, radio } from './audio.js'
@@ -721,7 +720,7 @@ function frame(ms) {
       String(Math.floor(state.hour)).padStart(2, '0') +
       ':' +
       String(Math.floor((state.hour % 1) * 60)).padStart(2, '0') +
-      (state.weather ? ' · ' + weatherText(state.weather) : '')
+      (state.weather ? ' · ' + state.weather.f + '°F' : '')
     const s = closest(p)
     const v = curb(state, p),
       act = options[sites[p.zone]?.job]

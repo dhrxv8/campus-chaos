@@ -37,9 +37,9 @@ export function veil(air, inner, state) {
   for (const u of [inner.key, inner.bounce]) for (const k of ['x', 'y', 'z']) u.value[k] *= 1 - sum * (u === inner.key ? 0.72 : 0.35)
   inner.glow.value *= 1 - sum * 0.8
   state.glow *= 1 - sum * 0.8
-  state.intensity *= 1 - sum * 0.8
+  state.intensity *= 1 - sum * 0.9
 }
-const COUNT = 1100, BOX = 26, TALL = 15
+const COUNT = 2000, BOX = 22, TALL = 14
 function drops() {
   const at = new Float32Array(COUNT * 6), end = new Float32Array(COUNT * 2)
   for (let i = 0; i < COUNT; i++) {
