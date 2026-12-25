@@ -1,0 +1,593 @@
+import { bones as order, hold, clips as index, data } from './people/motion-data.js'
+import { pose as gag } from './emotes.js'
+import { emotes } from '../core/emotes.js'
+// Movement for one skinned person. Recorded clips drive walking, idling, sitting and dancing.
+// Riding, jumping and most emotes are drawn from targets: feet and hands go where they are put.
+//
+// Poses live in flat arrays of local rotations, four numbers a bone, and are only written to the
+// rig at the end. Nothing is read back, so other code may bend the bones after update().
+const { sin, cos, abs, min, max, sqrt, atan2, acos, exp, floor, PI, hypot } = Math
+const N = order.length, at = Object.fromEntries(order.map((n, i) => [n, i]))
+const side = (n) => ({ 1: at[n + '1'], '-1': at[n + '-1'] })
+const HIPS = at.hips, SPINE = at.spine, CHEST = at.chest, NECK = at.neck, HEAD = at.head
+const CLAVICLE = side('clavicle'), SHOULDER = side('shoulder'), ELBOW = side('elbow'), WRIST = side('wrist')
+const FINGERS = side('fingers'), TIPS = side('tips'), THUMB = side('thumb')
+const HIP = side('hip'), KNEE = side('knee'), ANKLE = side('ankle'), TOE = side('toe')
+const upper = new Uint8Array(N).fill(1)
+for (const k of [1, -1]) for (const b of [HIP, KNEE, ANKLE, TOE]) upper[b[k]] = 0
+upper[HIPS] = 0
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v)
+const smooth = (v, a, b) => { const f = clamp((v - a) / (b - a), 0, 1); return f * f * (3 - 2 * f) }
+
+// ---- Clips
+export const clips = (() => {
+  const raw = new Int16Array(Uint8Array.from(atob(data), (c) => c.charCodeAt(0)).buffer), out = {}, stride = N * 3 + 3
+  for (const [name, c] of Object.entries(index)) {
+    const q = new Float32Array(c.n * N * 4), hips = new Float32Array(c.n * 3)
+    for (let f = 0; f < c.n; f++) {
+      const from = c.at / 2 + f * stride
+      for (let b = 0; b < N; b++) {
+        const r = from + b * 3, o = (f * N + b) * 4, big = (raw[r] & 1) | ((raw[r + 1] & 1) << 1)
+        let sum = 0
+        for (let i = 0, j = 0; i < 4; i++) if (i !== big) { const v = (raw[r + j++] >> 1) / 16383 / Math.SQRT2; q[o + i] = v; sum += v * v }
+        q[o + big] = sqrt(max(0, 1 - sum))
+        if (f && q[o] * q[o - N * 4] + q[o + 1] * q[o + 1 - N * 4] + q[o + 2] * q[o + 2 - N * 4] + q[o + 3] * q[o + 3 - N * 4] < 0) for (let i = 0; i < 4; i++) q[o + i] *= -1
+      }
+      for (let i = 0; i < 3; i++) hips[f * 3 + i] = raw[from + N * 3 + i] / 16000
+    }
+    out[name] = { ...c, name, q, hips }
+  }
+  return out
+})()
+
+// ---- Scratch, shared by everyone: Q local rotations, H hips offset in metres, W and P world.
+const Q = new Float32Array(N * 4), H = new Float32Array(3), B = new Float32Array(N * 4), BH = new Float32Array(3)
+const W = new Float32Array(N * 4), P = new Float32Array(N * 3), feet = new Float32Array(16)
+const cur0 = new Float32Array(N * 4), a4 = new Float32Array(4), b4 = new Float32Array(4), c4 = new Float32Array(4), v3 = new Float32Array(3)
+function mul(o, oi, a, ai, b, bi) {
+  const x = a[ai], y = a[ai + 1], z = a[ai + 2], w = a[ai + 3], X = b[bi], Y = b[bi + 1], Z = b[bi + 2], S = b[bi + 3]
+  o[oi] = w * X + x * S + y * Z - z * Y
+  o[oi + 1] = w * Y - x * Z + y * S + z * X
+  o[oi + 2] = w * Z + x * Y - y * X + z * S
+  o[oi + 3] = w * S - x * X - y * Y - z * Z
+}
+function invmul(o, oi, a, ai, b, bi) {
+  const x = -a[ai], y = -a[ai + 1], z = -a[ai + 2], w = a[ai + 3], X = b[bi], Y = b[bi + 1], Z = b[bi + 2], S = b[bi + 3]
+  o[oi] = w * X + x * S + y * Z - z * Y
+  o[oi + 1] = w * Y - x * Z + y * S + z * X
+  o[oi + 2] = w * Z + x * Y - y * X + z * S
+  o[oi + 3] = w * S - x * X - y * Y - z * Z
+}
+function turn(o, q, i, x, y, z) {
+  const a = q[i], b = q[i + 1], c = q[i + 2], w = q[i + 3], X = 2 * (b * z - c * y), Y = 2 * (c * x - a * z), Z = 2 * (a * y - b * x)
+  o[0] = x + w * X + b * Z - c * Y
+  o[1] = y + w * Y + c * X - a * Z
+  o[2] = z + w * Z + a * Y - b * X
+}
+// Same order as T.Euler 'XYZ'.
+function euler(o, x, y, z) {
+  const a = cos(x / 2), b = cos(y / 2), c = cos(z / 2), d = sin(x / 2), e = sin(y / 2), f = sin(z / 2)
+  o[0] = d * b * c + a * e * f; o[1] = a * e * c - d * b * f; o[2] = a * b * f + d * e * c; o[3] = a * b * c - d * e * f
+}
+// Rotation from its Y and Z columns, square to each other.
+function basis(o, yx, yy, yz, zx, zy, zz) {
+  const xx = yy * zz - yz * zy, xy = yz * zx - yx * zz, xz = yx * zy - yy * zx, t = xx + yy + zz
+  if (t > 0) { const s = sqrt(t + 1) * 2; o[3] = s / 4; o[0] = (yz - zy) / s; o[1] = (zx - xz) / s; o[2] = (xy - yx) / s }
+  else if (xx > yy && xx > zz) { const s = sqrt(1 + xx - yy - zz) * 2; o[3] = (yz - zy) / s; o[0] = s / 4; o[1] = (yx + xy) / s; o[2] = (zx + xz) / s }
+  else if (yy > zz) { const s = sqrt(1 + yy - xx - zz) * 2; o[3] = (zx - xz) / s; o[0] = (yx + xy) / s; o[1] = s / 4; o[2] = (zy + yz) / s }
+  else { const s = sqrt(1 + zz - xx - yy) * 2; o[3] = (xy - yx) / s; o[0] = (zx + xz) / s; o[1] = (zy + yz) / s; o[2] = s / 4 }
+}
+const swing = (q, b, x, y, z) => { euler(a4, x, y, z); mul(q, b * 4, a4, 0, q, b * 4) } // in the parent's axes
+const twist = (q, b, x, y, z) => { euler(a4, x, y, z); mul(q, b * 4, q, b * 4, a4, 0) } // in its own axes
+const set = (q, b, x, y, z) => { euler(a4, x, y, z); q.set(a4, b * 4) }
+
+function read(c, phase, q, h) {
+  const last = c.loop ? c.n : c.n - 1, f = clamp(phase, 0, 1) * last, i = min(floor(f), c.n - 1), j = c.loop ? (i + 1) % c.n : min(i + 1, c.n - 1), u = f - i
+  mixInto(q, c.q, i * N * 4, c.q, j * N * 4, u)
+  for (let n = 0; n < 3; n++) h[n] = c.hips[i * 3 + n] * (1 - u) + c.hips[j * 3 + n] * u
+}
+function mixInto(o, a, ai, b, bi, u, mask) {
+  for (let n = 0; n < N * 4; n += 4) {
+    if (mask && !mask[n >> 2]) continue
+    const A = ai + n, C = bi + n
+    let s = 1 - u, e = a[A] * b[C] + a[A + 1] * b[C + 1] + a[A + 2] * b[C + 2] + a[A + 3] * b[C + 3] < 0 ? -u : u
+    const x = a[A] * s + b[C] * e, y = a[A + 1] * s + b[C + 1] * e, z = a[A + 2] * s + b[C + 2] * e, w = a[A + 3] * s + b[C + 3] * e
+    s = 1 / sqrt(x * x + y * y + z * z + w * w)
+    o[n] = x * s; o[n + 1] = y * s; o[n + 2] = z * s; o[n + 3] = w * s
+  }
+}
+function over(c, phase, u, mask) { // lay a clip over the pose so far
+  if (u <= 0) return
+  read(c, phase, B, BH)
+  mixInto(Q, Q, 0, B, 0, u, mask)
+  if (!mask) for (let n = 0; n < 3; n++) H[n] += (BH[n] - H[n]) * u
+}
+
+// ---- Characters. walk and run name clips, short trims the stride so steps come quicker.
+const styles = [
+  { walk: 'walk1', run: 'run0', dance: 'dance0', arms: 0.05, elbow: 0, spine: 0, chest: 0, neck: 0, short: 1 },
+  { walk: 'walk1', run: 'run0', dance: 'dance1', arms: 0.1, elbow: -0.05, spine: -0.03, chest: -0.07, neck: 0.04, short: 1 },
+  { walk: 'walk0', run: 'run0', dance: 'dance1', arms: 0.27, elbow: -0.22, spine: -0.02, chest: -0.08, neck: 0.05, short: 0.95 },
+  { walk: 'walk4', run: 'run0', dance: 'dance2', arms: 0.03, elbow: -0.2, spine: 0.13, chest: 0.13, neck: -0.17, short: 0.9 },
+  { walk: 'walk3', run: 'run2', dance: 'dance3', arms: 0.05, elbow: -0.08, spine: -0.03, chest: -0.04, neck: 0.03, short: 0.93 },
+  { walk: 'walk5', run: 'run3', dance: 'dance2', arms: 0.08, elbow: 0, spine: 0, chest: 0, neck: 0, short: 1 },
+]
+// Where a rider sits, stands and holds on, in metres from the person's own origin, which view.js
+// offsets from the vehicle. grip: [out, height, forward] of the bar. Edit these if a vehicle changes.
+export const rides = {
+  1: { ground: 0.0125, grip: [0.235, 0.922, 0.372] },
+  2: { ground: 0.006, heading: -1.17 },
+  3: { grip: [0.235, 1.082, 0.606], saddle: [0.91, -0.075], crank: [0.26, 0.216, 0.17], pedal: 0.116 },
+  4: { seat: [0.885, -0.13], wheel: [0, 1.168, 0.427, 0.159, 0.623], floor: 0.4, feet: 0.33, recline: -0.12 },
+  5: { seat: [0.56, -0.34], wheel: [0, 1.03, 0.2, 0.17, 0.42], floor: 0.24, feet: 0.4, recline: -0.26 },
+}
+
+export function motion(root, options = {}) {
+  const list = order.map((n) => root.userData.bones[n]), rest = new Float32Array(N * 3), up = new Int8Array(N).fill(-1)
+  list.forEach((b, i) => {
+    const r = b.userData.rest || b.position
+    rest.set([r.x, r.y, r.z], i * 3)
+    up[i] = list.indexOf(b.parent)
+  })
+  const long = (b) => hypot(rest[b * 3], rest[b * 3 + 1], rest[b * 3 + 2])
+  const thigh = long(KNEE[1]), shin = long(ANKLE[1]), leg = thigh + shin, humerus = long(ELBOW[1]), fore = long(WRIST[1]), palm = long(FINGERS[1])
+  const waist = rest[1], sole = waist + rest[HIP[1] * 3 + 1] - leg, ball = rest[TOE[1] * 3 + 1], reachArm = humerus + fore
+  // How tall the arms' root is against the first body, so targets drawn for it fit the others.
+  const tall = leg / 0.931
+  let shoulderY = 0, across = 0
+  for (let b = SHOULDER[1]; b >= 0; b = up[b]) { shoulderY += rest[b * 3 + 1]; across += rest[b * 3] }
+  const size = { waist, hip: rest[HIP[1] * 3], thigh, shin, knee: 0, sole, toe: rest[TOE[1] * 3 + 2] + 0.07, heel: -0.06, half: 0.05, across, shoulder: shoulderY, upper: humerus, fore: fore + palm * 0.7 }
+  const joint = Object.fromEntries(['hips', 'spine', 'chest', 'neck', 'shoulder1', 'elbow1', 'wrist1', 'hip1', 'knee1', 'ankle1', 'shoulder-1', 'elbow-1', 'wrist-1', 'hip-1', 'knee-1', 'ankle-1'].map((n) => [n, { x: 0, y: 0, z: 0 }]))
+  Object.assign(joint.hips, { px: 0, py: 0, pz: 0 })
+  const joints = Object.keys(joint).map((n) => [at[n], joint[n]])
+  const holds = [1, -1].flatMap((k) => ['fingers', 'tips', 'thumb'].map((n) => [at[n + k], hold[n + k]]))
+  const seed = options.seed ?? Math.random() * 100, cast = options.cast ?? 0 // 0 or 1: which performer's idles
+  const random = (n) => { const s = sin(n * 91.7 + seed * 47.3) * 43758.5453; return s - floor(s) }
+  const idleClip = clips['idle' + cast], lookClip = clips['look' + cast], sitClip = clips['sit' + cast], waveClip = clips['wave' + cast], shrugClip = clips['shrug' + cast]
+
+  // Memory of this person. cur is the last pose shown, off the fading difference to it.
+  const cur = new Float32Array(N * 4), curH = new Float32Array(3), off = new Float32Array(N * 4), offH = new Float32Array(3), shown = new Float32Array(3)
+  const both = [1, -1], creep = new Float32Array(2), spot = new Float32Array(6), now3 = new Float32Array(3)
+  let tracked = false, mixed = false
+  let last, v = 0, phase = random(1), key = 0, began = 0, emoteWas = 0, fade = 0, span = 0.28, yawWas, lean = 0, push = 0, frame = floor(random(2) * 8), wait = 0
+  let glance = 4 + random(3) * 9, glances = 0, landed = -9, air = 0, liftWas = 0, rolling = random(4) * 6, crank = 0, steer = 0
+
+  function forward() {
+    for (let b = 0; b < N; b++) {
+      const p = up[b], i = b * 3
+      if (p < 0) { for (let n = 0; n < 4; n++) W[b * 4 + n] = Q[b * 4 + n]; for (let n = 0; n < 3; n++) P[i + n] = rest[i + n] + H[n]; continue }
+      mul(W, b * 4, W, p * 4, Q, b * 4)
+      turn(v3, W, p * 4, rest[i], rest[i + 1], rest[i + 2])
+      for (let n = 0; n < 3; n++) P[i + n] = P[p * 3 + n] + v3[n]
+    }
+  }
+  // Two bones to a target, with the middle joint towards the pole. bend: -1 elbow, 1 knee.
+  function solve(A, C, bend, l1, l2, x, y, z, px, py, pz) {
+    const p = up[A] * 4, i = A * 3
+    let dx = x - P[i], dy = y - P[i + 1], dz = z - P[i + 2], d = hypot(dx, dy, dz) || 1e-5
+    const far = clamp(d, abs(l1 - l2) + 0.02, l1 + l2 - 5e-4)
+    dx /= d; dy /= d; dz /= d; d = far
+    let s = px * dx + py * dy + pz * dz
+    px -= s * dx; py -= s * dy; pz -= s * dz; s = 1 / (hypot(px, py, pz) || 1); px *= s; py *= s; pz *= s
+    const along = (d * d + l1 * l1 - l2 * l2) / (2 * d), out = sqrt(max(0, l1 * l1 - along * along)), a = along / l1, o = out / l1
+    // The first bone points along (a, o); its Z column is square to that, in the same plane.
+    basis(b4, -(dx * a + px * o), -(dy * a + py * o), -(dz * a + pz * o), bend * (px * a - dx * o), bend * (py * a - dy * o), bend * (pz * a - dz * o))
+    invmul(Q, A * 4, W, p, b4, 0)
+    set(Q, C, bend * (PI - acos(clamp((l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2), -1, 1))), 0, 0)
+    mul(W, A * 4, W, p, Q, A * 4); mul(W, C * 4, W, A * 4, Q, C * 4)
+  }
+  // Foot at x, z with its sole at height y, pitched about the ball (up on the toes) or the heel.
+  function step(k, x, y, z, yaw = 0, pitch = 0, knee = 0.12) {
+    const pivot = pitch > 0 ? rest[TOE[1] * 3 + 2] : -0.06, f = pivot - pivot * cos(pitch) + sole * sin(pitch), h = sole * cos(pitch) + pivot * sin(pitch)
+    solve(HIP[k], KNEE[k], 1, thigh, shin, x + sin(yaw) * f, y + h, z + cos(yaw) * f, k * knee + sin(yaw), 0, 1)
+    euler(a4, 0, yaw, 0); euler(b4, pitch, 0, 0); mul(c4, 0, a4, 0, b4, 0); invmul(Q, ANKLE[k] * 4, W, KNEE[k] * 4, c4, 0)
+    set(Q, TOE[k], pitch > 0 ? -pitch * 0.8 : 0, 0, 0)
+  }
+  // Wrist at a point, elbow towards a pole.
+  function arm(k, x, y, z, px, py, pz) { solve(SHOULDER[k], ELBOW[k], -1, humerus, fore, x, y, z, k * px, py, pz) }
+  // Which way the hand points, and where its thumb side faces. The forearm takes half the roll.
+  function hand(k, x, y, z, tx, ty, tz) {
+    let s = 1 / hypot(x, y, z); x *= s; y *= s; z *= s
+    s = x * tx + y * ty + z * tz; tx -= s * x; ty -= s * y; tz -= s * z; s = 1 / (hypot(tx, ty, tz) || 1)
+    basis(b4, -x, -y, -z, tx * s, ty * s, tz * s)
+    const e = ELBOW[k] * 4
+    invmul(c4, 0, W, e, b4, 0)
+    let roll = 2 * atan2(c4[1], c4[3])
+    if (roll > PI) roll -= 2 * PI
+    if (roll < -PI) roll += 2 * PI
+    twist(Q, ELBOW[k], 0, roll * 0.55, 0); twist(W, ELBOW[k], 0, roll * 0.55, 0)
+    invmul(Q, WRIST[k] * 4, W, e, b4, 0)
+  }
+  // Curl from 0 flat to 1 fist. thumb folds in over the palm.
+  function curl(k, a, thumb = a) {
+    for (let n = 0; n < 6; n++) if ((holds[n][0] === FINGERS[k]) || (holds[n][0] === TIPS[k]) || (holds[n][0] === THUMB[k])) { const q = holds[n][1], o = holds[n][0] * 4; for (let i = 0; i < 4; i++) Q[o + i] = q[i] }
+    swing(Q, FINGERS[k], 0, 0, -k * (0.12 + 1.35 * a)); swing(Q, TIPS[k], 0, 0, -k * (0.18 + 1.5 * a))
+    swing(Q, THUMB[k], -0.35 * thumb, 0, -k * 0.55 * thumb)
+  }
+  function upright() { // a plain stance to draw on
+    for (let b = 0; b < N * 4; b++) Q[b] = (b & 3) === 3 ? 1 : 0
+    H[0] = H[1] = H[2] = 0
+    for (const k of [1, -1]) curl(k, 0.22)
+    set(Q, CLAVICLE[1], 0, 0, -0.06); set(Q, CLAVICLE[-1], 0, 0, 0.06)
+  }
+  // Remember where the feet stand, so the body can move over them.
+  function plant() {
+    forward()
+    for (const k of [1, -1]) { const o = k > 0 ? 0 : 8, a = ANKLE[k]; for (let n = 0; n < 3; n++) feet[o + n] = P[a * 3 + n]; for (let n = 0; n < 4; n++) feet[o + 3 + n] = W[a * 4 + n] }
+  }
+  function reset(k) { // put one foot back where feet says, the knee staying in its plane
+    const o = k > 0 ? 0 : 8
+    turn(v3, W, HIP[k] * 4, k * 0.03, 0, 1)
+    solve(HIP[k], KNEE[k], 1, thigh, shin, feet[o], feet[o + 1], feet[o + 2], v3[0], v3[1], v3[2])
+    invmul(Q, ANKLE[k] * 4, W, KNEE[k] * 4, feet, o + 3)
+  }
+  function keep() {
+    forward()
+    for (const k of [1, -1]) reset(k)
+  }
+  // Two gaits mixed, or a gait mixed with standing, let a planted foot creep. Follow each contact
+  // point through its stance and hold it to the pace of the ground; let the error go in the swing.
+  function pace(dt, speed, jog) {
+    forward()
+    const until = 0.6 - 0.27 * jog
+    for (const k of both) {
+      const n = k > 0 ? 0 : 1, o = n * 3, f = (phase + n * 0.5) % 1, a = ANKLE[k], c = TOE[k]
+      turn(v3, W, a * 4, 0, -sole, -0.06); now3[0] = P[a * 3 + 2] + v3[2]; let y0 = P[a * 3 + 1] + v3[1]
+      turn(v3, W, c * 4, 0, -sole - ball, 0); now3[1] = P[c * 3 + 2] + v3[2]; const y1 = P[c * 3 + 1] + v3[1]
+      turn(v3, W, c * 4, 0, -sole - ball, 0.07); now3[2] = P[c * 3 + 2] + v3[2]; const y2 = P[c * 3 + 1] + v3[1]
+      const i = y0 <= y1 && y0 <= y2 ? 0 : y1 <= y2 ? 1 : 2
+      if (speed >= 0 && f < until && tracked && min(y0, y1, y2) < 0.02) creep[n] = clamp(creep[n] - (now3[i] - spot[o + i]) - speed * dt, -0.12, 0.12)
+      else creep[n] *= exp(-dt * 14)
+      for (let j = 0; j < 3; j++) spot[o + j] = now3[j]
+      if (abs(creep[n]) < 5e-4) continue
+      const l = n * 8
+      for (let j = 0; j < 3; j++) feet[l + j] = P[a * 3 + j]
+      for (let j = 0; j < 4; j++) feet[l + 3 + j] = W[a * 4 + j]
+      feet[l + 2] += creep[n]
+      reset(k)
+    }
+    tracked = true
+  }
+  // Height of the lowest part of either sole.
+  function lowest() {
+    let y = 9
+    for (const k of [1, -1]) {
+      const a = ANKLE[k], t = TOE[k]
+      turn(v3, W, a * 4, 0, -sole, -0.06); y = min(y, P[a * 3 + 1] + v3[1])
+      turn(v3, W, t * 4, 0, -sole - ball, 0); y = min(y, P[t * 3 + 1] + v3[1])
+      turn(v3, W, t * 4, 0, -sole - ball, 0.07); y = min(y, P[t * 3 + 1] + v3[1])
+    }
+    return y
+  }
+
+  function idle(t) {
+    read(idleClip, ((t + seed * 3.1) / idleClip.dur) % 1, Q, H)
+    const g = t - glance
+    if (g > lookClip.dur) glance = t + 7 + random(10 + ++glances) * 12
+    else if (g > 0) over(lookClip, g / lookClip.dur, smooth(g, 0, 0.6) * (1 - smooth(g, lookClip.dur - 0.7, lookClip.dur)))
+    // The recorded breath is faint at this distance.
+    const b = sin((t + seed) * 1.75) * 0.5 + 0.5
+    swing(Q, CHEST, -0.022 * b, 0, 0); swing(Q, NECK, 0.016 * b, 0, 0)
+    swing(Q, CLAVICLE[1], 0, 0, 0.025 * b); swing(Q, CLAVICLE[-1], 0, 0, -0.025 * b)
+  }
+  function flavour(s, u, moving) {
+    swing(Q, SPINE, s.spine * u, 0, 0); swing(Q, CHEST, s.chest * u, 0, 0); swing(Q, NECK, s.neck * u, 0, 0)
+    for (const k of [1, -1]) { swing(Q, SHOULDER[k], 0, 0, k * s.arms * u); twist(Q, ELBOW[k], s.elbow * u * (moving ? 0.6 : 1), 0, 0) }
+  }
+
+  function walk(t, dt, speed, s) {
+    const w = clips[s.walk], r = clips[s.run], fast = clips.run1
+    const jog = smooth(v, 1.85 * tall, 2.75 * tall), flat = smooth(v, 3.6 * tall, 6.2 * tall), step = min(1, v / (0.75 * tall)) * (jog < 1 ? s.short + (1 - s.short) * jog : 1)
+    const length = (w.stride + (r.stride + (fast.stride - r.stride) * flat - w.stride) * jog) * leg * max(step, 0.12)
+    phase = (phase + (air ? 0.25 : 1) * dt * speed / length) % 1
+    if (step < 1) idle(t)
+    if (jog < 1) { if (step < 1) over(w, phase, step); else read(w, phase, Q, H) }
+    if (jog > 0) over(r, phase, jog)
+    if (flat > 0) over(fast, phase, jog * flat)
+    // Lean into turns about the ground, and into a start or out of a stop at the waist.
+    swing(Q, HIPS, 0, 0, -lean)
+    H[0] += sin(lean) * waist / leg
+    swing(Q, SPINE, push, 0, 0); swing(Q, NECK, -push * 0.7, clamp(lean * 1.2, -0.25, 0.25), lean * 0.6)
+    mixed = step < 1 || (jog > 0 && jog < 1)
+    return jog
+  }
+
+  function sit(t) {
+    read(sitClip, ((t + seed) / sitClip.dur) % 1, Q, H)
+    for (let n = 0; n < 3; n++) H[n] *= leg
+    if (options.seat) { plant(); H[1] = options.seat + 0.09 - waist; keep() }
+    swing(Q, NECK, 0.03 * sin(t * 0.9 + seed), 0.22 * sin(t * 0.37 + seed) * sin(t * 0.23), 0)
+  }
+  function gripBar(k, g, down, y = 0) { // knuckles over a bar that runs left to right
+    const c = cos(down), s = sin(down)
+    arm(k, k * g[0], g[1] + y + 0.03 + s * palm * 0.8, g[2] - c * palm * 0.8, 1, -0.75, -0.35)
+    hand(k, -k * 0.1, -s, c, -k, 0, 0); curl(k, 0.78, 0.9)
+  }
+  function wheelGrip(k, w, a) { // hands at the sides of a tilted steering wheel, turned by a
+    const h = k > 0 ? a + 0.35 : PI - 0.35 + a, x = cos(h) * w[3], u = sin(h) * w[3], c = cos(w[4]), s = sin(w[4])
+    const ax = -sin(h) * k, ay = cos(h) * k // up the rim
+    arm(k, w[0] + x * 1.12, w[1] + u * c - ay * 0.02 + 0.005, w[2] + u * s - palm * 0.8, 0.8, -1, -0.2)
+    hand(k, -k * 0.35, 0.05, 1, ax * 0.6, ay * c, ay * s); curl(k, 0.72, 0.8)
+  }
+  function ride(t, dt, mode, speed, state) {
+    const r = rides[mode], bump = sin(t * 13 + seed) * 0.003 * min(1, speed / 4) + sin(t * 1.9) * 0.004, tilt = clamp(lean, -0.18, 0.18)
+    upright()
+    rolling += dt * (0.8 + min(speed, 9) * 0.09)
+    if (mode === 1) {
+      H[1] = -0.055 + bump + r.ground; H[2] = -0.06
+      set(Q, SPINE, 0.13, 0, tilt * 0.4); set(Q, CHEST, 0.1, 0, 0); set(Q, NECK, -0.14, 0.12 * sin(t * 0.5 + seed), 0); set(Q, HIPS, 0.03, 0.12, -tilt * 0.3)
+      forward()
+      step(1, 0.045, r.ground, 0.1, 0.18, 0, 0.35); step(-1, -0.05, r.ground, -0.26, -0.42, 0, 0.5)
+      for (const k of both) gripBar(k, r.grip, 0.32)
+    } else if (mode === 2) {
+      // Sideways on the deck, knees soft, arms out for balance, eyes down the road.
+      const c = sin(rolling * 1.6), h = r.heading, x = sin(h), z = cos(h)
+      H[1] = -0.13 + 0.02 * c + r.ground + bump; H[2] = -0.045 + 0.02 * c
+      set(Q, HIPS, 0.06, h * 0.12, 0.05 * c); set(Q, SPINE, 0.16, h * 0.17, -0.05 * c); set(Q, CHEST, 0.07, h * 0.2, -0.03 * c); set(Q, NECK, -0.12, h * 0.24, 0); set(Q, HEAD, -0.06, h * 0.22, 0)
+      forward()
+      step(-1, x * 0.27, r.ground, z * 0.27, h * 0.45, 0, 0.45); step(1, -x * 0.25, r.ground, -z * 0.25, 0.12, 0, 0.45)
+      for (const k of both) { swing(Q, SHOULDER[k], -0.28 - k * 0.1, 0, k * (0.62 + 0.09 * c * k)); set(Q, ELBOW[k], -0.55, 0, 0); set(Q, WRIST[k], 0, 0, k * 0.15) }
+    } else if (mode === 3) {
+      // Turning legs while moving, level pedals ready while coasting to a stop.
+      crank += dt * min(1.5, speed / 5.2) * 2 * PI
+      const stop = 1 - smooth(speed, 0.1, 0.8), c = r.crank
+      crank += (PI / 2 - ((crank % (2 * PI)) + 2 * PI) % (2 * PI)) * stop * (1 - exp(-dt * 4))
+      const rock = sin(crank) * 0.035 * (1 - stop)
+      H[1] = r.saddle[0] + 0.085 - waist + bump; H[2] = r.saddle[1] - rest[2]; H[0] = rock * 0.25
+      set(Q, HIPS, 0.24, 0, rock); set(Q, SPINE, 0.2, 0, -rock); set(Q, CHEST, 0.14, 0, -rock * 0.5); set(Q, NECK, -0.3, 0.1 * sin(t * 0.6 + seed), 0); set(Q, HEAD, -0.2, 0, 0)
+      forward()
+      for (const k of both) {
+        // The left pedal starts at the top, as the bike is built, and goes forward and down.
+        const a = crank + (k > 0 ? 0 : PI) - PI / 2, tip = 0.16 + 0.2 * -sin(a)
+        // The ball of the foot, not the heel, is over the pedal.
+        step(k, k * r.pedal, c[0] + cos(a) * c[2] + 0.012 - 0.0, c[1] + sin(a) * c[2] - rest[TOE[1] * 3 + 2], 0, max(0.02, tip), 0.05)
+        gripBar(k, r.grip, 0.5)
+      }
+    } else {
+      const drive = !state.passenger
+      steer += ((state.steer ?? clamp(lean * 4, -0.7, 0.7)) + 0.05 * sin(t * 1.3) * min(1, speed) - steer) * (1 - exp(-dt * 8))
+      H[1] = r.seat[0] + 0.09 - waist + bump; H[2] = r.seat[1] - rest[2]
+      set(Q, HIPS, r.recline, 0, 0); set(Q, SPINE, 0.04, 0, -tilt * 0.5); set(Q, CHEST, 0.06, 0, 0); set(Q, NECK, -r.recline * 0.5, 0.16 * sin(t * 0.45 + seed) + steer * 0.25, 0); set(Q, HEAD, -r.recline * 0.3, 0, 0)
+      forward()
+      step(1, 0.14, r.floor, r.feet, 0.12, 0, 0.3); step(-1, -0.12, r.floor, r.feet + 0.04 * min(1, speed), -0.08, 0, 0.25)
+      for (const k of both) if (drive) wheelGrip(k, r.wheel, -steer)
+      if (!drive) lap()
+    }
+  }
+  function lap() { // hands resting on the thighs
+    forward()
+    for (const k of both) {
+      const h = HIP[k] * 3, n = KNEE[k] * 3, x = P[h] * 0.35 + P[n] * 0.65, y = P[h + 1] * 0.35 + P[n + 1] * 0.65, z = P[h + 2] * 0.35 + P[n + 2] * 0.65
+      arm(k, x, y + 0.115, z - 0.06, 1, -0.3, -0.6); hand(k, -k * 0.2, -0.12, 1, -k, 0.15, 0); curl(k, 0.2)
+    }
+  }
+
+  const X = across, S = shoulderY
+  // Emotes 3, 5, 6 and 7, drawn over the idle with the feet left where they stand.
+  function gesture(emote, look, t) {
+    plant()
+    const bob = sin(t * 7), u = sin(t * PI * 2 * 1.15)
+    if (emote === 3) { // fork held high, pumping; other fist on the hip
+      const p = 0.035 * max(0, u)
+      H[1] -= 0.015 + 0.02 * (0.5 - 0.5 * u); swing(Q, HIPS, 0, -0.08, -0.03); swing(Q, CHEST, -0.07, 0.14, 0.06); swing(Q, NECK, -0.12, 0.1, -0.05)
+      keep(); forward()
+      arm(1, X + 0.13, S + 0.33 + p * 2.2, 0.13, 1, -0.6, -0.1); hand(1, 0.04, 1, 0.06, -0.92, 0.05, 0.35); curl(1, 0, 1.25)
+      arm(-1, -0.235, waist + 0.07, 0.035, 1, 0, -0.5); hand(-1, 0.75, -0.3, 0.6, 0.3, 0.2, -1); curl(-1, 0.75)
+    } else if (emote === 5) { // hand over the eyes, slow shake
+      const d = smooth(t, 0.05, 0.45), n = 0.13 * sin(t * 4.2) * smooth(t, 0.5, 0.9)
+      H[1] -= 0.02 * d; swing(Q, SPINE, 0.1 * d, 0, 0); swing(Q, CHEST, 0.12 * d, 0, 0); swing(Q, NECK, 0.2 * d, n * 0.5, 0); swing(Q, HEAD, 0.24 * d, n, 0.05)
+      keep(); forward()
+      // The palm meets the brow, wherever the head has got to.
+      turn(v3, W, HEAD * 4, -0.062, 0.028, 0.142)
+      const h = HEAD * 3, x = P[h] - v3[0], y = P[h + 1] + v3[1], z = P[h + 2] + v3[2]
+      arm(1, x, y, z, 0.7, -1, 0.35)
+      turn(v3, W, HEAD * 4, -0.78, 0.62, 0); const ax = v3[0], ay = v3[1], az = v3[2]
+      turn(v3, W, HEAD * 4, 0.6, 0.78, 0.05); hand(1, ax, ay, az, v3[0], v3[1], v3[2]); curl(1, 0.08, 0.1)
+      arm(-1, 0.03, S - 0.33, 0.2, 1, -0.7, -0.2); hand(-1, 1, 0.12, 0.05, 0, 1, 0.15); curl(-1, 0.25)
+    } else if (emote === 6) { // both arms make one big heart overhead
+      const beat = max(0, sin(t * 8)) * 0.02
+      H[1] -= 0.012; H[0] += 0.02 * u; swing(Q, HIPS, 0, 0, 0.03 * u); swing(Q, SPINE, 0, 0, -0.05 * u); swing(Q, CHEST, -0.05, 0, -0.03 * u); swing(Q, NECK, 0.02, 0, 0.12 * u)
+      for (const k of both) swing(Q, CLAVICLE[k], 0, 0, k * 0.3)
+      keep(); forward()
+      for (const k of both) {
+        const c = P[HEAD * 3]
+        arm(k, c + k * (0.125 + beat), P[HEAD * 3 + 1] + 0.335 + beat, P[HEAD * 3 + 2] + 0.03, 1, 0.25, 0.1)
+        hand(k, -k * 0.86, -0.36, 0.06, 0.0, 0.1, 1); curl(k, 0.3, 0)
+      }
+    } else signature(look, t, bob, u)
+  }
+  function signature(look, t, bob, u) {
+    if (look === 0) { // Lunar slide: one flat foot glides back while the other is up on its toes
+      const c = t * 1.05, a = c - floor(c), n = floor(c) % 2 ? -1 : 1, g = a * a * (3 - 2 * a)
+      upright()
+      H[1] = -0.05 - 0.012 * sin(a * PI); H[2] = -0.05
+      set(Q, HIPS, 0.05, n * 0.14 * (1 - 2 * g), 0); set(Q, SPINE, 0.1, 0, 0); set(Q, CHEST, 0.05, n * -0.16 * (1 - 2 * g), 0); set(Q, NECK, 0.14 + 0.06 * sin(a * PI), 0, 0)
+      forward()
+      step(n, n * 0.09, 0, 0.17 - 0.36 * g, n * 0.08, 0.02 + 0.5 * smooth(a, 0.86, 1)); step(-n, -n * 0.09, 0, -0.19 + 0.36 * g, -n * 0.08, 0.52 * (1 - smooth(a, 0.86, 1)))
+      const h = HEAD * 3
+      turn(v3, W, HEAD * 4, 0.1, 0.085, 0.13); arm(1, P[h] + v3[0] + 0.05, P[h + 1] + v3[1] - 0.02, P[h + 2] + v3[2], 1, -0.5, 0.2); hand(1, -0.75, 0.5, 0.25, -0.3, -0.2, -1); curl(1, 0.45, 0.4)
+      arm(-1, -X - 0.12, waist + 0.05, 0.05 + n * 0.16 * (1 - 2 * g), 1, 0, -1); hand(-1, -0.45, -0.7, 0.45, 0.2, 0.2, 1); curl(-1, 0.05, 0)
+    } else if (look === 1) { // Hype conductor: raise the roof, one side then the other
+      const lift = 0.5 + 0.5 * bob
+      H[1] -= 0.045 * lift + 0.01; swing(Q, HIPS, 0, 0.1 * u, 0); swing(Q, SPINE, -0.05, 0, 0.07 * u); swing(Q, CHEST, -0.1, 0, 0.05 * u); swing(Q, NECK, 0.08 * bob - 0.05, 0.18 * u, 0)
+      for (const k of both) swing(Q, CLAVICLE[k], 0, 0, k * 0.2)
+      keep(); forward()
+      for (const k of both) { arm(k, k * (X + 0.13), S + 0.12 + 0.17 * lift + 0.05 * k * u, 0.2, 1, -1, 0); hand(k, -k * 0.1, 0.32 - 0.5 * (1 - lift), -0.25 + lift * 0.1 - 0.6, k, 0.1, 0); hand(k, k * 0.35, 0.85, -0.45 * lift, k * 0.5, 0.2, 0.9); curl(k, 0.05, 0) }
+    } else if (look === 2) { // Double flex
+      const f = 0.5 + 0.5 * sin(t * 4.2)
+      H[1] -= 0.03; swing(Q, SPINE, -0.07, 0.1 * u * 0.5, 0); swing(Q, CHEST, -0.13 - 0.05 * f, 0.08 * u, 0); swing(Q, NECK, 0.05, 0.42 * u, 0)
+      for (const k of both) swing(Q, CLAVICLE[k], 0, 0, k * (0.12 + 0.07 * f))
+      keep(); forward()
+      for (const k of both) { arm(k, k * (X + 0.115 - 0.03 * f), S + 0.225 + 0.02 * f, 0.02, 1, 0.12, 0.02); hand(k, -k * (0.55 + 0.3 * f), 0.8, 0.02, 0, 0.0, 1); curl(k, 1, 1) }
+    } else if (look === 3) { // Brain reboot: both hands clamp the head while it glitches
+      const j = 0.05 * sin(t * 23) * (sin(t * 5) > 0.2 ? 1 : 0.2)
+      H[1] -= 0.05; swing(Q, SPINE, 0.12, 0, 0); swing(Q, CHEST, 0.1, 0, 0.02 * bob); swing(Q, NECK, 0.1 + 0.08 * bob, j, j); swing(Q, HEAD, 0.08, 0, j * 1.5)
+      for (const k of both) swing(Q, CLAVICLE[k], 0, 0, k * 0.16)
+      keep(); forward()
+      for (const k of both) {
+        turn(v3, W, HEAD * 4, k * 0.108, 0.045, 0.05)
+        arm(k, P[HEAD * 3] + v3[0], P[HEAD * 3 + 1] + v3[1], P[HEAD * 3 + 2] + v3[2], 1, -0.25, 0.35)
+        turn(v3, W, HEAD * 4, -k * 0.12, 0.93, -0.36); hand(k, v3[0], v3[1], v3[2], 0, -0.36, -0.93); curl(k, 0.18, 0)
+      }
+    } else if (look === 4) { // Motion carried: a gavel comes down, the other hand on the hip
+      const c = (t * 1.15) % 1, down = c < 0.55 ? smooth(c, 0, 0.45) : 1 - smooth(c, 0.55, 0.68), y = down
+      H[1] -= 0.012 + 0.02 * (1 - y); swing(Q, HIPS, 0, -0.1, 0); swing(Q, SPINE, 0.06 * (1 - y) - 0.04 * y, 0.08, 0); swing(Q, CHEST, -0.03, 0.12 * y, 0); swing(Q, NECK, 0.07 * (1 - y), -0.05, 0)
+      keep(); forward()
+      arm(1, X + 0.04, S - 0.24 + 0.4 * y, 0.34 - 0.1 * y, 0.9, -1, -0.1); hand(1, -0.1, 0.12 + 0.8 * y, 1 - 0.75 * y, -0.35, 1 - 0.8 * y, -0.9 * y); curl(1, 0.92, 0.9)
+      arm(-1, -0.235, waist + 0.07, 0.035, 1, 0, -0.5); hand(-1, 0.75, -0.3, 0.6, 0.3, 0.2, -1); curl(-1, 0.7)
+    } else { // Handlebar lean: an invisible scooter, thrown from side to side
+      const s = sin(t * 3.4)
+      upright()
+      H[1] = -0.15 - 0.02 * abs(s); H[2] = -0.09; H[0] = 0.07 * s
+      set(Q, HIPS, 0.1, 0.1 * s, -0.12 * s); set(Q, SPINE, 0.2, 0, -0.12 * s); set(Q, CHEST, 0.12, 0.1 * s, -0.06 * s); set(Q, NECK, -0.26, 0.1 * s, 0.2 * s)
+      forward()
+      step(1, 0.13, 0, 0.13, 0.15, 0, 0.3); step(-1, -0.12, 0, -0.2, -0.3, 0.28, 0.3)
+      for (const k of both) { const y = -k * s * 0.06; arm(k, H[0] * 1.4 + k * 0.23 + 0.03 * s, S - 0.34 + y, 0.33 + k * s * 0.05, 1, -0.6, -0.3); hand(k, -k * 0.1, -0.3, 1, -k, -s * 0.3, 0); curl(k, 0.8, 0.8) }
+    }
+  }
+  function recorded(emote, e, s) { // wave and shrug use the arms and trunk only, so the feet stay put
+    if (emote === 1) over(waveClip, (e / waveClip.dur) % 1, 1, upper)
+    else over(shrugClip, clamp((e % 2.6) / shrugClip.dur, 0, 1), smooth(e % 2.6, 0, 0.2) * (1 - smooth(e % 2.6, shrugClip.dur - 0.2, shrugClip.dur + 0.1)), upper)
+  }
+  function artist(emote, e, walking) {
+    const { seconds } = emotes[emote - 1]
+    gag(emote, e % seconds, joint, size)
+    for (let n = 0; n < joints.length; n++) {
+      const b = joints[n][0], r = joints[n][1]
+      if (walking && !upper[b]) continue
+      if (walking && (b === SPINE || b === CHEST)) continue
+      set(Q, b, r.x, r.y, r.z)
+    }
+    for (let n = 0; n < 4; n++) Q[CLAVICLE[1] * 4 + n] = Q[CLAVICLE[-1] * 4 + n] = n === 3 ? 1 : 0
+    if (walking) return
+    H[0] = joint.hips.px; H[1] = joint.hips.py; H[2] = joint.hips.pz
+    set(Q, HEAD, 0, 0, 0); set(Q, TOE[1], 0, 0, 0); set(Q, TOE[-1], 0, 0, 0)
+  }
+  function tuck(lift) {
+    const u = clamp(lift / 0.6, 0, 1), f = smooth(lift, 0, 0.12), dir = lift > liftWas ? 1 : 0.7
+    upright()
+    // Blended over the stride, so a running jump keeps its legs.
+    B.set(Q)
+    set(B, SPINE, 0.1 + 0.12 * u, 0, 0); set(B, NECK, -0.12, 0, 0)
+    for (const k of both) {
+      const lead = k > 0 ? 1 : 0.62
+      set(B, HIP[k], -(0.25 + 1.0 * u) * lead * dir, 0, k * 0.07); set(B, KNEE[k], 0.35 + 1.25 * u * (k > 0 ? 1 : 0.9), 0, 0); set(B, ANKLE[k], 0.5 - 0.25 * u, 0, 0)
+      set(B, SHOULDER[k], -0.35 - 0.45 * u * (k > 0 ? 0.6 : 1), 0, k * (0.45 + 0.75 * u)); set(B, ELBOW[k], -0.75, 0, 0)
+    }
+    return f
+  }
+
+  function write() {
+    for (let b = 0; b < N; b++) list[b].quaternion.set(cur[b * 4], cur[b * 4 + 1], cur[b * 4 + 2], cur[b * 4 + 3])
+    list[HIPS].position.set(rest[0] + shown[0], rest[1] + shown[1], rest[2] + shown[2])
+  }
+
+  function update(t, state) {
+    const detail = state.detail ?? options.detail ?? 0, every = detail === 0 ? 1 : detail === 1 ? 2 : 5
+    if (last !== undefined && t >= last && frame++ % every && t - last < 0.3) return write()
+    const dt = last === undefined ? 1 / 60 : clamp(t - last, 0, 0.3), first = last === undefined
+    last = t
+    const speed = state.speed || 0, mode = state.mode || 0, sitting = !!state.sitting && !mode, lift = mode || sitting ? 0 : state.lift || 0
+    const look = clamp(state.look ?? options.look ?? 0, 0, 5), s = styles[clamp(state.style ?? options.style ?? look, 0, 5)]
+    let emote = state.cheer ? 99 : state.emote || 0
+    if (mode || sitting || lift || !((emote >= 1 && emote <= emotes.length) || emote === 99) || (emote >= 8 && emote < 99 && speed > 2.56)) emote = 0
+
+    // Turning speed comes from where the person was facing in the frames already drawn.
+    const m = root.matrixWorld.elements, yaw = atan2(m[8], m[10])
+    let spin = state.turn ?? (yawWas === undefined || dt < 1e-4 ? 0 : atan2(sin(yaw - yawWas), cos(yaw - yawWas)) / dt)
+    yawWas = yaw
+    if (abs(spin) > 12) spin = 0
+    lean += (clamp(spin * max(speed, mode ? 2 : 0) * 0.045, -0.24, 0.24) - lean) * (1 - exp(-dt * 7))
+    const gap = speed - v
+    v += gap * (1 - exp(-dt * (gap > 0 ? 9 : 11)))
+    if (v < 0.02 && !speed) v = 0
+    push += (clamp(gap * 0.09, -0.16, 0.2) - push) * (1 - exp(-dt * 14))
+
+    const moving = v > 0.06 || speed > 0.06
+    if (emote !== emoteWas) { began = t; emoteWas = emote }
+    if (liftWas > 0 && !lift) landed = t
+    // What the person is busy with, as a number: 1 on foot, 2 in the air, 3 seated, then rides and emotes.
+    const now = mode ? 10 + mode : sitting ? 3 : emote ? 20 + emote * 2 + (moving ? 1 : 0) : lift ? 2 : 1
+    const change = now !== key && !(first || dt > 0.25 || (!key))
+    const hop = (now === 2 && key === 1) || (now === 1 && key === 2)
+    const was = key
+    key = now
+    air = lift
+
+    let jog = 0, floorY = 0, ground = true
+    const e = t - began
+    if (mode) { ride(t, dt, mode, speed, state); ground = false }
+    else if (sitting) { sit(t); ground = false }
+    else if (emote === 2 || emote === 99) {
+      const c = emote === 2 ? clips[s.dance] : clips.cheer
+      read(c, (e / c.dur) % 1, Q, H)
+      for (let n = 0; n < 3; n++) H[n] *= leg
+      if (moving) { B.set(Q); walk(t, dt, speed, s); for (let n = 0; n < 3; n++) H[n] *= leg; mixInto(Q, Q, 0, B, 0, 1, upper) }
+    } else {
+      if (moving) jog = walk(t, dt, speed, s)
+      else idle(t)
+      for (let n = 0; n < 3; n++) H[n] *= leg
+      flavour(s, 1 - 0.6 * jog, moving)
+      if (emote === 1 || emote === 4) recorded(emote, e, s)
+      else if (emote > 7) { artist(emote, e, moving); ground = false }
+      else if (emote) {
+        if (moving) { // the legs keep walking and the arms do the talking
+          B.set(Q); BH.set(H); gesture(emote, look, e)
+          for (let b = 0; b < N * 4; b++) if (!upper[b >> 2]) Q[b] = B[b]
+          H.set(BH)
+        } else gesture(emote, look, e)
+      }
+      if (lift) {
+        const keepH0 = H[0], keepH1 = H[1], keepH2 = H[2]
+        cur0.set(Q); const f = tuck(lift)
+        mixInto(Q, cur0, 0, B, 0, f * (1 - 0.35 * jog))
+        H[0] = keepH0; H[1] = keepH1 * (1 - f); H[2] = keepH2; floorY = -lift
+      }
+      const l = t - landed
+      if (l < 0.34 && !lift) { // land with soft knees
+        const q = sin(smooth(l, 0, 0.34) * PI) * (1 - 0.55 * smooth(v, 0.5, 3))
+        if (!moving) plant()
+        H[1] -= 0.13 * q * tall; swing(Q, SPINE, 0.24 * q, 0, 0); swing(Q, NECK, -0.16 * q, 0, 0)
+        for (const k of both) swing(Q, SHOULDER[k], 0.1 * q, 0, k * 0.28 * q)
+        if (!moving) keep()
+      }
+    }
+    liftWas = lift
+
+    // A new activity starts from the pose on screen: carry the difference and let it die away.
+    let snap = false
+    if (now === was && emote > 7 && emote < 99 && dt < 0.05) // a drawn arm can flip over in one frame when it passes its elbow's pole
+      for (let b = 0; b < N * 4; b += 4) if (upper[b >> 2] && abs(Q[b] * cur[b] + Q[b + 1] * cur[b + 1] + Q[b + 2] * cur[b + 2] + Q[b + 3] * cur[b + 3]) < 0.88) snap = true
+    if (change || snap) {
+      span = snap ? 0.13 : hop ? 0.12 : mode || sitting ? 0.4 : 0.3; fade = 1
+      for (let b = 0; b < N * 4; b += 4) {
+        invmul(off, b, Q, b, cur, b)
+        if (off[b + 3] < 0) for (let n = 0; n < 4; n++) off[b + n] *= -1
+      }
+      for (let n = 0; n < 3; n++) offH[n] = curH[n] - H[n]
+    }
+    if (fade > 0) {
+      const f = fade * fade * (3 - 2 * fade)
+      for (let b = 0; b < N * 4; b += 4) {
+        // By angle, not by mixing: half turns must unwind evenly.
+        const w = min(1, off[b + 3]), l = sqrt(1 - w * w), h = acos(w) * f, r = l > 1e-4 ? sin(h) / l : f
+        a4[0] = off[b] * r; a4[1] = off[b + 1] * r; a4[2] = off[b + 2] * r; a4[3] = cos(h)
+        mul(Q, b, Q, b, a4, 0)
+      }
+      for (let n = 0; n < 3; n++) H[n] += offH[n] * f
+      fade = max(0, fade - dt / span)
+    }
+    if (now === 1 && moving && speed > 0.05 && (mixed || abs(creep[0]) + abs(creep[1]) > 1e-3)) pace(dt, mixed ? speed : -1, jog)
+    else { tracked = false; creep[0] *= 0.8; creep[1] *= 0.8 }
+    cur.set(Q); curH.set(H); shown.set(H)
+    // Soles meet the ground: never below it, and not above it either unless running or airborne.
+    if (ground || fade > 0) {
+      forward()
+      const low = lowest() - floorY
+      if (low < 0) shown[1] -= low
+      else if (ground && !lift) shown[1] -= low * (1 - jog)
+    }
+    write()
+  }
+  return { update, size, get phase() { return phase }, get pace() { return v } }
+}

@@ -1,6 +1,7 @@
 import * as T from 'three'
 export { vehicle } from './vehicles.js'
 import { perform } from './emotes.js'
+import { load, person, ready } from './people.js'
 import { box, ball, cyl, group, mesh, rod, bake, metal, white, gold, maroon } from './geometry.js'
 export const colors = [0xa4143c, 0xf5ad2e, 0x1a887c, 0x7552b3, 0x305585, 0xea563e, 0x222031, 0xffeacc]
 const skinTones = [0xc97646, 0x985433, 0xe5a77a, 0x653822, 0xb97241, 0xf5b088]
@@ -171,7 +172,29 @@ function head(root, p, skin, shirt) {
     for (const k of [-1, 1]) rod(a, [k * 0.1, 0.3, 0], [k * 0.23, 0.5, 0], 0.08, maroon, 0.003)
   }
 }
+// The detailed person when its files are in, else the simple one below, which swaps itself out
+// as soon as they arrive. Without a page (tests, the server) there are no images to load.
 export function student(p) {
+  if (ready(p.look)) return person(p)
+  const root = simple(p)
+  if (typeof document === 'undefined' || typeof Image === 'undefined') return root
+  let over = false
+  root.userData.free = () => (over = true)
+  load(p.look).then(() => {
+    if (over || !ready(p.look)) return
+    const next = person(p)
+    for (const o of [...root.children]) {
+      o.traverse((n) => { if (n.isSkinnedMesh) { n.geometry.dispose(); n.skeleton.dispose() } })
+      root.remove(o)
+    }
+    root.add(next)
+    root.userData.animate = next.userData.animate
+    root.userData.bones = next.userData.bones
+    root.userData.free = next.userData.free
+  })
+  return root
+}
+function simple(p) {
   const root = group(),
     torso = joint(root, 'spine'),
     neck = joint(torso, 'neck', 0, 1.57, 0),

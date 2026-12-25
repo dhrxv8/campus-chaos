@@ -1,0 +1,40 @@
+{
+ "macro": {
+  "gender": 0,
+  "age": 0.5,
+  "muscle": 0.5,
+  "weight": 0.45,
+  "height": 0.5,
+  "proportions": 0.85,
+  "race": {
+   "asian": 0.35,
+   "caucasian": 0.35,
+   "african": 0.3
+  }
+ },
+ "folk": "asian",
+ "targets": {
+  "head-oval": 0.4
+ },
+ "assets": {
+  "Eyes": "low-poly",
+  "Eyebrows": "eyebrow010",
+  "Eyelashes": "eyelashes04",
+  "Clothes": [
+   "male_casualsuit05",
+   "shoes04"
+  ]
+ },
+ "skin": "toigo_light_skin_female_bronze",
+ "eyes": "brown",
+ "pants": {
+  "flat": 0.5,
+  "color": [
+   60,
+   70,
+   98
+  ]
+ },
+ "layout": "jacket",
+ "tall": 1.71
+}

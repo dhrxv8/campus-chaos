@@ -13,6 +13,7 @@ import { dist, clamp, EMOTES } from '../core/config.js'
 import { group, unit, release, texture } from './geometry.js'
 import { buildCampus, interior, elevation } from './campus.js'
 import { student, vehicle } from './actors.js'
+import { lens } from './people.js'
 export const cameraSettings = { distance: 4.42, pitch: 0.125, fov: 56, shadows: 2048, maxDPR: 1.55 }
 export function rotateInput(x, y, angle) {
   return { x: x * Math.cos(angle) + y * Math.sin(angle), y: y * Math.cos(angle) - x * Math.sin(angle) }
@@ -342,6 +343,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
     fov = p ? fov + (desiredFov - fov) * (1 - Math.exp(-dt * 7)) : desiredFov
     camera.fov = fov
     camera.updateProjectionMatrix()
+    lens.copy(camera.position)
     if (cinematic) {
       if (hero) hero.visible = false
       stage.frame(t,intro,camera,focus)
@@ -454,6 +456,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
         }
         const age = state.time - (q.jumpAt ?? -1)
         const lift = age >= 0 && age < 0.74 ? 4.905 * age * (0.74 - age) : 0
+        person.userData.talking = q.speaking
         person.userData.animate(t + (q.look || 0) * 0.472, speed, q.emote, mode, q.seated != null, lift)
         if (q.seated != null) root.rotation.y = q.sitSide === -1 ? Math.PI : 0
         if (!mode) {

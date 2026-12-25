@@ -1,8 +1,8 @@
-// The emote panel. Tap G to open it, or hold G, point at a move and let go. It is not a modal
+// The emote panel. Tap Y to open it, or hold Y, point at a move and let go. It is not a modal
 // dialog, so the campus keeps running and walking still works while it is open.
 import { emotes } from './core/emotes.js'
 import { sketch } from './three/emotes.js'
-export const EMOTE_KEY = 'KeyG'
+export const EMOTE_KEY = 'KeyY'
 const css = `
 #emotes { position: fixed; z-index: 7; left: 50%; bottom: 92px; transform: translateX(-50%); width: min(560px, calc(100vw - 16px)); max-height: calc(100dvh - 110px); overflow: auto; padding: 12px; border-radius: 10px; background: linear-gradient(110deg, #141922f5, #111521f0); border: 1px solid #ece8ed35; box-shadow: 0 10px 34px #0009; color: #fff; pointer-events: auto; font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif; }
 #emotes div { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }

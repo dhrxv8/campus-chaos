@@ -1,0 +1,45 @@
+{
+ "macro": {
+  "gender": 1,
+  "age": 0.5,
+  "muscle": 1,
+  "weight": 0.62,
+  "height": 0.6,
+  "proportions": 0.85,
+  "race": {
+   "caucasian": 0.8,
+   "asian": 0.2
+  }
+ },
+ "folk": "caucasian",
+ "targets": {
+  "head-rectangular": 0.45
+ },
+ "assets": {
+  "Eyes": "low-poly",
+  "Eyebrows": "eyebrow002",
+  "Eyelashes": "eyelashes02",
+  "Clothes": [
+   "male_casualsuit04",
+   "shoes05"
+  ]
+ },
+ "skin": "young_caucasian_male",
+ "eyes": "blue",
+ "pants": {
+  "flat": 0.8,
+  "color": [
+   58,
+   60,
+   66
+  ]
+ },
+ "print": "rest",
+ "garment": {
+  "puff": 0.008,
+  "rim": 0.006,
+  "drop": 0.0,
+  "slack": 0.015
+ },
+ "tall": 1.83
+}

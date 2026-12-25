@@ -1,0 +1,29 @@
+{
+ "hair": 1,
+ "macro": {
+  "gender": 0.5,
+  "age": 0.5,
+  "muscle": 0.5,
+  "weight": 0.45,
+  "height": 0.5,
+  "proportions": 0.8,
+  "race": {
+   "african": 0.33,
+   "caucasian": 0.34,
+   "asian": 0.33
+  }
+ },
+ "targets": {},
+ "assets": {
+  "Hair": [
+   "short01",
+   "culturalibre_hair_02",
+   "culturalibre_hair_01",
+   "afro01",
+   "rehmanpolanski_hair_bun_brown",
+   "ponytail01",
+   "toigo_blunt_bob",
+   "long01"
+  ]
+ }
+}

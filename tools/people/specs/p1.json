@@ -1,0 +1,45 @@
+{
+ "macro": {
+  "gender": 1,
+  "age": 0.5,
+  "muscle": 0.7,
+  "weight": 0.55,
+  "height": 0.62,
+  "proportions": 0.85,
+  "race": {
+   "african": 0.75,
+   "caucasian": 0.25
+  }
+ },
+ "folk": "african",
+ "targets": {
+  "head-square": 0.4
+ },
+ "assets": {
+  "Eyes": "low-poly",
+  "Eyebrows": "eyebrow006",
+  "Eyelashes": "eyelashes02",
+  "Clothes": [
+   "male_casualsuit04",
+   "shoes01"
+  ]
+ },
+ "skin": "young_asian_male",
+ "eyes": "brown",
+ "pants": {
+  "flat": 0.6,
+  "color": [
+   178,
+   150,
+   112
+  ]
+ },
+ "print": "social",
+ "garment": {
+  "puff": 0.014,
+  "rim": 0.012,
+  "drop": 0.02,
+  "slack": 0.03
+ },
+ "tall": 1.87
+}
