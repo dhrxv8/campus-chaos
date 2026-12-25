@@ -1,4 +1,5 @@
 import { introduction, showCast, silence, quip, speakLine, orientation, chapterMenu, chapterResult, tutorial } from './story-ui.js'
+import { hearNpcs, npcHint } from './npc-ui.js'
 import { ranks } from './core/story.js'
 import {benches} from './geo/navigation.js'
 import { controls } from './controls.js'
@@ -132,6 +133,7 @@ function receive(m) {
   if (m.t === 'state') {
     state = m
     state.yaw = scene3?.yaw() || 0
+    hearNpcs(state, bubbles, document.hidden || !!voice.track?.enabled)
     if (document.hidden) voice.tick(state)
     return
   }
@@ -695,11 +697,12 @@ function frame(ms) {
             ? '<kbd>E</kbd> Ride with ' + escape(passenger.name)
             : dist(p, s) < 3.3 && s.id === 'plaza'
               ? ' <kbd>E</kbd> Plaza vote · <kbd>J</kbd> Missions · <kbd>C</kbd> Social'
-              : dist(p, s) < 2.35 && s.w
+              : npcHint(state) ||
+              (dist(p, s) < 2.35 && s.w
                 ? '<kbd>E</kbd> Enter ' + s.name
                 : p.task
                   ? 'Hold <kbd>Shift</kbd> to sprint'
-                  : dist(p,s)<2.45?'<kbd>E</kbd> '+escape(s.name):'<kbd>WASD</kbd> Move · <kbd>J</kbd> Missions · <kbd>C</kbd> Social'
+                  : dist(p,s)<2.45?'<kbd>E</kbd> '+escape(s.name):'<kbd>WASD</kbd> Move · <kbd>J</kbd> Missions · <kbd>C</kbd> Social')
     $('#event').hidden = !state.event
     if (state.event)
       $('#event').textContent =

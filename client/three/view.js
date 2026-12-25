@@ -12,6 +12,8 @@ import { dist, clamp, EMOTES } from '../core/config.js'
 import { group, unit, release, texture } from './geometry.js'
 import { buildCampus, interior, elevation } from './campus.js'
 import { student, vehicle } from './actors.js'
+import { cat } from './cat.js'
+import { named } from '../npc-ui.js'
 export const cameraSettings = { distance: 4.42, pitch: 0.125, fov: 56, shadows: 2048, maxDPR: 1.55 }
 export function rotateInput(x, y, angle) {
   return { x: x * Math.cos(angle) + y * Math.sin(angle), y: y * Math.cos(angle) - x * Math.sin(angle) }
@@ -132,7 +134,7 @@ function ring(color, r = 1, width = 0.07) {
 }
 function rig(p) {
   const root = group(),
-    person = student(p)
+    person = p.kind === 'cat' ? cat() : student(p)
   root.add(person)
   const halo = ring(0x63ffd2, 0.76, 0.055)
   halo.userData.temporary = true
@@ -481,6 +483,15 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
           const delta = Math.atan2(q.vx, q.vy) - root.rotation.y
           root.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 16))
         }
+        // People you are talking to turn to face you.
+        const chat = q.npc && speed <= 0.21 && state.bubbles.get(q.id)
+        if (chat?.to && chat.end > t) {
+          const a = [p, ...state.players, ...state.npcs].find((o) => o.id === chat.to)
+          if (a) {
+            const delta = Math.atan2(a.x - q.x, a.y - q.y) - root.rotation.y
+            root.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 9))
+          }
+        }
         if (mode) {
           const angle = Math.atan2(q.vx, q.vy) - root.rotation.y
           const roll = -Math.sin(angle) * Math.min(1, speed / 5) * (mode >= 4 ? 0.048 : 0.24)
@@ -496,9 +507,9 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
         }
         halo.visible = q.speaking || !!(state.radius && q.audible)
         halo.scale.setScalar(q.speaking ? 1.18 + 0.18 * Math.sin(t * 18) : 1)
-        const a = project(root.position.x / unit, root.position.y + 2.32, root.position.z / unit)
+        const a = project(root.position.x / unit, root.position.y + (q.kind === 'cat' ? 1.02 : 2.32), root.position.z / unit)
         if (!a.visible) continue
-        if ((!q.npc && q !== p) || q.guide || q.kind === 'security' || q.speaking)
+        if ((!q.npc && q !== p) || q.guide || q.kind === 'security' || q.speaking || (named(q) && dist(p, q) < 13))
           label(
             ctx,
             a.x,
@@ -507,7 +518,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
             q.speaking ? '#7cffbd' : '#ffdc74',
           )
         const speech = state.bubbles.get(q.id)
-        if (speech?.end > t || q.emote) {
+        if (speech?.end > t || (q.emote && !q.npc)) {
           const lines = (speech?.end > t ? speech.text : q.emote === 7 ? cast[q.look].signature : EMOTES[q.emote - 1]).match(/.{1,30}(?:\s+|$)|.{1,30}/gu)
           lines.forEach((s, j) =>
             label(ctx, a.x, a.y - 8 - (lines.length - j) * 21, s, '#171823', '#fff9eb'),

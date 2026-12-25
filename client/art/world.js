@@ -112,7 +112,7 @@ export function renderer(el) {
       c.stroke()
       c.setLineDash([])
     }
-    const actors = [p, ...s.players, ...(p.zone ? [] : s.npcs)]
+    const actors = [p, ...s.players, ...s.npcs]
     actors.sort((a, b) => a.y - b.y)
     for (const q of actors) {
       if (
@@ -140,8 +140,8 @@ export function renderer(el) {
           for (let i = 0; i < 3; i++)
             b(11 + i * 3, -25, 2, Math.round(6 + 4 * Math.sin(t * 16 + i * 2)), '#70ffad')
       }
-      avatar(c, q, t, 1, Math.hypot(q.vx, q.vy) > 0.2)
-      if (!q.npc) label(c, 0, -39, q.name, q === p ? gold : cream)
+      avatar(c, q, t, q.kind === 'cat' ? 0.5 : 1, Math.hypot(q.vx, q.vy) > 0.2)
+      if (!q.npc || q.kind === 'character' || q.kind === 'cat') label(c, 0, -39, q.name, q === p ? gold : cream)
       const bubble = s.bubbles?.get(q.id)
       if (bubble && bubble.end > t) {
         const lines = bubble.text.match(/.{1,29}/gu) || []

@@ -11,6 +11,7 @@ const fields = [
   'guide',
   'ride',
   'kind',
+  'line','lineAt','lineTo',
 ]
 const cached = [
   'parked',

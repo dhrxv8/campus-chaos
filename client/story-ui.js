@@ -24,6 +24,11 @@ function say(text, { voices, pitch = 1, rate = 1 } = {}, volume = .88) {
   Object.assign(line, { voice, lang: voice.lang, pitch, rate, volume })
   synth.speak(line)
 }
+// Characters around campus never talk over a line that is already playing.
+export function npcVoice(text, voice, volume) {
+  const words = text.replace(/\*[^*]*\*|[()]/g, ' ').trim()
+  if (words && !synth?.speaking) say(words, voice, volume)
+}
 const motifs = [
  'M3 15V11a9 9 0 1118 0v4M3 13h5v8H5l-2-2zm18 0h-5v8h3l2-2z',
  'M7 3h10v6q0 5-5 6-5-1-5-6zM7 5H3q0 6 5 6m9-6h4q0 6-5 6m-4 4v5m-5 1h10',

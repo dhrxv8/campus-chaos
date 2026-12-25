@@ -3,8 +3,9 @@ import {blocked,benches} from '../geo/navigation.js'
 import { community, socialTick, initSocial, leaveRoom, socialState, daily } from './community.js'
 import { nickname, visible, chat } from './social.js'
 import { VIEW, DAY, SPAWN, clamp, dist } from './config.js'
-import { sites, crowd, move, closest, shaded } from './world.js'
-import { garage, interact, activity, traffic, dodge, drop, study } from './streets.js'
+import { initNpcs, npcTick, npcsFor, talk } from './npcs.js'
+import { sites, move, closest, shaded } from './world.js'
+import { garage, interact, activity, traffic, drop, study } from './streets.js'
 import {
   start,
   tasks,
@@ -21,7 +22,7 @@ export class Game {
     this.players = new Map()
     this.send = send
     this.time = 0
-    this.npcs = crowd()
+    initNpcs(this)
     initSocial(this)
     daily(this)
     initMissions(this)
@@ -108,7 +109,7 @@ export class Game {
     if (a.t === 'study') study(this, p, a)
     if (a.t === 'action' || a.t === 'answer' || a.t === 'emote') {
       if (eventAction(this, p, a) || missionAction(this, p, a)) return
-      if (a.t === 'action') activity(this, p)
+      if (a.t === 'action' && !talk(this, p)) activity(this, p)
     }
     if (a.t === 'scores') {
       const top = (list) => [...list].sort((a, b) => b.score - a.score).slice(0, 10)
@@ -140,15 +141,7 @@ export class Game {
       p.hunger = clamp(p.hunger - dt * 0.07, 0, 100)
     }
     for (const p of this.players.values()) traffic(this, p, dt)
-    this.npcs.forEach((p, i) => {
-      p.emote=p.nightlife&&(this.hour<5||this.hour>18)?2:0
-if (dodge(this, p, dt)) return
-      if (p.kind === 'club') return
-      const angle = i * 4 + this.time * (p.kind === 'skater' ? 0.83 : 0.28)
-      const x = p.home.x + Math.cos(angle) * (p.kind === 'skater' ? 6 : 2.7) - p.x,
-        y = p.home.y + Math.sin(angle) * 1.8 - p.y
-      move(p, { x: x * 0.3, y: y * 0.3 }, dt)
-    })
+    npcTick(this, dt)
     tasks(this, dt)
   }
   snapshot(p, publicActors) {
@@ -196,6 +189,7 @@ if (dodge(this, p, dt)) return
       if (q.npc) {
         actor.npc = true
         actor.kind = q.kind
+        Object.assign(actor, { line: q.line, lineAt: q.lineAt, lineTo: q.lineTo })
       }
       publicActors?.set(q, actor)
       return actor
@@ -208,7 +202,7 @@ if (dodge(this, p, dt)) return
       ...missionState(this, p),
       parked: p.zone ? [] : this.parked.filter(near),
       players: [...this.players.values()].filter((q) => p !== q && near(q) && visible(p, q)).map(pub),
-      npcs: p.zone ? [] : this.npcs.filter(near).map(pub),
+      npcs: npcsFor(this, p, near).map(pub),
       time: this.time,
       hour: this.hour,
     }
