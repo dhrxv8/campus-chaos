@@ -216,12 +216,13 @@ export function map(canvas,s,big=false){
   c.strokeStyle='#73122f';c.lineWidth=big?5:10;c.stroke()
   c.strokeStyle='#ffda6c';c.lineWidth=big?2.7:5;c.stroke()
  }
+ if(big) for(const a of places) dot(a.pinX,a.pinY,1.4,'#f9e6bbad')
  const used=[]
  for(const id of new Set([goal?.id,...Object.keys(s.votes||{}),...labeled])){
    const a=sites[id];if(!a)continue
-   const x=a.x*u+ox,y=a.y*v+oy
+   const x=a.pinX*u+ox,y=a.pinY*v+oy
    if(x<0||x>w||y<0||y>h)continue
-   dot(a.x,a.y,big?3:6,id===goal?.id?gold:'#ffe9c5')
+   dot(a.pinX,a.pinY,big?3:6,id===goal?.id?gold:'#ffe9c5')
    if(big){
      const name=({plaza:'Palm Walk',GLVCC:'Greek Village',gym:'Fitness Complex',hill:'A-Mountain',stadium:'Stadium',eng:'Engineering',lab:'Noble Library',mu:'MU',main:'Old Main',w544817159:'College Ave'}[id]||a.name)+(s.votes?.[id]?' · '+s.votes[id]:'')
      const px=Math.max(49,Math.min(w-49,x)),width=name.length*3.1+5

@@ -136,6 +136,30 @@ function head(root, p, skin, shirt) {
         hair,
       )
   } else ball(a, -0.01, 0.251, 0.062, 0.121, 0.063, 0.071, hair)
+  if (!p.kind && !p.npc) {
+    if (i === 0) { // Brass-edged headphones
+      for (const k of [-1, 1]) {
+        ball(a, k*.137, .137, 0, .053, .074, .069, metal)
+        ball(a, k*.174, .137, 0, .021, .055, .051, gold)
+        rod(a, [k*.146,.156,-.023], [k*.127,.291,-.034], .015, metal)
+      }
+    }
+    if (i === 3 && !p.extra) {
+      for (const k of [-1,1]) {
+        const rim = mesh(a, new T.TorusGeometry(.052,.009,5,18), metal, k*.061,.153,.142)
+        rim.rotation.y = k*.17
+      }
+      rod(a, [-.019,.156,.141],[.019,.156,.141], .007, metal)
+    }
+    if (i === 5 && !hat) {
+      ball(a,0,.27,-.012,.176,.155,.184,0xf25728)
+      ball(a,0,.281,-.009,.044,.154,.187,white)
+      for(const k of [-1,1]){
+        rod(a,[k*.132,.229,-.06],[k*.109,.015,.045],.012,metal)
+        box(a,k*.14,.25,.081,.045,.03,.042,metal)
+      }
+    }
+  }
   if (hat === 1) {
     ball(a, 0, 0.257, 0, 0.146, 0.107, 0.158, shirt)
     cyl(a, 0, 0.232, 0, 0.146, 0.15, 0.034, shirt, 24)
@@ -233,6 +257,29 @@ export function student(p) {
     }
     rod(torso, [-0.044, 1.515, -0.161], [0.044, 1.515, -0.161], 0.011, pants)
   }
+  if (!p.kind && !p.npc) {
+    if (i === 1) {
+      for(const k of [-1,1]){
+        rod(torso,[k*.122,1.49,.096],[0,1.332,.164],.014,maroon)
+        box(torso,k*.135,1.366,.126,.058,.047,.016,white)
+      }
+      cyl(torso,0,1.309,.177,.043,.043,.019,gold,12).rotation.x=Math.PI/2
+    }
+    if(i===2){ // Terry towel draped over the shoulders
+      for(const k of [-1,1]) {
+        rod(torso,[k*.137,1.5,-.108],[k*.138,1.517,.091],.054,white)
+        box(torso,k*.139,1.353,.14,.094,.335,.061,white)
+        box(torso,k*.139,1.221,.172,.097,.029,.005,shirt)
+      }
+    }
+    if(i===4){
+      for(const k of [-1,1])rod(torso,[k*.097,1.517,.097],[0,1.251,.173],.012,0xff9f04)
+      box(torso,0,1.193,.168,.122,.148,.014,white)
+      box(torso,0,1.24,.179,.125,.044,.009,maroon)
+      box(torso,-.022,1.171,.179,.043,.062,.008,shirt)
+      for(let j=0;j<3;j++)box(torso,.023,1.186-j*.016,.18,.035,.006,.006,metal)
+    }
+  }
   head(neck, p, skin, shirt)
   const limbs = []
   for (const k of [-1, 1]) {
@@ -301,6 +348,13 @@ export function student(p) {
     torso.rotation.z = dance ? Math.sin(t * 6) * 0.22 : swing * 0.025 * run
     torso.rotation.x = riding ? 0.11 : run * 0.115
     torso.rotation.y = riding ? 0 : swing * 0.15 * run
+    const special = emote === 7 && !riding && !sitting && !lift
+    const beat = Math.sin(t * 7)
+    if (special) {
+      torso.rotation.z = [.085*beat, .17*beat, 0, -.05, .05, .28*beat][i] || 0
+      torso.rotation.y = [beat*.33, .08, .18*beat, 0, -.28, -.37*beat][i] || 0
+      torso.rotation.x = i===3 ? .18 : i===5 ? .23 : 0
+    }
     // Rotate about the waist while the feet remain grounded.
     torso.position.z = -0.915 * torso.rotation.x
     torso.position.x = 0.918 * torso.rotation.z
@@ -336,6 +390,34 @@ export function student(p) {
       if ((emote === 1 && k === 1) || dance || emote === 3 || emote === 4 || emote === 6) {
         shoulder.rotation.z = k * (emote === 4 ? 1.17 : 2.51 + Math.sin(t * 8) * 0.34)
         elbow.rotation.x = -0.85
+      }
+      elbow.rotation.z = 0
+      if(special){
+        if (i === 0) {
+          hip.rotation.x = k*beat*.41 - .18
+          knee.rotation.x = .13 + Math.max(0,k*Math.cos(7*t))*.73
+          shoulder.rotation.set(-k*beat*.62,0,.42*k)
+          elbow.rotation.x = -.75
+        } else if (i === 1) {
+          shoulder.rotation.set(-.4,0,k*(2.15+.63*k*beat))
+          elbow.rotation.x = -.57
+        } else if(i === 2){
+          shoulder.rotation.set(0,0,k*(1.47+.05*beat))
+          elbow.rotation.set(-.3,0,k*1.65)
+          hip.rotation.z = .18*k
+        } else if(i===3){
+          shoulder.rotation.set(-.54,0,k*.25)
+          elbow.rotation.set(-2.19-.09*beat,0,-.31*k)
+          neck.rotation.x += .13*beat
+        } else if(i===4){
+          shoulder.rotation.set(k===1?-1.33:.07,0,k===1?.55:-.58)
+          elbow.rotation.x = k===1 ? -.83-.55*beat : -1.25
+        } else if(i===5){
+          shoulder.rotation.set(-1.18+.23*k*beat,0,k*.18)
+          elbow.rotation.x=-.47
+          hip.rotation.x -= .4 + k*.32
+          knee.rotation.x += .65 + k*.27
+        }
       }
       if (emote === 5 && k === 1) {
         shoulder.rotation.x = -1

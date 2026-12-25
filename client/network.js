@@ -1,3 +1,4 @@
+import {chapterIndex} from './core/story.js'
 import { unpack } from './core/wire.js'
 import { Game } from './core/game.js'
 import { TICK, TIMERS, clamp, dist } from './core/config.js'
@@ -41,6 +42,7 @@ function previousActors(s) {
 export function local(profile, notify) {
   const g = new Game((p, msg) => notify(msg)),
     p = g.add('solo', profile)
+  p.chapter = chapterIndex(profile.save?.chapter)
   const { cash, gpa, score } = profile.save || {}
   if (Number.isFinite(cash) && Number.isFinite(gpa)) Object.assign(p, { cash, gpa, score: score || 0 })
   if (profile.save?.style && profile.save.look === p.look) Object.assign(p, profile.save.style)

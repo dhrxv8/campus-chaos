@@ -32,6 +32,7 @@ try {
     })
     await page.goto(link)
     await page.locator('body.three').waitFor()
+    if (!link.includes('?room=')) await page.click('#bypass')
     await page.locator('#nick').fill(name)
     await page.click('#play')
     await page.locator('#campus').filter({ hasText: 'online' }).waitFor()

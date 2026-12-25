@@ -74,9 +74,13 @@ export function community(g, p, a) {
   const q = g.players.get(a.id),
     now = g.time,
     near = q && q !== p && visible(p, q) && dist(p, q) < 31
-  if(['party','enterParty','teleport','follow','joinParty'].includes(a.t))p.seated=null; if (a.t === 'emote' && Number.isInteger(a.i) && a.i >= 1 && a.i <= 6) {
+  if(['party','enterParty','teleport','follow','joinParty'].includes(a.t))p.seated=null; if (a.t === 'emote' && Number.isInteger(a.i) && a.i >= 1 && a.i <= 7) {
     p.emote = a.i
     p.poseEnd = now + 2.6
+    if (p.look === 0 && (a.i === 2 || a.i === 7) && !(p.nextDance > now)) {
+      p.vibes = Math.min(100, p.vibes + 4)
+      p.nextDance = now + 12
+    }
   }
   if (a.t === 'guide') {
     p.guide = !p.guide

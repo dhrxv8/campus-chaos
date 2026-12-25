@@ -1,3 +1,5 @@
+import {opening} from './opening.js'
+import {cast} from '../core/story.js'
 import { grading, preference, presets } from './grading.js'
 import { imagery } from '../geo/imagery.js'
 import { blocked } from '../geo/navigation.js'
@@ -319,6 +321,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
       visible: point.z >= -1 && point.z <= 1 && Math.abs(point.x) < 1 && Math.abs(point.y) < 1,
     }
   }
+  let intro=null, stage, previewEnd=0
   function draw(state, t, look, keys) {
     const dt = clamp(t - prev, 0, 0.08)
     prev = t
@@ -352,7 +355,10 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
     campus.visible = !insideRoom
     commonRoom.visible = insideRoom && !library
     if (reading) reading.visible = library
-    showcase.visible = !p && !shot
+    const cinematic = !p && !shot && intro !== null
+    showcase.visible = !p && !shot && !cinematic
+    if (cinematic && !stage) stage = opening(scene,height)
+    if (stage) stage.root.visible = cinematic
     if (insideRoom) {
       const d = door(zone)
       room.position.set(d.x * unit, 0, d.y * unit)
@@ -370,7 +376,10 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
     fov = p ? fov + (desiredFov - fov) * (1 - Math.exp(-dt * 7)) : desiredFov
     camera.fov = fov
     camera.updateProjectionMatrix()
-    if (!p && shot) {
+    if (cinematic) {
+      if (hero) hero.visible = false
+      stage.frame(t,intro,camera,focus)
+    } else if (!p && shot) {
       if (hero) hero.visible = false
       const [x, y, z] = shot.eye
       camera.position.set((x + 0.098 * Math.sin(t * 0.27)) * unit, y * unit, z * unit)
@@ -383,22 +392,23 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
     } else if (!p) {
       if (lookKey !== look) {
         if (hero) release(hero)
-        hero = student({ look })
+        hero = student({ look, ...cast[look].style })
         lookKey = look
         scene.add(hero)
       }
       hero.visible = true
       hero.position.set((spawn.x - 0.07) * unit, floorY, spawn.y * unit)
       hero.rotation.y = 0.24 + Math.sin(t * 0.55) * 0.13
-      hero.userData.animate(t, 0, 0, 0)
+      hero.userData.animate(t, 0, t < previewEnd ? 7 : 0, 0)
       const portrait = w < h
       focus.copy(hero.position)
+      const offset = portrait ? 0 : .38*camera.aspect
       camera.position.set(
-        spawn.x * unit + 0.107 * Math.sin(t * 0.34),
+        spawn.x * unit + offset + 0.107 * Math.sin(t * 0.34),
         floorY + (portrait ? 1.48 : 1.04),
-        spawn.y * unit + (portrait ? 5.12 : 3.68),
+        spawn.y * unit + (portrait ? 4.96 : 3.18),
       )
-      camera.lookAt(spawn.x * unit, floorY + (portrait ? 0.288 : 1.132), spawn.y * unit)
+      camera.lookAt(spawn.x * unit + offset, floorY + (portrait ? -.01 : .986), spawn.y * unit)
     } else {
       if (hero) hero.visible = false
       const follow = 1 - Math.exp(-dt * 34)
@@ -498,7 +508,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
           )
         const speech = state.bubbles.get(q.id)
         if (speech?.end > t || q.emote) {
-          const lines = (speech?.end > t ? speech.text : EMOTES[q.emote - 1]).match(/.{1,28}/gu)
+          const lines = (speech?.end > t ? speech.text : q.emote === 7 ? cast[q.look].signature : EMOTES[q.emote - 1]).match(/.{1,28}/gu)
           lines.forEach((s, j) =>
             label(ctx, a.x, a.y - 8 - (lines.length - j) * 21, s, '#171823', '#fff9eb'),
           )
@@ -565,7 +575,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
     if (!p) {
       hearing.visible = target.visible = false
     }
-    contact.visible = !shot
+    contact.visible = !shot && !cinematic
     contact.position.copy(focus)
     contact.position.y += 0.023
     contact.scale.setScalar(p?.vehicle >= 4 ? 2.1 : 1)
@@ -608,6 +618,8 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
   }
   return {
     draw,
+    cinematic: elapsed => {intro = elapsed},
+    preview: () => { previewEnd = performance.now()/1000 + 2.5 },
     quality: () => quality,
     preset: (q) => {
       if (Object.hasOwn(presets, q)) {

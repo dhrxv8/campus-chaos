@@ -1,3 +1,4 @@
+import { cast, chapters } from './story.js'
 import {blocked,benches} from '../geo/navigation.js'
 import { community, socialTick, initSocial, leaveRoom, socialState, daily } from './community.js'
 import { nickname, visible, chat } from './social.js'
@@ -40,6 +41,8 @@ export class Game {
       chase: [],
       look,
       outfit: look,
+      ...cast[look].style,
+      chapter: 0,
       energy: 95,
       hunger: 88,
       vibes: 72,
@@ -93,6 +96,12 @@ export class Game {
       p.input = { x: clamp(+a.x || 0, -1, 1), y: clamp(+a.y || 0, -1, 1), run: !!a.run }
     if (a.t !== 'input') community(this, p, a)
     if (a.t === 'chat') chat(this, p, a)
+    if (a.t === 'story' && !p.task) {
+      const chapter = chapters[p.chapter]
+      if (!chapter) return this.tip(p, 'Campus Legend · All chapters cleared. Replay any mission with J.')
+      start(this, p, chapter.mission)
+      if (p.task) p.task.story = p.chapter
+    }
     if (a.t === 'start') start(this, p, a.i)
     if (a.t === 'joinTask') join(this, p, a.id)
     if (a.t === 'leaveTask') leave(this, p)
@@ -125,7 +134,7 @@ export class Game {
       )
       p.energy = clamp(
         p.energy +
-          dt * ((!p.vehicle && p.input.run && Math.hypot(p.vx, p.vy) > 3 ? -1.6 : 1) - (p.heat > 85 ? 1.3 : 0)),
+          dt * ((!p.vehicle && p.input.run && Math.hypot(p.vx, p.vy) > 3 ? (p.look === 2 ? -1.2 : -1.6) : 1) - (p.heat > 85 ? 1.3 : 0)),
         0,
         100,
       )

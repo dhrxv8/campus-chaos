@@ -151,8 +151,10 @@ function finish(g, r, won) {
       p.gpa = clamp(p.gpa + (r.i === 5 ? 0.25 : 0.1), 0, 4)
       p.vibes = 100
     } else p.vibes = Math.max(0, p.vibes - 8)
+    const story = p.task.story
+    if (ok && story !== undefined && story === p.chapter) p.chapter++
     g.send(p, {
-      t: 'result',
+      t: 'result', story, chapter: p.chapter,
       title: ok
         ? titles[r.i] + (race ? ' #' + (i + 1) : '')
         : r.i === 0
@@ -237,7 +239,7 @@ export function missionAction(g, p, a) {
       r.chaos = ''
       r.partyVibe += 17
     } else if (!(m.dance > r.elapsed)) {
-      r.partyVibe += 6
+      r.partyVibe += p.look === 1 ? 8 : 6
       m.dance = r.elapsed + 1.1
     }
     p.emote = 2

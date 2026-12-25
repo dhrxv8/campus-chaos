@@ -1,3 +1,5 @@
+import { introduction, showCast, silence, quip, chapterMenu, chapterResult, tutorial } from './story-ui.js'
+import { cast } from './core/story.js'
 import {benches} from './geo/navigation.js'
 import { controls } from './controls.js'
 import { invite, communityMenu } from './social-ui.js'
@@ -8,7 +10,7 @@ import { Voice } from './voice.js'
 import { title, portrait } from './art/title.js'
 import { renderer, map } from './art/world.js'
 import { connect } from './network.js'
-import { closest, region, sites,places } from './core/world.js'
+import { closest, region, sites,places,mapSite } from './core/world.js'
 import { W, H, TICK, dist, MODES } from './core/config.js'
 import { options, curb } from './core/streets.js'
 import { missions } from './core/missions.js'
@@ -69,15 +71,29 @@ $('[data-do=sound]').innerHTML = icon('sound')
 $('#nick').value = store('name') || ''
 function choose(i) {
   look = (i + 6) % 6
-  $('#outfit').textContent =
-    ['Maroon', 'Gold', 'Lagoon', 'Lilac', 'Cobalt', 'Coral'][look] + '  /  0' + (look + 1)
-  $('#swatches').innerHTML = Array.from(
-    { length: 6 },
-    (_, i) =>
-      `<button type="button" aria-label="Avatar ${i + 1}" data-do="look:${i}" class="${i === look ? 'chosen' : ''}"></button>`,
-  ).join('')
+  showCast(look)
 }
 choose(look)
+const intro = introduction(scene3, !!(url.get('room') || url.get('party')))
+let pendingStory=false, nextQuip=0
+function signature() {
+  if(performance.now()<nextQuip)return
+  nextQuip=performance.now()+1800
+  if(!state) {
+    scene3?.preview()
+    $('#quip').textContent='“'+quip(look)+'”'
+    return
+  }
+  send('emote', {i:7})
+  const line = quip(state.me.look)
+  bubbles.set(state.me.id, { text:line,end: performance.now()/1000+3.6 })
+  toast(cast[state.me.look].name+' · '+line)
+}
+function receivePendingStory(){
+  if(!pendingStory || !net || !state)return
+  pendingStory=false
+  if(!state.me.zone&&!state.me.task)send('story')
+}
 function receive(m) {
   if(m.t==='welcome'&&!m.saving)toast('Guest session · Progress is temporary in this tab.')
   if (m.t === 'state') {
@@ -157,15 +173,15 @@ function receive(m) {
     show(
       m.title,
       `<strong style="font-size:55px;color:var(--gold);text-align:center">${m.grade}</strong><p>You earned $${m.reward} in flex dollars.</p>` +
-        btn('missions', 'More missions', 'primary') +
+        chapterResult(m) + btn('missions', 'More missions',m.story===undefined?'primary':'') +
         btn('close', 'Back to campus'),
     )
   }
 }
 function save() {
   if (net && !net.online && state) {
-    const { cash, gpa, score, outfit, hair, hat, extra, owned, look, skin, shoes, features, pack } = state.me
-    store('solo', { cash, gpa, score, look, style: { outfit, hair, hat, extra, owned, skin, shoes, features, pack } })
+    const { chapter, cash, gpa, score, outfit, hair, hat, extra, owned, look, skin, shoes, features, pack } = state.me
+    store('solo', { chapter, cash, gpa, score, look, style: { outfit, hair, hat, extra, owned, skin, shoes, features, pack } })
   }
 }
 window.addEventListener('pagehide', () => {
@@ -175,6 +191,9 @@ window.addEventListener('pagehide', () => {
 })
 $('#join').onsubmit = (e) => {
   e.preventDefault()
+  if(net)return
+  silence()
+  pendingStory = e.submitter?.id==='startStory' && $('#inviteField').hidden
   scene3?.center()
   beep(600)
   beep(850, 0.08)
@@ -201,7 +220,7 @@ const help = () =>
     'How to play',
     `<p>Hang out on Palm Walk, beat the bell and find your people. Murdock Lecture Hall is west of Palm Walk.</p>
 <div class="tile"><div><kbd>WASD</kbd> Move · <kbd>Shift</kbd> Sprint or brake</div><div><kbd>E</kbd> Enter or leave · <kbd>Space</kbd> Action</div>
-<div><kbd>Q</kbd> Jump · <kbd>F</kbd> Sit on a bench</div><div>Drag to look · Arrow keys to orbit · Scroll to zoom · H to reset</div><div><kbd>Enter</kbd> Nearby · Shift + Enter campus chat</div><div><kbd>V</kbd> Talk · <kbd>M</kbd> Mute · <kbd>P</kbd> People</div><div><kbd>C</kbd> Social · <kbd>N</kbd> Notes · <kbd>1–6</kbd> Emotes</div><div><kbd>B</kbd> Map · <kbd>J</kbd> Missions · <kbd>Esc</kbd> Menu</div></div><p>Follow the gold marker. Cool off under palms or duck inside when your heat meter fills.</p>` +
+<div><kbd>Q</kbd> Jump · <kbd>F</kbd> Sit on a bench</div><div>Drag to look · Arrow keys to orbit · Scroll to zoom · H to reset</div><div><kbd>Enter</kbd> Nearby · Shift + Enter campus chat</div><div><kbd>V</kbd> Talk · <kbd>M</kbd> Mute · <kbd>P</kbd> People</div><div><kbd>C</kbd> Social · <kbd>N</kbd> Notes · <kbd>1–6</kbd> Emotes · <kbd>7</kbd> Signature</div><div><kbd>B</kbd> Map · <kbd>J</kbd> Missions · <kbd>Esc</kbd> Menu</div></div><p>Follow the gold marker. Cool off under palms or duck inside when your heat meter fills.</p>` +
       btn('close', 'Got it', 'primary'),
   )
 function people() {
@@ -230,6 +249,20 @@ function menu(a) {
   const [cmd, arg] = a.split(':'),
     p = state?.me
   switch (cmd) {
+    case 'watch':
+      intro.change('cinema')
+      break
+    case 'skip':
+      intro.change('cast')
+      break
+    case 'sample':
+    case 'signature':
+      signature()
+      break
+    case 'story':
+      close()
+      send('story')
+      break
     case 'look':
       choose(+arg)
       break
@@ -244,9 +277,12 @@ function menu(a) {
       break
     case 'code':
       $('#inviteField').hidden = !$('#inviteField').hidden
-      $('#room').focus()
+      $('#startStory').hidden=!$('#inviteField').hidden || !!url.get('party')
+      $('#play').textContent=$('#inviteField').hidden?'Free roam':'Join room'
+      if(!$('#inviteField').hidden)$('#room').focus()
       break
     case 'sound':
+      silence()
       $('[data-do=sound]').innerHTML = icon(toggle() ? 'sound' : 'off')
       break
     case 'people':
@@ -381,7 +417,7 @@ function menu(a) {
               '</p></div>' +
               btn('close', 'Back to mission', 'primary') +
               btn('cancel', 'Leave mission')
-          : btn('scores', 'Leaderboards') +
+          : chapterMenu(p.chapter) + btn('scores', 'Leaderboards') +
               state.runs
                 .map((r) =>
                   btn(
@@ -410,7 +446,7 @@ function menu(a) {
     case 'map':
       show(
         'Campus map',
-        '<label for="finder">Find a place</label><input id="finder" placeholder="Search 314 locations or building codes" autocomplete="off"><div id="matches"></div><canvas id="big" width="610" height="642"></canvas><p>Select a landmark to set a waypoint.</p>' +
+        '<label for="finder">Find a place</label><input id="finder" placeholder="Search 314 locations or building codes" autocomplete="off"><div id="matches"></div><canvas id="big" width="610" height="642"></canvas><p>Dots mark locations. Select one to route to its entrance. ASU University Facilities · © OpenStreetMap contributors.</p>' +
           btn('clear', 'Clear waypoint'),
       )
       map($('#big'), state, true)
@@ -422,10 +458,7 @@ function menu(a) {
       }
       $('#matches').onclick=e=>{const s=sites[e.target.dataset.site];if(s){point=s;close();toast(s.name+' · Follow the gold marker')}}
       $('#big').onclick = (e) => {
-        point = closest({
-          x: (e.offsetX * W) / e.target.clientWidth,
-          y: (e.offsetY * H) / e.target.clientHeight,
-        })
+        point = mapSite(e.offsetX * W / e.target.clientWidth, e.offsetY * H / e.target.clientHeight)
         toast(point.info)
         close()
       }
@@ -459,6 +492,14 @@ window.addEventListener('keyup', (e) => {
   if (e.code === 'KeyV') voice.press(false)
 })
 window.addEventListener('keydown', (e) => {
+  if (!state && !net && !open() && !$('#lobby').hidden) {
+    if(e.code==='Escape' && intro.stage()!=='cast')intro.change('cast')
+    if(intro.stage()==='cast' && e.target?.tagName!=='INPUT'){
+      if(e.code==='ArrowLeft')choose(look-1)
+      if(e.code==='ArrowRight')choose(look+1)
+      if(e.code==='Digit7'&&!e.repeat)signature()
+    }
+  }
   if (!state || open()) return
   if (!$('#chatbox').hidden) {
     if (e.code === 'Escape') {
@@ -491,6 +532,7 @@ window.addEventListener('keydown', (e) => {
   if (k === 'KeyC') menu('social')
   if (k === 'KeyN') menu('pins')
   if (/^Digit[1-6]$/.test(k)) send('emote', { i: +k.at(-1) })
+  if (k === 'Digit7')signature()
   if (k === 'KeyP') menu('people')
   if (k === 'KeyR' && state.me.vehicle) {
     station = (station + 1) % 4
@@ -544,6 +586,7 @@ function frame(ms) {
   requestAnimationFrame(frame)
   const t = ms / 1000
   if (!state) {
+    intro.tick(ms)
     if (scene3) scene3.draw(null, t, look, keys)
     else {
       scene(t)
@@ -552,6 +595,7 @@ function frame(ms) {
     return
   }
   state = net?.sample?.() || state
+  receivePendingStory()
   state.bubbles = bubbles
   const p = state.me
   if (point && dist(p, point) < 1.75) point = null
@@ -578,6 +622,7 @@ function frame(ms) {
       toast(radio(station, lastRadio))
     }
     hud(p)
+    if(p.task?.story!==undefined)$('#quest').innerHTML=tutorial(p)+$('#quest').innerHTML
     $('#answers').hidden = p.task?.i !== 5
     if (state.race)
       $('#quest').innerHTML +=

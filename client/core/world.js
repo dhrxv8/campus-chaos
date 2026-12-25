@@ -1,3 +1,4 @@
+import {facilities} from '../geo/facilities.js'
 import {clamp,dist,rng} from './config.js'
 import {geo} from '../geo/tempe.js'
 import {blocked,safePoint,inShade,path} from '../geo/navigation.js'
@@ -9,8 +10,13 @@ export const places=geo.sites.map(([id,name,code,cx,cy,x,y],i)=>{
  if(id==='plaza')name='Palm Walk · Campus board'
  if(id==='mill')name='Mill Avenue'
  if(id==='stadium')name='Mountain America Stadium'
- return {id,name,code,cx,cy,x,y,i,info,job,w:job?14:0,h:job?9:0}
+ const [pinX,pinY] = facilities[id] || [cx,cy]
+ return {id,name,code,cx,cy,pinX,pinY,x,y,i,info,job,w:job?14:0,h:job?9:0}
 })
+export function mapSite(x, y) {
+  const d = a => Math.hypot(a.pinX-x, a.pinY-y)
+  return places.reduce((best, a) => d(a)<d(best)?a:best)
+}
 export const sites = Object.fromEntries(places.map((s) => [s.id, s]))
 export const buildings = places.filter((p) => p.w)
 export const closest = (p, list = places) =>
@@ -58,7 +64,8 @@ export function move(p, input, dt) {
     const forward=nx*p.vx+ny*p.vy
     const slow=input.run||forward<0
     const retain=Math.exp(-dt*(slow?brake:desired?grip:drag))
-    const drive=(input.run?0:desired)+(forward-(input.run?0:desired))*Math.exp(-dt*(slow?brake:throttle))
+    const boost = p.look === 5 && p.vehicle === 1 && !p.task ? 1.18 : 1
+    const drive=(input.run?0:desired)+(forward-(input.run?0:desired))*Math.exp(-dt*(slow?brake:throttle*boost))
     vx=nx*drive+(p.vx-forward*nx)*retain
     vy=ny*drive+(p.vy-forward*ny)*retain
     if((!desired||input.run)&&Math.hypot(vx,vy)<.04)vx=vy=0

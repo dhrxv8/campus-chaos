@@ -1,3 +1,4 @@
+import {chapterIndex} from '../client/core/story.js'
 // A high-entropy, HttpOnly browser cookie identifies a returning anonymous guest.
 // Only its digest is used as a database key. No credential ever enters a snapshot.
 import {createHash,randomBytes} from 'node:crypto'
@@ -20,7 +21,7 @@ export function profiles(dir){
  const file=resolve(dir,'guests.json'),active=new Map()
  let db=new Map(),dirty=false
  try{db=new Map(JSON.parse(readFileSync(file,'utf8')))}catch(err){if(err.code!=='ENOENT')throw err}
- const saved=p=>Object.fromEntries(['look','cash','gpa','score','owned',...Object.keys(closet)].map(k=>[k,p[k]]))
+ const saved=p=>Object.fromEntries(['chapter','look','cash','gpa','score','owned',...Object.keys(closet)].map(k=>[k,p[k]]))
  function commit(id,p){
    const data=saved(p)
    if(JSON.stringify(data)!==JSON.stringify(db.get(id))){db.set(id,data);dirty=true}
@@ -31,7 +32,7 @@ export function profiles(dir){
     const prev=db.get(id)
     if(prev){
       const {look,cash,gpa,score,owned}=prev
-      Object.assign(p,{cash,gpa,score,owned})
+      Object.assign(p,{cash,gpa,score,owned,chapter:chapterIndex(prev.chapter)})
       if(look===p.look)for(const k of Object.keys(closet))if(Number.isInteger(prev[k]))p[k]=prev[k]
     }
     active.set(id,p)

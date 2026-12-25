@@ -14,7 +14,7 @@ export const W = geo.W,
   SPAWN = { x: geo.spawn[0], y: geo.spawn[1] }
 export const MODES = ['On foot', 'Scooter', 'Longboard', 'Bike', 'Golf cart', 'Delivery car']
 export const SPEED = [1, 9, 7.4, 8.5, 11, 17]
-export const EMOTES = ['Wave', 'Dance', 'Forks up', 'Shrug', 'Facepalm', 'Heart']
+export const EMOTES = ['Wave', 'Dance', 'Forks up', 'Shrug', 'Facepalm', 'Heart', 'Signature']
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 export const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
 export function rng(seed = 42) {
