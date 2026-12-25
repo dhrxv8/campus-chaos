@@ -114,5 +114,18 @@
  {"id": "lm-gam-eye", "name": "Gammage arcade at eye level", "eye": [33.415894, -111.938424, 1.75], "aim": [33.416197, -111.938166, 8], "fov": 75, "clear": true},
  {"id": "lm-gam-ramp", "name": "Gammage bridge", "eye": [33.416846, -111.938682, 1.75], "aim": [33.416558, -111.938321, 6], "fov": 70, "clear": true},
  {"id": "lm-ar-air", "name": "Arena from above", "eye": [33.423338, -111.93101, 48], "aim": [33.424463, -111.93101, 4], "fov": 50, "clear": true},
- {"id": "lm-ar-eye", "name": "Arena concourse at eye level", "eye": [33.423958, -111.931216, 1.75], "aim": [33.424348, -111.930855, 8], "fov": 75, "clear": true}
+ {"id": "lm-ar-eye", "name": "Arena concourse at eye level", "eye": [33.423958, -111.931216, 1.75], "aim": [33.424348, -111.930855, 8], "fov": 75, "clear": true},
+ {"id": "st2-rural-univ-air", "name": "Rural Road at University Drive from above", "eye": [33.4208, -111.9268, 45], "aim": [33.42225, -111.9262, 0], "fov": 60, "clear": true},
+ {"id": "st2-rural-univ", "name": "Rural Road at University Drive, pavement", "eye": [33.42253, -111.926072, 1.7], "aim": [33.422934, -111.926416, 3], "fov": 65, "clear": false},
+ {"id": "st2-mill-univ", "name": "Mill Avenue at University Drive, pavement", "eye": [33.42173, -111.939766, 1.7], "aim": [33.422097, -111.940076, 2.5], "fov": 65, "clear": false},
+ {"id": "st2-mill-univ-air", "name": "Mill Avenue at University Drive from above", "eye": [33.4212, -111.9395, 35], "aim": [33.4221, -111.9401, 0], "fov": 60, "clear": true},
+ {"id": "st2-mill", "name": "Mill Avenue pavement", "eye": [33.4237, -111.93978, 1.7], "aim": [33.4249, -111.94005, 2.5], "fov": 65, "clear": false},
+ {"id": "st2-apache", "name": "Apache Boulevard at Rural Road", "eye": [33.41465, -111.92655, 1.7], "aim": [33.4142, -111.9258, 3], "fov": 65, "clear": false},
+ {"id": "st2-station", "name": "Veterans Way light rail station", "eye": [33.425978, -111.935551, 1.7], "aim": [33.426137, -111.93593, 2], "fov": 65, "clear": false},
+ {"id": "st2-station-air", "name": "Veterans Way light rail station from above", "eye": [33.4256, -111.9354, 22], "aim": [33.4262, -111.9361, 0], "fov": 60, "clear": true},
+ {"id": "st2-lot", "name": "Parking lots by the stadium from above", "eye": [33.4248, -111.9287, 50], "aim": [33.4262, -111.9287, 0], "fov": 60, "clear": true},
+ {"id": "st2-lot-eye", "name": "Parking lot at eye level", "eye": [33.424809, -111.928008, 1.7], "aim": [33.425185, -111.928068, 0.8], "fov": 65, "clear": false},
+ {"id": "st2-rio", "name": "Rio Salado Parkway", "eye": [33.42865, -111.934, 1.7], "aim": [33.429, -111.932, 2.5], "fov": 65, "clear": false},
+ {"id": "st2-mall", "name": "Orange Mall furniture", "eye": [33.417972, -111.93519, 1.7], "aim": [33.418058, -111.934726, 1.5], "fov": 65, "clear": false},
+ {"id": "st2-night", "name": "Rural Road at University Drive at night", "eye": [33.42253, -111.926072, 1.7], "aim": [33.422934, -111.926416, 3], "fov": 65, "clear": false, "hour": 21}
 ]
