@@ -347,7 +347,7 @@ function fulton(k, rows) {
 
 // ---- School of Human Evolution and Social Change (Industrial Arts, 1914): buff brick and a portico ----
 function evolution(k, rows) {
-  const id = 29216912, row = rows[id][0], brick = 0xd4b083, stone = 0xeadbb9, sash = 0x8a8f8c, b0 = 2.2
+  const id = 29216912, row = rows[id][0], brick = 0xe3c698, stone = 0xeee2c4, sash = 0x8a8f8c, b0 = 2.2
   const win = { w: 1.5, h: 2.5, sill: 1.1, in: 0.3, rows: [0.5], frame: 0xe8e0cc, tint: 0xa9adab, sillHex: stone, reveal: 0xb8946a, bar: 0.1 }
   const b = k.tower(row, (e) => {
     const w = e.l > 5 ? { type: 'open', mat: 'brick', hex: brick, bay: e.l > 15 ? 3.4 : 3 } : { mat: 'brick', hex: brick }
@@ -363,13 +363,12 @@ function evolution(k, rows) {
   k.on(e, u, f + 1.1, 0.06, 1.7, 2.2, 0.12, stone); k.pane(e, u, f + 1, 0.14, 1.3, 1.95, 'lobby')
   const n = 11, rise = b0 * M / n; for (let i = 0; i < n; i++) k.on(e, u, b.high + (n - i) * rise / 2, d + 0.13 + i * 0.26, 3, (n - i) * rise, 0.27, 0xcfc4b0, 'frlt')
   for (const s of [-1, 1]) { k.on(e, u + s * 1.75, b.high + 0.45, d + 1.4, 0.4, 0.9, 2.8, stone); k.bar(e, u + s * 1.2, b.high, u + s * 1.2, b.high + 0.01, d, 0.01, 0.01, sash) }
-  k.sign(e, u, y1 + 0.36, d + 0.02, 6.4, 0.42, 'HUMAN EVOLUTION & SOCIAL CHANGE', '#7a5f3c', '#e6d8b8')
   door(k, [id], 'SHESC', { wide: 3, frame: 0x6b5a45, canopy: stone, name: '' })
 }
 
 // ---- Music Building: Wesley Peters' ribbed drum, its brick wing, and the pink arcade on Gammage Parkway ----
 function music(k, rows) {
-  const id = 28822215, base = ground(rows[id][0][1][0]), clay = 0xd7a184, brick = 0xcf8560, pink = 0xd0a795, roof = 0xcdb9a9, dark = 0x2c2a2e
+  const id = 28822215, base = ground(rows[id][0][1][0]), clay = 0xe0a477, brick = 0xcf8560, pink = 0xd0a795, roof = 0xcdb9a9, dark = 0x2c2a2e
   const cx = 526.4, cz = 1214.2, R = 12.8, N = 56, H = 19.5, skirt = 3.5, step = 3.75, top = 18.3
   // Half-moon openings hang below a straight line, each inside a raised lip.
   const moon = (e, u, y, w, r, hex, open) => {
@@ -445,7 +444,7 @@ function music(k, rows) {
 
 // ---- Nelson Fine Arts Center: mauve stucco boxes, the fly tower, and the curved brick arcade ----
 function nelson(k, rows) {
-  const id = 12350154, row = rows[id][0], mauve = 0xb9a19c, brick = 0xcf8560, st = { mat: 'stucco', hex: mauve }, roof = 0xcfc4bc, dark = 0x3a3335
+  const id = 12350154, row = rows[id][0], mauve = 0xb3a3a3, brick = 0xcf8560, st = { mat: 'stucco', hex: mauve }, roof = 0xcfc4bc, dark = 0x3a3335
   const arc = (e) => e.mid[1] > 1165.5 && e.mid[0] > 531 && e.mid[0] < 578.8 && e.n[1] > 0.05 && e.mid[1] < 1194.6
   const b = k.tower(row, (e, level) => {
     if (!level && arc(e)) return e.mid[0] > 541 ? [{ type: 'arcade', mat: 'brick', hex: brick, in: 3, lintel: 0.9, soffit: 0xc7a795, arch: 1, col: { every: 5.2, w: 1.1, d: 0.7 }, back: { type: 'open', ...st, bay: 0.95, storey: 0.85, margin: 0.3, win: { w: 0.4, h: 0.4, sill: 0.25, in: 0.12, frame: dark, tint: 0x6e6266 } } }] : [{ mat: 'brick', hex: brick }]
@@ -515,12 +514,12 @@ function health(k, rows) {
   part(k, id, rect(849, 982.2, 869, 991.2), base, 7.2, (e) => faces(e) === 'E' ? [{ ...glassy, lines: [0.5] }] : [wall], cap)
   // North gallery: a deep bronze roof on square posts, two storeys high.
   const deep = (x0, z0, x1, z1, y, lift, side) => { const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, n = Math.round((x1 - x0 + z1 - z0) / 3); const P = (x, z, h) => [x, y + h + (side === 'E' ? (x - x0) / (x1 - x0) : side === 'S' ? (z - z0) / (z1 - z0) : side === 'N' ? (z1 - z) / (z1 - z0) : 0) * lift, z], q = [[x0, z1], [x1, z1], [x1, z0], [x0, z0]]
-    k.quad('paint', ...q.map((p) => P(...p, 0.24)), 0x8f8b86); k.quad('paint', ...[...q].reverse().map((p) => P(...p, 0)), 0xb8b4ad)
+    k.quad('paint', ...q.map((p) => P(...p, 0.24)), 0x8f8b86); k.quad('paint', ...[...q].reverse().map((p) => P(...p, 0)), 0x98938c)
     q.forEach((p, i) => { const r = q[(i + 1) % 4]; k.quad('paint', P(...p, 0), P(...r, 0), P(...r, 0.24), P(...p, 0.24), bronze) }) ; return [cx, cz, n] }
   deep(845.4, 966.6, 871.6, 969.8, base + 8 * M, 0.35, 'N'); for (let x = 846; x < 871.5; x += 3.55) k.box(x, base + 4 * M, 967.3, 0.34, 8 * M + 0.3, 0.34, 0x6b6763)
   // East bays: glass, slatted screens, and a canopy rising away from the wall.
   const bay = (x0, z0, x1, z1, h) => { part(k, id, rect(x0, z0, x1, z1), base, h, (e) => faces(e) === 'E' || faces(e) === 'S' || faces(e) === 'N' ? [{ ...glassy, lines: [0.33, 0.66] }] : [{ mat: 'brick', hex: brick }], { roof, parapet: { h: 0.1, hex: bronze } }); deep(x0 - 1, z0 - 0.9, x1 + 1.4, z1 + 0.9, base + (h + 0.4) * M, 0.75, 'E') }
-  const slats = (e, u0, u1, y0, y1, w, gaps) => { const n = Math.round((y1 - y0) / 0.14); for (let i = 0; i < n; i++) { const y = y0 + (i + 0.5) * (y1 - y0) / n; if (!gaps) { k.on(e, (u0 + u1) / 2, y, w, u1 - u0, 0.085, 0.08, bronze, 'ftu'); continue } let u = u0; while (u < u1 - 0.05) { const r = Math.abs(Math.sin(i * 7.3 + u * 3.1)), l = Math.min(u1 - u, 0.7 + r * 1.5); if (r > 0.2) k.on(e, u + l / 2, y, w, l, 0.085, 0.08, bronze, 'ftu'); u += l } } for (const u of [u0, u1]) k.on(e, u, (y0 + y1) / 2, w, 0.1, y1 - y0, 0.12, bronze) }
+  const slats = (e, u0, u1, y0, y1, w, gaps) => { const n = Math.round((y1 - y0) / 0.14); for (let i = 0; i < n; i++) { const y = y0 + (i + 0.5) * (y1 - y0) / n; if (!gaps) { k.on(e, (u0 + u1) / 2, y, w, u1 - u0, 0.1, 0.08, bronze, 'ftu'); continue } let u = u0; while (u < u1 - 0.05) { const r = Math.abs(Math.sin(i * 7.3 + u * 3.1)), l = Math.min(u1 - u, 0.7 + r * 1.5); if (r > 0.2) k.on(e, u + l / 2, y, w, l, 0.105, 0.08, bronze, 'ftu'); u += l } } for (const u of [u0, u1]) k.on(e, u, (y0 + y1) / 2, w, 0.1, y1 - y0, 0.12, bronze) }
   for (const [x0, z0, x1, z1] of [[867, 991.6, 869.6, 995.6], [867, 998, 869.6, 1002.6]]) { bay(x0, z0, x1, z1, 7.4); const e = k.edges.filter((e) => e.id === id && faces(e) === 'E' && Math.abs(e.mid[0] - x1) < 0.05 && Math.abs(e.mid[1] - (z0 + z1) / 2) < 0.1).at(-1); if (e) slats(e, e.l * 0.32, e.l, base + 0.1, base + 7.2 * M, 0.25) }
   // South-east porch: two sides of open slatwork on steel posts under the largest canopy.
   const X = [864.6, 870.8], Z = [1002.8, 1008.6], hi = 8.6 * M
@@ -722,16 +721,16 @@ const pinter = (n) => commons(`Architecture, Arizona State University, Tempe, AZ
 const campus = (n) => commons(`Architecture, Arizona State University Campus, Tempe, Arizona - panoramio (${n}).jpg`)
 // { ids, name, match: 'matched' | 'approximate', refs: [photo pages], build(k, rows) }
 export const buildings = [
-  { ids: [28930749], name: 'Durham Hall', match: 'approximate', refs: ['https://ayerssaintgross.com/work/project/arizona-state-university-durham-hall/', 'https://news.asu.edu/20220428-university-news-hailing-reborn-hall'], build: durham },
+  { ids: [28930749], name: 'Durham Hall', match: 'matched', refs: ['https://ayerssaintgross.com/work/project/arizona-state-university-durham-hall/', 'https://news.asu.edu/20220428-university-news-hailing-reborn-hall'], build: durham },
   { ids: [554566584], name: 'Student Pavilion', match: 'approximate', refs: ['https://archello.com/nl/project/arizona-state-university-student-pavilion', 'https://hga.com/projects/arizona-state-university-student-pavilion/'], build: pavilion },
   { ids: [30406689], name: 'University Club', match: 'approximate', refs: [commons('2021 Arizona State University, Tempe Campus, University Club.jpg'), campus(152), campus(325)], build: club },
-  { ids: [28822379], name: 'Art Building', match: 'approximate', refs: [commons('Arizona State University, Tempe Main Campus, Tempe, AZ - panoramio (133).jpg'), pinter(14), pinter(17), pinter(19)], build: art },
+  { ids: [28822379], name: 'Art Building', match: 'matched', refs: [commons('Arizona State University, Tempe Main Campus, Tempe, AZ - panoramio (133).jpg'), pinter(14), pinter(17), pinter(19)], build: art },
   { ids: [29215860], name: 'Central Plant', match: 'approximate', refs: [commons('Arizona State University Campus, Tempe, Arizona - panoramio (76).jpg')], build: plant },
-  { ids: [28822637], name: 'Memorial Union', match: 'approximate', refs: ['https://tours.asu.edu/tempe/memorial-union', 'https://commons.wikimedia.org/wiki/Category:Memorial_Union_(Arizona_State_University)'], build: union },
-  { ids: [12350155], name: 'Coor Hall', match: 'approximate', refs: ['https://commons.wikimedia.org/wiki/Category:Lattie_F._Coor_Hall'], build: coor },
-  { ids: [18100432], name: 'Fulton Center', match: 'approximate', refs: ['https://commons.wikimedia.org/wiki/Category:Fulton_Center_(Arizona_State_University)'], build: fulton },
+  { ids: [28822637], name: 'Memorial Union', match: 'matched', refs: ['https://tours.asu.edu/tempe/memorial-union', 'https://commons.wikimedia.org/wiki/Category:Memorial_Union_(Arizona_State_University)'], build: union },
+  { ids: [12350155], name: 'Coor Hall', match: 'matched', refs: ['https://commons.wikimedia.org/wiki/Category:Lattie_F._Coor_Hall'], build: coor },
+  { ids: [18100432], name: 'Fulton Center', match: 'matched', refs: ['https://commons.wikimedia.org/wiki/Category:Fulton_Center_(Arizona_State_University)'], build: fulton },
   { ids: [29216912], name: 'School of Human Evolution and Social Change', match: 'approximate', refs: ['https://commons.wikimedia.org/wiki/File:Industrial_Arts_Building_(Tempe,_Arizona).jpg'], build: evolution },
-  { ids: [28822215], name: 'Music Building', match: 'approximate', refs: ['https://commons.wikimedia.org/wiki/Category:Music_Building_(Arizona_State_University)'], build: music },
+  { ids: [28822215], name: 'Music Building', match: 'matched', refs: ['https://commons.wikimedia.org/wiki/Category:Music_Building_(Arizona_State_University)'], build: music },
   { ids: [12350154], name: 'Nelson Fine Arts Center', match: 'approximate', refs: ['https://commons.wikimedia.org/wiki/Category:Arizona_State_University_Art_Museum'], build: nelson },
   { ids: [28822368], name: 'Neeb Hall', match: 'approximate', refs: ['https://commons.wikimedia.org/wiki/File:Arizona_State_University,_Tempe_Main_Campus,_Tempe,_AZ_-_panoramio_(93).jpg'], build: neeb },
   { ids: [554566585], name: 'Murdock Lecture Hall', match: 'approximate', refs: ['https://commons.wikimedia.org/wiki/Category:Murdock_Lecture_Hall'], build: murdock },
