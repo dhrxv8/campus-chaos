@@ -322,5 +322,15 @@
  {"id": "ca-garage-fulton", "name": "Fulton Center garage", "eye": [33.422698, -111.933643, 2.0], "aim": [33.422905, -111.934072, 8.0], "fov": 74.0, "clear": false},
  {"id": "ca-garage-10th", "name": "10th Street garage", "eye": [33.419929, -111.937535, 2.0], "aim": [33.420164, -111.937616, 9.0], "fov": 80.0, "clear": false},
  {"id": "ca-garage-packard", "name": "Packard Drive South garage", "eye": [33.424498, -111.929236, 2.0], "aim": [33.424983, -111.929014, 12.0], "fov": 74.0, "clear": false},
- {"id": "ca-garage-towers", "name": "University Towers garage", "eye": [33.424779, -111.935245, 6.0], "aim": [33.424723, -111.935792, 6.0], "fov": 66.0, "clear": false}
+ {"id": "ca-garage-towers", "name": "University Towers garage", "eye": [33.424779, -111.935245, 6.0], "aim": [33.424723, -111.935792, 6.0], "fov": 66.0, "clear": false},
+ {"id": "t2-sus", "name": "ISTB 10", "eye": [33.421174, -111.934863, 4], "aim": [33.42152, -111.935242, 5], "fov": 70, "clear": true},
+ {"id": "t2-lec", "name": "Education Lecture Hall", "eye": [33.417625, -111.937444, 2], "aim": [33.417928, -111.937857, 2], "fov": 70, "clear": true},
+ {"id": "t2-chp", "name": "Heat and power plant", "eye": [33.416442, -111.929048, 3], "aim": [33.416991, -111.928446, 4], "fov": 70, "clear": true},
+ {"id": "t2-ut", "name": "University Towers", "eye": [33.425502, -111.93679, 8], "aim": [33.425141, -111.93593, 7], "fov": 70, "clear": true},
+ {"id": "t2-mash", "name": "Mill Avenue hall", "eye": [33.420669, -111.939112, 3], "aim": [33.420092, -111.938596, 8], "fov": 70, "clear": true},
+ {"id": "t2-hr", "name": "High-rises", "eye": [33.421391, -111.937134, 30], "aim": [33.422617, -111.937478, 18], "fov": 70, "clear": true},
+ {"id": "t2-atm", "name": "Atmosphere", "eye": [33.422112, -111.9355, 3], "aim": [33.422905, -111.93636, 22], "fov": 70, "clear": true},
+ {"id": "t2-um", "name": "First United Methodist", "eye": [33.421722, -111.93679, 4], "aim": [33.421492, -111.936239, 3], "fov": 70, "clear": true},
+ {"id": "t2-uh", "name": "University House", "eye": [33.424059, -111.933349, 5], "aim": [33.424608, -111.934381, 18], "fov": 72, "clear": true},
+ {"id": "t2-tyl", "name": "Tyler Street garage", "eye": [33.420193, -111.928962, 4], "aim": [33.420713, -111.928395, 5], "fov": 72, "clear": true}
 ]

@@ -8,6 +8,11 @@ import { blocked, contains, elevation, trees, benches, walkLamps } from '../../g
 import { places } from '../../core/world.js'
 import { mesh, painted, texture } from '../geometry.js'
 import { facade } from '../facades.js'
+// Survey tiers that are cranes or masts caught by the scanner, not roofs: [building, height above which to drop].
+for (const [id, top] of [[1319179371, 40], [1375169901, 12], [1019787158, 12], [1123501296, 30], [1125504589, 20], [958942938, 8]]) {
+  const m = massing[geo.buildings.findIndex((b) => b[0] === id)]
+  if (m) m[1] = m[1].filter((t) => t[0] < top)
+}
 
 const skins = new Map()
 const skin = (style) => {
