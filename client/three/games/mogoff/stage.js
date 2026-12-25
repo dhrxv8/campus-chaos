@@ -187,7 +187,7 @@ export function buildStage(root, light, { names, title }) {
       float halo=word(p-vec2(.05,-.01),uRow,.92);
       c=mix(c,vec3(0.),halo*.8*uShow);c=mix(c,vec3(1.5,1.3,1.),t*uShow);
     }
-    return c;
+    return c*(uWin<-.5?1.:.55);
   }`
   const wallMat = light.shader({
     transparent: false, depthWrite: true, uniforms: screen,
@@ -271,17 +271,21 @@ export function buildStage(root, light, { names, title }) {
   const aim = new T.Vector3(), down = new T.Vector3(0, -1, 0), tint = new T.Color()
   return {
     screen, floor, write,
-    frame({ t, beat, push, winner, energy, eye }) {
+    frame({ t, beat, push, winner, energy, eye, pity }) {
       floor.material.uniforms.uEye.value.copy(eye)
       heads.forEach(([x, y, z, up], i) => {
         const swing = Math.sin(t * (0.5 + energy * 0.5) + i * 0.9), k = up ? 1 : -1
-        if (winner >= 0 && !up) aim.set((winner ? 1.4 : -1.4) - x, -5, 0.6 - z)
+        // One lamp stays on whoever is having the worst evening of their life.
+        const sad = pity && (i === 2 || i === 5) && pity.w > 0
+        if (sad) aim.set(pity.x - x, pity.y - y, pity.z - z)
+        else if (winner >= 0 && !up) aim.set((winner ? 1.4 : -1.4) - x, -5, 0.6 - z)
         else aim.set(swing * (up ? 1.1 : 0.9) + (up ? -Math.sign(x) * 0.5 : 0), k * 2.2, 0.75 + 0.5 * Math.cos(t * 0.6 + i))
         at.position.set(x, y, z)
         at.quaternion.setFromUnitVectors(down, aim.normalize())
         at.scale.set(1, up ? 0.9 : 0.75, 1)
         at.updateMatrix()
         beam.setMatrixAt(i, at.matrix)
+        if (sad) { beam.setColorAt(i, tint.setRGB(1.5, 1.6, 2.4).multiplyScalar(1.6 * pity.w)); return }
         const side = winner >= 0 ? winner : x / 4.4 > (push - 0.5) * 2 ? 1 : 0
         beam.setColorAt(i, tint.copy(side ? VIOLET : GOLD).lerp(white, 0.25).multiplyScalar((winner >= 0 ? 2 : 1.3) * (0.7 + energy * 0.7)))
       })

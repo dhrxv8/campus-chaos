@@ -6,8 +6,8 @@ import { finish } from './light.js'
 import { DROP } from './stage.js'
 const own = (g) => { g.userData.own = true; return g }
 const spots = [
-  [-3.5, 5.3], [-4.5, 4.7], [-4.2, 6.2], [-5.4, 5.7], [-3.1, 7.0], [-6.1, 4.3], [-6.4, 2.7], [-6.2, 1.1], [-7.3, 3.5],
-  [3.5, 5.2], [4.5, 4.8], [4.2, 6.3], [5.4, 5.6], [3.1, 7.1], [6.1, 4.2], [6.4, 2.6], [6.2, 1.0], [7.3, 3.4],
+  [-1.95, 3.8], [-2.6, 4.05], [-2.0, 4.75], [-3.3, 4.45], [-1.55, 5.3], [-6.1, 3.6], [-6.3, 2.2], [-6.0, 0.8], [-7.2, 2.9],
+  [1.9, 3.85], [2.55, 3.95], [2.1, 4.85], [3.25, 4.5], [1.5, 5.4], [6.1, 3.5], [6.3, 2.1], [6.1, 0.7], [7.2, 2.8],
 ]
 export function crowd(kit, root, light, amount) {
   const { body } = kit, people = []
@@ -59,12 +59,15 @@ export function crowd(kit, root, light, amount) {
   return {
     people,
     react(kind, count = 0, t = 0) { mood = kind; since = t; flashes = Math.max(flashes, count) },
-    frame({ t, dt, beat, energy, gentle, watchers, tag }) {
+    frame({ t, dt, beat, energy, gentle, watchers, tag, eye, gap, seated }) {
       const age = t - since
       if (mood !== 'watch' && age > (mood === 'stun' ? 4 : 1.5)) mood = 'watch'
       tick ^= 1
       people.forEach((p, i) => {
         const { b, seed, hand: k } = p
+        // Nobody stands between the lens and the performers. Shots cut, so nobody sees them duck.
+        const f = (eye.z - p.z) / eye.z, l = eye.x + (-gap - 1.15 - eye.x) * f, r = eye.x + (gap + 1.15 - eye.x) * f
+        p.b.root.visible = !(p.z < eye.z + 0.5 && p.z > 3 && eye.y < 2.4 && ((p.x > l - 0.4 && p.x < r + 0.4) || eye.z - p.z < 0.9)) && !(seated && p.z > 3)
         if (i % 2 === tick || dt > 0.03) {
           const hop = Math.max(0, Math.sin((beat + (i % 3) * 0.04) * Math.PI)) ** 2 * (0.02 + energy * 0.07)
           let pose = { spine: [0.04 + Math.sin(t * 1.3 + seed) * 0.03, Math.sin(t * 0.7 + seed) * 0.12, 0], neck: [-0.24, Math.sin(t * 0.9 + seed) * 0.16, 0] }
@@ -99,6 +102,7 @@ export function crowd(kit, root, light, amount) {
         face.rotation.set(0, p.b.root.rotation.y + Math.PI, 0)
         face.rotateX(-0.12)
         if (i % 2) face.rotateZ(Math.PI / 2)
+        face.scale.setScalar(p.b.root.visible ? 1 : 0)
         face.updateMatrix()
         phones.setMatrixAt(i, face.matrix)
         pos.set([hand.x, hand.y + 0.05, hand.z], i * 3)
@@ -113,7 +117,7 @@ export function crowd(kit, root, light, amount) {
       phones.instanceMatrix.needsUpdate = g.attributes.position.needsUpdate = g.attributes.lum.needsUpdate = true
       if (tag) watchers.slice(0, 8).forEach((w, i) => {
         const p = people[[0, 9, 1, 10, 3, 12, 5, 14][i]]
-        if (p) tag(root.localToWorld(hand.set(p.x, 1.2, p.z)), w.name, '#ffe3a3', '#17101fcc', 12)
+        if (p?.b.root.visible) tag(root.localToWorld(hand.set(p.x, 1.2, p.z)), w.name, '#ffe3a3', '#17101fcc', 12)
       })
     },
   }

@@ -31,7 +31,7 @@ export function create(kit) {
   const people = crowd(kit, root, light, small ? 10 : 18), seam = clash(root, light), specks = debris(root, light)
   const ui = makeHud(host, { gentle }), song = clock(), music = band(sfx), cloth = light.lit()
   const floorY = root.position.y
-  const seats = [null, null], eye = new T.Vector3(0, 2, 9), aim = new T.Vector3(0, 1, 0), at = new T.Vector3(), tmp = new T.Vector3(), scratch = new Float32Array(SIZE)
+  const seats = [null, null], eye = new T.Vector3(0, 2, 9), aim = new T.Vector3(0, 1, 0), at = new T.Vector3(), tmp = new T.Vector3(), scratch = new Float32Array(SIZE), pity = new T.Vector4()
   let round = -1, chartKey = '', mine = null, phase = '', seen = {}, fov = 42, last = null, me = -1, now = 0, warm = 0, energy = 0.3, cut = true, slam = 0, wasPressed = {}, tune = null, gone = null
 
   // ---- performers
@@ -200,20 +200,23 @@ export function create(kit) {
 
     const w = both ? 0 : f.winner ? gap : -gap, l = both ? 0 : -w, side = Math.sign(l) || 1
     const was = seen.shot, wide2 = reach(gap + 1.15, 40, aspect)
+    const chin = f.winner < 0 ? 1.5 : root.worldToLocal(at.setFromMatrixPosition(seats[f.winner].body.bones.neck.matrixWorld)).y
     const pick = both ? (s < 1.9 ? 'a' : 'wide') : s < 0.42 ? 'a' : s < PEEL - 0.05 ? 'hero' : s < DOWN + 0.15 ? 'peel' : s < DOWN + LAND[f.fall] + 1.25 ? 'fall' : 'end'
     if (pick !== was) { seen.shot = pick; cut = true }
     const q = s
     if (pick === 'a') shot([0, 1.1, Math.max(3.4, wide2 * (0.98 - q * 0.45))], [0, 1.15, 0], 40, 30, dt)
-    else if (pick === 'hero') { const r = reach(tall ? 0.95 : 1.9, 44, aspect); shot([w * 0.62 + side * 0.5, 0.42, Math.max(2.5, r) - (q - 0.4) * 0.28], [w + side * (tall ? 0 : 0.35), 1.42, 0], 44, 40, dt) }
+    else if (pick === 'hero') { const r = reach(tall ? 0.95 : 1.9, 44, aspect); shot([w * 0.62 + side * 0.5, 0.42, Math.max(2.5, r) - (q - 0.4) * 0.28], [w + side * (tall ? 0 : 0.3), Math.max(0.95, chin - 0.22), 0], 44, 40, dt) }
     else if (pick === 'peel') { const r = Math.max(3.5, reach(tall ? 1.05 : 1.9, 36, aspect)); shot([l * 0.72 - side * 0.35, 1.25, r + 0.35 - (q - PEEL) * 0.12], [l * 0.72, tall ? 0.95 : 1.06, 0], 36, 40, dt) }
     else if (pick === 'fall') {
-      const k = f.fall, fly = f.exit === 0, r = Math.max(4.1, reach(tall ? 1.35 : 2.5, 42, aspect))
-      shot([l * 0.5 - side * 0.8, k === 1 ? 0.75 : 0.62, r + (k === 1 ? 0.7 : 0.1) - (q - DOWN) * 0.16], [l * 0.82 + (k === 0 ? side * 0.45 : 0), fly ? 1.18 - 0.09 * Math.max(0, q - DOWN - 0.6) : 0.98 - 0.08 * Math.max(0, q - DOWN - 0.8), 0], 42, 40, dt)
+      // Wide enough to watch the aura go, then in close for the landing.
+      const k = f.fall, close = smoothstep(q, DOWN + 0.5, DOWN + 2.1), r = Math.max(4.7, reach(tall ? 1.35 : 2.6, 42, aspect)), near = Math.max(3.5, reach(tall ? 1.2 : 1.7, 42, aspect))
+      const x = lerp(l * (tall ? 0.85 : 0.52), l + (k === 0 ? side * 0.6 : 0), close)
+      shot([x - side * lerp(0.9, 0.55, close), lerp(0.7, k === 1 ? 0.95 : k === 0 ? 1.2 : 1.8, close), lerp(r, near + (k === 1 ? 0.75 : 0), close)], [x, lerp(f.exit === 0 ? 1.15 : 0.95, 0.52, close), 0], 42, 40, dt)
     } else if (pick === 'wide') shot([0, 1.1, wide2 + 0.7 - q * 0.05], [0, tall ? 0.7 : 0.9, 0], 40, 40, dt)
     else {
       // Leave the lower half clear: the results card sits there.
       const r = reach(gap + (f.fall === 0 ? 1.8 : 1.2), 44, aspect), out = Math.max(tall ? 0 : 6.4, r) + 0.4
-      shot([Math.sin(t * 0.16) * 0.5, 1.55, out], [0, tall ? -out * 0.13 : -out * 0.15, 0], 44, 40, dt)
+      shot([Math.sin(t * 0.16) * 0.5, 1.55, out], [0, tall ? -out * 0.1 : -0.12, 0], 44, 40, dt)
     }
   }
   const cue = (name, when, s, run) => { if (s >= when && !seen[name]) { seen[name] = true; if (s < when + 0.5) run() } }
@@ -402,7 +405,7 @@ export function create(kit) {
       set.screen.uShow.value = 0
       set.screen.uWin.value = -1
       set.screen.uCardAge.value = 9
-      seam.uPower.value += ((live === 'round' ? 0.5 + energy * 0.7 : live === 'tally' ? 0.35 : live === 'lobby' ? 0.18 : 0.3) - seam.uPower.value) * (1 - Math.exp(-dt * 3))
+      seam.uPower.value += ((live === 'round' ? 0.5 + energy * 0.7 : live === 'tally' ? 0.35 : live === 'lobby' ? 0.18 : live === 'finale' ? 0 : 0.3) - seam.uPower.value) * (1 - Math.exp(-dt * 3))
       seam.uJolt.value = Math.max(0, ...seats.map((p) => p?.hot || 0))
       slam *= Math.exp(-dt * 2.2)
       const lens = tall ? 54 : 42, far = Math.max(tall ? 0 : 6.5, reach(gap + (tall ? 0.72 : 1.35), lens, aspect))
@@ -428,7 +431,7 @@ export function create(kit) {
           set.screen.uCard.value = id
           set.screen.uCardAge.value = (beat - b.t + 4) * spb
           set.screen.uCardTint.value.set(b.k === 1 ? '#d9d4e8' : b.k === 2 ? '#ffd05a' : tints[id])
-        } else { set.screen.uShow.value = 1; set.screen.uRow.value = 3 + chart.round }
+        } else if (beat > 0) { set.screen.uShow.value = 1; set.screen.uRow.value = 3 + chart.round }
         if (beat < -0.02) ui.say(['Round one', 'Round two', 'Round three'][chart.round], beat < -3.6 ? ['Hit the pose on the beat', 'New: hold the long ones, and stay nonchalant', 'Off-beats. Good luck to your aura'][chart.round] : String(Math.ceil(-beat)))
         else if (chart.beats.at(-1).t - beat < 4 && beat < chart.beats.at(-1).t) ui.say('', '')
         else ui.say('')
@@ -445,15 +448,13 @@ export function create(kit) {
       } else if (live === 'tally') {
         const { winner, off } = play.tally, s = now - play.at, name = match.seats[winner]?.name
         if (seen.tally !== play.at) { seen.tally = play.at; sfx.cheer(0.7); people.react('hype', 3, t) }
-        set.screen.uShow.value = 1
-        set.screen.uRow.value = 3 + play.round
         const ms = (i) => (off[i] === null ? 'no finisher' : off[i] + ' ms off')
         ui.say(name ? `${esc(name)} takes it` : 'Nobody takes it', `Finisher: ${esc(match.seats[0]?.name || '')} ${ms(0)}, ${esc(match.seats[1]?.name || '')} ${ms(1)}`)
         const x = winner < 0 ? 0 : winner ? gap : -gap, r = Math.max(tall ? 0 : 4.6, reach(tall ? 1.3 : 2.5, 44, aspect))
         shot([x * 0.55 + Math.sin(s * 0.5) * 0.4, 0.75, r - s * 0.08], [x * 0.75, tall ? 0.75 : 1.2, 0], 44, 4, dt)
       } else {
         set.screen.uWin.value = play.finale.winner
-        set.screen.uShow.value = now - play.finale.at > PEEL && play.finale.winner >= 0 ? 1 : 0
+        set.screen.uShow.value = now - play.finale.at > DOWN + 3 && play.finale.winner >= 0 ? 1 : 0
         set.screen.uRow.value = 7
         seam.uPower.value *= Math.exp(-dt * 6)
         finale(play.finale, now, dt, aspect, gap)
@@ -472,14 +473,22 @@ export function create(kit) {
       const feet = set.floor.material.uniforms.uFeet.value
       seats.forEach((p, i) => {
         if (!p) { feet[i * 2].w = feet[i * 2 + 1].w = 0; uniforms.uAura.value[i].w = 0; return }
-        p.aura.frame(camera, p.size, Math.min(1.4, p.hot), floorY, live === 'finale' && i !== play.finale.winner ? smoothstep(p.size, 0, 0.12) : 1)
+        // Once it peels away, the flame belongs to the ghost.
+        const gone = live === 'finale' && i !== play.finale.winner && now - play.finale.at > PEEL
+        if (gone) { const a = p.ghost.uniforms.uAlpha.value; p.aura.frame(camera, 0.55, 0, floorY, a * smoothstep(now - play.finale.at, PEEL, PEEL + 0.7), p.spirit) }
+        else p.aura.frame(camera, p.size, Math.min(1.4, p.hot), floorY)
+        p.aura.rim.visible = !gone
         const { bones } = p.body, fallen = live === 'finale' && p.landed
         ;[fallen ? ['spine', 1.25, 0.42] : ['knee1', -0.45, 0.2], fallen ? ['spine', 0.8, 0.42] : ['knee-1', -0.45, 0.2]].forEach(([name, y, size], j) => {
           root.worldToLocal(tmp.set(0, y, 0).applyMatrix4(bones[name].matrixWorld))
           feet[i * 2 + j].set(tmp.x, tmp.z, size, 0.85 * (1 - smoothstep(tmp.y, 0.05, 0.5)))
         })
         root.worldToLocal(tmp.set(0, 1.1, 0).applyMatrix4(bones.spine.matrixWorld))
-        uniforms.uAura.value[i].set(tmp.x, Math.max(0.6, tmp.y), tmp.z - 0.15, p.size * (0.75 + 0.3 * uniforms.uBeat.value) + p.hot * 0.35)
+        if (live === 'finale' && i !== play.finale.winner && now - play.finale.at > PEEL + 0.4) {
+          // Whatever light they made is gone. A lonely lamp finds them instead.
+          pity.set(tmp.x, tmp.y, tmp.z, smoothstep(now - play.finale.at, DOWN - 0.6, DOWN + 0.3))
+          uniforms.uAura.value[i].set(tmp.x * 0.93, 1.9, tmp.z + 0.55, 0.3 + 0.5 * pity.w)
+        } else uniforms.uAura.value[i].set(tmp.x, Math.max(0.6, tmp.y), tmp.z - 0.15, p.size * (0.75 + 0.3 * uniforms.uBeat.value) + p.hot * 0.35)
         // Names and grades float above whoever earned them.
         if (live !== 'round' && live !== 'tally' && live !== 'intro' && !(p.line?.end > now)) return
         tmp.set(0, 0.62, 0).applyMatrix4(bones.neck.matrixWorld)
@@ -487,8 +496,8 @@ export function create(kit) {
         if (p.line?.end > now) tag(tmp, p.line.text, '#171823', '#fff9eb', 14)
         else if (p.note?.end > now && i !== me) tag(tmp, p.note.text, { perfect: '#ffe27a', good: '#8ff0c4', miss: '#ff8d7a', flinch: '#ff9fce', chill: '#e6e1f2' }[p.note.kind], '#17101fcc', 15)
       })
-      set.frame({ t, beat, push: uniforms.uPush.value, winner: live === 'finale' && now - play.finale.at < 40 ? play.finale.winner : -1, energy, eye })
-      people.frame({ t: now, dt, beat, energy, gentle, watchers: match.watchers, tag: live === 'lobby' || live === 'intro' || live === 'tally' ? tag : null })
+      set.frame({ t, beat, push: uniforms.uPush.value, winner: live === 'finale' && now - play.finale.at < 40 ? play.finale.winner : -1, energy, eye, pity: live === 'finale' ? pity : null })
+      people.frame({ t: now, dt, beat, energy, gentle, eye, gap, seated: live === 'intro' && now - play.at > 1 && now - play.at < 3.4, watchers: match.watchers, tag: live === 'lobby' || live === 'intro' || live === 'tally' ? tag : null })
       specks.frame(dt)
       if (chart) {
         const d = mine || watch(chart, now, dt)

@@ -109,11 +109,11 @@ export function auraOf(root, light, body, seat) {
   return {
     uniforms: u, rim, mirror, quad, sparks,
     show(on) { quad.visible = rim.visible = sparks.visible = on },
-    frame(camera, size, hot, floorY, fade = 1) {
+    frame(camera, size, hot, floorY, fade = 1, host = body) {
       u.uSize.value = size
       u.uHot.value = hot
       u.uFade.value = fade
-      const { bones } = body
+      const { bones } = host
       mid.setFromMatrixPosition(bones['hip1'].matrixWorld).lerp(wp.setFromMatrixPosition(bones['neck'].matrixWorld), 0.5)
       right.set(1, 0, 0).applyQuaternion(camera.quaternion)
       up.set(0, 1, 0).applyQuaternion(camera.quaternion)
@@ -136,7 +136,7 @@ export function auraOf(root, light, body, seat) {
 }
 
 export function ghostOf(light, body, seat) {
-  const u = { uSeat: { value: (seat ? VIOLET : GOLD).clone().lerp(new T.Color(0.75, 0.9, 1), 0.35) }, uAlpha: { value: 0 }, uPeel: { value: 0 }, uBack: { value: new T.Vector3() }, uFeetY: { value: 0 } }
+  const u = { uSeat: { value: (seat ? VIOLET : GOLD).clone().lerp(new T.Color(0.75, 0.9, 1), 0.16) }, uAlpha: { value: 0 }, uPeel: { value: 0 }, uBack: { value: new T.Vector3() }, uFeetY: { value: 0 } }
   // The head leaves first and the shoes last.
   const place = `vec4 at=modelMatrix*vec4(transformed,1.);float tall=clamp((at.y-uFeetY)/1.9,0.,1.);
     float gone=smoothstep(0.,1.,clamp(uPeel*1.9-(1.-tall)*.9,0.,1.));
@@ -153,14 +153,14 @@ export function ghostOf(light, body, seat) {
     fragmentShader: `varying vec3 n,e,c;varying float h;uniform vec3 uSeat;uniform float uAlpha,uTime;${noise}
     void main(){float r=pow(1.-abs(dot(normalize(n),normalize(e))),1.6);float l=dot(c,vec3(.3,.6,.1));
       float veil=.75+.35*noise(vec2(gl_FragCoord.x*.02,h*5.-uTime*2.4));
-      vec3 col=uSeat*(.16+l*.85)*veil+mix(uSeat,vec3(1.),.45)*r*1.9;
+      vec3 col=uSeat*(.2+l*1.05)*veil+mix(uSeat,vec3(1.),.3)*r*2.1;
       gl_FragColor=vec4(col,uAlpha*(.5+.5*r));${finish}}`,
   })
   base.castShadow = false
   base.renderOrder = 7
   base.frustumCulled = false
   // Depth first, so the ghost reads as one body and not as a pile of parts.
-  const veil = shell(body, light.shader({ colorWrite: false, depthWrite: true, uniforms: u, vertexShader: `${head}
+  const veil = shell(body, light.shader({ colorWrite: false, depthWrite: true, polygonOffset: true, polygonOffsetFactor: 3, polygonOffsetUnits: 6, uniforms: u, vertexShader: `${head}
     void main(){${skinned}
       ${place}
       gl_Position=projectionMatrix*viewMatrix*at;}`, fragmentShader: 'void main(){gl_FragColor=vec4(0.);}' }), 6)

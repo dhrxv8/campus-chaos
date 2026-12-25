@@ -138,14 +138,16 @@ export function fall(kind, s, from, side) {
     const sway = ease(1, 1.3, s) * (1 - ease(1.65, 2, s))
     out[2] += Math.sin((s - 1) * 7) * 0.16 * sway
     out[3] += 0.22 * sway
-    const tip = drop(1.6, land, s)
-    blend(out, out, starfish, ease(2.05, land + 0.12, s))
+    const tip = drop(1.55, land, s), arms = ease(land - 0.35, land + 0.1, s), feet = drop(land + 0.35, land + 0.8, s)
+    // Arms arrive with the floor. The shoes stay up a moment longer, then remember.
+    for (let i = 0; i < 12; i++) out[i] = lerp(out[i], starfish[i], arms)
+    for (let i = 18; i < 24; i++) out[i] = lerp(out[i], starfish[i], arms)
+    for (const i of [12, 13, 14, 15, 24, 25, 26, 27]) out[i] = lerp(out[i], starfish[i], feet)
     out[30] = tip * Math.PI / 2
-    // The seat of the trousers is the last to hear about it.
-    const pike = ease(1.9, land, s) * (1 - ease(land + 0.2, land + 0.95, s))
-    out[0] += pike * 0.62; out[12] -= pike * 0.75; out[24] -= pike * 0.75; out[30] -= pike * 0.1
-    out[4] += 0
-    hop = bounce(s, land + 0.2, 0.09)
+    out[35] = 0.03 - (0.51 * Math.sin(out[30]) + 0.03 * Math.cos(out[30]))
+    const kick = bounce(s, land, 1)
+    out[15] -= kick * 0.5; out[27] -= kick * 0.3; out[0] -= kick * 0.12
+    hop = kick * 0.09
   } else if (kind === 2) {
     // Board: the pose never breaks. The floor comes to it.
     blend(out, from, stiff, 0.25 * ease(0.2, 0.6, s))
@@ -172,6 +174,7 @@ export function fall(kind, s, from, side) {
     blend(out, out, backflat, ease(2.25, land + 0.1, s))
     out[30] = -tip * Math.PI / 2
     out[31] = lerp(from[31], side * (Math.PI * 2 + 0.4), 1 - (1 - ease(0.1, 1.5, s)) ** 1.6)
+    out[35] = -0.1 + 0.9 * Math.sin(-out[30]) * -1 + 0.1 * Math.cos(out[30])
     const kick = bounce(s, land, 1)
     out[12] -= kick * 0.7; out[24] -= kick * 0.95
     hop = kick * 0.07
