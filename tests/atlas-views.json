@@ -1,386 +1,61 @@
 [
- {
-  "id": "tour-main",
-  "tour": 0
- },
- {
-  "id": "tour-palm",
-  "tour": 1
- },
- {
-  "id": "tour-hayden",
-  "tour": 2
- },
- {
-  "id": "tour-mu",
-  "tour": 4
- },
- {
-  "id": "tour-stadium",
-  "tour": 5
- },
- {
-  "id": "tour-gammage",
-  "tour": 6
- },
- {
-  "id": "tour-lake",
-  "tour": 7
- },
- {
-  "id": "tour-hill",
-  "tour": 8
- },
- {
-  "id": "tour-mill",
-  "tour": 9
- },
- {
-  "id": "air-core",
-  "name": "Campus core",
-  "eye": [
-   33.4158,
-   -111.9338,
-   95
-  ],
-  "aim": [
-   33.419,
-   -111.9345,
-   0
-  ],
-  "fov": 60,
-  "clear": true
- },
- {
-  "id": "air-mill",
-  "name": "Mill Avenue and downtown",
-  "eye": [
-   33.4222,
-   -111.9418,
-   85
-  ],
-  "aim": [
-   33.425,
-   -111.9396,
-   0
-  ],
-  "fov": 62,
-  "clear": true
- },
- {
-  "id": "air-gammage",
-  "name": "ASU Gammage",
-  "eye": [
-   33.4139,
-   -111.9385,
-   55
-  ],
-  "aim": [
-   33.4163,
-   -111.938,
-   6
-  ],
-  "fov": 55,
-  "clear": true
- },
- {
-  "id": "air-stadium",
-  "name": "Stadium",
-  "eye": [
-   33.4228,
-   -111.9305,
-   130
-  ],
-  "aim": [
-   33.4265,
-   -111.9325,
-   10
-  ],
-  "fov": 60,
-  "clear": true
- },
- {
-  "id": "st-mill5",
-  "name": "Mill Avenue at 5th Street",
-  "eye": [
-   33.4247,
-   -111.93995,
-   1.8
-  ],
-  "aim": [
-   33.4272,
-   -111.94,
-   9
-  ],
-  "fov": 70,
-  "clear": false
- },
- {
-  "id": "st-cityhall",
-  "name": "Tempe City Hall",
-  "eye": [
-   33.42452,
-   -111.93892,
-   1.9
-  ],
-  "aim": [
-   33.42493,
-   -111.93845,
-   5.5
-  ],
-  "fov": 72,
-  "clear": true
- },
- {
-  "id": "air-gammage2",
-  "name": "Gammage from the south-west",
-  "clear": true,
-  "eye": [
-   33.4153,
-   -111.9393,
-   14
-  ],
-  "aim": [
-   33.41625,
-   -111.9379,
-   9
-  ],
-  "fov": 60
- },
- {
-  "id": "air-bowl",
-  "name": "Stadium bowl",
-  "clear": true,
-  "eye": [
-   33.4248,
-   -111.9318,
-   75
-  ],
-  "aim": [
-   33.4265,
-   -111.9328,
-   10
-  ],
-  "fov": 65
- },
- {
-  "id": "air-arena",
-  "name": "Desert Financial Arena",
-  "clear": true,
-  "eye": [
-   33.4233,
-   -111.9311,
-   14
-  ],
-  "aim": [
-   33.42448,
-   -111.9311,
-   10
-  ],
-  "fov": 65
- },
- {
-  "id": "st-coor",
-  "name": "Coor Hall",
-  "clear": true,
-  "eye": [
-   33.41914,
-   -111.93652,
-   1.9
-  ],
-  "aim": [
-   33.41938,
-   -111.9373,
-   14
-  ],
-  "fov": 75
- },
- {
-  "id": "n-tooker",
-  "name": "Tooker House from the Palm Walk Bridge",
-  "eye": [
-   33.4219,
-   -111.9334,
-   22
-  ],
-  "aim": [
-   33.4232,
-   -111.933,
-   8
-  ],
-  "fov": 62,
-  "clear": true
- },
- {
-  "id": "n-bridge",
-  "name": "Palm Walk Bridge over University Drive",
-  "eye": [
-   33.4219,
-   -111.9339,
-   4
-  ],
-  "aim": [
-   33.422,
-   -111.9327,
-   5
-  ],
-  "fov": 65
- },
- {
-  "id": "n-barrett",
-  "name": "Barrett Honors College",
-  "eye": [
-   33.414,
-   -111.929,
-   55
-  ],
-  "aim": [
-   33.4157,
-   -111.9275,
-   5
-  ],
-  "fov": 60,
-  "clear": true
- },
- {
-  "id": "n-hassayampa",
-  "name": "Hassayampa Academic Village",
-  "eye": [
-   33.4138,
-   -111.932,
-   55
-  ],
-  "aim": [
-   33.4157,
-   -111.9295,
-   5
-  ],
-  "fov": 60,
-  "clear": true
- },
- {
-  "id": "n-greek",
-  "name": "Greek Leadership Village",
-  "eye": [
-   33.4176,
-   -111.9268,
-   45
-  ],
-  "aim": [
-   33.4188,
-   -111.925,
-   3
-  ],
-  "fov": 60,
-  "clear": true
- },
- {
-  "id": "n-greekst",
-  "name": "Greek Leadership Village at street level",
-  "eye": [
-   33.41905,
-   -111.92555,
-   2
-  ],
-  "aim": [
-   33.4183,
-   -111.9252,
-   3
-  ],
-  "fov": 65
- },
- {
-  "id": "n-manzy",
-  "name": "Manzanita and Palo Verde",
-  "eye": [
-   33.4214,
-   -111.9316,
-   40
-  ],
-  "aim": [
-   33.4226,
-   -111.9306,
-   15
-  ],
-  "fov": 60,
-  "clear": true
- },
- {
-  "id": "n-vista",
-  "name": "Vista del Sol and Apache Boulevard",
-  "eye": [
-   33.4147,
-   -111.9315,
-   30
-  ],
-  "aim": [
-   33.413,
-   -111.9293,
-   5
-  ],
-  "fov": 60,
-  "clear": true
- },
- {
-  "id": "n-offcampus",
-  "name": "Apache Boulevard off-campus housing",
-  "eye": [
-   33.4146,
-   -111.925,
-   35
-  ],
-  "aim": [
-   33.4144,
-   -111.9215,
-   8
-  ],
-  "fov": 60,
-  "clear": true
- },
- {
-  "id": "n-best",
-  "name": "Best, Irish and Hayden halls",
-  "eye": [
-   33.4139,
-   -111.9367,
-   40
-  ],
-  "aim": [
-   33.4156,
-   -111.9358,
-   3
-  ],
-  "fov": 60,
-  "clear": true
- },
- {
-  "id": "n-walk",
-  "name": "Walking by the Memorial Union",
-  "eye": [
-   33.41735,
-   -111.9352,
-   1.7
-  ],
-  "aim": [
-   33.4184,
-   -111.9346,
-   3
-  ],
-  "fov": 65
- },
- {
-  "id": "n-univ",
-  "name": "University Drive at Palm Walk",
-  "eye": [
-   33.42195,
-   -111.9341,
-   1.7
-  ],
-  "aim": [
-   33.42195,
-   -111.931,
-   3
-  ],
-  "fov": 65
- }
+ {"id": "tour-main", "tour": 0},
+ {"id": "tour-palm", "tour": 1},
+ {"id": "tour-hayden", "tour": 2},
+ {"id": "tour-mu", "tour": 4},
+ {"id": "tour-stadium", "tour": 5},
+ {"id": "tour-gammage", "tour": 6},
+ {"id": "tour-lake", "tour": 7},
+ {"id": "tour-hill", "tour": 8},
+ {"id": "tour-mill", "tour": 9},
+ {"id": "air-core", "name": "Campus core", "eye": [33.4158, -111.9338, 95], "aim": [33.419, -111.9345, 0], "fov": 60, "clear": true},
+ {"id": "air-mill", "name": "Mill Avenue and downtown", "eye": [33.4222, -111.9418, 85], "aim": [33.425, -111.9396, 0], "fov": 62, "clear": true},
+ {"id": "air-gammage", "name": "ASU Gammage", "eye": [33.4139, -111.9385, 55], "aim": [33.4163, -111.938, 6], "fov": 55, "clear": true},
+ {"id": "air-stadium", "name": "Stadium", "eye": [33.4228, -111.9305, 130], "aim": [33.4265, -111.9325, 10], "fov": 60, "clear": true},
+ {"id": "st-mill5", "name": "Mill Avenue at 5th Street", "eye": [33.4247, -111.93995, 1.8], "aim": [33.4272, -111.94, 9], "fov": 70, "clear": false},
+ {"id": "st-cityhall", "name": "Tempe City Hall", "eye": [33.42452, -111.93892, 1.9], "aim": [33.42493, -111.93845, 5.5], "fov": 72, "clear": true},
+ {"id": "air-gammage2", "name": "Gammage from the south-west", "clear": true, "eye": [33.4153, -111.9393, 14], "aim": [33.41625, -111.9379, 9], "fov": 60},
+ {"id": "air-bowl", "name": "Stadium bowl", "clear": true, "eye": [33.4248, -111.9318, 75], "aim": [33.4265, -111.9328, 10], "fov": 65},
+ {"id": "air-arena", "name": "Desert Financial Arena", "clear": true, "eye": [33.4233, -111.9311, 14], "aim": [33.42448, -111.9311, 10], "fov": 65},
+ {"id": "st-coor", "name": "Coor Hall", "clear": true, "eye": [33.41914, -111.93652, 1.9], "aim": [33.41938, -111.9373, 14], "fov": 75},
+ {"id": "n-tooker", "name": "Tooker House from the Palm Walk Bridge", "eye": [33.4219, -111.9334, 22], "aim": [33.4232, -111.933, 8], "fov": 62, "clear": true},
+ {"id": "n-bridge", "name": "Palm Walk Bridge over University Drive", "eye": [33.4219, -111.9339, 4], "aim": [33.422, -111.9327, 5], "fov": 65},
+ {"id": "n-barrett", "name": "Barrett Honors College", "eye": [33.414, -111.929, 55], "aim": [33.4157, -111.9275, 5], "fov": 60, "clear": true},
+ {"id": "n-hassayampa", "name": "Hassayampa Academic Village", "eye": [33.4138, -111.932, 55], "aim": [33.4157, -111.9295, 5], "fov": 60, "clear": true},
+ {"id": "n-greek", "name": "Greek Leadership Village", "eye": [33.4176, -111.9268, 45], "aim": [33.4188, -111.925, 3], "fov": 60, "clear": true},
+ {"id": "n-greekst", "name": "Greek Leadership Village at street level", "eye": [33.41905, -111.92555, 2], "aim": [33.4183, -111.9252, 3], "fov": 65},
+ {"id": "n-manzy", "name": "Manzanita and Palo Verde", "eye": [33.4214, -111.9316, 40], "aim": [33.4226, -111.9306, 15], "fov": 60, "clear": true},
+ {"id": "n-vista", "name": "Vista del Sol and Apache Boulevard", "eye": [33.4147, -111.9315, 30], "aim": [33.413, -111.9293, 5], "fov": 60, "clear": true},
+ {"id": "n-offcampus", "name": "Apache Boulevard off-campus housing", "eye": [33.4146, -111.925, 35], "aim": [33.4144, -111.9215, 8], "fov": 60, "clear": true},
+ {"id": "n-best", "name": "Best, Irish and Hayden halls", "eye": [33.4139, -111.9367, 40], "aim": [33.4156, -111.9358, 3], "fov": 60, "clear": true},
+ {"id": "n-walk", "name": "Walking by the Memorial Union", "eye": [33.41735, -111.9352, 1.7], "aim": [33.4184, -111.9346, 3], "fov": 65},
+ {"id": "n-univ", "name": "University Drive at Palm Walk", "eye": [33.42195, -111.9341, 1.7], "aim": [33.42195, -111.931, 3], "fov": 65},
+ {"id": "gr-glv-air", "name": "Greek village from the air", "eye": [33.417827, -111.926089, 48], "aim": [33.418751, -111.925333, 2], "fov": 58, "hour": 10.5, "clear": true},
+ {"id": "gr-glv-lawn", "name": "Greek village lawn", "eye": [33.418491, -111.925745, 1.8], "aim": [33.418981, -111.925419, 4], "fov": 68},
+ {"id": "gr-glv-lawn2", "name": "Greek village second lawn", "eye": [33.418217, -111.924834, 1.8], "aim": [33.418505, -111.925229, 4], "fov": 68},
+ {"id": "gr-glv-walk", "name": "Greek village promenade", "eye": [33.418197, -111.925986, 1.8], "aim": [33.418246, -111.925264, 4.5], "fov": 66},
+ {"id": "gr-glv-street", "name": "Greek village on Rural Road", "eye": [33.418289, -111.926262, 1.9], "aim": [33.418751, -111.926021, 5], "fov": 66},
+ {"id": "gr-glv-terrace", "name": "Greek village on Terrace Road", "eye": [33.419299, -111.925436, 1.9], "aim": [33.418924, -111.925229, 5.5], "fov": 68},
+ {"id": "gr-glv-door", "name": "A chapter house porch", "eye": [33.419133, -111.925281, 1.7], "aim": [33.419039, -111.925419, 3], "fov": 62},
+ {"id": "gr-glv-night", "name": "Greek village at night", "eye": [33.418491, -111.925745, 1.8], "aim": [33.418981, -111.925419, 4], "fov": 68, "hour": 21},
+ {"id": "gr-glv-hall", "name": "Greek village community center", "eye": [33.419717, -111.925608, 1.9], "aim": [33.419544, -111.925917, 5], "fov": 66},
+ {"id": "gr-mill-air", "name": "Mill Avenue from the air", "eye": [33.422545, -111.941005, 60], "aim": [33.424492, -111.939714, 2], "fov": 62, "hour": 10.5, "clear": true},
+ {"id": "gr-mill-6", "name": "Mill Avenue south of 6th Street", "eye": [33.424406, -111.939895, 1.8], "aim": [33.423886, -111.940127, 4], "fov": 68},
+ {"id": "gr-mill-5", "name": "Mill Avenue at 5th Street, east side", "eye": [33.425617, -111.940127, 1.8], "aim": [33.425185, -111.939783, 4], "fov": 70},
+ {"id": "gr-mill-w", "name": "Mill Avenue west shops", "eye": [33.424752, -111.939904, 1.8], "aim": [33.425185, -111.940196, 3.6], "fov": 68},
+ {"id": "gr-mill-walk", "name": "Mill Avenue pavement", "eye": [33.424752, -111.939876, 1.75], "aim": [33.425185, -111.939852, 2.6], "fov": 64},
+ {"id": "gr-mill-night", "name": "Mill Avenue at night", "eye": [33.424377, -111.940007, 2], "aim": [33.425213, -111.940076, 5], "fov": 68, "hour": 21},
+ {"id": "gr-mill-night2", "name": "Mill Avenue east side at night", "eye": [33.423973, -111.940102, 1.8], "aim": [33.42429, -111.939818, 3.4], "fov": 66, "hour": 21},
+ {"id": "gr-mill-north", "name": "Mill Avenue north of 5th Street", "eye": [33.425502, -111.940024, 2], "aim": [33.426367, -111.940024, 5], "fov": 70, "hour": 17},
+ {"id": "gr-flour", "name": "Hayden Flour Mill and silos", "eye": [33.428387, -111.940076, 2], "aim": [33.428993, -111.939474, 13], "fov": 66, "hour": 16.5, "clear": true},
+ {"id": "gr-flour-air", "name": "Hayden Flour Mill from the air", "eye": [33.428315, -111.940231, 40], "aim": [33.428964, -111.939439, 10], "fov": 55, "hour": 10.5, "clear": true},
+ {"id": "gr-homes-air", "name": "Houses south of University Drive", "eye": [33.419299, -111.941005, 28], "aim": [33.420453, -111.942123, 1], "fov": 62, "hour": 10.5, "clear": true},
+ {"id": "gr-homes", "name": "A Tempe side street", "eye": [33.420222, -111.941211, 1.8], "aim": [33.420741, -111.941693, 2], "fov": 68},
+ {"id": "gr-omni", "name": "Omni Tempe at University Drive", "eye": [33.422184, -111.940093, 2], "aim": [33.421535, -111.939405, 16], "fov": 72, "hour": 10.5, "clear": true},
+ {"id": "gr-union", "name": "Union Tempe and downtown towers", "eye": [33.423338, -111.938235, 1.9], "aim": [33.42279, -111.937444, 24], "fov": 74, "hour": 10.5, "clear": true},
+ {"id": "gr-apache", "name": "Apache Boulevard towers", "eye": [33.414683, -111.925264, 2], "aim": [33.415115, -111.924197, 12], "fov": 70, "hour": 10.5, "clear": true},
+ {"id": "gr-apache-air", "name": "Vertex and the Apache apartment courts", "eye": [33.414827, -111.922511, 55], "aim": [33.416846, -111.923801, 4], "fov": 60, "hour": 10.5, "clear": true},
+ {"id": "gr-nexa", "name": "Nexa and the south-east houses", "eye": [33.412663, -111.920275, 40], "aim": [33.413961, -111.918726, 5], "fov": 62, "hour": 10.5, "clear": true},
+ {"id": "gr-court", "name": "A walk-up apartment court", "eye": [33.416414, -111.923956, 1.8], "aim": [33.416096, -111.924214, 3], "fov": 70},
+ {"id": "gr-court-night", "name": "Apartment pool at night", "eye": [33.414827, -111.923199, 40], "aim": [33.415332, -111.922339, 3], "fov": 60, "hour": 21, "clear": true}
 ]
