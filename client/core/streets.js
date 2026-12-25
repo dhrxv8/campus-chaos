@@ -120,7 +120,7 @@ export function activity(g, p) {
     p.cash += wage
     p.energy -= 14
     p.nextGig = g.time + 12
-    return g.tip(p, 'Rebooted a printer. Earned  Next shift in 12s.')
+    return g.tip(p, 'Rebooted a printer. Earned $' + wage + '. Next shift in 12s.')
   }
   if (s.job === 'rest') {
     p.energy = 100
@@ -137,114 +137,6 @@ export function study(g, p, a) {
   const ok = p.quiz.answer === a.value && g.time < p.quiz.end
   p.quiz = null
   if (ok) p.gpa = Math.min(4, p.gpa + (p.look === 3 ? 0.1 : 0.075))
-  g.tip(p, ok ? 'Correct! GPA up.' : 'Try again. The curve is generous.')
-}
-export function attention(g, p, amount = 1) {
-  p.stars = clamp(p.stars + amount, 0, 5)
-  p.hotUntil = g.time + 10
-}
-export function chase(g, p, dt) {
-  if (!p.stars) return
-  const crowd =
-    g.npcs.filter((q) => dist(q, p) < 2.8).length +
-    [...g.players.values()].filter((q) => q !== p && !q.zone && dist(q, p) < 2.8).length
-  if (p.zone || crowd >= 4 || g.time > p.hotUntil) {
-    if (p.zone || crowd >= 4) p.stars = 0
-    else {
-      p.stars--
-      p.hotUntil = g.time + 4
-    }
-    if (!p.stars) g.tip(p, 'Attention cleared. Just another student.')
-  }
-  p.chase.length = Math.min(p.stars, p.chase.length)
-  while (p.chase.length < p.stars) {
-    const i = p.chase.length,
-      a = (i + 1) * 2.4
-    let x = p.x + Math.sin(a) * 8,
-      y = p.y + Math.cos(a) * 8
-    if (blocked({ x, y })) {
-      x = p.x
-      y = p.y + 6
-    }
-    if (blocked({ x, y })) {
-      x = p.x
-      y = p.y - 7
-    }
-    if (blocked({ x, y })) {
-      x = p.x
-      y = p.y
-    }
-    p.chase.push({
-      name: ['Parking patrol', 'Scooter security', 'Prof. Roll Call'][i % 3],
-      x,
-      y,
-      id: p.id + 'chase' + i,
-      kind: 'security',
-      npc: true,
-      look: i % 6,
-      hat: 1,
-      vehicle: i % 3 === 1 ? 1 : 0,
-      speed: 6,
-      face: 1,
-      vx: 0,
-      vy: 0,
-    })
-  }
-  for (const a of p.chase) {
-    const d = dist(a, p)
-    move(a, { x: (p.x - a.x) / Math.max(d, 1), y: (p.y - a.y) / Math.max(d, 1) }, dt * 0.9)
-    if (dist(a, p) < 0.69) {
-      p.cash = Math.max(0, p.cash - 8)
-      p.vibes = Math.max(0, p.vibes - 12)
-      p.stars = 0
-      p.chase = []
-      return g.tip(p, 'Caught! $8 campus courtesy workshop.')
-    }
-  }
-}
-export function traffic(g, p, dt) {
-  if (p.ride) {
-    const q = g.players.get(p.ride)
-    if (!q || !visible(p, q) || !q.vehicle || q.passenger !== p.id) drop(g, p)
-    else Object.assign(p, { x: q.x, y: q.y, vx: q.vx, vy: q.vy })
-  } else if (
-    p.vehicle &&
-    p.task?.i !== 4 &&
-    Math.hypot(p.vx, p.vy) > 7.35 &&
-    dist(p,sites.mill)>120 &&
-    !(p.reckless > g.time)
-  ) {
-    attention(g, p)
-    p.reckless = g.time + 4
-  }
-  chase(g, p, dt)
-}
-export function dodge(g, q, dt) {
-  for (const p of g.players.values()) {
-    if (!p.vehicle || p.ride || dist(p, q) > 2.07 || Math.hypot(p.vx, p.vy) < 2) continue
-    const side = p.vx * (q.y - p.y) - p.vy * (q.x - p.x) < 0 ? -1 : 1
-    move(q, { x: -p.vy * side, y: p.vx * side, run: true }, dt * 1.45)
-    return true
-  }
-  return false
-}
- + wage + '. Next shift in 12s.')
-  }
-  if (s.job === 'rest') {
-    p.energy = 100
-    p.heat = 0
-  } else {
-    p.vibes = 100
-    p.emote = 2
-    p.poseEnd = g.time + 3
-  }
-  g.tip(p, 'Campus life restored.')
-}
-export function study(g, p, a) {
-  if (!p.quiz || !p.zone) return
-  const ok = p.quiz.answer === a.value && g.time < p.quiz.end
-  p.quiz = null
-  if (ok) p.gpa = Math.min(4, p.gpa + 0.075)
   g.tip(p, ok ? 'Correct! GPA up.' : 'Try again. The curve is generous.')
 }
 export function attention(g, p, amount = 1) {
