@@ -11,7 +11,7 @@ export const views=[
  {name:'Hayden Reading Room',zone:'hayden',eye:[6.79,1.129,1.266],target:[-5.9,1.072,.37],fov:64,hour:10.66},
  outside('mu',-41,0,1.72,4.7,65,15.33),
  outside('stadium',63,113,82,0,66,16.5),
- outside('gammage',36,-42,6.2,7,64,10.32),
+ outside('gammage',-33,36,3.4,6.2,62,15.4),
  outside('lake',9,98,4,4,58,17.61),
  outside('hill',-88,89,48,-6,58,16.15),
  outside('mill',1.4,25,1.38,3,66,19.18)

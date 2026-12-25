@@ -1,0 +1,198 @@
+[
+{
+"id": "tour-main",
+"tour": 0
+},
+{
+"id": "tour-palm",
+"tour": 1
+},
+{
+"id": "tour-hayden",
+"tour": 2
+},
+{
+"id": "tour-mu",
+"tour": 4
+},
+{
+"id": "tour-stadium",
+"tour": 5
+},
+{
+"id": "tour-gammage",
+"tour": 6
+},
+{
+"id": "tour-lake",
+"tour": 7
+},
+{
+"id": "tour-hill",
+"tour": 8
+},
+{
+"id": "tour-mill",
+"tour": 9
+},
+{
+"id": "air-core",
+"name": "Campus core",
+"eye": [
+33.4158,
+-111.9338,
+95
+],
+"aim": [
+33.419,
+-111.9345,
+0
+],
+"fov": 60,
+"clear": true
+},
+{
+"id": "air-mill",
+"name": "Mill Avenue and downtown",
+"eye": [
+33.4222,
+-111.9418,
+85
+],
+"aim": [
+33.425,
+-111.9396,
+0
+],
+"fov": 62,
+"clear": true
+},
+{
+"id": "air-gammage",
+"name": "ASU Gammage",
+"eye": [
+33.4139,
+-111.9385,
+55
+],
+"aim": [
+33.4163,
+-111.938,
+6
+],
+"fov": 55,
+"clear": true
+},
+{
+"id": "air-stadium",
+"name": "Stadium",
+"eye": [
+33.4228,
+-111.9305,
+130
+],
+"aim": [
+33.4265,
+-111.9325,
+10
+],
+"fov": 60,
+"clear": true
+},
+{
+"id": "st-mill5",
+"name": "Mill Avenue at 5th Street",
+"eye": [
+33.4247,
+-111.93995,
+1.8
+],
+"aim": [
+33.4272,
+-111.94,
+9
+],
+"fov": 70,
+"clear": false
+},
+{
+"id": "st-cityhall",
+"name": "Tempe City Hall",
+"eye": [
+33.42452,
+-111.93892,
+1.9
+],
+"aim": [
+33.42493,
+-111.93845,
+5.5
+],
+"fov": 72,
+"clear": true
+},
+{
+"id": "air-gammage2",
+"name": "Gammage from the south-west",
+"clear": true,
+"eye": [
+33.4153,
+-111.9393,
+14
+],
+"aim": [
+33.41625,
+-111.9379,
+9
+],
+"fov": 60
+},
+{
+"id": "air-bowl",
+"name": "Stadium bowl",
+"clear": true,
+"eye": [
+33.4248,
+-111.9318,
+75
+],
+"aim": [
+33.4265,
+-111.9328,
+10
+],
+"fov": 65
+},
+{
+"id": "air-arena",
+"name": "Desert Financial Arena",
+"clear": true,
+"eye": [
+33.4233,
+-111.9311,
+14
+],
+"aim": [
+33.42448,
+-111.9311,
+10
+],
+"fov": 65
+},
+{
+"id": "st-coor",
+"name": "Coor Hall",
+"clear": true,
+"eye": [
+33.41914,
+-111.93652,
+1.9
+],
+"aim": [
+33.41938,
+-111.9373,
+14
+],
+"fov": 75
+}
+]
