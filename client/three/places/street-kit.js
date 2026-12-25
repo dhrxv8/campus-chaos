@@ -122,10 +122,13 @@ export const templates = {
   planter: make((b) => {
     b.quad([-.5, .46, .5], [.5, .46, .5], [.5, .46, -.5], [-.5, .46, -.5], 0x5b4636)
     for (const [x, z, w, d] of [[0, .48, 1.06, .1], [0, -.48, 1.06, .1], [.48, 0, .1, .86], [-.48, 0, .1, .86]]) b.box(x, .17, z, w, .7, d, 0xa9664c).box(x, .535, z, w + .03, .04, d + .03, stone)
-    const g = new T.IcosahedronGeometry(1, 1), a = g.attributes.position
-    for (const [x, y, z, r, c] of [[0, .72, 0, .3, 0x5f7a3d], [.24, .6, .16, .2, 0x788f48], [-.22, .62, -.18, .22, 0x6b8442], [-.2, .58, .22, .15, 0xb4496a], [.2, .58, -.24, .16, 0xc9803d]]) {
-      const s = b.p.length / 3
-      for (let k = 0; k < a.count; k++) { const w = r * (.86 + .28 * Math.abs(Math.sin(a.getX(k) * 9 + a.getZ(k) * 7))); b.vert(x + a.getX(k) * w, y + a.getY(k) * w * .85, z + a.getZ(k) * w, a.getX(k), a.getY(k), a.getZ(k), c); b.i.push(s + k) }
+    let v = 7
+    const r = () => (v = (v * 16807) % 2147483647) / 2147483647
+    for (let k = 0; k < 520; k++) {
+      const e = Math.sqrt(r()) * .5, t = r() * 6.283, h = .5 + Math.sqrt(1 - e * e * 3.4) * (.3 + r() * .12), x = Math.sin(t) * e, z = Math.cos(t) * e, d = .022 + r() * .022, q = r() * 6.283
+      const c = k % 6 === 0 ? [0xd9497a, 0xf0b335, 0xe9733c][k % 3] : [0x5f7f3d, 0x76964a, 0x86a659][k % 3], u = Math.cos(q) * d, w = Math.sin(q) * d, s = b.p.length / 3
+      for (const [i, j] of [[-1, 0], [0, -1], [1, 0], [0, 1]]) b.vert(x + u * i - w * j, h + j * d * .7 + (k % 6 ? 0 : .04), z + w * i + u * j, x * 1.4, .9, z * 1.4, c)
+      b.i.push(s, s + 1, s + 2, s, s + 2, s + 3, s + 2, s + 1, s, s + 3, s + 2, s)
     }
   }),
   callbox: make((b, g) => {

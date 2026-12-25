@@ -1,5 +1,5 @@
 import {geo as g} from './tempe.js'
-import {Grid} from './navigation.js'
+import {Grid,contains} from './navigation.js'
 import {ground} from './landscape.js'
 // One drawing pass serves both the draped terrain and the north-up maps.
 const shapes=new Grid(), all=[]
@@ -16,7 +16,7 @@ for(const [kind,w,name,points,bridge,id] of g.lines)if(bridge)collect(kind,[poin
 for(const [,p,,name] of g.buildings)collect('house',p,0,name)
 for(const [p] of g.walls)collect('wall',[p],.2)
 // Real ground cover under the mapped paths and roads, from 2025 aerial photography.
-const cover=new Grid(),tones={1:'#7f9a55',2:'#8f7f5c',4:'#b9846a',5:'#bfae98',6:'#77777a',7:'#3fa9c4'},layers=[]
+const cover=new Grid(),tones={1:'#7f9a55',2:'#8f7f5c',4:'#b9846a',5:'#a89d90',6:'#77777a',7:'#3fa9c4'},layers=[]
 for(const [kind,rows] of ground)for(const rings of rows){
  const f={kind,rings,order:layers.length};layers.push(f);cover.add(f,rings[0],.5)
 }
@@ -35,13 +35,26 @@ function drawCover(c,x,y,w,h){
   if(kind===7){c.lineWidth=.55;c.strokeStyle='#e9e2d4';c.stroke()}
  }
 }
-const colors={park:'#859a59',water:'#458b9f',lot:'#96918b',road:'#636568',walk:'#dbc6ad',steps:'#c1a78a',rail:'#585354',house:'#b16b52',wall:'#776859'}
+// Topmost surveyed ground class at a point, 0 for open gravel, and whether a road or path is close.
+export function coverAt(x,y){let kind=0,order=-1;for(const f of cover.at(x,y))if(f.order>order&&contains(x,y,f.rings)){kind=f.kind;order=f.order}return kind}
+export function onPath(x,y,r=0){
+ for(const f of shapes.at(x,y)){
+  if(!f.width){if(f.kind!=='park'&&contains(x,y,f.rings))return true;continue}
+  const p=f.rings[0],reach=f.width/2+r
+  for(let i=1;i<p.length;i++){
+   const [a,b]=p[i-1],dx=p[i][0]-a,dy=p[i][1]-b,t=Math.max(0,Math.min(1,((x-a)*dx+(y-b)*dy)/(dx*dx+dy*dy||1)))
+   if(Math.hypot(x-a-dx*t,y-b-dy*t)<reach)return true
+  }
+ }
+ return false
+}
+const colors={park:'#859a59',water:'#458b9f',lot:'#96918b',road:'#636568',walk:'#c0b4a5',steps:'#c1a78a',rail:'#585354',house:'#b16b52',wall:'#776859'}
 const atlas={...colors,park:'#98ae83',water:'#5a9fae',road:'#fff5dc',walk:'#f6e9cf',house:'#9f5961',steps:'#f5dec0',lot:'#c4bcb1'}
 export function drawDistrict(c,x,y,w,h,map=false){
  const palette=map?atlas:colors, list=new Set()
  const overview=w>500
  if(!overview)for(let j=Math.floor(y/16);j<=(y+h)/16;j++)for(let i=Math.floor(x/16);i<=(x+w)/16;i++)for(const f of shapes.at(i*16,j*16))list.add(f)
- c.fillStyle=map?'#cdbf9f':'#bda27b'
+ c.fillStyle=map?'#cdbf9f':'#b1946f'
  c.fillRect(x,y,w,h)
  // Ground finishes only. Draw mapped circulation over them so paths stay clear.
  if(!map){
@@ -57,20 +70,22 @@ export function drawDistrict(c,x,y,w,h,map=false){
    c.fillRect(802,1021,5.3,12)
  }
  c.lineCap='butt';c.lineJoin='round'
- for(const {kind,rings,width,name,above} of overview?all:list){
+ const order={road:1,rail:2}
+ const rows=[...(overview?all:list)];if(!map)rows.sort((a,b)=>(order[a.kind]||0)-(order[b.kind]||0))
+ // All kerb edges first, so junctions stay open.
+ if(!map)for(const {kind,rings,width,above} of rows)if(kind==='road'&&!above){c.beginPath();rings[0].forEach((q,i)=>i?c.lineTo(...q):c.moveTo(...q));c.lineWidth=width+.65;c.strokeStyle='#b3aaa0';c.stroke()}
+ for(const {kind,rings,width,name,above} of rows){
    if(!map&&(above||kind==='house'||kind==='park'))continue
    c.beginPath()
    for(const ring of rings){c.moveTo(...ring[0]);for(let j=1;j<ring.length;j++)c.lineTo(...ring[j]);if(!width)c.closePath()}
    if(!width){c.fillStyle=palette[kind];c.fill('evenodd');continue}
    function stroke(s,col){c.lineWidth=s;c.strokeStyle=col;c.stroke()}
-   if(!map&&kind==='road')stroke(width+.65,'#c7bdb1')
    if(!map&&kind==='walk')stroke(width+.16,'#b99f82')
    stroke(width,!map&&name==='Palm Walk'?'#bd8566':palette[kind])
    if(!map&&kind==='walk'){
      c.setLineDash([.027,1.07]);stroke(width,'#78574466');c.setLineDash([])
      if(name==='Palm Walk'){stroke(width-.39,'#dfbc9a');stroke(width-.82,'#c18362');stroke(width-1,'#dcb693');c.setLineDash([.037,.86]);stroke(width-.51,'#805c4761');c.setLineDash([])}
    }
-   if(!map&&kind==='road'&&width>=4){c.setLineDash([2.4,3.5]);stroke(.095,'#ebd290');c.setLineDash([])}
    if(!map&&kind==='rail'){stroke(width*.85,'#c2bbb3');stroke(width*.66,'#655f5e')}
  }
 }

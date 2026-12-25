@@ -10,7 +10,7 @@ export const air = {
   airToward: { value: v3(0.95, 0.85, 0.7) },
   airHigh: { value: v3(0.2, 0.34, 0.6) },
   // 1 / haze height, density scale, distance at which the world closes, how low the sun is
-  airShape: { value: { x: 0.018, y: 0.27, z: 235, w: 0 } },
+  airShape: { value: { x: 0.018, y: 0.15, z: 235, w: 0 } },
 }
 const inner = {
   // relative air mass of the sun, strength, dusk fade, night amount
@@ -105,7 +105,7 @@ export function solve(direction, day, state = {}) {
   let key = total.map((tau) => Math.exp(-tau * m))
   const g = gray(key),
     low = 1 - step(0.05, 0.42, up)
-  key = key.map((k) => lerp(k, g, lerp(0.3, 0.44, low)) / Math.max(g, 1e-3))
+  key = key.map((k) => lerp(k, g, lerp(0.12, 0.2, low)) / Math.max(g, 1e-3))
   const force = lerp(1.9, 4.75, step(0.0, 0.4, up)) * step(-0.045, 0.07, up)
   put(inner.key.value, key.map((k) => (k * force) / Math.PI))
   // A nearly full moon stands opposite the sun.
@@ -254,7 +254,7 @@ void main(){
   if(v.y>.015){
     vec2 p=v.xz/(v.y+.11)*.105+vec2(time*.00042,time*.00016);
     vec2 toSun=normalize((night>.9?moon.xz:airSun.xz)+1e-5);
-    float d=heap(p),cover=smoothstep(.525,.655,d-night*.055);
+    float d=heap(p),cover=smoothstep(.585,.68,d-night*.055);
     float fade=smoothstep(.02,.17,v.y);
     float wisp=texture2D(noiseMap,v.xz/(v.y+.7)*mat2(.97,.24,-.24,.97)*vec2(.3,.42)+(texture2D(noiseMap,p*.9).rg-.5)*.22+vec2(time*.0002,.2)).b;
     wisp=smoothstep(.44,.84,wisp)*.3*(1.-night*.6)*smoothstep(.4,.62,texture2D(noiseMap,p*.31+.6).r)*fade;

@@ -68,9 +68,9 @@ swap(
   x=15.5*z*y-40.14*z*x+31.96*z-6.868*y*x+.4298*y+.1191*x-.00232;
   x=1.06*pow(max(x,vec3(0.)),vec3(1.56));
   float l=dot(x,vec3(.2126,.7152,.0722));
-  x=l+(x-l)*1.3;
+  x=l+(x-l)*1.52;
   // Cool the deep shadows, warm the highlights, by a hair.
-  x*=mix(vec3(.985,.998,1.03),vec3(1.012,1.002,.982),smoothstep(.05,.7,l));
+  x*=mix(vec3(1.0,.99,1.03),vec3(1.05,1.005,.93),smoothstep(.05,.7,l));
   return pow(clamp(back*x,0.,1.),vec3(2.2));
 }`,
 )
@@ -457,7 +457,7 @@ export function grading(renderer, scene, camera, sun) {
     const s = sky.up
     // Fixed exposure for each hour: open up as the light goes.
     renderer.toneMappingExposure =
-      1.8 + 0.5 * sky.low * (1 - sky.night) + 1.6 * sky.night * (s < 0 ? 1 : 0.5)
+      1.95 + 0.5 * sky.low * (1 - sky.night) + 1.6 * sky.night * (s < 0 ? 1 : 0.5)
     return sky
   }
   function draw(direction, day) {
