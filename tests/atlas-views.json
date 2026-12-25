@@ -127,5 +127,20 @@
  {"id": "st2-lot-eye", "name": "Parking lot at eye level", "eye": [33.424809, -111.928008, 1.7], "aim": [33.425185, -111.928068, 0.8], "fov": 65, "clear": false},
  {"id": "st2-rio", "name": "Rio Salado Parkway", "eye": [33.42865, -111.934, 1.7], "aim": [33.429, -111.932, 2.5], "fov": 65, "clear": false},
  {"id": "st2-mall", "name": "Orange Mall furniture", "eye": [33.417972, -111.93519, 1.7], "aim": [33.418058, -111.934726, 1.5], "fov": 65, "clear": false},
- {"id": "st2-night", "name": "Rural Road at University Drive at night", "eye": [33.42253, -111.926072, 1.7], "aim": [33.422934, -111.926416, 3], "fov": 65, "clear": false, "hour": 21}
+ {"id": "st2-night", "name": "Rural Road at University Drive at night", "eye": [33.42253, -111.926072, 1.7], "aim": [33.422934, -111.926416, 3], "fov": 65, "clear": false, "hour": 21},
+ {"id": "ca-durham-air", "name": "Durham Hall from above", "eye": [33.420309, -111.934037, 40.0], "aim": [33.420958, -111.934588, 8.0], "fov": 60.0, "clear": true},
+ {"id": "ca-plant-air", "name": "Central Plant from above", "eye": [33.418505, -111.934209, 40.0], "aim": [33.419097, -111.933556, 4.0], "fov": 58.0, "clear": true},
+ {"id": "ca-durham-w", "name": "Durham Hall from the west", "eye": [33.420871, -111.935384, 2.0], "aim": [33.421001, -111.93476, 8.0], "fov": 66.0, "clear": false},
+ {"id": "ca-durham-nw", "name": "Durham Hall from the north-west", "eye": [33.421692, -111.935149, 2.0], "aim": [33.421145, -111.934657, 8.0], "fov": 64.0, "clear": false},
+ {"id": "ca-durham-e", "name": "Durham Hall from Old Main lawn", "eye": [33.421142, -111.933927, 2.0], "aim": [33.421001, -111.934416, 9.0], "fov": 68.0, "clear": false},
+ {"id": "ca-durham-s", "name": "Durham Hall south wing", "eye": [33.420211, -111.934922, 2.0], "aim": [33.420597, -111.934622, 5.0], "fov": 66.0, "clear": false},
+ {"id": "ca-pavilion-s", "name": "Student Pavilion, palm court", "eye": [33.417996, -111.933716, 2.0], "aim": [33.418448, -111.933659, 9.0], "fov": 72.0, "clear": false},
+ {"id": "ca-pavilion-se", "name": "Student Pavilion from the south-east", "eye": [33.418253, -111.932988, 2.0], "aim": [33.418477, -111.93347, 9.0], "fov": 68.0, "clear": false},
+ {"id": "ca-pavilion-sw", "name": "Student Pavilion canopy", "eye": [33.418178, -111.934172, 3.0], "aim": [33.418462, -111.933934, 7.0], "fov": 70.0, "clear": false},
+ {"id": "ca-club-w", "name": "University Club front", "eye": [33.420943, -111.934106, 2.0], "aim": [33.420943, -111.933659, 7.0], "fov": 66.0, "clear": false},
+ {"id": "ca-club-sw", "name": "University Club from the south-west", "eye": [33.42043, -111.933709, 2.0], "aim": [33.420828, -111.933625, 7.0], "fov": 66.0, "clear": false},
+ {"id": "ca-art-e", "name": "Art Building from the east", "eye": [33.4207, -111.936783, 2.0], "aim": [33.420482, -111.937168, 8.0], "fov": 72.0, "clear": false},
+ {"id": "ca-art-se", "name": "Art Building from the south-east", "eye": [33.420185, -111.936812, 2.0], "aim": [33.420366, -111.937203, 8.0], "fov": 72.0, "clear": false},
+ {"id": "ca-plant", "name": "Central Plant from the south-west", "eye": [33.418641, -111.934106, 2.0], "aim": [33.418924, -111.933934, 5.0], "fov": 72.0, "clear": false},
+ {"id": "ca-plant-n", "name": "Central Plant from the north", "eye": [33.419608, -111.933497, 2.0], "aim": [33.41927, -111.93359, 5.0], "fov": 72.0, "clear": false}
 ]
