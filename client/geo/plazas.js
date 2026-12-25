@@ -48,7 +48,7 @@ export const gammage={x:565.1,z:1343.9,pools:[[524.24,1340.22,3.98],[570.17,1385
  poles:[-.875,-.525,-.2,.2,.525,.875]}
 export const around=(k,r)=>{const t=k-Math.PI/4;return[gammage.x+Math.sin(t)*r,gammage.z+Math.cos(t)*r]}
 // Low tan planters in the W. P. Carey court, [x0, z0, x1, z1], placed from photos and the aerial.
-export const planters=[[789.9,1315.2,792,1322.6],[789.9,1326,792.3,1332.8],[795,1334.2,799.8,1339.4]]
+export const planters=[[789.9,1315.2,792,1322.6],[789.9,1326,792.3,1332.8],[796,1337.6,800.4,1341]]
 export const inBed=(x,z,pad=0)=>{
  if(planters.some(([a,b,c,d])=>x>a+pad&&x<c-pad&&z>b+pad&&z<d-pad))return true
  const r=Math.hypot(x-gammage.x,z-gammage.z)
