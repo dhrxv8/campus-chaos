@@ -494,7 +494,8 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
         model.root.userData.flash?.(t)
         const { root, person, mode, halo } = model,
           speed = Math.hypot(q.vx, q.vy)
-        root.visible = q !== p || (lens ? lens.selfie : back > 0.92)
+        // Someone standing inside you is never worth drawing.
+        root.visible = q === p ? (lens ? lens.selfie : back > 0.92) : !(q.npc && dist(p, q) < 0.4)
         if (q === p) root.position.copy(focus)
         else
           root.position.lerp(tmp.set(unit * q.x, height(q.x, q.y), unit * q.y), 1 - Math.exp(-dt * 24))

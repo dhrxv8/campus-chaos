@@ -20,7 +20,7 @@ const filters = {
 // The largest frame that fits the screen, leaving room for the controls.
 export function frameBox(w, h) {
   const wide = w > h, shape = wide ? 4 / 3 : 3 / 4
-  const height = Math.min(h * (wide ? 0.8 : 0.68), (w * 0.94) / shape)
+  const height = Math.min(h * (wide ? 0.8 : 0.68), h - 118, (w * 0.94) / shape)
   return { x: (w - height * shape) / 2, y: (h - height) * (wide ? 0.28 : 0.3), w: height * shape, h: height }
 }
 export function verdict({ people, selfie, stars, vehicle, hour, zone }) {
@@ -77,13 +77,13 @@ export async function shareShot(s) {
 }
 
 export function camera({ canvas, lens, send, gallery, clearKeys }) {
-  let root, on = false, state, selfie = false, zoom = 1, filter = 0, want = false, rec = null, mode = 'photo', last = 0
+  let root, tint, on = false, state, selfie = false, zoom = 1, filter = 0, want = false, rec = null, mode = 'photo', last = 0
   const names = Object.keys(filters)
   function build() {
     if (root) return
     root = document.createElement('div')
     root.id = 'lens'
-    root.innerHTML = `<div class="lens-frame"><div class="lens-tint"></div><i></i><i></i><i></i><i></i><span id="lens-rec" hidden></span><output id="lens-line"></output></div>
+    root.innerHTML = `<div class="lens-frame"><i></i><i></i><i></i><i></i><span id="lens-rec" hidden></span><output id="lens-line"></output></div>
       <div class="lens-bar"><button type="button" data-lens="album" aria-label="Open Photos" id="lens-last"></button>
       <button type="button" data-lens="filter" id="lens-filter"></button>
       <button type="button" data-lens="shoot" id="lens-shoot" aria-label="Take photo"><i></i></button>
@@ -91,7 +91,10 @@ export function camera({ canvas, lens, send, gallery, clearKeys }) {
       ${lens ? '<button type="button" data-lens="flip" id="lens-flip">Selfie</button>' : ''}
       <button type="button" data-lens="close" id="lens-close">Done</button></div>
       <p class="lens-keys"><kbd>Space</kbd> Shoot ${lens ? '· <kbd>F</kbd> Selfie ' : ''}· <kbd>R</kbd> Video · <kbd>Z</kbd> Filter · Scroll to zoom · <kbd>Esc</kbd> Done</p>`
-    document.body.append(root)
+    // Colours can only blend with the game from outside the camera's own layer.
+    tint = document.createElement('div')
+    tint.id = 'tint'
+    document.body.append(tint, root)
     root.addEventListener('click', (e) => {
       const b = e.target.closest('[data-lens]')
       if (!b) return
@@ -111,7 +114,7 @@ export function camera({ canvas, lens, send, gallery, clearKeys }) {
   function layout() {
     if (!root) return
     const b = frameBox(innerWidth, innerHeight), f = root.querySelector('.lens-frame')
-    Object.assign(f.style, { left: b.x + 'px', top: b.y + 'px', width: b.w + 'px', height: b.h + 'px' })
+    for (const el of [f, ...tint.children]) Object.assign(el.style, { left: b.x + 'px', top: b.y + 'px', width: b.w + 'px', height: b.h + 'px' })
   }
   function paint() {
     $('#lens-filter').textContent = names[filter]
@@ -119,7 +122,8 @@ export function camera({ canvas, lens, send, gallery, clearKeys }) {
     $('#lens-shoot').className = mode + (rec ? ' live' : '')
     $('#lens-shoot').setAttribute('aria-label', mode === 'photo' ? 'Take photo' : rec ? 'Stop recording' : 'Record')
     if (lens) $('#lens-flip').textContent = selfie ? 'Flip out' : 'Selfie'
-    root.querySelector('.lens-tint').innerHTML = filters[names[filter]].map(([mix, color]) => `<b style="mix-blend-mode:${mix};background:${color}"></b>`).join('')
+    tint.innerHTML = filters[names[filter]].map(([mix, color]) => `<b style="mix-blend-mode:${mix};background:${color}"></b>`).join('')
+    layout()
     const s = album.list()[0]
     $('#lens-last').innerHTML = !s ? '' : s.kind === 'video' ? `<video src="${album.url(s)}" muted preload="metadata"></video>` : `<img src="${album.url(s)}" alt="">`
   }
@@ -142,6 +146,7 @@ export function camera({ canvas, lens, send, gallery, clearKeys }) {
     stop()
     on = want = false
     root.hidden = true
+    tint.innerHTML = ''
     document.body.classList.remove('shooting')
     aim()
   }
@@ -174,12 +179,13 @@ export function camera({ canvas, lens, send, gallery, clearKeys }) {
   }
   const people = () => {
     const b = frameBox(innerWidth, innerHeight)
-    return (lens?.seen?.() || []).filter((q) => q.x > b.x && q.x < b.x + b.w && q.y > b.y && q.y < b.y + b.h).length
+    if (!lens) return [...state.players, ...state.npcs].filter((q) => q.id !== state.me.id && Math.hypot(q.x - state.me.x, q.y - state.me.y) < 5).length
+    return lens.seen().filter((q) => q.x > b.x && q.x < b.x + b.w && q.y > b.y && q.y < b.y + b.h).length
   }
   const blocked = () => !$('#map-provider').hidden && (toast('Photos are off while the Google map view is on.'), true)
   function shoot() {
     if (blocked()) return
-    if (mode === 'video') return rec ? stop() : start()
+    if (mode === 'video') return rec ? stop() : void (want = 'video')
     want = performance.now() - last > 350
   }
   function snap() {
@@ -202,7 +208,9 @@ export function camera({ canvas, lens, send, gallery, clearKeys }) {
     await album.add({ id: crypto.randomUUID?.() || String(Date.now()) + Math.random(), kind, blob, at: Date.now(), place, line })
     if (on) paint()
   }
+  // Starts inside a frame too, so the clip never opens on an empty picture.
   function start() {
+    want = false
     const type = ['video/mp4;codecs=avc1.42E01E', 'video/webm;codecs=vp9', 'video/webm'].find((t) => globalThis.MediaRecorder?.isTypeSupported(t))
     const sheet = document.createElement('canvas')
     if (!type || !sheet.captureStream) return toast('This browser can’t record video. Photos still work.')
@@ -257,7 +265,8 @@ export function camera({ canvas, lens, send, gallery, clearKeys }) {
     frame(s) {
       state = s
       if (!on) return
-      if (want) snap()
+      if (want === 'video') start()
+      else if (want) snap()
       if (rec) {
         compose(rec.sheet, 1280)
         const left = CLIP - (performance.now() - rec.at) / 1000

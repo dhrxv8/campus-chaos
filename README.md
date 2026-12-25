@@ -239,3 +239,10 @@ npm run browser
 The unit suite checks mission and social logic, server authority, filtering, WebSocket frames, voice math and the 3D scene graph. The smoke harness runs the bundled script with test doubles for browser APIs. The load harness simulates clients, voice pairing and serialization in memory. It excludes internet latency, microphone media, TURN throughput and GPU frame rates. The optional browser test launches an isolated localhost server and two Chromium sessions with synthetic microphones. It requires permission to bind a port and launch Chromium. Confirm audio quality with actual headphones and a second person.
 
 Unofficial fan project, not affiliated with Arizona State University.
+
+## Phone extras
+
+- Camera: open it from the phone. Photos and silent 15-second clips stay in the browser (IndexedDB) until saved.
+- House of the month: `client/core/houses.js` (invented chapters from `client/geo/names.js`) and `server/ballot.js`. One vote per guest per month, stored in `data/houses.json`.
+- Web pages: `/yap`, `/yap/<id>` and `/rankings` (`server/pages.js`). Only yaps shared from the open campus appear, for 30 days. The pages answer only on this computer unless the server runs with `PUBLIC_PAGES=1`.
+- `node tests/phone-live.js` plays the phone with three real browser clients.
