@@ -145,10 +145,10 @@ export function paving(canvas) {
      }
      // Pebbles: rounded cells, each with its own colour, dark in the gaps.
      if(loose>.01){
-       vec2 q=vMapUv*640.,at=floor(q);float best=9.;vec2 id=at;
+       vec2 q=vMapUv*1500.,at=floor(q);float best=9.;vec2 id=at;
        for(int a=-1;a<=1;a++)for(int b=-1;b<=1;b++){vec2 c=at+vec2(a,b),o=fract(sin(vec2(dot(c,vec2(127.1,311.7)),dot(c,vec2(269.5,183.3))))*43758.5453);float d=length(c+.2+.6*o-q);if(d<best){best=d;id=c;}}
        float tone=fract(sin(dot(id,vec2(41.3,289.1)))*43758.5453),fine=1.-smoothstep(.25,.9,fwidth(q.x));
-       vec3 pebble=mix(vec3(.72,.66,.6),vec3(1.28,1.2,1.12),tone)*(1.12-.62*smoothstep(.28,.68,best));
+       vec3 pebble=mix(vec3(.8,.76,.72),vec3(1.2,1.15,1.1),tone)*(1.08-.34*smoothstep(.3,.7,best));
        base*=mix(vec3(1.),pebble,loose*fine);
      }
      float mow=.94+.16*(wide.g-.4)+grain*.22;

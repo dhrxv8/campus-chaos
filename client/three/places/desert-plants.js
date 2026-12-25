@@ -50,16 +50,19 @@ class Shape {
   // A mound of small leaves with flowers on the sunny side.
   mound(r, h, leaves, flowers, count, bloom, rand, size = 0.075) {
     // A solid leafy core, so that the mound sits on the ground and nobody sees through it.
-    this.blob(0, h * 0.4, 0, r * 0.8, h * 0.5, r * 0.8, leaves[1], { seg: 9, rows: 6, rib: 0.12, shade: 0.6 })
+    this.blob(0, h * 0.42, 0, r * 0.88, h * 0.5, r * 0.88, col.set(leaves[1]).multiplyScalar(0.6).getHex(), { seg: 14, rows: 8, shade: 0.8 })
     for (let i = 0; i < count; i++) {
-      const e = Math.sqrt(rand()), a = rand() * 6.2832, k = 0.78 + rand() * 0.24, top = Math.sqrt(1 - e * e * 0.98)
+      const e = Math.pow(rand(), 0.36), a = rand() * 6.2832, k = 0.9 + rand() * 0.16, top = Math.sqrt(1 - e * e * 0.99)
       const q = [Math.sin(a) * e * r * k, 0.02 + top * h * k, Math.cos(a) * e * r * k]
       const fl = i % bloom === 0 && top > 0.25, s = size * (fl ? 0.62 : 0.8 + rand() * 0.7), b = rand() * 6.2832
       const u = [Math.cos(b) * s, (rand() - 0.3) * s, Math.sin(b) * s], v = [-Math.sin(b) * s * 0.8, s * (0.5 + rand() * 0.5), Math.cos(b) * s * 0.8]
       const n = [Math.sin(a) * e, top + 0.25, Math.cos(a) * e], l = Math.hypot(...n), m = n.map((w) => w / l)
-      const tone = fl ? flowers[i % flowers.length] : leaves[Math.floor(rand() * leaves.length)], lift = fl ? 0.05 : 0
+      const tone0 = fl ? flowers[i % flowers.length] : leaves[Math.floor(rand() * leaves.length)], lift = fl ? 0.05 : 0
       const c = (f, g) => [q[0] + u[0] * f + v[0] * g, q[1] + lift + u[1] * f + v[1] * g, q[2] + u[2] * f + v[2] * g]
-      this.tri(c(-1, 0), c(0, -1), c(1, 0), tone, tone, m, m, m); this.tri(c(1, 0), c(0, 1), c(-1, 0), tone, tone, m, m, m)
+      // Darker low and inside, brighter on top, so the bush reads as one soft ball.
+      const tone = col.set(tone0).multiplyScalar(fl ? 1 : 0.62 + 0.5 * top).getHex()
+      if (fl) { for (let g = 0; g < 5; g++) { const x = g * 1.2566, y = x + 1.2566; this.tri(c(0, 0), c(Math.cos(x), Math.sin(x)), c(Math.cos(y), Math.sin(y)), tone, tone, m, m, m) } }
+      else this.tri(c(-0.38, 0), c(0.38, 0), c(0, 1.5), tone, tone, m, m, m)
     }
   }
   done() {
@@ -102,25 +105,31 @@ function species() {
         s.tri(a, b, c, t, t, na, nb, nc); s.tri(b, d, c, t, t, nb, nd, nc)
       }
     }
-    tube([[0, 0, 0, 0.86], [0, 0.9, 0], [0, 2, 0, 1.06], [0, 2.8, 0, 0.98], [0, 3.05, 0, 0.72], [0, 3.17, 0, 0.05]], 0.23, 0x83a767)
-    tube([[0.1, 1.15, 0, 0.8], [0.42, 1.2, 0], [0.6, 1.42, 0], [0.62, 1.9, 0], [0.62, 2.3, 0, 0.9], [0.62, 2.46, 0, 0.05]], 0.15, 0x83a767)
-    tube([[-0.1, 1.5, 0, 0.8], [-0.4, 1.56, 0], [-0.55, 1.75, 0], [-0.57, 2.2, 0, 0.95], [-0.57, 2.44, 0, 0.05]], 0.14, 0x7da062)
+    tube([[0, 0, 0, 0.86], [0, 0.9, 0], [0, 2, 0, 1.06], [0, 2.75, 0, 1], [0, 2.95, 0, 0.88], [0, 3.08, 0, 0.66], [0, 3.16, 0, 0.36], [0, 3.18, 0, 0.03]], 0.23, 0x83a767)
+    tube([[0.1, 1.15, 0, 0.8], [0.42, 1.2, 0], [0.6, 1.42, 0], [0.62, 1.9, 0], [0.62, 2.25, 0, 0.98], [0.62, 2.37, 0, 0.8], [0.62, 2.44, 0, 0.5], [0.62, 2.465, 0, 0.03]], 0.15, 0x83a767)
+    tube([[-0.1, 1.5, 0, 0.8], [-0.4, 1.56, 0], [-0.55, 1.75, 0], [-0.57, 2.2, 0, 0.98], [-0.57, 2.34, 0, 0.8], [-0.57, 2.42, 0, 0.5], [-0.57, 2.445, 0, 0.03]], 0.14, 0x7da062)
   })
   make('spoon', (s) => {
     for (let i = 0; i < 74; i++) { const e = 0.12 + 0.88 * ((i + 0.5) / 74), a = i * 2.39996; s.blade(0, 0.14, 0, a, Math.cos(e * 1.45) * 0.62, Math.sin(e * 1.45) * 0.72, 0.017, [0x8da584, 0xa0b38c, 0x7c9678][i % 3], 0xc9bf8d, { bend: 0.12, seg: 2, fold: 0.2 }) }
   })
-  make('brittle', (s) => s.mound(0.46, 0.4, [0x93a37e, 0x82956f, 0xa3b08b], [0xf3c62f, 0xf7d64f, 0xe9b01f], 400, 3, r, 0.045))
-  make('lantana', (s) => s.mound(0.5, 0.29, [0x5f8344, 0x6f9450, 0x547a3f], [0xe8743a, 0xf1b13a, 0xd94f52], 400, 4, r, 0.042))
-  make('sage', (s) => s.mound(0.62, 0.74, [0x9aa88d, 0x879a7f, 0xabb59b], [0xa56bb5, 0xb884c4], 620, 6, r, 0.05))
+  make('brittle', (s) => s.mound(0.46, 0.4, [0x93a37e, 0x82956f, 0xa3b08b], [0xf3c62f, 0xf7d64f, 0xe9b01f], 1700, 7, r, 0.034))
+  make('lantana', (s) => s.mound(0.5, 0.29, [0x5f8344, 0x6f9450, 0x547a3f], [0xe8743a, 0xf1b13a, 0xd94f52], 1700, 8, r, 0.034))
+  make('sage', (s) => s.mound(0.62, 0.74, [0x8c9c78, 0x7a8f6c, 0x9caa86], [0xa56bb5, 0xb884c4], 2100, 11, r, 0.038))
   make('grass', (s) => {
     for (let i = 0; i < 96; i++) { const a = i * 2.39996, k = 0.6 + r() * 0.5; s.blade(Math.sin(a) * 0.06, 0, Math.cos(a) * 0.06, a + r(), 0.5 * k * (0.3 + r() * 0.8), 0.74 * k, 0.011, [0xa3ad63, 0xb9b873, 0x8e9d57][i % 3], i % 3 ? 0xe2cf9d : 0xcf8b93, { bend: 0.42, seg: 3, fold: 0 }) }
   })
   return all
 }
 export function build(root, { elevation }) {
-  const kinds = species(), material = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.82 })
+  const kinds = species(), material = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.9 }), time = { value: 0 }
+  // Leaves keep their outward normal on both sides, and light plants stir in the wind.
+  material.onBeforeCompile = (s) => {
+    s.uniforms.time = time
+    s.vertexShader = 'uniform float time;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat bend=sin(time*1.6+instanceMatrix[3].x*.8+instanceMatrix[3].z*.5+position.y*2.)*.022*position.y*step(position.y,.95);transformed.x+=bend;transformed.z+=bend*.6;')
+    s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')
+  }
   const meshes = kinds.map(({ name, g, shadow }) => {
-    const m = new T.InstancedMesh(g, material, name === 'saguaro' ? 60 : 260)
+    const m = new T.InstancedMesh(g, material, name === 'saguaro' ? 70 : 420)
     m.name = 'Plants ' + name; m.count = 0; m.frustumCulled = false; m.castShadow = shadow; m.receiveShadow = true; root.add(m); return m
   })
   const cells = new Map(), index = Object.fromEntries(kinds.map((k, i) => [k.name, i]))
@@ -134,7 +143,7 @@ export function build(root, { elevation }) {
       const pick = rand(), what = rand(), s = 0.8 + rand() * 0.55, turn = rand() * 6.283
       const median = medianAt(x, z), kind = median ? 2 : coverAt(x, z)
       // Beds are planted thickly, open gravel only here and there.
-      if (pick > (kind === 2 ? 0.62 : kind === 0 ? 0.17 : 0)) continue
+      if (pick > (kind === 2 ? 0.8 : kind === 0 ? 0.24 : 0)) continue
       if (blocked({ x, y: z }) || (x > court.x0 - 1 && x < court.x1 + 1 && z > court.z0 - 1 && z < court.z1 + 3) || (!median && onPath(x, z, 0.55))) continue
       // Neighbours tend to match, as planted beds do.
       const drift = Math.floor(3 * Math.sin(x * 0.19 + 1) + 3 * Math.cos(z * 0.23) + 6 + what * 2.2)
@@ -147,6 +156,7 @@ export function build(root, { elevation }) {
   const o = new T.Object3D()
   let px = Infinity, pz = Infinity
   return (t, day, x, z) => {
+    time.value = t
     if (Math.hypot(x - px, z - pz) < 4) return
     px = x; pz = z
     for (const m of meshes) m.count = 0

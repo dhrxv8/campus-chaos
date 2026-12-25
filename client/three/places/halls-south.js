@@ -8,12 +8,12 @@ import { Campus, M } from './campus/kit.js'
 export const owns = [30407982, 30407994, 30407997, 30408001, 30408013, 12347002, 256986544, 256986545, 256986546, 256986547, 338921486, 338921487, 338921488, 4799951]
 
 function hassayampa(root, m) {
-  const k = new Campus('Hassayampa', m), sand = 0xcfab72, dark = 0x6e5f58, steel = 0xc9cdcf, iron = 0x3a3b3e
+  const k = new Campus('Hassayampa', m), sand = 0xbfa47c, dark = 0x85746b, umber = 0x62524a, steel = 0xc9cdcf, iron = 0x3a3b3e
   // Courtyard sides by outline index. Green, red, violet and yellow courts are all in the
   // architect's photos; which court has which colour is only certain for green and red.
   const courts = {
     30407994: [[0, 1, 2], 0x87985f], 30407982: [[0, 1, 7], 0xaab37a],
-    30407997: [[0, 1, 7], 0xa8473d], 30408001: [[1, 2, 3], 0x5a5a80], 30408013: [[2], 0xc9ab66],
+    30407997: [[0, 1, 7], 0xa8473d], 30408001: [[1, 2, 3], 0x5a5a80], 30408013: [[2], 0xbfa87c],
   }
   // Published photos: runs of tan and charcoal block, full-height window strips with silver panels
   // between floors, all standing on a charcoal ground storey. Strips sit off-beat from the ground floor.
@@ -23,8 +23,8 @@ function hassayampa(root, m) {
   for (const id of [30407982, 30407994, 30407997, 30408001, 30408013, 12347002]) for (const row of find(id)) {
     const c = courts[id], court = (e) => (id === 12347002 ? e.ring === 1 : c?.[0].includes(e.i) && !e.ring)
     const b = k.tower(row, (e, level) => {
-      const hue = court(e) && !level ? c?.[1] ?? 0xc9ab66 : sand
-      if (e.l < 4) return [{ h: 3.7, mat: 'block', hex: dark }, { mat: 'block', hex: hue }]
+      const hue = court(e) && !level ? c?.[1] ?? 0xbfa87c : sand
+      if (e.l < 4) return [{ h: 3.7, mat: 'block', hex: dark }, { mat: 'block', hex: e.n[1] < -0.8 && hue === sand ? umber : hue }]
       if (level) return [{ ...high, hex: hue }]
       return [id === 12347002 ? { ...low, type: 'curtain', col: 1.6, lines: [0.7], frame: 0x4b4d50 } : low, { ...high, hex: hue }]
     }, { roof: 0xeceae4, storey: 3.4, plant: { mat: 'ribbed', hex: 0xe6e8e8 }, parapet: { h: 0.35, w: 0.35, out: 0.06, hex: 0xd6d8d8 } })
@@ -32,9 +32,9 @@ function hassayampa(root, m) {
       const { m: a, n, b: w } = k.bays(e, high), y = e.y0 + (e.level ? 0 : 3.7 * M)
       // Charcoal panels in runs of two or three bays, thin raised tan strips in the rest.
       for (let i = 0; i <= n; i++) {
-        const u0 = i ? a + (i - 0.5) * w + 0.6 * M : 0, u1 = i < n ? a + (i + 0.5) * w - 0.6 * M : e.l, grey = Math.sin(i * 0.95 + e.a[0] * 0.13 + e.a[1] * 0.07) > 0.25
-        if (grey) k.face(e, u0, u1, y, e.y1, 'block', 0x75675f, 0.03)
-        else if (u1 - u0 > 1) k.face(e, u0 + (u1 - u0) * 0.66, u1 - 0.04, y, e.y1, 'brick', 0xb8915c, 0.05)
+        const u0 = i ? a + (i - 0.5) * w + 0.6 * M : 0, u1 = i < n ? a + (i + 0.5) * w - 0.6 * M : e.l, grey = Math.sin(i * 0.95 + e.a[0] * 0.13 + e.a[1] * 0.07) > (e.n[1] < -0.8 ? -0.75 : 0.35)
+        if (grey) k.face(e, u0, u1, y, e.y1, 'block', umber, 0.03)
+        else if (u1 - u0 > 1) k.face(e, u0 + (u1 - u0) * 0.66, u1 - 0.04, y, e.y1, 'block', 0xab9069, 0.05)
       }
     }
   }
@@ -56,7 +56,7 @@ function hassayampa(root, m) {
   // Village dining sits in the podium of the long north block and opens to the south walk.
   const s = place('VBHAL'), f = k.facing([12347002], s.x - 17, s.y)
   if (f) k.entrance(...f, { name: 'DINING', wide: 8, high: 2.3, deep: 2, frame: iron, canopy: 0x8b2f27, sign: { w: 3.4, h: 0.5, fg: '#f2e9da', bg: '#6d3027' } })
-  k.patio(1101, 1360.6, 1123, 1362, [0xa8372e, 0xc9ab66], { step: 2.8, max: 9 })
+  k.patio(1101, 1360.6, 1123, 1362, [0xa8372e, 0xbfa87c], { step: 2.8, max: 9 })
   // Desert courts: long low concrete benches and planting beds.
   for (const [x, z, a] of [[1032, 1408, 1.57], [1032, 1418, 1.57], [1063, 1391, 1.57], [1064, 1415, 1.57], [1048, 1384, 0], [1155, 1341, 0], [1166, 1341, 0]]) if (clear(x, z, 0.9)) { k.bench(x, z, a, 0x5b4a40, 2.6); if (clear(x + 1.8, z, 0.8)) k.planter(x + 1.8, z, 2.6, 0.9, a, 0x8b8378) }
   return k.build(root)
@@ -64,19 +64,24 @@ function hassayampa(root, m) {
 function barrett(root, m) {
   const k = new Campus('Barrett', m), iron = 0x35363a, gold = 0xd8a640, HON = 4799951
   const tones = { 256986544: 0xb8aa9b, 256986545: 0xada094, 256986546: 0xbdafa0, 256986547: 0xb2a598, 338921486: 0xb6a89b, 338921487: 0xbaac9d, 338921488: 0xaea196, [HON]: 0xb9ab9c }
+  const heights = new Map(Object.keys(tones).map((id) => [Number(id), find(Number(id))[0]?.[2] ?? 9]))
   const drum = (e) => e.id === HON && e.i >= 7 && e.i <= 16 && !e.level, curve = (e) => e.id === HON && e.i >= 17 && e.i <= 46 && !e.level
   // Published photos: warm grey block laid in shifting tones, windows that step sideways from floor to
   // floor beside a darker vertical strip, blank end towers with inlaid patches, tall ground-floor windows.
-  const wall = 0xcdb49b, mauve = 0x9f8574, light = 0xdcc7ae
-  const room = { w: 1.55, h: 1.75, sill: 0.85, in: 0.22, cols: 2, frame: 0xd2cabd, bar: 0.07, reveal: 0xb59d88 }
-  const ground = { h: 4, type: 'open', mat: 'block', hex: mauve, bay: 3.6, storey: 4, win: { w: 1.5, h: 2.5, sill: 0.6, in: 0.3, cols: 2, rows: [0.7], frame: iron, reveal: 0x8f7a6b } }
-  const rooms = { type: 'open', mat: 'block', hex: wall, bay: 3.6, storey: 3.25, shift: (i, j) => (j % 2 ? 0.13 : -0.13), win: room, bands: { at: 'base', h: 0.1, out: 0.03, hex: 0xbfa891 } }
+  const wall = 0xc3b095, mauve = 0x927a67, light = 0xcfc0a6, stone = 0x9ba4b1
+  const room = { w: 1.55, h: 1.75, sill: 0.85, in: 0.22, cols: 2, frame: 0xd9d4ca, bar: 0.07, reveal: 0x9d8a76 }
+  const rooms = { type: 'open', mat: 'block', hex: wall, bay: 3.6, storey: 3.25, shift: (i, j) => (j % 2 ? 0.13 : -0.13), win: room, }
+  // Seen from Rural Road: three pale storeys, then brown ones; each storey has its own raised pier strips.
+  const pale = (e) => Math.min(3, Math.max(1, Math.round((e.y1 - e.y0) / (3.25 * M)) - 3))
+  // The middle of the long front is set back and striped, with a tall white-framed gateway.
+  const striped = (e) => !e.level && e.n[0] > 0.9 && e.a[0] > 1234.9 && e.a[0] < 1235.2
   for (const id of Object.keys(tones).map(Number)) for (const row of find(id)) k.tower(row, (e, level) => {
     e.id = id; e.level = level
     if (drum(e)) return [{ mat: 'stucco', hex: 0xb0412f }]
     if (curve(e)) return [{ h: 3.6, type: 'curtain', col: 1.2, lines: [0.75], frame: iron }, { type: 'open', mat: 'block', hex: light, bay: 1.6, margin: 0, storey: 3.4, win: { w: 0.8, h: 2.4, sill: 0.5, in: 0.3, frame: iron, reveal: 0xa58e7b } }]
-    if (e.l < 8.5) return [{ mat: 'block', hex: wall }]
-    return level ? [rooms] : [ground, rooms]
+    if (e.l < 8.5) return [{ mat: 'block', hex: Math.abs(e.n[1]) > 0.8 ? stone : wall }]
+    if (striped(e)) return [{ ...rooms, hex: mauve, bay: 4.4, shift: undefined, win: { ...room, w: 2.1, h: 1.3, sill: 1.1 }, bands: { at: 'base', h: 0.35, out: 0.03, hex: 0xb7a088 } }]
+    return [{ ...rooms, h: pale(row[0] ? { y0: 0, y1: row[2] } : e) * 3.25, hex: wall }, { ...rooms, hex: mauve }]
   }, { roof: 0xe9e4dc, storey: 3.25, plant: { mat: 'block', hex: 0xd0bda6 }, parapet: { h: 0.4, w: 0.3, out: 0.03, hex: 0xdccab4 } })
   for (const e of k.edges) {
     if (curve(e)) {
@@ -88,17 +93,30 @@ function barrett(root, m) {
     }
     if (drum(e)) { k.pane(e, e.l / 2, e.base + 2.6, 0.03, Math.min(0.34, e.l * 0.5), 3, e.i % 2 ? 'lobby' : 'glass'); continue }
     if (e.y1 - e.y0 < 3) continue
-    const y = e.y0 + (e.level ? 0 : 4 * M), rows = Math.max(1, Math.round((e.y1 - y) / (3.25 * M))), h = (e.y1 - y) / rows
+    const y = e.y0, low = pale({ y0: 0, y1: heights.get(e.id) }), rest = Math.max(1, Math.round((e.y1 - y - low * 3.25 * M) / (3.25 * M))), top = (e.y1 - y - low * 3.25 * M) / rest, rows = low + rest, at = (j) => (j <= low ? y + j * 3.25 * M : y + low * 3.25 * M + (j - low) * top)
+    if (striped(e)) continue
     if (e.l < 8.5) { // inlaid patches on the blank ends
-      if (e.l > 3) for (let j = 0; j < rows; j++) { const u = e.l * (0.12 + 0.5 * ((j * 7 + e.i * 3) % 5) / 5), w = Math.min(1.5, e.l * 0.3); k.face(e, u, u + w, y + j * h + 0.2, y + (j + 1) * h, 'block', j % 2 ? mauve : light, 0.02) }
+      if (e.l > 3) for (let j = 0; j < rows; j++) { const u = e.l * (0.12 + 0.5 * ((j * 7 + e.i * 3) % 5) / 5), w = Math.min(1.5, e.l * 0.3); k.face(e, u, u + w, at(j) + 0.2, at(j + 1), 'block', j % 2 ? mauve : 0xb29f86, 0.02) }
       continue
     }
     const { m: a, n, b: w } = k.bays(e, rooms), half = 0.775 * M
     for (let j = 0; j < rows; j++) for (let i = 0; i < n; i++) {
-      const c = a + (i + 0.5 + (j % 2 ? 0.13 : -0.13)) * w, r = c + half + 0.04, l = c - half - 0.04, y0 = y + j * h + 0.06, y1 = y + (j + 1) * h
-      if (r + 0.5 < e.l) k.face(e, r, r + 0.42, y0, y1, 'block', (i + j * 2 + e.i) % 4 ? mauve : 0xb79a84, 0.035)
-      if ((i * 5 + j * 3 + e.i) % 4 === 0 && l > 0.7) k.face(e, l - 0.62, l, y0, y1, 'block', light, 0.03)
+      const c = a + (i + 0.5 + ((j < low ? j : j - low) % 2 ? 0.13 : -0.13)) * w, r = c + half + 0.04, l = c - half - 0.04, y0 = at(j) + 0.05, y1 = at(j + 1) - 0.02
+      if (r + 0.5 < e.l) k.on(e, r + 0.17, (y0 + y1) / 2, 0.06, 0.3, y1 - y0, 0.12, j < low ? light : 0xae9a82, 'frltu')
+      if ((i * 5 + j * 3 + e.i) % 4 === 0 && l > 0.7) k.face(e, l - 0.62, l, y0, y1, 'block', j < low ? mauve : 0x7c6656, 0.03)
     }
+  }
+  // The gateway: a white frame four storeys high, a glazed floor across the top, steel columns, red wall behind.
+  const front = k.edges.find((e) => striped(e) && e.id === 338921486)
+  if (front) {
+    const s = Math.sign(front.t[1]) || 1, u = (1361.2 - front.a[1]) * s, w = 7.4, y = front.base, H = 13.6 * M, lilac = 0xd6d3dc
+    const e = front, U = Math.min(Math.max(u, w / 2 + 0.2), e.l - w / 2 - 0.2)
+    k.face(e, U - w / 2, U + w / 2, y - 0.3, y + H, 'paint', 0x2e2b2d, 0.05)
+    k.face(e, U - w / 2 + 0.3, U - 0.6, y - 0.3, y + 5.2, 'paint', 0x7d3a30, 0.07); k.face(e, U + 0.9, U + w / 2 - 0.3, y - 0.3, y + 4.2, 'paint', 0x6e322a, 0.07)
+    for (let i = 0; i < 6; i++) k.glazed(e, U - w / 2 + 0.3 + i * (w - 0.6) / 6, U - w / 2 + 0.3 + (i + 1) * (w - 0.6) / 6 - 0.06, y + H - 1.75, y + H - 0.35, 0.3, 0xb9d3dc, i, 1)
+    for (const v of [-1, 1]) k.on(e, U + v * w / 2, y + H / 2 - 0.15, 0.3, 0.34, H + 0.3, 0.7, lilac)
+    k.on(e, U, y + H, 0.3, w + 0.34, 0.36, 0.7, lilac); k.on(e, U, y + H - 1.95, 0.3, w, 0.34, 0.7, lilac)
+    for (const v of [-1.9, -0.65, 0.65, 1.9]) k.post(e.a[0] + e.t[0] * (U + v) + e.n[0] * 0.35, e.a[1] + e.t[1] * (U + v) + e.n[1] * 0.35, y - 0.3, y + H - 2, 0.15, 0x8f8d94, 12)
   }
   // Covered walks. Roofs and heights are measured: 2.5 units, and 5.1 beside the hall.
   const walk = (x0, z0, x1, z1, high = 2.5) => k.canopy(x0, z0, x1, z1, elevation((x0 + x1) / 2, (z0 + z1) / 2) + high, 0xcaa75e, { slats: 0.5, gap: 4.4, post: 0x54504b })

@@ -233,6 +233,8 @@ void main(){
   vec3 v=normalize(ray);
   float h=max(v.y,0.),night=sunMass.w,c=dot(v,airSun);
   vec3 col=skyLight(vec3(v.x,h,v.z));
+  // A clearer painted blue overhead, for the friendly film look.
+  col=max(mix(vec3(dot(col,vec3(.2126,.7152,.0722))),col,1.+.42*(1.-night)*smoothstep(0.,.3,h)),0.);
   if(night>.001){
     vec3 dark=nightSky(v);
     vec3 cell=floor(v*92.),at=normalize(cell+.28+.44*vec3(hash(cell),hash(cell+7.),hash(cell+19.)));

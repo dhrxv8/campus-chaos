@@ -82,7 +82,7 @@ function pennant() {
     c.fillStyle = '#efaf23'
     c.fillRect(-128, 306, 256, 22)
   })
-  return new T.MeshStandardMaterial({ map, side: T.DoubleSide, roughness: 0.9 })
+  return new T.MeshStandardMaterial({ map, side: T.FrontSide, roughness: 0.9 })
 }
 export function courtyards(root) {
   const fine = [],
@@ -263,7 +263,9 @@ export function courtyards(root) {
     const y = elevation(x, z),
       k = x < 877 ? -1 : 1
     for (const h of [1.59, 2.66]) rod(details, [x, y + h, z], [x + k * 0.641, y + h, z], 0.014, metal)
-    mesh(details, cloth, banner, x + k * 0.34, y + 2.126, z)
+    // One plane for each side, so the lettering is never mirrored.
+    mesh(details, cloth, banner, x + k * 0.34, y + 2.126, z + 0.006)
+    mesh(details, cloth, banner, x + k * 0.34, y + 2.126, z - 0.006).rotation.y = Math.PI
   }
   const cycles = [vehicle(3, maroon), vehicle(3, 0xcfa84e), vehicle(3, 0x3d595c)]
   for (const { x, y: z } of bikeStands) {

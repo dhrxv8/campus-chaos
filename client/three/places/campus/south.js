@@ -6,7 +6,7 @@ import { Campus, M, faces } from './kit.js'
 // ---- helpers shared by this file ----
 // One storey stack on its own outline, for buildings whose survey tiers hide the real volumes.
 // Heights are metres above `base` (world units). side(e) gives zones from the bottom up, as in tower().
-function volume(k, id, ring, base, from, to, side, { roof = 0xd9d3c8, soffit, rim, storey = 3.9, sunk = false, level = 0, plinth = 0x9d9184 } = {}) {
+export function volume(k, id, ring, base, from, to, side, { roof = 0xd9d3c8, soffit, rim, storey = 3.9, sunk = false, level = 0, plinth = 0x9d9184 } = {}) {
   const y0 = base + from * M, y1 = base + to * M, edges = k.sides([ring])
   for (const e of edges) {
     const list = [side(e) || []].flat()
@@ -314,11 +314,11 @@ function mccord(k, rows) {
   const H = 19, lip = 16.4, slotGlass = { in: 0.3, bar: 0.04, frame: dark, reveal: 0x7d4a38, tint: 0xc3d3dc }
   // One curved brick wall: columns 1.25 m apart hold a tall slot, two short ones, brick ribs or nothing.
   const slots = (e, from, to, seed) => {
-    const y0 = g + from * M, H0 = to - from, n = Math.max(1, Math.floor(e.l / M / 1.3)), b = e.l / M / n, cols = []
+    const y0 = g + from * M, H0 = to - from, n = Math.max(1, Math.floor(e.l / M / 1.2)), b = e.l / M / n, cols = []
     for (let i = 0; i < n; i++) {
       const r = chance(e.a[0] + e.a[1] * 1.7 + i, seed), q = chance(e.a[1] + i * 3.1, seed + 2), u = (i + 0.5) * b
-      if (r < 0.4) { const tall = 3.8 + q * 2.4, v = []; for (let y = 0.8 + ((q * 7) % 1) * 2.2; y + 1.4 < H0; y += tall + 1.6 + r * 4) v.push([y, Math.min(H0 - 0.5, y + (r < 0.2 ? tall : 2.1))]); cols.push({ u, w: 0.6, v }) }
-      else if (r > 0.78) for (const o of [-0.36, 0, 0.36]) { const y = q * H0 * 0.45, h = H0 * (0.35 + q * 0.2); k.on(e, (u + o) * M, y0 + (y + h / 2) * M, 0.03, 0.09, h * M, 0.09, 0x9a5a42, 'frltu') }
+      if (r < 0.58) { const tall = 3.8 + q * 2.4, v = []; for (let y = 0.8 + ((q * 7) % 1) * 2.2; y + 1.4 < H0; y += tall + 1.6 + r * 4) v.push([y, Math.min(H0 - 0.5, y + (r < 0.38 ? tall : 2.1))]); cols.push({ u, w: 0.6, v }) }
+      else if (r > 0.66) for (const o of [-0.45, -0.15, 0.15, 0.45]) { const y = q * H0 * 0.45, h = H0 * (0.35 + q * 0.2); k.on(e, (u + o) * M, y0 + (y + h / 2) * M, 0.03, 0.09, h * M, 0.09, 0x9a5a42, 'frltu') }
     }
     pierce(k, e, y0, g + to * M, 'brick', brick, cols, slotGlass)
   }
@@ -332,11 +332,11 @@ function mccord(k, rows) {
     slots(e, lift, lip, 3)
     if (!lift) k.face(e, 0, e.l, g - 1, g, 'paint', 0x9d9184)
   }
-  under(k, [...east], g + 7.45 * M, 0xb8ad9f)
+  under(k, [...east], g + 7.45 * M, 0x5f5f62)
   const court = [[857.6, 1291], [861.5, 1296], [861.2, 1303.5], [858.6, 1312], [854.6, 1319], [848.5, 1326.2], [845.2, 1329], [846.6, 1333.6], [849.1, 1335.2], [854.1, 1331.4], [857.7, 1327.9], [861, 1323.7], [863.8, 1319.2], [865.5, 1315], [867.1, 1310.8], [868.3, 1305.4], [868.7, 1300.7], [868.3, 1295.5], [866.1, 1284.8]]
-  volume(k, id, court, g, 0, 7.45, (e) => (e.i < 5 ? [{ h: 3.6, type: 'curtain', col: 1.7, lines: [0.7], frame: dark }, { type: 'curtain', col: 1.7, frame: dark, tint: 0xd9c9ad, spandrel: { h: 0.5, hex: 0x8d8781 } }] : e.i === 6 || e.i === 5 || e.i === 7 ? { mat: 'brick', hex: brick } : none), { sunk: true })
+  volume(k, id, court, g, 0, 7.45, (e) => (e.i < 5 ? [{ h: 3.6, type: 'curtain', col: 1.7, lines: [0.7], frame: dark, tint: 0x6d757a }, { type: 'curtain', col: 1.7, frame: dark, tint: 0x747577, spandrel: { h: 0.5, hex: 0x8d8781 } }] : e.i === 6 || e.i === 5 || e.i === 7 ? { mat: 'brick', hex: brick } : none), { sunk: true })
   // Balcony round the court at the first floor.
-  for (const e of k.edges.filter((q) => q.id === id && q.i < 5 && q.y1 < g + 8 * M)) { k.on(e, e.l / 2, g + 3.9 * M, 0.8, e.l + 1.2, 0.8 * M, 1.6, 0x9b928b, 'frltu') }
+  for (const e of k.edges.filter((q) => q.id === id && q.i < 5 && q.y1 < g + 8 * M)) { k.on(e, e.l / 2, g + 4.1 * M, 1.15, e.l + 1.7, 1.25 * M, 2.3, 0x8b8682, 'fbrltu') }
   for (const [x, z] of [[842, 1330.5], [843.6, 1336.4], [848, 1334.8], [846.2, 1326.2]]) k.post(x, z, elevation(x, z) - 0.1, g + 7.5 * M, 0.3, 0xa39a90, 14)
 
   // West wing: brick drum over a louvred glass storey, over a set-back gold-lit ground floor.

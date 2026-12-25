@@ -6,11 +6,11 @@ import { blocked } from '../../geo/navigation.js'
 const REACH = 17, MAX = 1300
 function patch() {
   const r = rng(77), p = [], n = [], c = [], a = new T.Color()
-  for (let i = 0; i < 110; i++) {
-    const x = r() - 0.5, z = r() - 0.5, turn = r() * 6.283, h = 0.05 + r() * 0.055, w = 0.011 + r() * 0.007, lean = 0.02 + r() * 0.045
+  for (let i = 0; i < 230; i++) {
+    const x = r() - 0.5, z = r() - 0.5, turn = r() * 6.283, h = 0.035 + r() * 0.045, w = 0.008 + r() * 0.005, lean = 0.02 + r() * 0.045
     const s = Math.sin(turn), k = Math.cos(turn), dry = r() > 0.94
-    a.set(dry ? 0xb5b56a : [0x7fa744, 0x6f9a3c, 0x8fb551, 0x628d37][i % 4])
-    for (const [u, y, v, t] of [[-w, 0, 0, 0.62], [w, 0, 0, 0.62], [0, h, lean, 1.16]]) { p.push(x + u * k + v * s, y, z - u * s + v * k); n.push(s * 0.12, 1, k * 0.12); c.push(a.r * t, a.g * t, a.b * t) }
+    a.set(dry ? 0x9da559 : [0x6f9440, 0x648a3a, 0x7b9f48, 0x5b8035][i % 4])
+    for (const [u, y, v, t] of [[-w, 0, 0, 0.78], [w, 0, 0, 0.78], [0, h, lean, 1.08]]) { p.push(x + u * k + v * s, y, z - u * s + v * k); n.push(s * 0.12, 1, k * 0.12); c.push(a.r * t, a.g * t, a.b * t) }
   }
   const g = new T.BufferGeometry()
   for (const [k, v] of [['position', p], ['normal', n], ['color', c]]) g.setAttribute(k, new T.Float32BufferAttribute(v, 3))

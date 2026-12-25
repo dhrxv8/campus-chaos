@@ -3,6 +3,7 @@
 import { elevation } from '../../geo/navigation.js'
 import { Kit, find, nameOf, place, clear } from './halls-kit.js'
 import { Campus, M } from './campus/kit.js'
+import { volume } from './campus/south.js'
 const vistas = [256986549, 256986550, 256986551, 256986552, 256986553, 256986555, 256992832, 256992834, 256992835, 256992836], centre = 256986557, villas = 712701946
 const one = [257007821, 257007822, 257007823, 257007824, 257007826, 257007828], two = [257007829, 257007831, 257007832]
 export const owns = [...vistas, centre, villas, ...one, ...two]
@@ -49,13 +50,7 @@ function vista(root, m) {
   }
   // Cream shades with orange lining over the cafe tables between them.
   k.patio(1079.6, 1468, 1081, 1494, 0xe8b27c, { step: 5.2, max: 5 }); k.patio(1087.4, 1470, 1088.8, 1494, 0xe8b27c, { step: 5.2, max: 5 })
-  // Community centre: rust and yellow volumes under one broad white roof.
-  for (const row of find(centre)) {
-    const b = k.tower(row, (e) => e.i % 3 === 1 ? { type: 'curtain', col: 1.6, lines: [0.6], frame: 0x4d4a47 } : { type: 'open', mat: 'stucco', hex: [rust, 0, rust, 0x6f8568, 0xe0a63c][e.i % 5] || rust, bay: 6, storey: 8, margin: 1, win: { w: 2, h: 1.6, sill: 3.4, in: 0.2, frame: 0x4d4a47, reveal: 0xa04a30 } }, { roof: 0xf2f0ea, tiers: [] })
-    // Tall white columns stand in front of the walls and carry the roof.
-    for (const e of b.edges) if (e.l > 5) for (let u = 1.2; u < e.l; u += 3.4) { const x = e.a[0] + e.t[0] * u + e.n[0] * 1.1, z = e.a[1] + e.t[1] * u + e.n[1] * 1.1; if (clear(x, z, 0.3)) k.post(x, z, elevation(x, z) - 0.05, b.main + 0.1, 0.19, 0xf4f1ea, 14) }
-    k.box(1085, b.main + 0.25, 1558, 22.4, 0.4, 29.6, 0xf4f1ea); k.box(1085.6, b.main + 0.7, 1558, 5.4, 0.6, 16, 0xaeb0ac)
-  }
+  centreHall(k)
   for (const [id, site] of [[256986549, 'VDSI'], [256986550, 'VDSJ'], [256986551, 'VDSG'], [256986552, 'VDSH'], [256986553, 'VDSK'], [256986555, 'VDSF'], [256992832, 'VDSE'], [256992834, 'VDSB'], [256992835, 'VDSD'], [256992836, 'VDSC'], [centre, 'VDSCC'], [villas, 'VVDS']]) {
     const s = place(site), f = s && k.facing([id], s.x, s.y)
     if (f) k.entrance(...f, { name: nameOf(site), wide: 3.4, frame: steel, canopy: rust, deep: 1.2 })
@@ -68,6 +63,58 @@ function vista(root, m) {
   }
   return k.build(root)
 }
+// Community centre, from photos and the 2025 aerial: a rust wall with a round north-east corner stands
+// well inside a broad flat roof on tall white columns. A yellow box hangs at each end of the rust wall,
+// a tall glass entry faces the palms, and a low green wing runs east.
+function centreHall(k) {
+  const row = find(centre)[0]
+  if (!row) return
+  const rust = 0xcb7752, yellow = 0xe3b21c, green = 0x86a085, white = 0xf3f0e8, dark = 0x3b3736
+  const x0 = 1074.95, x1 = 1095.05, z0 = 1543.9, z1 = 1571.95, g = Math.min(...[[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map((p) => elevation(...p))), top = row[2] / M, ceil = top - 0.75, E = 1092.7, N = 1546.6, r = 3.2
+  // Round corner between the north and east walls, clockwise from the west.
+  const bend = Array.from({ length: 9 }, (_, i) => [E - r + r * Math.sin((i * Math.PI) / 16), N + r - r * Math.cos((i * Math.PI) / 16)])
+  const ring = [[1077.2, 1569.6], [1077.2, N], ...bend, [E, 1569.6]]
+  const long = (e) => e.l > 6, side = (e) => (e.n[0] > 0.9 ? 'E' : e.n[0] < -0.9 ? 'W' : e.n[1] > 0.9 ? 'S' : 'N')
+  const edges = volume(k, centre, ring, g, 0, ceil, (e) => {
+    const band = { mat: 'stucco', hex: dark }, body = ceil - 0.8
+    if (!long(e)) return [{ h: body, mat: 'stucco', hex: rust }, band]
+    if (side(e) === 'W') return [{ h: 4, type: 'curtain', col: 1.7, lines: [0.7], frame: 0xd9d6cf }, { h: body - 4, type: 'open', mat: 'stucco', hex: rust, bay: 5, storey: body - 4, win: { w: 1.9, h: 1.7, sill: 1.6, in: 0.2, cols: 1, frame: dark, reveal: 0xa85c3e } }, band]
+    return [{ h: 4, mat: 'stucco', hex: rust }, { h: body - 4, type: 'open', mat: 'stucco', hex: rust, bay: 5.6, storey: body - 4, win: { w: 1.9, h: 1.7, sill: 1.6, in: 0.2, cols: 1, frame: dark, reveal: 0xa85c3e } }, band]
+  }, { sunk: true, roof: white })
+  const at = (e, x, z) => (x - e.a[0]) * e.t[0] + (z - e.a[1]) * e.t[1]
+  const east = edges.find((e) => long(e) && side(e) === 'E')
+  if (east) {
+    // Tall glass entry with white bars, and shop glass on both sides of it.
+    const u = at(east, E, 1557.4), w = 5.4 * M, cols = 4
+    k.face(east, u - 6, u + 6, g, g + 3.6 * M, 'paint', dark, 0.03)
+    for (let i = 0; i < 9; i++) { const c = u - 5.8 + i * 1.29; k.glazed(east, c, c + 1.2, g + 0.1, g + 3.4 * M, 0.06, 0x9fb0b5, i, 0) }
+    k.on(east, u, g + ceil * M / 2, 0.12, w + 0.3, ceil * M, 0.24, 0xe8e6e0, 'frltu')
+    for (let i = 0; i < cols; i++) for (const [a, b] of [[0.05, 3.2], [3.4, 6.4], [6.6, ceil - 0.15]]) k.glazed(east, u - w / 2 + (i * w) / cols + 0.04, u - w / 2 + ((i + 1) * w) / cols - 0.04, g + a * M, g + b * M, 0.26, 0xb5cbd6, i, a > 3 ? 1 : 0)
+    // White wings of the door canopy.
+    for (const s of [-1, 1]) k.on(east, u + s * 2.5, g + 3.1 * M, 0.8, 1.9, 0.07, 1.3, 0xeceae4)
+  }
+  // Yellow boxes, upper storey only.
+  for (const [a, b, c, d] of [[1079, 1544.7, 1087.6, 1547.4], [1091.6, 1564.3, 1094.6, 1569.2]]) {
+    const lo = g + 4.2 * M, hi = g + (ceil - 0.8) * M
+    k.box((a + c) / 2, (lo + hi) / 2, (b + d) / 2, c - a, hi - lo, d - b, yellow); k.box((a + c) / 2, hi + 0.2, (b + d) / 2, c - a - 0.1, 0.42, d - b - 0.1, dark)
+  }
+  // The roof: a thin white edge, a warm soffit, plant screen in the middle.
+  const y = g + ceil * M
+  k.box((x0 + x1) / 2, y + 0.26, (z0 + z1) / 2, x1 - x0, 0.42, z1 - z0, white); k.box((x0 + x1) / 2, y + 0.02, (z0 + z1) / 2, x1 - x0 - 0.3, 0.1, z1 - z0 - 0.3, 0xd6cdb8)
+  k.box(1084.4, y + 0.85, 1558.2, 5.7, 0.8, 14.4, 0x8e8f8c)
+  const post = (x, z) => { const f = elevation(x, z); k.post(x, z, f - 0.1, y, 0.24, 0xe9e7e1, 18); k.post(x, z, f - 0.1, f + 0.12, 0.3, 0xcfcac0, 18) }
+  for (let z = z0 + 0.8; z < 1565; z += 3.45) post(x1 - 0.75, z)
+  for (let x = x1 - 4.2; x > x0; x -= 3.45) post(x, z0 + 0.8)
+  for (let z = z0 + 4.2; z < z1; z += 3.45) post(x0 + 0.75, z)
+  for (let x = x0 + 4.2; x < x1 - 1; x += 3.45) post(x, z1 - 0.7)
+  // Green wing: a deep corner porch with one white column at its street end, small deep windows.
+  const G = 5.2, wx = 1107.45
+  const w = { type: 'open', mat: 'stucco', hex: green, bay: 2.9, storey: G, win: { w: 0.9, h: 2, sill: 1, in: 0.35, cols: 1, frame: dark, reveal: 0x6b836b } }
+  volume(k, centre, [[1095, 1571.95], [1095, 1565.5], [1103.6, 1565.5], [1103.6, 1568.6], [wx, 1568.6], [wx, 1571.95]], g, 0, 3.4, (e) => (e.i === 1 ? { ...w, storey: 3.4, win: { ...w.win, h: 1.7 } } : e.i === 2 || e.i === 3 ? { type: 'curtain', col: 1.5, frame: 0xd9d6cf } : { mat: 'stucco', hex: green }), { sunk: true, roof: 0xe6dfd0 })
+  volume(k, centre, [[1095, 1571.95], [1095, 1565.5], [wx, 1565.5], [wx, 1571.95]], g, 3.4, G, () => ({ mat: 'stucco', hex: green }), { roof: 0xe6dfd0, soffit: 0x5d5a55, level: 1 })
+  post2(k, wx - 0.35, 1565.9, g + 3.4 * M)
+}
+const post2 = (k, x, z, y) => k.post(x, z, elevation(x, z) - 0.1, y, 0.2, 0xefede7, 14)
 // The old bank dome: a faceted gold shell, open at the sides. Size and crown are from the survey.
 function goldDome(k) {
   const X = 1102.2, Z = 1514.1, R = 8.5, y = elevation(X, Z), N = 10, rings = [[1, 2.35], [0.88, 3.4], [0.68, 4.35], [0.42, 5], [0.14, 5.32]]
