@@ -7,8 +7,25 @@ import {texture} from './geometry.js'
 import {rng} from '../core/config.js'
 const size=64, steps=32
 // Draw the most detailed paving close to the camera. Dispose tiles as the player travels.
+// One coarse sheet under the whole map, so far streets and lawns show beyond the detailed
+// tiles. It is cut away where detailed tiles are always loaded.
+function distant(root){
+ const w=geo.W,h=geo.H,map=texture(2048,2048,c=>{c.scale(2048/w,2048/h);drawDistrict(c,0,0,w,h)})
+ map.anisotropy=8
+ const g=new T.PlaneGeometry(w,h,150,158).rotateX(-Math.PI/2),a=g.attributes.position
+ for(let k=0;k<a.count;k++)a.setY(k,elevation(w/2+a.getX(k),h/2+a.getZ(k))-.42)
+ g.computeVertexNormals()
+ const centre={value:new T.Vector2()},m=new T.MeshStandardMaterial({map,roughness:.95})
+ m.onBeforeCompile=s=>{
+  s.uniforms.centre=centre
+  s.vertexShader='varying vec2 plan;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nplan=position.xz;')
+  s.fragmentShader='varying vec2 plan;uniform vec2 centre;\n'+s.fragmentShader.replace('#include <map_fragment>','vec2 away=abs(plan-centre);if(max(away.x,away.y)<95.)discard;\n#include <map_fragment>')
+ }
+ const sheet=new T.Mesh(g,m);sheet.position.set(w/2,0,h/2);sheet.receiveShadow=true;sheet.name='Distant ground';root.add(sheet)
+ return (i,j)=>centre.value.set((i+.5)*size-w/2,(j+.5)*size-h/2)
+}
 export function terrain(root){
- const chunks=new Map()
+ const chunks=new Map(),far=distant(root)
  function patch(i,j,detail){
   const x=i*size,z=j*size
   const canvas=texture(detail,detail,c=>{
@@ -41,7 +58,7 @@ export function terrain(root){
    if(e)chunks.set(e[0],patch(...e[1]))
    return
   }
-  last=key
+  last=key;far(i,j)
   const want=new Map()
   for(let a=i-3;a<=i+3;a++)for(let b=j-3;b<=j+3;b++){
    if(a<0||b<0||a*size>geo.W||b*size>geo.H)continue
