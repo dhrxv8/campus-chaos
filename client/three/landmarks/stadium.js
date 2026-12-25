@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { group, box, cyl, rod, mesh, texture, maroon, gold } from '../geometry.js'
 import { finish, lettering } from '../materials.js'
+import { rng } from '../../core/config.js'
 import { Sheet, seating, plaster, mix, blend } from './kit.js'
 // Mountain America Stadium, fitted to the 2020-21 lidar survey and the June 2025 aerial photo.
 // Everything is laid out in the field's own frame: origin on the 50 yard line, +x towards the
@@ -213,7 +214,8 @@ function field(root, { m }) {
     for (let i = 0; i < 24; i++) { c.fillStyle = i % 2 ? '#48743a' : '#558544'; c.fillRect(X(-W / 2), Y((i - 12) * 5 * yard), W * px, 5 * yard * px + 1) }
     c.fillStyle = '#7c2338'
     for (const e of [-60, 50]) c.fillRect(X(-W / 2), Y(e * yard), W * px, 10 * yard * px)
-    for (let i = 0; i < 26000; i++) { c.fillStyle = i % 2 ? '#1e401a1e' : '#d9e8a014'; c.fillRect((i * 7919) % w, (i * 104729) % h, 2, 5) }
+    const rand = rng(1958)
+    for (let i = 0; i < 26000; i++) { c.fillStyle = i % 2 ? '#1e401a1e' : '#d9e8a014'; c.fillRect(rand() * w, rand() * h, 2, 5) }
     c.fillStyle = '#f4f3ea'
     const bar = (u, v, a, b) => c.fillRect(X(u) - a / 2, Y(v) - b / 2, a, b)
     for (let y = -50; y <= 50; y += 5) bar(0, y * yard, W * px, y % 50 ? 3 : 5)
