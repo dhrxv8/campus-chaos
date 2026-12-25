@@ -12,8 +12,8 @@ function libraryCourt(k) {
     for (let i = 0; i < n; i++) { const [x, z] = at((i + 0.5) / n); k.box(x, y + 0.44, z, 0.17, 0.46, 0.17, terra, a, 'frbl') }
     for (let i = 0; i <= piers; i++) { const [x, z] = at(i / piers); k.box(x, y + 0.42, z, 0.5, 0.96, 0.5, dusk, a); k.box(x, y + 0.94, z, 0.6, 0.1, 0.6, cap, a) }
   }
-  rail(719.6, 1151.1, 724.6, 1151.1); rail(730.8, 1151.1, 738.3, 1151.1); rail(719.6, 1151.1, 719.6, 1170); rail(738.3, 1151.1, 738.3, 1170)
-  rail(719.6, 1170, 725.8, 1170); rail(731.8, 1170, 738.3, 1170)
+  rail(719.6, 1151.1, 724.6, 1151.1); rail(730.8, 1151.1, 735.6, 1151.1); rail(719.6, 1151.1, 719.6, 1170); rail(735.6, 1151.1, 735.6, 1170)
+  rail(719.6, 1170, 725.8, 1170); rail(731.8, 1170, 735.6, 1170)
   // North portal: paired tapering piers, two concave wing panels and a square opening over glass doors.
   const X = 727.7, Z = 1151.2
   for (const s of [-1, 1]) {
@@ -41,7 +41,7 @@ function libraryCourt(k) {
     for (const z of [1169.3, 1170.7]) k.box(c, y + 2.45, z, 6, 0.14, 0.12, timber)
     for (let i = -7; i <= 7; i++) k.box(c + i * 0.4, y + 2.58, 1170, 0.08, 0.12, 2.2, timber)
   }
-  k.patio(720.8, 1153.4, 726, 1168, 0xc7643e, { step: 3.4, max: 8 }); k.patio(731.8, 1153.4, 737.2, 1168, 0xc7643e, { step: 3.4, max: 8 })
+  k.patio(720.8, 1153.4, 726, 1168, 0xc7643e, { step: 3.4, max: 8 }); k.patio(731.8, 1153.4, 735, 1168, 0xc7643e, { step: 3.4, max: 8 })
 }
 // Beacon of Knowledge: five round steps, a sloping collar, eight piers around tall glass, a flat dome.
 function beacon(k) {
@@ -53,7 +53,19 @@ function beacon(k) {
   for (const h of [2.2, 2.65, 3.1]) k.lathe(X, Z, [[1.04, y + h - 0.025], [1.04, y + h + 0.025]], 0x4a4038, 24)
   k.lathe(X, Z, [[1.26, y + 3.42], [1.26, y + 3.95], [1.4, y + 4], [1.4, y + 4.16], [1.2, y + 4.2], [0.6, y + 4.5], [0, y + 4.62]], 0xd59a7c, 32)
 }
+// Student-athlete centre at the south end of the stadium. Photos: a pale curved front on round
+// columns, two dark ribbon windows between deep white bands, a blank white top, darker set-back floors.
+function athletes(k, rows) {
+  const white = 0xe9e4d8, grey = 0xc9c3b6, ribbon = { type: 'curtain', h: 2.3, col: 2.4, frame: 0x2e3338, tint: 0x6f8290 }
+  for (const row of rows[1156816190]) k.tower(row, (e, level) => {
+    if (level) return [{ mat: 'stucco', hex: white, h: 1.1 }, ribbon, { mat: 'stucco', hex: white, h: 1.6 }, ribbon, { mat: 'stucco', hex: white }]
+    const front = e.n[1] > 0.3
+    return [front ? { h: 5, type: 'arcade', in: 3.5, mat: 'stucco', hex: white, col: { every: 7, w: 0.9, round: true, hex: grey }, back: { col: 2, lines: [0.7], frame: 0x2e3338, tint: 0x8797a0 } } : { h: 5, mat: 'splitblock', hex: grey },
+      { mat: 'stucco', hex: white, h: 1.8 }, ribbon, { mat: 'stucco', hex: white, h: 1.8, bands: { at: 'top', h: 0.3, out: 0.5, hex: 0xf4f0e6 } }, ribbon, { mat: 'stucco', hex: white }]
+  }, { roof: 0x9c8b7c, storey: 4.2, parapet: { h: 0.8, w: 0.4, out: 0.05, hex: 0xf1ece0 }, plant: { mat: 'stucco', hex: 0xddd6c8 } })
+}
 export const buildings = [
+  { ids: [1156816190], name: 'Stadium south building', match: 'photo', refs: ['https://commons.wikimedia.org/wiki/Category:Sun_Devil_Stadium'], build: athletes },
   { ids: [], name: 'Hayden Library west court', match: 'approximate', refs: ['https://commons.wikimedia.org/wiki/Category:Charles_Trumbull_Hayden_Library'], build: libraryCourt },
   { ids: [], name: 'Beacon of Knowledge', match: 'photo', refs: ['https://commons.wikimedia.org/wiki/Category:Charles_Trumbull_Hayden_Library'], build: beacon },
 ]

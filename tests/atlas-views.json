@@ -134,5 +134,6 @@
  {"id": "lm-hay-air", "name": "Hayden Library from the air", "eye": [33.418073, -111.9355, 45], "aim": [33.418938, -111.934812, 0], "fov": 62, "clear": true},
  {"id": "lm-hay-pit", "name": "Hayden Library west court", "eye": [33.418707, -111.935259, 14], "aim": [33.419068, -111.935259, 0], "fov": 75, "clear": true},
  {"id": "lm-hay-court", "name": "Hayden Library west court gate", "eye": [33.418577, -111.935242, 2], "aim": [33.418866, -111.935276, 3], "fov": 72, "clear": true},
- {"id": "lm-hay-beacon", "name": "Beacon of Knowledge", "eye": [33.419356, -111.935276, 2], "aim": [33.419155, -111.935276, 3], "fov": 70, "clear": true}
+ {"id": "lm-hay-beacon", "name": "Beacon of Knowledge", "eye": [33.419356, -111.935276, 2], "aim": [33.419155, -111.935276, 3], "fov": 70, "clear": true},
+ {"id": "lm-st-south", "name": "Stadium south building from the light rail", "eye": [33.424521, -111.932971, 2.5], "aim": [33.425069, -111.932902, 9], "fov": 66, "clear": true}
 ]
