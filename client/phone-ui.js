@@ -41,6 +41,7 @@ const contacts = {
   valet: ['Scooter Valet', 'Brings a scooter · $10', '#3b6fd1'],
   sterling: ['President Sterling', 'Has never once picked up', '#7a2946'],
 }
+const hex = (n) => '#' + n.toString(16).padStart(6, '0')
 const papers = ['Dusk', 'Monsoon', 'Neon', 'Agave', 'Sunburn']
 const tones = ['#e2674a', '#d99a2b', '#3d9c7c', '#4a7fd6', '#9a62cf', '#cf4f86']
 const face = (name, look = 0) => `<span class="ph-face" style="background:${tones[look % 6]}">${escape([...name][0] || '?')}</span>`
@@ -63,7 +64,7 @@ function speak(text) {
 }
 const hush = () => globalThis.speechSynthesis?.cancel()
 
-export function phone({ send, voice, net, store, waypoint, share, clearKeys, menu, snaps }) {
+export function phone({ send, voice, net, store, waypoint, share, clearKeys, menu, snaps, games }) {
   const prefs = { paper: 0, quiet: false, ...store('phone') }
   let root, state, app = '', id = '', data = null, isOpen = false, trail = [], painted = {}, sort = 'hot', sheet = '', dial = null, pinged = null, pingTimer
   const badges = {}, drafts = {}
@@ -214,7 +215,7 @@ export function phone({ send, voice, net, store, waypoint, share, clearKeys, men
 
   const screens = {
     ''() {
-      const p = state.me, games = document.querySelector('nav [data-do=games]')
+      const p = state.me
       const hour = Math.floor(state.hour), min = String(Math.floor((state.hour % 1) * 60)).padStart(2, '0')
       const mood = p.stars ? ['Attention ' + '★'.repeat(p.stars), 'Lay low. Stand in a crowd or go inside.'] : p.task ? [missions[p.task.i]?.[0] || 'On a mission', p.task.hint] : p.energy < 25 ? ['Battery low', 'Yours, not the phone’s. Find coffee.'] : p.crew ? ['Crew ' + spell(p.crew), (state.crew?.length || 0) + 1 + ' of 8 here'] : ['No plans', chapters[p.chapter] ? 'Next up: ' + chapters[p.chapter].title : 'Legends rest too.']
       return ['', `<div class="ph-big">${hour % 12 || 12}:${min}<small>${hour < 5 ? 'Go to bed' : hour < 9 ? 'Too early' : hour < 12 ? 'Pretend morning' : hour < 17 ? 'Skipping class o’clock' : hour < 21 ? 'Golden hour' : 'Bad decisions o’clock'}</small></div>
@@ -290,7 +291,7 @@ export function phone({ send, voice, net, store, waypoint, share, clearKeys, men
       if (!q) return ['People', empty('They left', 'Or they never existed. Spooky.')]
       const v = voice.settings(id), owner = state.host === state.me.id && net().private
       return [q.name, `<div class="ph-call">${face(q.name, q.look).replace('ph-face', 'ph-face big')}<b>${escape(q.name)}</b><small>${q.crew ? 'In your crew' : q.bond === 'friend' ? 'Friend' : 'On campus'} · ${aura(q)}</small></div>
-        <div class="ph-line">${tap('open:dm:' + id, 'Message', 'ph-go')}${q.bond === 'asked' ? tap('friend:' + id, 'Accept', 'ph-go') + tap('do:decline:' + id, 'Decline', 'ph-chip') : tap('friend:' + id, q.bond === 'friend' ? 'Unfriend' : q.bond === 'sent' ? 'Requested' : 'Add friend', 'ph-chip')}${q.bond === 'friend' || q.crew ? tap('jump:' + id, 'Teleport to them', 'ph-chip') : ''}</div>
+        <div class="ph-line">${tap('open:dm:' + id, 'Message', 'ph-go')}${games ? tap('open:games:' + id, 'Challenge', 'ph-go') : ''}${q.bond === 'asked' ? tap('friend:' + id, 'Accept', 'ph-go') + tap('do:decline:' + id, 'Decline', 'ph-chip') : tap('friend:' + id, q.bond === 'friend' ? 'Unfriend' : q.bond === 'sent' ? 'Requested' : 'Add friend', 'ph-chip')}${q.bond === 'friend' || q.crew ? tap('jump:' + id, 'Teleport to them', 'ph-chip') : ''}</div>
         <h4>Their voice</h4><div class="ph-line"><input type="range" min="0" max="150" value="${v.volume * 100}" data-vol="${id}" aria-label="Voice volume">${tap('mute:' + id, v.muted ? 'Unmute' : 'Mute', 'ph-chip' + (v.muted ? ' warn' : ''))}</div>
         <h4>Not okay?</h4><div class="ph-line">${tap('block:' + id, 'Block', 'ph-chip warn')}${tap('sheet:report', 'Report', 'ph-chip warn')}${owner ? tap('kick:' + id, 'Remove from campus', 'ph-chip warn') + tap('ban:' + id, 'Remove for good', 'ph-chip warn') : ''}</div>
         ${sheet === 'report' ? `<div class="ph-sheet">${tap('report:voice', 'What they said on voice')}${tap('report:messages', 'What they typed')}${tap('report:behavior', 'How they’re acting')}</div>` : ''}<p class="ph-fine">Blocking works both ways: no seeing, hearing or messaging each other.</p>`]
@@ -309,6 +310,21 @@ export function phone({ send, voice, net, store, waypoint, share, clearKeys, men
       return ['House of the month', (data.last ? `<div class="ph-crown"><small>${monthName(data.last.month)}’s house</small><b>${escape(houseName(data.last.id))}</b>${tap('house:' + data.last.id, 'Take me there', 'ph-chip')}</div>` : '') +
         `<p class="ph-fine">${data.closed ? 'Voting needs the online game. You can still judge them from here.' : `${monthName(data.month)} vote · ${data.total} ${data.total === 1 ? 'vote' : 'votes'} · ${days} ${days === 1 ? 'day' : 'days'} left. One vote each, and you can change it.`}</p>` +
         list.map((r, i) => `<article class="ph-house ${data.mine === r.id ? 'mine' : ''}"><i>${r.votes ? i + 1 : '–'}</i><div><b>${escape(houseName(r.id))}</b><small>${blurbs[r.id]}</small>${data.closed ? '' : `<u style="--v:${(r.votes / top) * 100}%"></u>`}</div>${data.closed ? tap('house:' + r.id, 'Visit', 'ph-chip') : tap('houseVote:' + r.id, data.mine === r.id ? r.votes + ' ✓' : r.votes + ' · Vote', data.mine === r.id ? 'ph-chip on' : 'ph-chip', `aria-label="Vote for ${escape(houseName(r.id))}"`)}</article>`).join('')]
+    },
+    // The matches themselves live in the mini games. The phone only picks who and what.
+    games() {
+      if (!data) return ['Games', loading]
+      const busy = state.me.task ? '<p class="ph-fine">You’re on a mission. Finish or leave it before you start a game.</p>' : ''
+      const cards = (act) => busy + games.games.map((g) => `<article class="ph-duel"><i style="background:${hex(g.tint)}">${glyph('games')}</i><div><b>${escape(g.title)}</b><small>${escape(g.blurb)}</small></div>${tap(act + ':' + g.id, act === 'duel' ? 'Challenge' : 'Open lobby', 'ph-go', `aria-label="${act === 'duel' ? 'Challenge to' : 'Open a lobby for'} ${escape(g.title)}"`)}</article>`).join('')
+      if (id === 'link') return ['Invite by link', '<p class="ph-fine">For a friend who isn’t on this campus. Open a lobby, copy its invite link and send it to them. People here can join too.</p>' + cards('lobby')]
+      if (id) {
+        const q = data.people.find((q) => q.id === id)
+        if (!q) return ['Games', empty('They left', 'Word got out about your backhand.')]
+        return ['Challenge', `<div class="ph-call">${face(q.name, q.look).replace('ph-face', 'ph-face big')}<b>${escape(q.name)}</b><small>Has no idea what’s coming</small></div>` + cards('duel') + '<p class="ph-fine">They get 30 seconds to answer, from anywhere on this campus. The game starts when they say yes.</p>']
+      }
+      const list = [...data.people].sort((a, b) => b.crew - a.crew || (b.bond === 'friend') - (a.bond === 'friend'))
+      return ['Games', '<h4>Pick a rival</h4>' + (list.map((q) => tap('open:games:' + q.id, `${face(q.name, q.look)}<span><b>${escape(q.name)}</b><small>${q.crew ? 'In your crew' : q.bond === 'friend' ? 'Friend' : 'On campus'}</small></span><u>Challenge</u>`, 'ph-row')).join('') || empty('Nobody to beat', online() ? 'It’s just you here. Bots don’t cry, but they do play.' : 'You’re playing solo. Bots don’t cry, but they do play.')) +
+        '<h4>Or</h4>' + tap('arcade', 'Browse games and play a bot', 'ph-chip wide') + (online() ? tap('open:games:link', 'Friend on another campus? Send a link', 'ph-chip wide') : '')]
     },
     boards: () => ['Boards', empty('Rankings are loading… slowly', 'Daily, weekly and Greek life boards arrive in the leaderboard update.') + tap('menu:scores', 'See today’s basic scores', 'ph-chip wide') + tap('open:houses', 'House of the month', 'ph-chip wide') + (online() ? tap('web:/rankings', 'Open the rankings web page', 'ph-chip wide') + tap('copy:/rankings', 'Copy its link', 'ph-chip wide') : '')],
     settings() {
@@ -387,10 +403,6 @@ export function phone({ send, voice, net, store, waypoint, share, clearKeys, men
           hide()
           return snaps()
         }
-        if (b === 'games') {
-          hide()
-          return document.querySelector('nav [data-do=games]')?.click()
-        }
         return go(b, c)
       case 'sheet': {
         const key = cmd.slice(6)
@@ -438,6 +450,17 @@ export function phone({ send, voice, net, store, waypoint, share, clearKeys, men
         album.remove(id)
         return back()
       }
+      case 'duel': {
+        const rival = id
+        hide()
+        return games.challenge(rival, b)
+      }
+      case 'lobby':
+        hide()
+        return send('match', { op: 'create', game: b })
+      case 'arcade':
+        hide()
+        return games.menu(state, net())
       case 'web': return window.open(b, '_blank', 'noopener')
       case 'copy': return copyLink(b)
       case 'houseVote': op('houseVote', { id: b }); $('#ph-body').scrollTop = 0; break
@@ -467,7 +490,8 @@ export function phone({ send, voice, net, store, waypoint, share, clearKeys, men
   function ping(m) {
     if (isOpen && app === m.app && (!m.id || !id || m.id === id)) return
     badges[m.app] = (badges[m.app] || 0) + 1
-    if (prefs.quiet) return
+    // Nothing pops up over a mini game. The badge waits on the home screen.
+    if (prefs.quiet || state?.match) return
     build()
     pinged = m
     $('#ping').innerHTML = `<i class="ph-icon i-${m.app}">${glyph(m.app)}</i><span><b>${escape(m.title)}</b><small>${escape(m.text)}</small></span>`
@@ -488,7 +512,7 @@ export function phone({ send, voice, net, store, waypoint, share, clearKeys, men
     ping,
     toggle(next = '') {
       if (isOpen && !next) return hide()
-      if (!state) return
+      if (!state || state.match) return
       if (!next && pinged && !$('#ping').hidden) return show(pinged.app, pinged.id)
       show(next)
     },
@@ -572,6 +596,7 @@ export function phone({ send, voice, net, store, waypoint, share, clearKeys, men
     },
     tick(s) {
       state = s
+      if (s.match) hide()
       const total = Object.values(badges).reduce((a, b) => a + b, 0)
       $('#pocketBadge').hidden = !total
       $('#pocketBadge').textContent = total

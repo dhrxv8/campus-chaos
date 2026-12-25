@@ -691,6 +691,7 @@ function frame(ms) {
   state.champion = champion
   if (scene3) scene3.draw(state, t, look, keys)
   else draw(state, t)
+  if (state.match) snaps.close()
   snaps.frame(state)
   if (ms - lastHud > 140) {
     lastHud = ms

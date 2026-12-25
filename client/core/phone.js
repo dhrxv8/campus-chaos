@@ -433,11 +433,11 @@ function page(g, p, h) {
       })),
     }
   if (app === 'houses') return { ...base, ...(g.ballot ? g.ballot.standing(h.voter) : { closed: true }) }
-  if (app === 'friends') return { ...base, people: everyone.map(row) }
+  if (app === 'friends' || app === 'games') return { ...base, people: everyone.map(row) }
   if (app === 'settings') return { ...base, friendsOnly: h.friendsOnly, blocked: [...h.blocked].map(([, name], i) => ({ i, name })) }
   return base
 }
-const apps = new Set(['yap', 'dm', 'quad', 'crew', 'party', 'friends', 'settings', 'houses'])
+const apps = new Set(['yap', 'dm', 'quad', 'crew', 'party', 'friends', 'settings', 'houses', 'games'])
 export function phoneAction(g, p, a) {
   const h = g.phone.handsets.get(p.id), op = a.op
   if (!h) return

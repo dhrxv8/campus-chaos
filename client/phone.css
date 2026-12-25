@@ -212,3 +212,7 @@
 .ph-house>i{width:20px;font-style:normal;font-weight:800;text-align:center;color:#b3431f}.ph-house>div{flex:1;min-width:0;display:grid}
 .ph-house u{height:5px;border-radius:3px;margin-top:5px;background:linear-gradient(var(--clay),var(--clay)) left/var(--v) 100% no-repeat #2a1c2a14}
 #phone .ph-house button{flex:none;padding:7px 10px;font-size:13px;font-variant-numeric:tabular-nums}
+.ph-duel{display:flex;align-items:center;gap:11px;padding:11px 2px;border-bottom:1px solid var(--line)}
+.ph-duel>i{flex:none;width:40px;height:40px;border-radius:12px 12px 12px 4px;display:grid;place-items:center;color:#fff}.ph-duel>div{flex:1;min-width:0;display:grid}
+.ph-duel svg{width:22px;height:22px}#phone .ph-duel .ph-go{flex:none;padding:8px 11px;font-size:13px}
+.ph-row>u{margin-left:auto;text-decoration:none;font-size:13px;font-weight:700;color:#b3431f}
