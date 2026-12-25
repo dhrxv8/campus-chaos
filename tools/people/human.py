@@ -49,7 +49,22 @@ def garment(name,o,g):
     import bmesh
     me=o.data;uvl=me.uv_layers[0].data;split=1-spec.get('split',.412)
     top=[ (sum(uvl[l].uv[1] for l in p.loop_indices)/len(p.loop_indices)>split) or (sum(uvl[l].uv[0] for l in p.loop_indices)/len(p.loop_indices)>.735) for p in me.polygons]
-    top=[k and not(p.center.z<g.get('cut',.9) and abs(p.center.x)<.17) for k,p in zip(top,me.polygons)]
+    if spec.get('toon'):
+        # Whole pattern pieces only: faces joined through shared texture points stay together, so no seam is cut in half.
+        uvk={};fa=list(range(len(me.loops)))
+        def root(i):
+            while fa[i]!=i:fa[i]=fa[fa[i]];i=fa[i]
+            return i
+        for p in me.polygons:
+            for l in p.loop_indices:
+                k=uvk.setdefault((round(uvl[l].uv[0],4),round(uvl[l].uv[1],4)),l);fa[root(l)]=root(k);fa[root(l)]=root(p.loop_start)
+        at=lambda p:(sum(uvl[l].uv[0] for l in p.loop_indices)/len(p.loop_indices),sum(uvl[l].uv[1] for l in p.loop_indices)/len(p.loop_indices))
+        vote={}
+        for p in me.polygons:
+            u,v=at(p);c=vote.setdefault(root(p.loop_start),[0,0,9,-9,9,-9]);c[0]+=1;c[1]+=v>split or (u>.735 and v<.39);c[2]=min(c[2],u);c[3]=max(c[3],u);c[4]=min(c[4],v);c[5]=max(c[5],v)
+        for c in vote.values():print('piece',[round(x,3) for x in c])
+        top=[vote[root(p.loop_start)][1]*2>vote[root(p.loop_start)][0] for p in me.polygons]
+    else:top=[k and not(p.center.z<g.get('cut',.9) and abs(p.center.x)<.17) for k,p in zip(top,me.polygons)]
     bpy.ops.object.select_all(action='DESELECT');bpy.context.view_layer.objects.active=o;o.select_set(True)
     t=o.copy();t.data=me.copy();bpy.context.collection.objects.link(t)
     for ob,keep in((o,False),(t,True)):

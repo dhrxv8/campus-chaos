@@ -34,7 +34,8 @@ const studio = {
   mrun: 'what=motion&rows=run:0:1.57,jog:3:1.57,run:5:0.6&at=0,.1,.2,.3,.4,.5,.6,.7&gap=1.3', msit: 'what=motion&rows=sit:0:0.5,sit:4:1.57&at=1,2,3,4,5', mrest: 'what=motion&rows=idle:0:0.3,idle:4:0.3,jump:0:1&at=.1,.25,.4,.55,.72,.85,1',
   mtalk: 'what=motion&rows=e1:0:0.2,e4:0:0.2,e2:0:0.2&at=.3,.6,.9,1.2,1.5,1.8,2.1', mdance: 'what=motion&rows=e2:1:0.2,e2:3:0.2,e2:4:0.2,cheer:0:0.2&at=.3,.8,1.3,1.8,2.3,2.8,3.3', mhand: 'what=motion&rows=e3:0:0.2,e5:0:0.2,e6:0:0.2&at=.3,.6,.9,1.2,1.5',
   msign: 'what=motion&rows=e7:0:0.9,e7:1:0.2,e7:2:0.2&at=.3,.6,.9,1.2,1.5', msign2: 'what=motion&rows=e7:3:0.2,e7:4:0.2,e7:5:0.4&at=.3,.6,.9,1.2,1.5', ...Object.fromEntries([1, 2, 3, 4, 5].map(m => ['mride' + m, `what=motion&act=r${m}&rows=r${m}:0:0.7,r${m}:0:1.57&at=.3,.6,.9&gap=2.1`])),
-  t4walk: 'what=motion&file=p4&rows=walk:4:0.5,walk:4:1.57&at=0,.15,.3,.45,.6,.75,.9,1.05', t4idle: 'what=motion&file=p4&rows=idle:4:0.25,e7:4:0.25,e4:4:0.25&at=.3,.7,1.1,1.5,1.9,2.4', back4: 'what=one&look=4&turn=2.6',
+  arm4: 'what=one&look=4&emote=7&zoomarm=1',
+   arm4: 'what=one&look=4&emote=7&arm=1', t4walk: 'what=motion&file=p4&rows=walk:4:0.5,walk:4:1.57&at=0,.15,.3,.45,.6,.75,.9,1.05', t4idle: 'what=motion&file=p4&rows=idle:4:0.25,e7:4:0.25,e4:4:0.25&at=.3,.7,1.1,1.5,1.9,2.4', back4: 'what=one&look=4&turn=2.6',
   model: 'what=model', modelface: 'what=model&zoom=1', npc: 'what=npc', crowd: 'what=crowd&speed=2', vehicles: 'what=vehicles', car: 'what=car', carback: 'what=car&turn=2.6', cart: 'what=car&look=4', scooter: 'what=car&look=1', board: 'what=car&look=2', bike: 'what=car&look=3',
   ...Object.fromEntries([0, 1, 2, 3, 4, 5].flatMap(i => [['one' + i, 'what=one&look=' + i], ['face' + i, 'what=face&look=' + i], ['front' + i, 'what=face&front=1&look=' + i], ['side' + i, 'what=face&turn=1.1&look=' + i], ['sig' + i, 'what=one&emote=7&look=' + i]])),
 }

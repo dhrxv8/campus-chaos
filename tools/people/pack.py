@@ -109,6 +109,13 @@ def gather(n,tl,size,slot,tag=''):
     z=np.load(f'{src}/{tag}{n}.npz');co=Zup(z['co'],K);no=normals(co,z['lv'][z['tri']]) if TOON else Raw(z['n']);w=np.zeros((len(co),len(B)),np.float32)
     for i,g in enumerate(z['groups']):w[:,ix[G[str(g)]]]+=z['W'][:,i]
     if n in STY+BROW+LASH or n=='low-poly' or 'hair' in n or 'teeth' in n:w[:]=0;w[:,ix['head']]=1
+    if TOON and (n in(suit,topn) or n==shoe):
+        # Spread each joint's bend over more cloth, so sleeves and knees fold in curves.
+        t=z['lv'][z['tri']];_,same=np.unique(co.round(4),axis=0,return_inverse=True);same=same.reshape(-1);m=same.max()+1;e_=np.unique(np.sort(np.r_[same[t[:,:2]],same[t[:,1:]],same[t[:,[0,2]]]],1),axis=0)
+        X=np.zeros((m,w.shape[1]));X[same]=w;d_=np.bincount(e_.reshape(-1),minlength=m)[:,None]
+        for _ in range({suit:5,topn:9,shoe:0}[n] if not tag else {suit:2,topn:3,shoe:0}[n]):
+            S=np.zeros_like(X);np.add.at(S,e_[:,0],X[e_[:,1]]);np.add.at(S,e_[:,1],X[e_[:,0]]);X=X*.4+.6*S/np.maximum(d_,1)
+        w=X[same].astype(np.float32)
     tri=z['tri'];lv=z['lv'];uv=z['uv'];key={};ids=np.zeros(len(lv),int);vs=[];uu=[];cc=[]
     for t in tri:
         q=[(uv[l][0],1-uv[l][1]) for l in t];r=next((a for a in tl if all(a[0]-.003<=u<=a[2]+.003 and a[1]-.003<=v<=a[3]+.003 for u,v in q)),tl[-1]);c=slot(sum(u for u,_ in q)/3,sum(v for _,v in q)/3)
