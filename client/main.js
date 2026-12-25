@@ -1,5 +1,5 @@
 import { introduction, showCast, silence, quip, speakLine, orientation, chapterMenu, chapterResult, tutorial } from './story-ui.js'
-import { hearNpcs, npcHint, shoveHint } from './npc-ui.js'
+import { hearNpcs, npcHint, shoveHint, ahead } from './npc-ui.js'
 import { down } from './core/falls.js'
 import { ranks } from './core/story.js'
 import {benches} from './geo/navigation.js'
@@ -61,7 +61,8 @@ $('#chatbox').onsubmit = (e) => {
 const open = () => $('#dialog').open,
   send = (t, props = {}) => net?.send({ t, ...props })
 const voice = new Voice(send)
-const axes = controls(send, voice, menu)
+const shove = () => send('shove', scene3 ? { look: ahead(scene3.yaw()) } : {})
+const axes = controls(send, voice, menu, shove)
 const guest =
   store('guest') || globalThis.crypto?.randomUUID?.() || String(Math.random()).slice(2) + Date.now()
 store('guest', guest)
@@ -585,7 +586,7 @@ window.addEventListener('keydown', (e) => {
     toast(station ? 'Station ' + station : 'Radio off')
   }
   // X answers in the finals boss and shoves everywhere else.
-  if (k === 'KeyX' && state.me.task?.i !== 5) send('shove')
+  if (k === 'KeyX' && state.me.task?.i !== 5) shove()
   else if (k === 'KeyZ' || k === 'KeyX') send('answer', { value: k === 'KeyZ' })
   if(k==='KeyQ')send('jump')
   if(k==='KeyF')send('sit')

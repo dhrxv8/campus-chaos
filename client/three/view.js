@@ -482,6 +482,11 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
         camera.lookAt(focus.x - Math.sin(yaw) * 3, atY - 0.32, focus.z - Math.cos(yaw) * 3)
       camera.updateMatrixWorld()
       const visited = new Set()
+      // Far away bubbles only cover up the ones meant for you.
+      const speechOf = (q) => {
+        const said = q.npc && dist(p, q) > 13 ? null : state.bubbles.get(q.id)
+        return said?.end > t ? said : null
+      }
       for (const q of [p, ...state.players, ...state.npcs, ...(state.chasers || [])]) {
         if ((q.zone || '') !== p.zone || dist(p, q) > 26) continue
         let model = rigs.get(q.id)
@@ -549,8 +554,8 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
         halo.scale.setScalar(q.speaking ? 1.18 + 0.18 * Math.sin(t * 18) : 1)
         const a = project(root.position.x / unit, root.position.y + (q.kind === 'cat' ? 1.02 : fall ? 2.32 - 1.25 * fall.over : 2.32), root.position.z / unit)
         if (!a.visible) continue
-        if (fall && state.time - q.fellAt > 0.45 && dist(p, q) < 13) dizzy(q, root.position, t)
-        if ((!q.npc && q !== p) || q.guide || q.kind === 'security' || q.speaking || (named(q) && dist(p, q) < 13))
+        if (fall?.over > 0.75 && state.time - q.fellAt > 0.45 && dist(p, q) < 13) dizzy(q, root.position, t)
+        if ((!q.npc && q !== p) || q.guide || q.kind === 'security' || q.speaking || (named(q) && dist(p, q) < (speechOf(q) ? 13 : 7)))
           label(
             ctx,
             a.x,
@@ -558,8 +563,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
             (q.guide ? '★ GUIDE  ' : '') + (q.speaking ? '◖))  ' : '') + q.name,
             q.speaking ? '#7cffbd' : '#ffdc74',
           )
-        // Far away bubbles only cover up the ones meant for you.
-        const speech = q.npc && dist(p, q) > 13 ? null : state.bubbles.get(q.id)
+        const speech = speechOf(q)
         if (speech?.end > t || (q.emote && !q.npc)) {
           const lines = (speech?.end > t ? speech.text : q.emote === 7 ? cast[q.look].signature : EMOTES[q.emote - 1]).match(/.{1,30}(?:\s+|$)|.{1,30}/gu)
           lines.forEach((s, j) =>

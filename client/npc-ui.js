@@ -3,6 +3,7 @@ import { byId } from './core/npc-cast.js'
 import { readingTime, TALK } from './core/npcs.js'
 import { dist } from './core/config.js'
 import { npcVoice } from './story-ui.js'
+import { down } from './core/falls.js'
 import { bonk } from './audio.js'
 import { shovable, canShove } from './core/shove.js'
 // Stock system voices only, spread out so the regulars are easy to tell apart.
@@ -41,10 +42,14 @@ export const named = (q) => q.kind === 'character' || q.kind === 'cat'
 export function npcHint(state) {
   const p = state.me
   if (p.zone || p.vehicle) return ''
-  const n = state.npcs.find((q) => named(q) && dist(q, p) < TALK)
+  const n = state.npcs.find((q) => named(q) && dist(q, p) < TALK && !down(q, state.time))
   if (!n) return ''
-  return n.id === 'c-moonwalk' && n.emote === 7 ? '<kbd>2</kbd> Dance with Moonwalk Guy' : '<kbd>Space</kbd> Talk to ' + byId[n.id.slice(2)].name + shoveHint(state)
+  return n.id === 'c-moonwalk' && n.emote === 7 ? '<kbd>2</kbd> Dance with Moonwalk Guy' : '<kbd>Space</kbd> Talk to ' + byId[n.id.slice(2)].name + shoveHint(state).replace(' ' + byId[n.id.slice(2)].name, '')
 }
 // Added to whatever else the hint says, when somebody is within reach.
-export const shoveHint = (state) =>
-  canShove(state.me, state.time) && shovable(state.me, state.npcs, state.time) ? ' · <kbd>X</kbd> Shove' : ''
+export function shoveHint(state) {
+  const n = canShove(state.me, state.time) && shovable(state.me, state.npcs, state.time, ahead(state.yaw))
+  return n ? ' · <kbd>X</kbd> Shove' + (named(n) ? ' ' + byId[n.id.slice(2)].name : '') : ''
+}
+// The way the camera looks. It sits behind the player at this yaw.
+export const ahead = (yaw) => (yaw || 0) + Math.PI

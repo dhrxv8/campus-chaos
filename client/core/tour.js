@@ -12,7 +12,7 @@ const lines = gags.tour
 export function visitors() {
   return Array.from({ length: VISITORS }, (_, i) => ({
     id: 'tour' + i, name: 'Tour visitor', kind: 'tour', mood: 'tour', look: (i * 5 + 1) % 6, skin: (i * 2 + 1) % 6, outfit: 1, hat: i % 3 ? 1 : 2,
-    hair: (i * 3) % 8, shoes: i % 5, pack: i % 2 ? 4 : 1, extra: i % 4, x: 0, y: 0, home: { x: 0, y: 0 }, face: 1, vx: 0, vy: 0, energy: 100, npc: true, zone: '',
+    hair: (i * 3) % 8, shoes: i % 5, pack: i % 2 ? 4 : 3, extra: i % 4, x: 0, y: 0, home: { x: 0, y: 0 }, face: 1, vx: 0, vy: 0, energy: 100, npc: true, zone: '',
   }))
 }
 export function initTour(g) {
@@ -106,7 +106,7 @@ function stop(g, t) {
   const { int } = g.npc, listeners = audience(g, t)
   Object.assign(t, { stage: 'stop', since: g.time, cues: [], until: g.time + (listeners.length ? 13 : 5) })
   if (!listeners.length) return
-  const place = closest(t.guide).name
+  const place = closest(t.guide).name.split(' · ')[0]
   // Long names do not fit in a bubble.
   const facts = lines.facts.filter((f) => place.length < 27 || !f.includes('{place}'))
   cue(t, g.time + 0.4, t.guide, pick(g, place.length < 27 ? lines.facts : facts).replaceAll('{place}', place))

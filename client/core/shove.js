@@ -7,21 +7,21 @@ import { attention } from './streets.js'
 import { around, say, walk, stand, run, finish, recall, crowded, vibe, busy, idleHands } from './npcs.js'
 import { scatter } from './tour.js'
 
-export const REACH = 1.25
-// Whoever is closest, preferring people in front of you when you are moving.
-export function shovable(p, list, time) {
-  const speed = Math.hypot(p.vx, p.vy)
-  const score = (n) => dist(n, p) - (speed > 0.2 ? (0.5 * ((n.x - p.x) * p.vx + (n.y - p.y) * p.vy)) / speed : 0)
+export const REACH = 1.5
+// Whoever is closest, strongly preferring people in front of the camera.
+export function shovable(p, list, time, look) {
+  const ahead = (n) => ((n.x - p.x) * Math.sin(look) + (n.y - p.y) * Math.cos(look)) / Math.max(0.1, dist(n, p))
+  const score = (n) => dist(n, p) - (Number.isFinite(look) ? 0.8 * ahead(n) : 0)
   return list.filter((n) => dist(n, p) < REACH && !down(n, time)).sort((a, b) => score(a) - score(b))[0]
 }
 export const canShove = (p, time) => !busy(p) && !p.vehicle && !p.ride && p.seated == null && !down(p, time)
 const patience = { rude: 2, crying: Infinity }
 
-export function shove(g, p) {
+export function shove(g, p, look) {
   const m = recall(g, p)
   if (!canShove(p, g.time) || m.nextShove > g.time) return
   m.nextShove = g.time + 0.8
-  const n = shovable(p, around(g, p, REACH), g.time)
+  const n = shovable(p, around(g, p, REACH), g.time, look)
   const dir = n ? heading(p, n) : p.shoveDir ?? 0
   reachOut(g, p, dir)
   if (!n) return

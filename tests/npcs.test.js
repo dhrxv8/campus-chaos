@@ -301,6 +301,19 @@ test('push your luck and they push back, once, and never during a mission', () =
   g.action(p, { t: 'shove' })
   assert.equal(n.fellAt, before)
 })
+test('a shove goes to whoever you are looking at', () => {
+  const { g } = campus(), p = g.add('a', {})
+  run(g, 1)
+  const n = stranger(g, 'chill'), behind = stranger(g, 'hyped')
+  beside(g, p, n)
+  Object.assign(n, { x: p.x + 1.3 })
+  Object.assign(behind, { x: p.x - 0.9, y: p.y })
+  g.action(p, { t: 'shove', look: Math.PI / 2 })
+  assert.ok(down(n, g.time) && !down(behind, g.time))
+  g.time += 1
+  g.action(p, { t: 'shove', look: 'nonsense' })
+  assert.ok(down(behind, g.time))
+})
 test('players cannot shove each other, and a shoving spree gets noticed', () => {
   const { g } = campus(), p = g.add('a', {}), q = g.add('b', {})
   run(g, 1)

@@ -84,7 +84,7 @@ export class Game {
   action(p, a) {
     // Flat on the floor. Steering and talking still work, the rest waits.
     if(down(p,this.time)&&['jump','sit','use','action','emote'].includes(a.t))return
-    if(a.t==='shove')return shove(this,p)
+    if(a.t==='shove')return shove(this,p,typeof a.look==='number'?a.look:undefined)
     if(a.t==='jump' && !p.ride&&!p.vehicle&&p.seated==null&&p.energy>3&&this.time-(p.jumpAt??-1)>.8){p.jumpAt=this.time;p.energy-=2}
     if(a.t==='sit'){
       if(p.seated!=null){p.seated=null;return}
