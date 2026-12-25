@@ -64,7 +64,7 @@ export function drawDistrict(c,x,y,w,h,map=false){
  const palette=map?atlas:colors, list=new Set()
  const overview=w>500
  if(!overview)for(let j=Math.floor(y/16);j<=(y+h)/16;j++)for(let i=Math.floor(x/16);i<=(x+w)/16;i++)for(const f of shapes.at(i*16,j*16))list.add(f)
- c.fillStyle=map?'#cdbf9f':'#b1946f'
+ c.fillStyle=map?'#cdbf9f':'#ab947a'
  c.fillRect(x,y,w,h)
  // Ground finishes only. Draw mapped circulation over them so paths stay clear.
  if(!map){

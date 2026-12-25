@@ -81,11 +81,11 @@ function hall(c, style, x, y, i, j) {
     shape(c, '#b9865f', x + 44, y + 216, x + 212, y + 216, x + 142, y + 196, x + 70, y + 196)
   }
   if (style === 'trellis') {
-    c.fillStyle = '#8d4b38'
+    c.fillStyle = '#54403a'
     for (const s of [-1, 0, 1]) {
       const [a, b, d] = [[0, 0], [C, 0], [C / 2, C]].map(([u, v]) => [x + u + s * C + (j % 2 ? C / 2 : 0), y + v])
       c.save(); c.beginPath(); c.rect(x, y, C, C); c.clip()
-      shape(c, '#8f5644', ...a, ...b, ...d)
+      shape(c, '#54403a', ...a, ...b, ...d)
       c.strokeStyle = '#e6dccb'; c.lineWidth = 22; c.beginPath(); c.moveTo(...a); c.lineTo(...d); c.lineTo(...b); c.stroke()
       c.restore()
     }

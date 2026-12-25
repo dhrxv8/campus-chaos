@@ -2,6 +2,7 @@
 // Irish and Hayden halls, plus the dining patio of the Memorial Union.
 import { elevation } from '../../geo/navigation.js'
 import { Kit, find, nameOf, place, clear } from './halls-kit.js'
+import { Campus, M } from './campus/kit.js'
 const vistas = [256986549, 256986550, 256986551, 256986552, 256986553, 256986555, 256992832, 256992834, 256992835, 256992836], centre = 256986557, villas = 712701946
 const one = [257007821, 257007822, 257007823, 257007824, 257007826, 257007828], two = [257007829, 257007831, 257007832]
 export const owns = [...vistas, centre, villas, ...one, ...two]
@@ -14,14 +15,19 @@ export const looks = [
 const steel = 0x55585b
 
 function vista(root, m) {
-  const k = new Kit('Vista del Sol', m), white = 0xe6e1d7, taupe = 0xb9ab99, olive = 0x8b8b55, rust = 0xa85a42
+  const k = new Campus('Vista del Sol', m), white = 0xf2e9d6, taupe = 0xcdb795, olive = 0x9a9a5c, rust = 0xc0583a, slate = 0x7d7a78
   // Projecting volumes take one colour each, chosen by position so that a volume stays whole.
   const volume = (id) => (e) => {
     const c = [e.mid[0] - e.n[0] * 1.6, e.mid[1] - e.n[1] * 1.6], q = Math.abs(Math.round(c[0] / 7) * 7 + Math.round(c[1] / 7) * 13 + (id % 5)) % 10
     const tall = id === 256986553 || id === 256986550
-    return { style: 'stucco', wall: q < 2 && !tall ? olive : q === 2 && !tall ? rust : q < 5 ? taupe : white, foot: 1, footWall: tall ? 0x8c8378 : undefined }
+    const hex = q < 2 && !tall ? olive : q === 2 && !tall ? rust : q < 5 ? taupe : white
+    // Published photos: smooth render in cream and tan volumes, slate inner bays, paired windows in
+    // shallow recesses, and a glazed ground floor under a wide white canopy on the two tall blocks.
+    const rooms = { type: 'open', mat: 'stucco', hex: tall && e.l < 5 ? slate : hex, bay: 3.9, storey: 3.2, margin: 0.8, win: { w: 1.9, h: 1.6, sill: 0.85, in: 0.2, cols: 2, frame: 0x4d4a47, reveal: 0xd9cbb2 } }
+    if (e.l < 2.6) return [{ mat: 'stucco', hex }]
+    return tall ? [{ h: 4.6, type: 'curtain', col: 1.6, lines: [0.7], frame: 0x4d4a47, bands: { at: 'top', h: 0.45, out: 1.9, hex: 0xf4efe4 } }, rooms] : [{ ...rooms, bands: { h: 0.04, out: 0.012, hex: 0xb7a78e, first: 1 } }]
   }
-  for (const id of [...vistas, villas]) for (const row of find(id)) k.raise(row, volume(id), { roof: 0xeeebe4, floor: 2.05, bay: 2 })
+  for (const id of [...vistas, villas]) for (const row of find(id)) k.tower(row, volume(id), { roof: 0xeeebe4, storey: 3.2, parapet: { h: 0.6, w: 0.3, out: 0.06, hex: 0xf4efe4 } })
   for (const e of k.edges) {
     if (e.level || e.ring) continue
     // Balconies with bar railings on the medium-width fronts.
@@ -35,7 +41,9 @@ function vista(root, m) {
   }
   // Community centre: rust and yellow volumes under one broad white roof.
   for (const row of find(centre)) {
-    const b = k.raise(row, (e) => e.i % 3 === 1 ? { style: 'curtain', wall: 0xb9c6c8 } : { style: 'stucco', wall: e.i % 3 ? 0xd9a53f : rust }, { roof: 0xf2f0ea, tiers: [] })
+    const b = k.tower(row, (e) => e.i % 3 === 1 ? { type: 'curtain', col: 1.6, lines: [0.6], frame: 0x4d4a47 } : { type: 'open', mat: 'stucco', hex: [rust, 0, rust, 0x6f8568, 0xe0a63c][e.i % 5] || rust, bay: 6, storey: 8, margin: 1, win: { w: 2, h: 1.6, sill: 3.4, in: 0.2, frame: 0x4d4a47, reveal: 0xa04a30 } }, { roof: 0xf2f0ea, tiers: [] })
+    // Tall white columns stand in front of the walls and carry the roof.
+    for (const e of b.edges) if (e.l > 5) for (let u = 1.2; u < e.l; u += 3.4) { const x = e.a[0] + e.t[0] * u + e.n[0] * 1.1, z = e.a[1] + e.t[1] * u + e.n[1] * 1.1; if (clear(x, z, 0.3)) k.post(x, z, elevation(x, z) - 0.05, b.main + 0.1, 0.19, 0xf4f1ea, 14) }
     k.box(1085, b.main + 0.25, 1558, 22.4, 0.4, 29.6, 0xf4f1ea); k.box(1085.6, b.main + 0.7, 1558, 5.4, 0.6, 16, 0xaeb0ac)
   }
   for (const [id, site] of [[256986549, 'VDSI'], [256986550, 'VDSJ'], [256986551, 'VDSG'], [256986552, 'VDSH'], [256986553, 'VDSK'], [256986555, 'VDSF'], [256992832, 'VDSE'], [256992834, 'VDSB'], [256992835, 'VDSD'], [256992836, 'VDSC'], [centre, 'VDSCC'], [villas, 'VVDS']]) {
@@ -57,13 +65,21 @@ function goldDome(k) {
   // Every triangle becomes a shallow pyramid pressed outwards.
   const facet = (a, b, c, i) => {
     const o = [0, 1, 2].map((q) => (a[q] + b[q] + c[q]) / 3), l = Math.hypot(o[0] - X, o[1] - y + 4, o[2] - Z), d = [X, y - 4, Z], t = o.map((v, q) => v + ((v - d[q]) / l) * 0.34)
-    ;[[a, b], [b, c], [c, a]].forEach(([p, q], s) => k.quad('paint', p, q, t, t, [0xd9b160, 0xc99d4b, 0xe6c47a][(s + i) % 3]))
+    ;[[a, b], [b, c], [c, a]].forEach(([p, q], s) => k.quad('paint', p, q, t, t, [0xb8965c, 0xa27f49, 0xcbab70][(s + i) % 3]))
   }
   for (let j = 0; j < rings.length - 1; j++) for (let i = 0; i < N; i++) {
     const a = P(j, i), b = P(j, i + 1), c = P(j + 1, i), d = P(j + 1, i + 1)
     if (j % 2) { facet(a, b, d, i); facet(a, d, c, i + 1) } else { facet(a, b, c, i); facet(b, d, c, i + 1) }
   }
-  for (let i = 0; i < N; i++) { const [x, , z] = P(0, i), a = Math.atan2(x - X, z - Z); if (clear(x, z, 0.3)) k.box(x, y + 1.17, z, 0.5, 2.4, 0.36, 0xcfc7b9, a) }
+  // Dark steel ring and splayed plate legs at every second corner, with open air between.
+  for (let i = 0; i < N; i++) {
+    const a = P(0, i), b = P(0, i + 1), c = [(a[0] + b[0]) / 2, y + 2.28, (a[2] + b[2]) / 2], t = Math.atan2(a[2] - b[2], b[0] - a[0]), l = Math.hypot(b[0] - a[0], b[2] - a[2])
+    k.box(c[0], c[1], c[2], l + 0.1, 0.28, 0.2, 0x3f4449, t)
+    for (let q = -2; q <= 2; q++) k.box(c[0] + Math.cos(t) * q * l / 5, y + 1.98, c[2] - Math.sin(t) * q * l / 5, 0.05, 0.4, 0.05, 0x3f4449, t, 'fbrl')
+    if (i % 2) continue
+    const w = Math.atan2(a[0] - X, a[2] - Z), ox = Math.sin(w), oz = Math.cos(w)
+    if (clear(a[0] + ox * 0.5, a[2] + oz * 0.5, 0.35)) for (const s of [-1, 1]) k.brick([a[0] + ox * 0.35, y + 1.1, a[2] + oz * 0.35], [oz * 0.09, 0, -ox * 0.09], [-ox * 0.42 + oz * s * 0.34, 1.15, -oz * 0.42 - ox * s * 0.34], [ox * 0.3, 0, oz * 0.3], 0x3f4449)
+  }
 }
 function adelphi(root, m) {
   const k = new Kit('Adelphi Commons', m), block = 0x9a9086, pod = 0x59626e

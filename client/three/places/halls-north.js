@@ -198,7 +198,7 @@ function sanPablo(root, m) {
 }
 function manzanita(root, m) {
   const k = new Campus('Manzanita Hall', m), row = find(256984986)[0], ring = row[1][0]
-  const clay = 0xa9604a, sandy = 0xa17f69, cast = 0xd6c8b2, high = Math.max(...ring.map((p) => elevation(...p))), low = Math.min(...ring.map((p) => elevation(...p)))
+  const clay = 0xb87358, sandy = 0xa17f69, cast = 0xd6c8b2, high = Math.max(...ring.map((p) => elevation(...p))), low = Math.min(...ring.map((p) => elevation(...p)))
   // The long concave south face is a smooth sweep. The lidar steps along it are cell noise.
   const sweep = new T.CatmullRomCurve3([[1008.55, 906.35], [1017.66, 906.6], [1024.8, 907.7], [1030.9, 910.9], [1036.4, 915.6], [1041.7, 922.1]].map(([x, z]) => new T.Vector3(x, 0, z)), false, 'centripetal')
   const south = sweep.getSpacedPoints(20).map((p) => [p.x, p.z])

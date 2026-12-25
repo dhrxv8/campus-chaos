@@ -25,10 +25,11 @@ function hassayampa(root, m) {
     const b = k.tower(row, (e, level) => {
       const hue = court(e) && !level ? c?.[1] ?? 0xc9ab66 : sand
       if (e.l < 4) return [{ h: 3.7, mat: 'block', hex: dark }, { mat: 'block', hex: hue }]
-      return [id === 12347002 && !level ? { ...low, type: 'curtain', col: 1.6, lines: [0.7], frame: 0x4b4d50 } : low, { ...high, hex: hue }]
+      if (level) return [{ ...high, hex: hue }]
+      return [id === 12347002 ? { ...low, type: 'curtain', col: 1.6, lines: [0.7], frame: 0x4b4d50 } : low, { ...high, hex: hue }]
     }, { roof: 0xeceae4, storey: 3.4, plant: { mat: 'ribbed', hex: 0xe6e8e8 }, parapet: { h: 0.35, w: 0.35, out: 0.06, hex: 0xd6d8d8 } })
     for (const e of k.edges) if (e.id === id && e.l > 4 && !court(e)) {
-      const { m: a, n, b: w } = k.bays(e, high), y = e.y0 + 3.7 * M
+      const { m: a, n, b: w } = k.bays(e, high), y = e.y0 + (e.level ? 0 : 3.7 * M)
       // Charcoal panels in runs of two or three bays, thin raised tan strips in the rest.
       for (let i = 0; i <= n; i++) {
         const u0 = i ? a + (i - 0.5) * w + 0.6 * M : 0, u1 = i < n ? a + (i + 0.5) * w - 0.6 * M : e.l, grey = Math.sin(i * 0.95 + e.a[0] * 0.13 + e.a[1] * 0.07) > 0.25
@@ -69,13 +70,13 @@ function barrett(root, m) {
   const wall = 0xcdb49b, mauve = 0x9f8574, light = 0xdcc7ae
   const room = { w: 1.55, h: 1.75, sill: 0.85, in: 0.22, cols: 2, frame: 0xd2cabd, bar: 0.07, reveal: 0xb59d88 }
   const ground = { h: 4, type: 'open', mat: 'block', hex: mauve, bay: 3.6, storey: 4, win: { w: 1.5, h: 2.5, sill: 0.6, in: 0.3, cols: 2, rows: [0.7], frame: iron, reveal: 0x8f7a6b } }
-  const rooms = { type: 'open', mat: 'block', hex: wall, bay: 3.6, storey: 3.25, shift: (i, j) => (j % 2 ? 0.13 : -0.13), win: room, bands: { at: 'base', h: 0.22, out: 0.06, hex: 0xe3d3bd } }
+  const rooms = { type: 'open', mat: 'block', hex: wall, bay: 3.6, storey: 3.25, shift: (i, j) => (j % 2 ? 0.13 : -0.13), win: room, bands: { at: 'base', h: 0.1, out: 0.03, hex: 0xbfa891 } }
   for (const id of Object.keys(tones).map(Number)) for (const row of find(id)) k.tower(row, (e, level) => {
     e.id = id; e.level = level
     if (drum(e)) return [{ mat: 'stucco', hex: 0xb0412f }]
     if (curve(e)) return [{ h: 3.6, type: 'curtain', col: 1.2, lines: [0.75], frame: iron }, { type: 'open', mat: 'block', hex: light, bay: 1.6, margin: 0, storey: 3.4, win: { w: 0.8, h: 2.4, sill: 0.5, in: 0.3, frame: iron, reveal: 0xa58e7b } }]
     if (e.l < 8.5) return [{ mat: 'block', hex: wall }]
-    return [ground, rooms]
+    return level ? [rooms] : [ground, rooms]
   }, { roof: 0xe9e4dc, storey: 3.25, plant: { mat: 'block', hex: 0xd0bda6 }, parapet: { h: 0.4, w: 0.3, out: 0.03, hex: 0xdccab4 } })
   for (const e of k.edges) {
     if (curve(e)) {
@@ -87,7 +88,7 @@ function barrett(root, m) {
     }
     if (drum(e)) { k.pane(e, e.l / 2, e.base + 2.6, 0.03, Math.min(0.34, e.l * 0.5), 3, e.i % 2 ? 'lobby' : 'glass'); continue }
     if (e.y1 - e.y0 < 3) continue
-    const y = e.y0 + 4 * M, rows = Math.max(1, Math.round((e.y1 - y) / (3.25 * M))), h = (e.y1 - y) / rows
+    const y = e.y0 + (e.level ? 0 : 4 * M), rows = Math.max(1, Math.round((e.y1 - y) / (3.25 * M))), h = (e.y1 - y) / rows
     if (e.l < 8.5) { // inlaid patches on the blank ends
       if (e.l > 3) for (let j = 0; j < rows; j++) { const u = e.l * (0.12 + 0.5 * ((j * 7 + e.i * 3) % 5) / 5), w = Math.min(1.5, e.l * 0.3); k.face(e, u, u + w, y + j * h + 0.2, y + (j + 1) * h, 'block', j % 2 ? mauve : light, 0.02) }
       continue
