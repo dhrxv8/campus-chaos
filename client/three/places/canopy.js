@@ -6,7 +6,7 @@ import { trees } from '../../core/world.js'
 import { rng } from '../../core/config.js'
 import { group, cyl, rod, bake, texture } from '../geometry.js'
 import { palmLeaf, crown, trunk } from '../groves.js'
-const reach = [46, 120, 330] // outer distance of each level in game units
+const reach = [36, 110, 330] // outer distance of each level in game units
 
 function foliage() {
   const r = rng(4127)
@@ -101,7 +101,8 @@ export function build(root, { elevation }) {
   // [leaves, wood, palm crown, palm trunk] for near, middle and far.
   const levels = [
     [make(crownCards(190, 0.3, 3), leaf, 400, true), make(wood.geometry, wood.material, 400, true), make(crown(rand, 30, 5), frond, 250, true), make(palmTrunk, bark, 250, true)],
-    [make(crownCards(46, 0.55, 5), leaf, 1400, true), make(wood2.geometry, wood2.material, 1400, false), make(crown(rand, 26, 3), frond, 700, false), make(slim, bark, 900, false)],
+    // Beyond the sun's 25 unit shadow box, so no shadow pass.
+    [make(crownCards(46, 0.55, 5), leaf, 1400, false), make(wood2.geometry, wood2.material, 1400, false), make(crown(rand, 26, 3), frond, 700, false), make(slim, bark, 900, false)],
     [make(crownCards(9, 1.05, 8), leaf, 5000, false), null, make(crown(rand, 13, 1), frond, 3000, false), make(slim, bark, 3000, false)],
   ]
   const blot = make(new T.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({
