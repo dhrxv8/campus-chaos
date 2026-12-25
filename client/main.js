@@ -139,7 +139,9 @@ function teach(p) {
     send('story')
   }
 }
+let champion = null // last month's winning house, marked on campus
 function receive(m) {
+  if (m.t === 'champion') champion = m.id
   if (m.t === 'welcome') {
     // First arrival, or a move to another campus on the same connection.
     pocket.reset()
@@ -150,6 +152,7 @@ function receive(m) {
       scene3?.center()
       toast(m.private ? 'Private campus' : 'Open campus')
     }
+    champion = m.champion || null
     if (m.private) pocket.ping({ app: 'crew', title: 'Private campus', text: 'Your friend code is ' + spell(m.room) })
   }
   if(m.t==='welcome'&&!m.saving)toast('Guest session · Progress is temporary in this tab.')
@@ -685,6 +688,7 @@ function frame(ms) {
   voice.crew(state.crew || [], p.crew)
   voice.tick(state)
   state.pinpoint = point
+  state.champion = champion
   if (scene3) scene3.draw(state, t, look, keys)
   else draw(state, t)
   snaps.frame(state)

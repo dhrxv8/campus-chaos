@@ -1,3 +1,4 @@
+import { houseName } from '../client/core/houses.js'
 import { pack } from '../client/core/wire.js'
 import { closet, joinParty } from '../client/core/community.js'
 import { allow, joinCrew, openHandset, rememberBlock } from '../client/core/phone.js'
@@ -14,7 +15,9 @@ export function transmit(ws, m) {
   if (ws.readyState === 1 && ws.bufferedAmount < 512 * 1024) ws.send(JSON.stringify(m))
 }
 export class Hub {
-  constructor(report = () => {}, db, profiles) {
+  constructor(report = () => {}, db, profiles, { ballot, shared } = {}) {
+    this.ballot = ballot
+    this.shared = shared
     this.profiles=profiles
     this.db = db
     this.report = report
@@ -70,6 +73,9 @@ export class Hub {
     room.g.report = (m) => this.report({ ...m, time: new Date().toISOString(), room: code })
     // Rate limits follow the guest from campus to campus.
     room.g.limiter = this.limiter
+    room.g.ballot = this.ballot
+    // What friends say on a private campus never gets a web page.
+    if (!secret) room.g.shared = this.shared
     room.g.clock = () => this.frame / TICK
     this.rooms.set(code, room)
     return room
@@ -81,12 +87,12 @@ export class Hub {
     // Changing campus keeps your progress even when this guest has no saved profile.
     if (old) for (const k of ['chapter', 'cash', 'gpa', 'score', 'owned', 'energy', 'hunger', 'vibes', ...Object.keys(closet)]) p[k] = old[k]
     // An address can be shared by a whole dorm, so it never stands in for a person here.
-    openHandset(room.g, p, guest === ip ? p.id : guest)
+    openHandset(room.g, p, guest === ip ? p.id : guest, ws.identity)
     if (!room.clients.size) room.host = p.id
     room.clients.set(p.id, session)
     this.sessions.set(ws, session)
     room.g.host = room.private ? room.host : null
-    transmit(ws, { t: 'welcome', id: p.id, room: room.code, private: room.private, saving:!!saving })
+    transmit(ws, { t: 'welcome', id: p.id, room: room.code, private: room.private, saving:!!saving, champion: this.ballot?.champion() })
     if (crew) joinCrew(room.g, p, crew)
     if (typeof data.party === 'string' && data.party) joinParty(room.g, p, data.party)
   }
@@ -178,6 +184,13 @@ export class Hub {
   }
   tick() {
     this.frame++
+    const won = this.frame % (TICK * 5) === 0 && this.ballot?.fresh()
+    if (won)
+      for (const room of this.rooms.values()) {
+        room.g.announce(houseName(won.id) + ' is house of the month!')
+        room.g.phone.rev++
+        for (const { ws } of room.clients.values()) transmit(ws, { t: 'champion', id: won.id })
+      }
     for (const room of this.rooms.values()) {
       for (const s of room.clients.values()) if (this.frame - s.last > 8) s.p.input = idle()
       room.g.tick(1 / TICK)

@@ -8,10 +8,13 @@ import { dist } from './core/config.js'
 import { missions } from './core/missions.js'
 import { chapters } from './core/story.js'
 import { venues } from './core/phone.js'
+import { houses, houseName, blurbs, monthName } from './core/houses.js'
 import { album, tile, saveShot, shareShot } from './camera.js'
 import { reasons } from './core/phone-lines.js'
 
 const glyphs = {
+  houses: 'M3 10l9-6 9 6H3zM5 10v8M10 10v8M14 10v8M19 10v8M3 20h18',
+  share: 'M12 15V4M8 8l4-4 4 4M5 12v8h14v-8',
   camera: 'M3 8h4l2-3h6l2 3h4v11H3zM12 17a4 4 0 100-8 4 4 0 000 8z',
   photos: 'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 5M16 9h.1',
   yap: 'M4 5h16v10h-7l-5 5v-5H4zM8 10h.1M12 10h.1M16 10h.1',
@@ -30,7 +33,7 @@ const glyphs = {
   reply: 'M4 5h16v11h-9l-5 4v-4H4z', more: 'M5 12h.1M12 12h.1M19 12h.1', hang: 'M3 14q9-8 18 0l-3 3-3-2v-3q-3-1-6 0v3l-3 2z', plus: 'M12 5v14M5 12h14',
 }
 const glyph = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${glyphs[k]}"/></svg>`
-const names = { camera: 'Camera', photos: 'Photos', yap: 'Yap', dm: 'Messages', quad: 'Quad', crew: 'Crew', party: 'Parties', map: 'Map', friends: 'People', missions: 'Missions', call: 'Calls', boards: 'Boards', games: 'Games', settings: 'Settings' }
+const names = { camera: 'Camera', photos: 'Photos', yap: 'Yap', dm: 'Messages', quad: 'Quad', crew: 'Crew', party: 'Parties', map: 'Map', friends: 'People', missions: 'Missions', call: 'Calls', houses: 'Houses', boards: 'Boards', games: 'Games', settings: 'Settings' }
 const contacts = {
   patrol: ['Cactus Patrol', 'Campus safety. Mostly.', '#1f8a68'],
   mom: ['Mom', 'Will ask if you’re eating', '#c2456b'],
@@ -202,7 +205,7 @@ export function phone({ send, voice, net, store, waypoint, share, clearKeys, men
   }
   const yapSheet = (y, reply) => {
     const at = y.id + (reply ? ':' + reply : ''), mine = reply ? data.thread.find((r) => r.id === reply)?.mine : y.mine
-    return '<div class="ph-sheet">' + (mine ? tap('do:yapDelete:' + at, 'Delete') : tap('do:yapReport:' + at, 'Report') + (y.campus && !reply ? '' : tap('do:yapHide:' + at, 'Hide this person’s yaps'))) + '</div>'
+    return '<div class="ph-sheet">' + (mine ? (online() && !net().private && !reply ? tap('do:yapShare:' + y.id, 'Copy a web link') : '') + tap('do:yapDelete:' + at, 'Delete') : tap('do:yapReport:' + at, 'Report') + (online() && !net().private && !reply ? tap('do:yapShare:' + y.id, 'Copy a web link') : '') + (y.campus && !reply ? '' : tap('do:yapHide:' + at, 'Hide this person’s yaps'))) + '</div>'
   }
   const bubble = (m, who) => `<div class="ph-msg ${m.mine ? 'mine' : ''}">${who && !m.mine ? '<small>' + who + '</small>' : ''}<p>${escape(m.text)}</p></div>`
   const person = (q, sub) => tap('open:friends:' + q.id, `${face(q.name, q.look)}<span><b>${escape(q.name)}</b><small>${sub ?? (q.crew ? 'In your crew' : { friend: 'Friend', asked: 'Wants to be friends', sent: 'Request sent' }[q.bond] || 'On campus')}</small></span>`, 'ph-row' + (q.bond === 'asked' ? ' hot' : ''))
@@ -299,7 +302,15 @@ export function phone({ send, voice, net, store, waypoint, share, clearKeys, men
       return ['Missions', (next ? `<div class="ph-widget"><b>${next.title}</b><small>${next.brief}</small>${go('story', 'Continue story')}</div>` : '') + (state.runs || []).map((r) => `<article class="ph-party"><b>${missions[r.i][0]}</b><small>${escape(r.name)}’s crew · ${r.count}/6</small>${go('joinTask:' + r.id, 'Join')}</article>`).join('') + missions.map(([title, info], i) => `<article class="ph-party"><b>${title}</b><small>${info}</small>${go('start:' + i, 'Start', 'ph-chip')}</article>`).join('')]
     },
     call: () => [dial ? '' : 'Calls', callView()],
-    boards: () => ['Boards', empty('Rankings are loading… slowly', 'Daily, weekly and Greek life boards arrive in the leaderboard update.') + tap('menu:scores', 'See today’s basic scores', 'ph-chip wide')],
+    houses() {
+      if (!data) return ['Houses', loading]
+      const days = data.closed ? 0 : Math.ceil((data.ends - Date.now()) / 86400000), top = data.closed ? 1 : Math.max(1, data.list[0].votes)
+      const list = data.closed ? houses.map((h) => ({ id: h, votes: 0 })) : data.list
+      return ['House of the month', (data.last ? `<div class="ph-crown"><small>${monthName(data.last.month)}’s house</small><b>${escape(houseName(data.last.id))}</b>${tap('house:' + data.last.id, 'Take me there', 'ph-chip')}</div>` : '') +
+        `<p class="ph-fine">${data.closed ? 'Voting needs the online game. You can still judge them from here.' : `${monthName(data.month)} vote · ${data.total} ${data.total === 1 ? 'vote' : 'votes'} · ${days} ${days === 1 ? 'day' : 'days'} left. One vote each, and you can change it.`}</p>` +
+        list.map((r, i) => `<article class="ph-house ${data.mine === r.id ? 'mine' : ''}"><i>${r.votes ? i + 1 : '–'}</i><div><b>${escape(houseName(r.id))}</b><small>${blurbs[r.id]}</small>${data.closed ? '' : `<u style="--v:${(r.votes / top) * 100}%"></u>`}</div>${data.closed ? tap('house:' + r.id, 'Visit', 'ph-chip') : tap('houseVote:' + r.id, data.mine === r.id ? r.votes + ' ✓' : r.votes + ' · Vote', data.mine === r.id ? 'ph-chip on' : 'ph-chip', `aria-label="Vote for ${escape(houseName(r.id))}"`)}</article>`).join('')]
+    },
+    boards: () => ['Boards', empty('Rankings are loading… slowly', 'Daily, weekly and Greek life boards arrive in the leaderboard update.') + tap('menu:scores', 'See today’s basic scores', 'ph-chip wide') + tap('open:houses', 'House of the month', 'ph-chip wide') + (online() ? tap('web:/rankings', 'Open the rankings web page', 'ph-chip wide') + tap('copy:/rankings', 'Copy its link', 'ph-chip wide') : '')],
     settings() {
       if (!data) return ['Settings', loading]
       const flip = (act, label, on) => tap(act, `<span><b>${label}</b></span><i class="ph-switch ${on ? 'on' : ''}"></i>`, 'ph-row', `aria-pressed="${on}"`)
@@ -307,6 +318,7 @@ export function phone({ send, voice, net, store, waypoint, share, clearKeys, men
         ${flip('quiet', 'Do not disturb', prefs.quiet)}${flip('friendsOnly', 'Messages from friends and crew only', data.friendsOnly)}${flip('noise', 'Game sound', sound())}
         <h4>Game</h4><div class="ph-line">${document.body.classList.contains('three') ? tap('menu:graphics', 'Graphics', 'ph-chip') : ''}${tap('menu:voice', 'Voice', 'ph-chip')}${tap('menu:help', 'How to play', 'ph-chip')}</div>
         ${data.blocked?.length ? '<h4>Blocked</h4>' + data.blocked.map((b) => `<div class="ph-row"><span><b>${escape(b.name)}</b></span>${tap('do:unblock:' + b.i, 'Unblock', 'ph-chip')}</div>`).join('') : ''}
+        ${online() && !net().private ? '<h4>Web links</h4>' + tap('unshare', '<span><b>Take my yaps off the web</b><small>Removes every page made from your yaps</small></span>', 'ph-row') : ''}
         <h4>Repairs</h4>${tap('repair', '<span><b>Fix cracked screen</b><small>$899 with student discount</small></span>', 'ph-row')}
         <p class="ph-fine">Yaps are anonymous to players. Reports go to the server moderator with the text. Posts and messages clear when a campus empties.</p>`]
     },
@@ -357,6 +369,11 @@ export function phone({ send, voice, net, store, waypoint, share, clearKeys, men
     const kind = $('#ph-foot').dataset.op
     if (kind === 'quad') send('chat', { text, global: true })
     else op(kind, { id, text })
+  }
+  // Pages open on this computer only until the game launches.
+  const copyLink = (path) => {
+    const url = location.origin + path
+    navigator.clipboard?.writeText(url).then(() => toast('Link copied. It opens on this computer until launch.'), () => toast(url))
   }
   const later = () => setTimeout(paint, 60)
   function act(cmd) {
@@ -421,6 +438,13 @@ export function phone({ send, voice, net, store, waypoint, share, clearKeys, men
         album.remove(id)
         return back()
       }
+      case 'web': return window.open(b, '_blank', 'noopener')
+      case 'copy': return copyLink(b)
+      case 'houseVote': op('houseVote', { id: b }); break
+      case 'house':
+        waypoint({ ...sites[b], name: houseName(b) })
+        toast(houseName(b) + ' · Follow the gold marker')
+        return hide()
       case 'rejoin': return (location.search = '?room=' + (state.me.crew || net().room))
       case 'share': return share(data.code)
       case 'mic': voice.mute = !voice.mute; voice.update(); break
@@ -433,6 +457,7 @@ export function phone({ send, voice, net, store, waypoint, share, clearKeys, men
       case 'quiet': prefs.quiet = !prefs.quiet; save(); break
       case 'friendsOnly': op('friendsOnly', { on: !data.friendsOnly }); break
       case 'noise': menu('sound'); break
+      case 'unshare': return op('unshare')
       case 'repair': return toast('Card declined. Respectfully.')
       case 'menu': return menu(b)
     }
@@ -493,6 +518,7 @@ export function phone({ send, voice, net, store, waypoint, share, clearKeys, men
       }
       if (m.op === 'note') ping(m)
       if (m.op === 'oops') toast(m.text)
+      if (m.op === 'link') copyLink(m.path)
       if (m.op === 'line' && dial?.to === m.to) {
         for (const text of m.lines) {
           dial.lines.push([m.who, text])

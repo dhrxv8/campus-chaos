@@ -203,3 +203,9 @@
  .lens-bar{flex-wrap:wrap;gap:8px;bottom:22px}
  #lens .lens-bar button{min-width:70px;padding:7px 9px;font-size:13px}
 }
+.ph-crown{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 8px;padding:12px 14px;border-radius:18px 18px 18px 5px;background:linear-gradient(120deg,#ffd98a,#f7a93f)}
+.ph-crown small{grid-column:1/-1;color:#5a3a10!important}.ph-crown b{font-size:17px}
+.ph-house{display:flex;align-items:center;gap:9px;padding:9px 2px;border-bottom:1px solid var(--line)}
+.ph-house>i{width:20px;font-style:normal;font-weight:800;text-align:center;color:#b3431f}.ph-house>div{flex:1;min-width:0;display:grid}
+.ph-house u{height:5px;border-radius:3px;margin-top:5px;background:linear-gradient(var(--clay),var(--clay)) left/var(--v) 100% no-repeat #2a1c2a14}
+#phone .ph-house button{flex:none;padding:7px 10px;font-size:13px;font-variant-numeric:tabular-nums}

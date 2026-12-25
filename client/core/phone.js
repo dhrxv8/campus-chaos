@@ -7,6 +7,7 @@ import { sites, privateZone } from './world.js'
 import { safePoint } from '../geo/navigation.js'
 import { joinParty, leaveRoom } from './community.js'
 import { patrolTick, dispatch } from './patrol.js'
+import { houseName } from './houses.js'
 import { rumors, gossip, reasons, mom, sterling, posed } from './phone-lines.js'
 export { patrol } from './patrol.js'
 
@@ -29,9 +30,9 @@ export function initPhone(g) {
 }
 export const allow = (g, p, kind) => g.limiter.allow(keyOf(g, p), kind, g.clock())
 const keyOf = (g, p) => g.phone.handsets.get(p.id)?.key ?? p.id
-export function openHandset(g, p, key = p.id) {
+export function openHandset(g, p, key = p.id, voter = null) {
   const old = g.phone.saved.get(key)
-  const h = { key, view: null, next: 0, seen: 0, read: new Map(), friendsOnly: false, hidden: new Set(), blocked: new Map(), ...old && { friendsOnly: old.friendsOnly, hidden: old.hidden, blocked: old.blocked } }
+  const h = { key, voter, view: null, next: 0, seen: 0, read: new Map(), friendsOnly: false, hidden: new Set(), blocked: new Map(), ...old && { friendsOnly: old.friendsOnly, hidden: old.hidden, blocked: old.blocked } }
   g.phone.handsets.set(p.id, h)
   if (key !== p.id) g.phone.saved.set(key, h)
   if (g.phone.saved.size > 600) g.phone.saved.delete(g.phone.saved.keys().next().value)
@@ -153,7 +154,42 @@ function yapping(g, p, h, a) {
     h.hidden.add(post.key)
     g.tip(p, 'You won’t see yaps from that person.')
   }
+  // A shared yap's web page follows the yap: new replies appear, and a deleted or reported one comes down.
+  if (y.page) publish(g, y)
   f.rev++
+}
+// ---- Web pages for shared yaps (the server supplies g.shared, and only on the open campus) ----
+function publish(g, y) {
+  const up = g.phone.yaps.includes(y) && y.reports.size < 3 && score(y) > -5
+  const names = new Map(y.key ? [[y.key, 'OP']] : [])
+  const replies = y.replies.filter((r) => r.reports.size < 3).map((r) => {
+    if (!names.has(r.key)) names.set(r.key, 'Anon ' + (names.size + (y.key ? 0 : 1)))
+    return { who: names.get(r.key), text: r.text }
+  })
+  const slug = g.shared.save(y.page, up ? { text: y.text, at: Date.now() - (g.time - y.at) * 1000, score: score(y), campus: !y.key, replies } : null, y.key)
+  y.page = up ? slug : null
+}
+function share(g, p, h, a) {
+  if (!g.shared) return g.tip(p, 'Only open campus yaps can be shared.')
+  if (a.op === 'unshare') {
+    const n = g.shared.removeAll(h.key)
+    for (const y of g.phone.yaps) if (y.key === h.key) y.page = null
+    return g.tip(p, n ? 'Taken off the web: ' + n + '.' : 'None of your yaps are on the web.')
+  }
+  const y = g.phone.yaps.find((y) => y.id === a.id)
+  if (!y || !shown(g, h, y)) return g.tip(p, 'That yap is gone.')
+  if (!allow(g, p, 'share')) return g.tip(p, 'Give it a minute before sharing more.')
+  publish(g, y)
+  g.send(p, { t: 'phone', op: 'link', path: '/yap/' + y.page })
+}
+
+// ---- House of the month ----
+function castVote(g, p, h, a) {
+  if (!g.ballot) return g.tip(p, 'Play online to vote.')
+  if (!h.voter) return g.tip(p, 'Allow cookies for this site to vote. It keeps the count honest.')
+  if (!allow(g, p, 'ballot')) return g.tip(p, 'Slow down a little.')
+  if (g.ballot.vote(h.voter, str(a.id))) g.tip(p, houseName(a.id) + ' has your vote. You can change it until the month ends.')
+  g.phone.rev++
 }
 
 // ---- Direct messages ----
@@ -394,11 +430,12 @@ function page(g, p, h) {
         at: e.at, end: e.end, going: e.going.size, me: e.going.has(p.id),
       })),
     }
+  if (app === 'houses') return { ...base, ...(g.ballot ? g.ballot.standing(h.voter) : { closed: true }) }
   if (app === 'friends') return { ...base, people: everyone.map(row) }
   if (app === 'settings') return { ...base, friendsOnly: h.friendsOnly, blocked: [...h.blocked].map(([, name], i) => ({ i, name })) }
   return base
 }
-const apps = new Set(['yap', 'dm', 'quad', 'crew', 'party', 'friends', 'settings'])
+const apps = new Set(['yap', 'dm', 'quad', 'crew', 'party', 'friends', 'settings', 'houses'])
 export function phoneAction(g, p, a) {
   const h = g.phone.handsets.get(p.id), op = a.op
   if (!h) return
@@ -414,6 +451,8 @@ export function phoneAction(g, p, a) {
   if (['host', 'rsvp', 'go', 'cancel'].includes(op)) return partying(g, p, a)
   if (op === 'call') return call(g, p, a)
   if (op === 'crewSay') return crewSay(g, p, a)
+  if (op === 'yapShare' || op === 'unshare') return share(g, p, h, a)
+  if (op === 'houseVote') return castVote(g, p, h, a)
   if (op === 'snap') return snap(g, p, a.selfie === true)
   if (op === 'crewLeave') return leaveCrew(g, p)
   if (op === 'friendsOnly') h.friendsOnly = a.on === true

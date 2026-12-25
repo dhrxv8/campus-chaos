@@ -1,6 +1,7 @@
 import {opening} from './opening.js'
 import {cast} from '../core/story.js'
 import { grading, preference, presets } from './grading.js'
+import { houseName } from '../core/houses.js'
 import { imagery } from '../geo/imagery.js'
 import { blocked } from '../geo/navigation.js'
 import * as T from 'three'
@@ -588,6 +589,11 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
           const a = project(s.x, height(s.x, s.y) + 1.61 + Math.sin(t * 3) * 0.13, s.y)
           if (a.visible) label(ctx, a.x, a.y, '✦ Memory · N', '#73ffcb')
         }
+      const best = !insideRoom && sites[state.champion]
+      if (best && dist(p, best) < 60) {
+        const a = project(best.x, height(best.x, best.y) + 4.2, best.y)
+        if (a.visible) label(ctx, a.x, a.y, '♛ House of the month · ' + houseName(state.champion), '#ffdc74')
+      }
       // Crewmates too far away to draw still show which way they are.
       if (!insideRoom)
         for (const q of state.crew || []) {
