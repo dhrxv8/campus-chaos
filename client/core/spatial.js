@@ -1,7 +1,7 @@
 import { VOICE, dist, clamp } from './config.js'
 import { barrier } from './world.js'
 export function shared(a, b) {
-  return a.zone === b.zone && ((a.zone || '').startsWith('party:') || a.ride === b.id || b.ride === a.id)
+  return a.zone === b.zone && (/^(party|game):/.test(a.zone || '') || a.ride === b.id || b.ride === a.id)
 }
 export function levels(a, b, yaw = 0) {
   const d = dist(a, b),

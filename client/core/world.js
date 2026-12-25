@@ -21,12 +21,12 @@ export const sites = Object.fromEntries(places.map((s) => [s.id, s]))
 export const buildings = places.filter((p) => p.w)
 export const closest = (p, list = places) =>
   list.reduce((a, b) => (!a || dist(p, b) < dist(p, a) ? b : a), null)
-export const privateZone = (z) => !!z && (z.startsWith('party:') || z === 'lab')
+export const privateZone = (z) => !!z && (z.startsWith('party:') || z.startsWith('game:') || z === 'lab')
 export function barrier(a, b) {
   return a.zone !== b.zone && (privateZone(a.zone) || privateZone(b.zone))
 }
 export function region(p) {
-  return p.zone ? sites[p.zone]?.name || 'Apartment party' : closest(p).name
+  return p.zone ? sites[p.zone]?.name || (p.zone.startsWith('game:') ? 'Arcade' : 'Apartment party') : closest(p).name
 }
 export const fountain = { x: geo.fountain[0], z: geo.fountain[1], r: geo.fountain[2] }
 export const readingTables = [-2, -1, 0, 1, 2].map((i) => ({ x: 3.061 * i, z: -3.029 }))
@@ -45,7 +45,7 @@ export const door = (z) => sites[z] || sites.loft
 // Indexed like SPEED. Longboards coast and cars take time to change direction.
 export const handling=[null,[4.5,3.9,8,9],[3.6,1.7,5.1,6],[3.2,2.5,7.1,8],[2.6,3.4,5.5,7.5],[1.87,2.1,3.75,6.2]]
 export function move(p, input, dt) {
-  if (p.ride) return
+  if (p.ride || p.zone?.startsWith('game:')) return
  if(p.seated!=null){if(!input.x&&!input.y)return; p.seated=null}
   const mag = Math.max(1, Math.hypot(input.x, input.y))
   const speed = p.zone

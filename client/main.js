@@ -14,6 +14,7 @@ import { closest, region, sites,places,mapSite } from './core/world.js'
 import { W, H, TICK, dist, MODES } from './core/config.js'
 import { options, curb } from './core/streets.js'
 import { missions } from './core/missions.js'
+import { arcade } from './arcade-ui.js'
 import { $, initIcons, show, close, hud, btn, toast, escape, icon } from './ui.js'
 const store = (key, v) => {
   try {
@@ -59,6 +60,7 @@ const open = () => $('#dialog').open,
   send = (t, props = {}) => net?.send({ t, ...props })
 const voice = new Voice(send)
 const axes = controls(send, voice, menu)
+const games = arcade(scene3, send, { url, toast })
 const guest =
   store('guest') || globalThis.crypto?.randomUUID?.() || String(Math.random()).slice(2) + Date.now()
 store('guest', guest)
@@ -103,6 +105,7 @@ function receive(m) {
     return
   }
   voice.message(m)
+  if (m.t === 'match') return games.message(m)
   if (['offline', 'reject'].includes(m.t)) {
     voice.stop()
     close()
@@ -210,6 +213,7 @@ $('#join').onsubmit = (e) => {
       guest,
       room: $('#inviteField').hidden ? '' : $('#room').value,
       party: url.get('party'),
+      match: url.get('match'),
       save: store('solo'),
     },
     receive,
@@ -220,7 +224,7 @@ const help = () =>
     'How to play',
     `<p>Hang out on Palm Walk, beat the bell and find your people. Murdock Lecture Hall is west of Palm Walk.</p>
 <div class="tile"><div><kbd>WASD</kbd> Move · <kbd>Shift</kbd> Sprint or brake</div><div><kbd>E</kbd> Enter or leave · <kbd>Space</kbd> Action</div>
-<div><kbd>Q</kbd> Jump · <kbd>F</kbd> Sit on a bench</div><div>Drag to look · Arrow keys to orbit · Scroll to zoom · H to reset</div><div><kbd>Enter</kbd> Nearby · Shift + Enter campus chat</div><div><kbd>V</kbd> Talk · <kbd>M</kbd> Mute · <kbd>P</kbd> People</div><div><kbd>C</kbd> Social · <kbd>N</kbd> Notes · <kbd>1–6</kbd> Emotes · <kbd>7</kbd> Signature</div><div><kbd>B</kbd> Map · <kbd>J</kbd> Missions · <kbd>Esc</kbd> Menu</div></div><p>Follow the gold marker. Cool off under palms or duck inside when your heat meter fills.</p>` +
+<div><kbd>Q</kbd> Jump · <kbd>F</kbd> Sit on a bench</div><div>Drag to look · Arrow keys to orbit · Scroll to zoom · H to reset</div><div><kbd>Enter</kbd> Nearby · Shift + Enter campus chat</div><div><kbd>V</kbd> Talk · <kbd>M</kbd> Mute · <kbd>P</kbd> People</div><div><kbd>C</kbd> Social · <kbd>N</kbd> Notes · <kbd>1–6</kbd> Emotes · <kbd>7</kbd> Signature</div><div><kbd>G</kbd> Mini games · <kbd>B</kbd> Map · <kbd>J</kbd> Missions · <kbd>Esc</kbd> Menu</div></div><p>Follow the gold marker. Cool off under palms or duck inside when your heat meter fills.</p>` +
       btn('close', 'Got it', 'primary'),
   )
 function people() {
@@ -271,6 +275,10 @@ function menu(a) {
       break
     case 'prev':
       choose(look - 1)
+      break
+    case 'games':
+      close()
+      games.menu(state, net)
       break
     case 'dice':
       $('#nick').value = nickname()
@@ -387,6 +395,7 @@ function menu(a) {
         'Campus menu',
         btn('close', 'Resume', 'primary') +
           btn('social', 'Campus life') +
+          btn('games', 'Mini games') +
           btn('missions', 'Missions') +
           btn('map', 'Campus map') +
           btn('scores', 'Leaderboards') + (scene3?btn('graphics','Graphics · '+scene3.quality()):'') +
@@ -489,6 +498,7 @@ window.addEventListener('blur', () => {
 })
 window.addEventListener('keyup', (e) => {
   keys.delete(e.code)
+  games.keyup(e)
   if (e.code === 'KeyV') voice.press(false)
 })
 window.addEventListener('keydown', (e) => {
@@ -515,6 +525,7 @@ window.addEventListener('keydown', (e) => {
     return
   }
   const k = e.code
+  if (games.key(e)) return
   keys.add(k)
   if (e.repeat) return
   if (k === 'KeyV') {
@@ -529,6 +540,7 @@ window.addEventListener('keydown', (e) => {
       toast(voice.mute ? 'Mic muted' : 'Mic ready')
     }
   }
+  if (k === 'KeyG') menu('games')
   if (k === 'KeyC') menu('social')
   if (k === 'KeyN') menu('pins')
   if (/^Digit[1-6]$/.test(k)) send('emote', { i: +k.at(-1) })
@@ -557,7 +569,7 @@ window.addEventListener('keydown', (e) => {
 })
 setInterval(() => {
   if (!net) return
-  if (!state || open() || !$('#chatbox').hidden) return send('input', { x: 0, y: 0 })
+  if (!state || open() || state.me.match || games.open() || !$('#chatbox').hidden) return send('input', { x: 0, y: 0 })
   const { x, y, run,touchSprint } = axes(keys, scene3)
   const steer = state.me.vehicle >= 3 && !state.me.ride && Math.abs(y) > 0.4 && scene3
   if(steer){
@@ -602,6 +614,7 @@ function frame(ms) {
   state.yaw = scene3?.yaw() || 0
   voice.tick(state)
   state.pinpoint = point
+  games.frame(state, net, bubbles)
   if (scene3) scene3.draw(state, t, look, keys)
   else draw(state, t)
   if (ms - lastHud > 140) {

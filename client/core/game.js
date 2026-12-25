@@ -15,6 +15,7 @@ import {
   eventAction,
   missionState,
 } from './missions.js'
+import { initArcade, matchAction, arcadeTick, arcadeState, leaveMatch } from './arcade.js'
 export const idle = () => ({ x: 0, y: 0, run: false })
 export class Game {
   constructor(send) {
@@ -26,6 +27,7 @@ export class Game {
     daily(this)
     initMissions(this)
     this.parked = garage()
+    initArcade(this)
   }
   add(id, data) {
     const look = clamp(Number.isFinite(data.look) ? data.look | 0 : 0, 0, 5)
@@ -68,6 +70,7 @@ export class Game {
     return p
   }
   remove(p) {
+    leaveMatch(this, p)
     leave(this, p)
     drop(this, p)
     leaveRoom(this, p)
@@ -79,6 +82,9 @@ export class Game {
     this.send(p, { t: 'tip', text })
   }
   action(p, a) {
+    if (a.t === 'match') return matchAction(this, p, a)
+    // Seated or watching, only social actions pass. Everything else belongs to the campus.
+    if (p.match && !['chat', 'emote', 'friend', 'scores', 'input'].includes(a.t)) return
     if(a.t==='jump' && !p.ride&&!p.vehicle&&p.seated==null&&p.energy>3&&this.time-(p.jumpAt??-1)>.8){p.jumpAt=this.time;p.energy-=2}
     if(a.t==='sit'){
       if(p.seated!=null){p.seated=null;return}
@@ -151,6 +157,7 @@ if (dodge(this, p, dt)) return
       move(p, { x: x * 0.3, y: y * 0.3 }, dt)
     })
     tasks(this, dt)
+    arcadeTick(this, dt)
   }
   snapshot(p, publicActors) {
     const near = (q) => Math.abs(q.x - p.x) < VIEW && Math.abs(q.y - p.y) < VIEW
@@ -207,6 +214,7 @@ if (dodge(this, p, dt)) return
       me,
       ...socialState(this, p),
       ...missionState(this, p),
+      ...arcadeState(this, p),
       parked: p.zone ? [] : this.parked.filter(near),
       players: [...this.players.values()].filter((q) => p !== q && near(q) && visible(p, q)).map(pub),
       npcs: p.zone ? [] : this.npcs.filter(near).map(pub),

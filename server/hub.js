@@ -1,5 +1,6 @@
 import { pack } from '../client/core/wire.js'
 import { joinParty } from '../client/core/community.js'
+import { resume, joinMatch } from '../client/core/arcade.js'
 import { pair, voiceMessage } from './voice.js'
 import { randomBytes } from 'node:crypto'
 import { Game, idle } from '../client/core/game.js'
@@ -53,13 +54,17 @@ export class Hub {
     }
     const p = room.g.add(unique(), data),
       session = { cache: {}, p, room, ws, guest, ip, last: this.frame }
+    const key = ws.identity ?? data.guest
+    if (typeof key === 'string') room.g.keys.set(p, key)
     const saving=this.profiles?.attach(ws.identity,p)
     if (!room.clients.size) room.host = p.id
     room.clients.set(p.id, session)
     this.sessions.set(ws, session)
     room.g.host = room.host
     transmit(ws, { t: 'welcome', id: p.id, room: room.code, saving:!!saving })
-    if (typeof data.party === 'string' && data.party) joinParty(room.g, p, data.party)
+    if (resume(room.g, p)) return
+    if (typeof data.match === 'string' && data.match) joinMatch(room.g, p, data.match)
+    else if (typeof data.party === 'string' && data.party) joinParty(room.g, p, data.party)
   }
   leave(ws) {
     const s = this.sessions.get(ws)

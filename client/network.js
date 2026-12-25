@@ -54,14 +54,14 @@ export function local(profile, notify) {
     notify(latest)
   }
   function sample() {
-    if (document.querySelector('dialog').open) return latest
+    if (document.querySelector('dialog').open && !latest.match) return latest
     const me = renderPlayer(latest.me, p.input, ((performance.now() - received) * TICK) / 1000)
     return animateSnapshot(latest, old, received, me)
   }
   g.tick(0)
   tick()
   const timer = setInterval(() => {
-    if (!document.querySelector('dialog').open) {
+    if (!document.querySelector('dialog').open || latest.match) {
       g.tick(1 / TICK)
       tick()
     }
@@ -141,6 +141,7 @@ export function connect(profile, notify) {
         room: profile.room,
         guest: profile.guest,
         party: profile.party,
+        match: profile.match,
       }),
     )
   ws.onclose = fallback
