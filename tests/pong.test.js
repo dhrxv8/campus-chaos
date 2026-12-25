@@ -288,3 +288,42 @@ test('pong: a silent player never stalls or ends the match for the other', () =>
   assert.ok(turns >= 3)
   assert.ok(m.play.stage !== 'over' || m.play.winner === 0)
 })
+test('pong: two players and a watcher see one match through the real hub, and a silent player hands over', async () => {
+  const { Hub } = await import('../server/hub.js'), { socket } = await import('./network.test.js')
+  const hub = new Hub(), all = ['Ann', 'Bob', 'Cy'].map((name, i) => socket(hub, { name, guest: 'abc'[i].repeat(20) })), [ann, bob, cy] = all
+  const last = (ws) => ws.msgs.findLast((x) => x.t === 'state'), say = (ws, op, data = {}) => hub.message(ws, { t: 'match', op, ...data })
+  say(ann, 'create', { game: 'pong' })
+  hub.tick()
+  const { code } = last(ann).match
+  say(bob, 'join', { code })
+  say(cy, 'watch', { code })
+  say(ann, 'start')
+  hub.tick()
+  assert.deepEqual(all.map((w) => last(w).match.you).slice(0, 2), [0, 1])
+  assert.equal(last(cy).match.watchers.length, 1)
+  const threw = [0, 0]
+  let id = null, away = false, done = false
+  for (let i = 0; i < 900 * 20 && !done; i++) {
+    hub.tick()
+    const p = last(ann).play
+    assert.deepEqual(last(bob).play, p)
+    assert.deepEqual(last(cy).play, p)
+    done = last(ann).match.phase === 'done'
+    away ||= last(ann).match.seats[1].away
+    // Bob throws twice, then his tab goes quiet for good. Ann plays to the end.
+    const seat = p.seat
+    if (done || p.stage !== 'aim' || (seat === 1 && threw[1] >= 2)) continue
+    const key = p.since + ':' + seat
+    if (key === id) continue
+    id = key
+    threw[seat]++
+    hub.message(cy, { t: 'match', op: 'act', type: 'throw', x: 0, p: 0.5 })
+    assert.equal([...hub.rooms.values()][0].g.matches.get(code).play.stage, 'aim', 'a watcher cannot throw')
+    const a = solve(spot(seat, 2), team(seat), p.cups[1 - seat].find((c) => c[3])?.slice(0, 2) || [0, 0], false)
+    say(all[seat], 'act', { type: 'throw', x: a.x, p: a.p })
+  }
+  assert.ok(done, 'the match ends')
+  assert.ok(threw[0] > 2 && threw[1] === 2)
+  assert.ok(away, 'a bot steps in for Bob')
+  assert.ok(last(bob).match, 'Bob is still in the match, not thrown out')
+})
