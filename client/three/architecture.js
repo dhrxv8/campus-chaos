@@ -56,33 +56,31 @@ function hayden(o, s, m) {
   box(o, 0, 1.694, -d / 2, w - 0.583, 3.321, d - 0.522, m.glass)
   box(o, 0, 5.434, -d / 2, w - 0.267, 4.511, d - 0.243, m.concrete)
   box(o, 0, 3.285, -d / 2, w + 0.288, 0.156, d + 0.294, stone)
-  box(o, 0, 7.767, -d / 2, w + 1.754, 0.144, d + 1.754, cream)
-  box(o, 0, 7.938, -d / 2, w + 1.877, 0.175, d + 1.877, stone)
-  box(o, 0, 8.049, -d / 2, w + 1.896, 0.059, d + 1.896, 0x938975)
+  // Roof slab: a broad flat eave carried on closely spaced ribs, about three metres past the walls.
+  const outX = 0.71, outZ = 1.3
+  box(o, 0, 7.767, -d / 2, w + outX * 2, 0.12, d + outZ * 2, 0xe9dcc0)
+  box(o, 0, 7.938, -d / 2, w + outX * 2 + 0.06, 0.3, d + outZ * 2 + 0.12, 0xe6d8bb)
+  box(o, 0, 8.105, -d / 2, w + outX * 2 + 0.08, 0.05, d + outZ * 2 + 0.16, 0xf4ecda)
   box(o, 0, 8.25, -d / 2, w * 0.62, 0.49, d * 0.64, m.concrete)
+  // Photos: precast piers run from pavement to eave every seven metres. Between them hangs one
+  // pierced concrete screen per bay with a dark slot on either side, over a recessed glass storey.
   faces(o, w, d, (f, width, i) => {
-    const bays = width > 9 ? 7 : 4,
-      dx = width / bays
+    const long = i % 2 === 1, bays = long ? 14 : 8, dx = width / bays, deep = long ? 0.55 : 1, out = long ? outX : outZ
+    const px = long ? 0.42 : 0.22
+    box(f, 0, 5.42, 0.01, width - 0.1, 4.3, 0.06, dark)
     for (let j = 0; j < bays; j++) {
       const x = (j + 0.5) * dx - width / 2
-      box(f, x, 5.421, 0.005, dx - 0.055, 4.112, 0.124, rand() < 0.16 ? m.lit : m.glass)
-      box(f, x, 5.406, 0.253, dx - 0.196, 4.16, 0.162, m.screen)
-      for (const h of [3.353, 7.47]) box(f, x, h, 0.236, dx - 0.17, 0.084, 0.292, stone)
-      box(f, x, 7.592, 0.041, dx - 0.08, 0.182, 0.096, m.lit)
+      box(f, x, 5.4, 0.16 * deep, dx * 0.74, 4.26, 0.2 * deep, m.screen)
+      for (const h of [3.29, 4.7, 6.1, 7.52]) box(f, x, h, 0.2 * deep, dx * 0.75, 0.06, 0.2 * deep, stone)
       box(f, x, 1.756, -0.193, dx - 0.044, 3.02, 0.06, j % 5 === 3 ? m.lit : m.glass)
       for (const k of [-1, 0, 1]) box(f, x + (k * dx) / 3, 1.763, -0.141, 0.028, 3.021, 0.053, dark)
     }
     for (let j = 0; j <= bays; j++) {
       const x = j * dx - width / 2
-      box(f, x, 3.866, 0.012, 0.229, 7.71, 0.496, stone)
-      box(f, x, 0.323, 0.015, 0.266, 0.646, 0.523, 0x695e53)
+      box(f, x, 3.86, 0.24 * deep, px, 7.72, 0.72 * deep, 0xdccbaa)
     }
-    for (let i = 0; i < Math.ceil((width + 1.8) / 0.322); i++) {
-      const x = i * 0.322 - width / 2 - 0.76
-      box(f, x, 7.641, 0.538, 0.052, 0.169, 0.707, stone)
-      box(f, x, 7.931, 0.944, 0.195, 0.109, 0.011, 0x73645c)
-    }
-    box(f, 0, 7.602, 0.824, width + 1.7, 0.079, 0.142, cream)
+    // Ribs under the eave, three to a bay, tapering outwards.
+    for (let j = 0; j <= bays * 3; j++) box(f, (j * dx) / 3 - width / 2, 7.62, out / 2, long ? 0.16 : 0.085, 0.2, out * 0.96, 0xe0d0ae)
     box(f, 0, 2.773, -0.073, width, 0.22, 0.153, steel)
     box(f, 0, 2.936, -0.072, width, 0.043, 0.149, dark)
   })

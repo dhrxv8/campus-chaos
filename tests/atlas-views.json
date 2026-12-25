@@ -127,5 +127,12 @@
  {"id": "st2-lot-eye", "name": "Parking lot at eye level", "eye": [33.424809, -111.928008, 1.7], "aim": [33.425185, -111.928068, 0.8], "fov": 65, "clear": false},
  {"id": "st2-rio", "name": "Rio Salado Parkway", "eye": [33.42865, -111.934, 1.7], "aim": [33.429, -111.932, 2.5], "fov": 65, "clear": false},
  {"id": "st2-mall", "name": "Orange Mall furniture", "eye": [33.417972, -111.93519, 1.7], "aim": [33.418058, -111.934726, 1.5], "fov": 65, "clear": false},
- {"id": "st2-night", "name": "Rural Road at University Drive at night", "eye": [33.42253, -111.926072, 1.7], "aim": [33.422934, -111.926416, 3], "fov": 65, "clear": false, "hour": 21}
+ {"id": "st2-night", "name": "Rural Road at University Drive at night", "eye": [33.42253, -111.926072, 1.7], "aim": [33.422934, -111.926416, 3], "fov": 65, "clear": false, "hour": 21},
+ {"id": "lm-gam-ne", "name": "Gammage from the north-east walk", "eye": [33.416616, -111.937547, 2.2], "aim": [33.416399, -111.937839, 7], "fov": 80, "clear": true},
+ {"id": "lm-gam-arch", "name": "Gammage arcade up close", "eye": [33.415952, -111.938545, 1.7], "aim": [33.416096, -111.938304, 9], "fov": 78, "clear": true},
+ {"id": "lm-hay-sw", "name": "Hayden Library from the south-west", "eye": [33.418505, -111.935052, 2.2], "aim": [33.418794, -111.934691, 8], "fov": 75, "clear": true},
+ {"id": "lm-hay-air", "name": "Hayden Library from the air", "eye": [33.418073, -111.9355, 45], "aim": [33.418938, -111.934812, 0], "fov": 62, "clear": true},
+ {"id": "lm-hay-pit", "name": "Hayden Library west court", "eye": [33.418707, -111.935259, 14], "aim": [33.419068, -111.935259, 0], "fov": 75, "clear": true},
+ {"id": "lm-hay-court", "name": "Hayden Library west court gate", "eye": [33.418577, -111.935242, 2], "aim": [33.418866, -111.935276, 3], "fov": 72, "clear": true},
+ {"id": "lm-hay-beacon", "name": "Beacon of Knowledge", "eye": [33.419356, -111.935276, 2], "aim": [33.419155, -111.935276, 3], "fov": 70, "clear": true}
 ]

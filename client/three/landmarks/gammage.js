@@ -8,7 +8,7 @@ const clay = 0xd39a78, pale = 0xe6bb9d, rose = 0xc98a6c, bronze = 0x4a3a30
 export function gammage(root, height, m, name) {
   // The hall is built of rose-buff brick, paler than the campus standard.
   const buff = m.clay.clone()
-  buff.color.setRGB(1.5, 1.72, 1.8)
+  buff.color.setRGB(1.5, 1.95, 1.85)
   m = { ...m, clay: buff }
   const X = 565.1, Z = 1343.9, R = 22.7, x2 = 579.6, z2 = 1330, r2 = 14.8, EAVE = 10.45
   const o = group(root), y0 = height(X, Z) - 0.1
@@ -28,14 +28,14 @@ export function gammage(root, height, m, name) {
   cyl(o, X, 14.88, Z, 13.7, 13.7, 0.06, 0xf0e2cb, 64)
   const stage = group(o, X + 10.3, 0, Z - 11.3)
   stage.rotation.y = -Math.PI / 4 + 0.05
-  box(stage, 0, 7, 0, 20.4, 14, 10.6, m.clay)
+  box(stage, 0, 7, 0, 20.4, 14, 10.6, 0xd58f6c)
   box(stage, 0, 14.1, 0, 20.7, 0.3, 10.9, pale)
-  box(stage, 1.5, 14.9, -5.4, 6.3, 1.6, 5, m.clay)
+  box(stage, 1.5, 14.9, -5.4, 6.3, 1.6, 5, 0xd58f6c)
   box(stage, 1.5, 15.75, -5.4, 6.5, 0.12, 5.2, pale)
   // Stepped plinth. It ends inside the eave line, which is also the collision outline.
   cyl(o, X, -0.35, Z, R - 0.12, R - 0.12, 1.1, m.concrete, 100)
   cyl(o, X, 0.1, Z, R - 0.5, R - 0.5, 0.5, rose, 100)
-  cyl(o, x2, -0.35, z2, r2 - 0.12, r2 - 0.12, 1.1, m.concrete, 68)
+  cyl(o, x2, -0.55, z2, r2 - 0.12, r2 - 0.12, 1.1, m.concrete, 68)
   const base = 0.35
 
   function drum(cx, cz, r, wall, count, skip, lobby) {
@@ -47,7 +47,7 @@ export function gammage(root, height, m, name) {
       const bay = group(o, cx, 0, cz)
       bay.rotation.y = t
       // Column: square base, shaft with entasis, collar where the arches spring.
-      const spring = EAVE - 0.5 - hole
+      const spring = EAVE - 1.05 - hole
       cyl(bay, 0, base + 0.12, front, 0.3, 0.33, 0.24, pale, 12)
       cyl(bay, 0, (base + 3.6) / 2 + 0.1, front, 0.2, 0.185, 3.6 - base, pale, 12)
       cyl(bay, 0, (3.6 + spring) / 2 + 0.05, front, 0.135, 0.2, spring - 3.5, pale, 12)
@@ -60,6 +60,13 @@ export function gammage(root, height, m, name) {
         }
         const [u0, h0] = edge(k / K), [u1, h1] = edge((k + 1) / K), top = EAVE - 0.12
         for (const d of [front + 0.16, front - 0.16]) shell.quad(at(t + u0, d, h0), at(t + u1, d, h1), at(t + u1, d + 0.12, top), at(t + u0, d + 0.12, top), pale)
+        // Photos show each head as nested drapes: three more curtains step back and down behind the arch.
+        for (let q = 1; q < 4; q++) {
+          const g = 1 - q * 0.13, d = front - 0.12 - q * 0.24, y = (h) => spring - q * 0.16 + (h - spring) * g
+          const s0 = (s * mix(0.13, half + 0.01, k / K)) / front, s1 = (s * mix(0.13, half + 0.01, (k + 1) / K)) / front
+          shell.quad(at(t + s0, d, y(h0)), at(t + s1, d, y(h1)), at(t + s1, d, y(h1) + 0.62), at(t + s0, d, y(h0) + 0.62), q % 2 ? 0xd9a184 : 0xe9bda0)
+          shell.quad(at(t + s0, d - 0.12, y(h0)), at(t + s0, d + 0.1, y(h0)), at(t + s1, d + 0.1, y(h1)), at(t + s1, d - 0.12, y(h1)), 0xf0cdb2)
+        }
         shell.quad(at(t + u0, front - 0.16, h0), at(t + u0, front + 0.16, h0), at(t + u1, front + 0.16, h1), at(t + u1, front - 0.16, h1), 0xf0cdb2)
       }
       cyl(bay, 0, spring + (EAVE - spring) / 2, front, 0.16, 0.135, EAVE - spring, pale, 8)
@@ -84,16 +91,47 @@ export function gammage(root, height, m, name) {
       box(bay, 0, base + 0.08, wall, w, 0.16, 0.16, rose)
       if (door) for (const k of [-0.05, 0.05]) box(bay, k * w, base + 0.85, wall + 0.09, 0.03, 0.42, 0.04, 0xe0c48c)
       shell.quad(at(t - step / 2, wall - 0.2, 3.5), at(t + step / 2, wall - 0.2, 3.5), at(t + step / 2, wall + 1.25, 3.62), at(t - step / 2, wall + 1.25, 3.62), 0xb98264)
-      shell.quad(at(t - step / 2, wall + 1.25, 3.62), at(t + step / 2, wall + 1.25, 3.62), at(t + step / 2, wall + 1.32, 4.18), at(t - step / 2, wall + 1.32, 4.18), clay)
-      shell.quad(at(t - step / 2, wall - 0.3, 4.02), at(t + step / 2, wall - 0.3, 4.02), at(t + step / 2, wall + 1.3, 4.02), at(t - step / 2, wall + 1.3, 4.02), rose)
-      box(bay, 0, 4.56, wall + 1.3, w * 1.09, 0.06, 0.08, bronze)
-      for (let k = 0; k < 6; k++) box(bay, ((k + 0.5) / 6 - 0.5) * w * 1.07, 4.36, wall + 1.3, 0.03, 0.4, 0.03, bronze)
+      // The grand tier swells into a rounded balcony between every pair of columns.
+      const N = 8, bow = (q) => wall + 1.25 + 1.05 * Math.sqrt(Math.max(0, 1 - (2 * q - 1) ** 2)), ang = (q) => t + (q - 0.5) * step
+      for (let k = 0; k < N; k++) {
+        const a = ang(k / N), b = ang((k + 1) / N), p = bow(k / N), q = bow((k + 1) / N)
+        shell.quad(at(a, p, 3.62), at(b, q, 3.62), at(b, q + 0.05, 4.5), at(a, p + 0.05, 4.5), 0xe0a88a)
+        shell.quad(at(a, wall + 1.2, 3.62), at(b, wall + 1.2, 3.62), at(b, q, 3.62), at(a, p, 3.62), 0xb98264)
+        shell.quad(at(a, wall - 0.3, 4.02), at(b, wall - 0.3, 4.02), at(b, q, 4.02), at(a, p, 4.02), rose)
+        shell.quad(at(a, p - 0.08, 4.52), at(b, q - 0.08, 4.52), at(b, q + 0.09, 4.52), at(a, p + 0.09, 4.52), pale)
+      }
       // Upper lobby doors in every second bay.
       if (i % 2) box(bay, 0, 5.25, wall - 0.02, 1, 2.1, 0.14, m.lit)
     }
   }
   drum(X, Z, R, 18.6, 50, (x, z) => inside(x, z, x2, z2, r2 - 0.4), true)
-  drum(x2, z2, r2, 13, 33, (x, z) => inside(x, z, X, Z, R - 0.2), false)
+  // The stage end has no columns. Published photos show one plain sweep of brick from eave to a
+  // scalloped plaster lip, a thin ribbon of windows under it, and stairs between two planters.
+  {
+    const n = 120, wall = r2 - 0.25, low = wall - 0.3, lip = 3.7, at = (t, d, y) => [x2 + Math.sin(t) * d, y, z2 + Math.cos(t) * d]
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * TAU, b = ((i + 1) / n) * TAU, t = (a + b) / 2
+      if (inside(x2 + Math.sin(t) * wall, z2 + Math.cos(t) * wall, X, Z, R - 0.6)) continue
+      curtain.quad(at(a, wall, lip), at(b, wall, lip), at(b, wall, EAVE + 0.3), at(a, wall, EAVE + 0.3))
+      curtain.quad(at(a, low, base - 0.6), at(b, low, base - 0.6), at(b, low, 3), at(a, low, 3))
+      shell.quad(at(a, low - 0.12, 3), at(b, low - 0.12, 3), at(b, low - 0.12, lip), at(a, low - 0.12, lip), 0x2e3a48)
+      // Two scallops to a segment.
+      for (let k = 0; k < 6; k++) {
+        const u = a + ((b - a) * k) / 6, v = a + ((b - a) * (k + 1)) / 6, h = (q) => lip - 0.02 - 0.34 * Math.sin(((i % 2) + q / 6) * Math.PI / 2)
+        shell.quad(at(u, wall + 0.28, h(k)), at(v, wall + 0.28, h(k + 1)), at(v, wall + 0.28, lip + 0.16), at(u, wall + 0.28, lip + 0.16), 0xe3a68a)
+      }
+      shell.quad(at(a, wall - 0.05, lip + 0.16), at(b, wall - 0.05, lip + 0.16), at(b, wall + 0.28, lip + 0.16), at(a, wall + 0.28, lip + 0.16), pale)
+    }
+    const door = group(o, x2, 0, z2)
+    door.rotation.y = Math.PI * 0.75
+    box(door, 0, 1.5, low + 0.02, 3.6, 2.3, 0.16, 0x3a2a24)
+    for (let k = -2; k <= 2; k++) box(door, k * 0.68, 1.45, low + 0.12, 0.6, 2.1, 0.05, k % 2 ? m.lit : m.glass)
+    for (let k = 0; k < 5; k++) box(door, 0, 0.35 - k * 0.12 - 0.2, low + 0.7 + k * 0.32, 6.4, 0.4, 0.34, k % 2 ? 0xd39a78 : 0xc98a6c)
+    for (const k of [-1, 1]) {
+      box(door, k * 4, 0.55, low + 0.9, 1.5, 1.5, 1.6, 0xdba084); box(door, k * 4, 1.32, low + 0.9, 1.64, 0.12, 1.74, pale)
+      for (let j = 0; j < 5; j++) mesh(door, globe, 0x5f8a3c, k * 4 + Math.sin(j * 2.4) * 0.45, 1.6 + (j % 2) * 0.15, low + 0.9 + Math.cos(j * 2.4) * 0.45, 0.42, 0.34, 0.42)
+    }
+  }
   shell.add(o, 'Gammage arcade')
   curtain.add(o, 'Gammage brick drapery')
 
@@ -123,9 +161,12 @@ export function gammage(root, height, m, name) {
       if (i % 2 === 0 && i > 0) {
         const y = 1.72
         cyl(q, 0, 0.75, 0, 0.035, 0.05, 1.3, bronze, 6)
-        const hoop = mesh(q, new T.TorusGeometry(0.44, 0.04, 5, 18), bronze, 0, y, 0)
+        const hoop = mesh(q, new T.TorusGeometry(0.4, 0.045, 6, 20), 0xa06a34, 0, y, 0)
         hoop.rotation.y = Math.PI / 2
         hoop.castShadow = false
+        // Bronze tube arches spring from parapet to parapet over each lamp.
+        const arc = mesh(q, new T.TorusGeometry(1.36, 0.06, 7, 20, Math.PI), 0xa06a34, 0, 0.75, 0)
+        arc.rotation.y = Math.PI / 2
         mesh(q, globe, m.lit, 0, y, 0, 0.23, 0.23, 0.23).castShadow = false
       }
       const drop = c.y - 0.4 - (height(c.x, c.z) - y0)
