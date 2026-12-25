@@ -73,8 +73,11 @@ function finial(o, x, y, z, k = 1) {
   for (const [h, r] of [[0.34, 0.085], [0.47, 0.055]]) ball(o, x, y + h * k, z, r * k, r * 0.75 * k, r * k, hex)
   cyl(o, x, y + 0.6 * k, z, 0.006, 0.03 * k, 0.3 * k, hex, 8)
 }
+export const panes = { material: null }
 export function oldMain(o, s, m) {
-  const { rock, glass, lit } = m
+  const { rock, lit } = m
+  // Rooms light up after sunset; campus.js sets the level.
+  const glass = m.glass, warm = (panes.material ||= Object.assign(m.glass.clone(), { emissive: new T.Color(0xffb45e), emissiveIntensity: 0 }))
   // Sandstone and brick: a dusty red, less orange than the common brick.
   const clay = m.clay.clone()
   clay.color.set(0xf2d6bd)
@@ -85,7 +88,7 @@ export function oldMain(o, s, m) {
   const d = s.h - 2.26,
     sides = [-1, 1],
     rand = rng(234)
-  const wnd = () => (rand() > 0.946 ? lit : glass)
+  const wnd = () => (rand() > 0.42 ? warm : glass)
   const eave = 5.38,
     red = 0x80351e,
     ledge = 0x965336,
@@ -179,9 +182,9 @@ export function oldMain(o, s, m) {
   }
   // Recessed, two-storey porch, with a shallow bowed balustrade.
   for (const side of sides) {
-    sash(o, side * 1.539, 1.347, 0.033, 0.762, 1.006, glass, true)
+    sash(o, side * 1.539, 1.347, 0.033, 0.762, 1.006, warm, true)
     sash(o, side * 1.657, 3.471, 0.028, 0.44, 1.387, glass)
-    sash(o, side * 0.225, 3.38, 0.015, 0.369, 1.453, glass)
+    sash(o, side * 0.225, 3.38, 0.015, 0.369, 1.453, warm)
   }
   // Blind brick arch in the middle, between two arched pairs of teal doors.
   arch(o, 0, 2.3, 0.05, 0.36, 0.1, 0.1, ledge, 13)
@@ -236,7 +239,7 @@ export function oldMain(o, s, m) {
   }
   const tower = group(o, 0, 5.372, 0.52)
   box(tower, 0, 0.567, -0.783, 1.842, 1.133, 1.633, clay)
-  for (const x of [-0.469, 0, 0.469]) sash(tower, x, 0.133, 0.032, 0.262, 0.654, glass, true)
+  for (const x of [-0.469, 0, 0.469]) sash(tower, x, 0.133, 0.032, 0.262, 0.654, x ? glass : warm, true)
   // Pediment with a dark red face and copper edges, on a small gabled roof.
   box(tower, 0, 1.15, -0.73, 2.02, 0.1, 1.85, red)
   peak(tower, 0, 1.2, 0.06, 1.98, 0.66, 1.8, 0x6d2a22)

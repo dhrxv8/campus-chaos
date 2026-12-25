@@ -33,3 +33,20 @@ export const cleared=[[791.7,957,813.4,1024],[785,957,820.3,1001]]
 export const palmRows=[[779.5,783.8,12.4],[820.4,824.4,12.4],[826,828,5.6]]
 // Lantern posts beside the two long walks.
 export const lanterns=[958.7,966.4,973.8,981.6,989.1,996.8].flatMap(z=>[[789.62,z,-1],[814.92,z,1]])
+// Gammage forecourt. The two round pools are in the aerial photo; the raised beds and the poles for
+// string lights are set dressing on the apron. Angles are measured from the south-west front.
+export const gammage={x:565.1,z:1343.9,pools:[[524.24,1340.22,3.98],[570.17,1385.23,3.98]],beds:[[-.98,-.36],[.36,.98]],inner:24.5,outer:26.3,lift:.34,
+ poles:[-.875,-.525,-.2,.2,.525,.875]}
+export const around=(k,r)=>{const t=k-Math.PI/4;return[gammage.x+Math.sin(t)*r,gammage.z+Math.cos(t)*r]}
+export const inBed=(x,z,pad=0)=>{
+ const r=Math.hypot(x-gammage.x,z-gammage.z)
+ if(r<gammage.inner+pad||r>gammage.outer-pad)return false
+ let k=Math.atan2(x-gammage.x,z-gammage.z)+Math.PI/4
+ if(k<-Math.PI)k+=Math.PI*2
+ if(k>Math.PI)k-=Math.PI*2
+ return gammage.beds.some(([a,b])=>k>a+pad/25&&k<b-pad/25)
+}
+const square=(x,z,w,d=w)=>[[x-w,z-d],[x+w,z-d],[x+w,z+d],[x-w,z+d]]
+const arc=([a,b])=>{const n=14,at=i=>a+(b-a)*i/n,ids=[...Array(n+1).keys()];return[...ids.map(i=>around(at(i),gammage.outer)),...ids.reverse().map(i=>around(at(i),gammage.inner))]}
+// Outlines that people cannot walk through: beds, poles, lantern posts and the brick planter.
+export const obstacles=[...gammage.beds.map(arc),...gammage.poles.map(k=>square(...around(k,26.9),.12)),...lanterns.map(([x,z])=>square(x,z,.16)),square(802.2,959.35,4.24,2.09)]

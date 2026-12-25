@@ -1,4 +1,4 @@
-import {paving} from './surfaces.js'
+import {paving,dusk} from './surfaces.js'
 import * as T from 'three'
 import {geo} from '../geo/tempe.js'
 import {drawDistrict} from '../geo/cartography.js'
@@ -20,9 +20,9 @@ function distant(root){
  g.computeVertexNormals()
  const centre={value:new T.Vector2()},m=new T.MeshStandardMaterial({map,roughness:.95})
  m.onBeforeCompile=s=>{
-  s.uniforms.centre=centre
+  s.uniforms.centre=centre;s.uniforms.dusk=dusk
   s.vertexShader='varying vec2 plan;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nplan=position.xz;')
-  s.fragmentShader='varying vec2 plan;uniform vec2 centre;\n'+s.fragmentShader.replace('#include <map_fragment>','vec2 away=abs(plan-centre);if(max(away.x,away.y)<95.)discard;\n#include <map_fragment>')
+  s.fragmentShader='varying vec2 plan;uniform vec2 centre;uniform float dusk;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vec3(.75,1.,.7)*dusk*smoothstep(.022,.04,diffuseColor.g-diffuseColor.r)*.34;').replace('#include <map_fragment>','vec2 away=abs(plan-centre);if(max(away.x,away.y)<95.)discard;\n#include <map_fragment>')
  }
  const sheet=new T.Mesh(g,m);sheet.position.set(w/2,0,h/2);sheet.receiveShadow=true;sheet.name='Distant ground';root.add(sheet)
  return (i,j)=>centre.value.set((i+.5)*size-w/2,(j+.5)*size-h/2)

@@ -6,7 +6,7 @@ import { group, box, bake } from '../geometry.js'
 
 const maroon = 0x8c1d3f, gold = 0xffc232
 // Cloth that hangs from its top edge and moves in the wind. slack is 0 at the string, 1 at the tip.
-function cloth(time) {
+export function cloth(time) {
   const m = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.75 })
   m.onBeforeCompile = (s) => {
     s.uniforms.time = time
@@ -16,7 +16,7 @@ function cloth(time) {
   }
   return m
 }
-class Cloth {
+export class Cloth {
   p = []; n = []; c = []; s = []
   tri(points, slack, normal, hex) { const k = new T.Color(hex); points.forEach((q, i) => { this.p.push(...q); this.n.push(...normal); this.c.push(k.r, k.g, k.b); this.s.push(slack[i]) }) }
   // A banner on a post: rows of quads so that it can billow.

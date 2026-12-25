@@ -1,5 +1,6 @@
 import './additions.js'
 import {geo as g} from './tempe.js'
+import {obstacles} from './plazas.js'
 export const project=(lat,lon)=>({x:(lon-g.west)*g.dx,y:(g.north-lat)*g.dy})
 export const coordinates=({x,y})=>({lat:g.north-y/g.dy,lon:g.west+x/g.dx})
 const key=(x,y)=>Math.floor(x/16)+Math.floor(y/16)*256
@@ -47,6 +48,7 @@ export const cityHallSolids=(()=>{
 export const replacedSolids=g.solids.filter(p=>contains(cityHall.x,cityHall.y,p))
 for(const p of g.solids)if(!replacedSolids.includes(p))collision.add(p,p[0])
 for(const p of cityHallSolids)collision.add(p,p[0])
+for(const p of obstacles)collision.add([p],p)
 for(let i=0;i<g.triangles.length;i+=3){
  const tri=g.triangles.slice(i,i+3).map(j=>g.vertices[j])
  nav.add([tri],tri)

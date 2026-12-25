@@ -11,6 +11,8 @@ const FIELD = 3.08, RIM = 10.62
 const chair = 0x596069, chair2 = 0x4f565f, bench = 0xc3c4c0, bench2 = 0xb5b7b4
 const cast = 0xc6b9a5, castDark = 0xa89a86, tan = 0xcfb492, cream = 0xe3d6bb, bronze = 0x4a3f38, dark = 0x2c2826, rail = 0x6d6a66
 
+// Turf brightens under the lights; places/stadium-dress.js sets the level.
+export const turf = { material: null }
 export function stadium(root, height, m, name) {
   const o = group(root, frame.x, 0, frame.z)
   o.rotation.y = frame.turn
@@ -236,10 +238,10 @@ function field(root, { m }) {
     }
   })
   map.anisotropy = 16
-  const turf = rounded(20.5, -38, 38, 3.4), p = turf.attributes.position, uv = turf.attributes.uv
+  const lawn = rounded(20.5, -38, 38, 3.4), p = lawn.attributes.position, uv = lawn.attributes.uv
   for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + 20.5) / 41, 1 - (p.getZ(i) + 38) / 76)
-  const grass = new T.MeshStandardMaterial({ map, roughness: 0.95 })
-  lay(turf, grass, FIELD + 0.03)
+  const grass = turf.material = new T.MeshStandardMaterial({ map, roughness: 0.95, emissive: 0xfff2da, emissiveMap: map, emissiveIntensity: 0 })
+  lay(lawn, grass, FIELD + 0.03)
   for (const k of [-1, 1]) {
     // Goal posts: one curved support, 18 ft 6 in crossbar, uprights.
     const z = (k * L) / 2, y = FIELD

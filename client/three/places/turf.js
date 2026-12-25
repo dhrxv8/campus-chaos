@@ -1,5 +1,6 @@
 // Real blades of grass on every mapped lawn, close to the camera. Rendering only.
 import * as T from 'three'
+import { dusk } from '../surfaces.js'
 import { rng } from '../../core/config.js'
 import { coverAt, onPath } from '../../geo/cartography.js'
 import { blocked } from '../../geo/navigation.js'
@@ -19,11 +20,11 @@ function patch() {
 export function build(root, { elevation }) {
   const time = { value: 0 }, m = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.85 })
   m.onBeforeCompile = (s) => {
-    s.uniforms.time = time
+    s.uniforms.time = time; s.uniforms.dusk = dusk
     s.vertexShader = 'uniform float time;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       float gust=sin(time*1.7+instanceMatrix[3].x*.6+instanceMatrix[3].z*.35+position.x*2.);
       transformed.x+=gust*position.y*.22;transformed.z+=gust*position.y*.12;`)
-    s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')
+    s.fragmentShader = 'uniform float dusk;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vec3(.75,1.,.7)*dusk*.34;').replace('#include <normal_fragment_begin>', 'float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')
   }
   const blades = new T.InstancedMesh(patch(), m, MAX)
   blades.name = 'Turf'; blades.count = 0; blades.frustumCulled = false; blades.receiveShadow = true; root.add(blades)

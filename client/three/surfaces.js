@@ -104,15 +104,18 @@ export function bays(tex, style) {
 }
 // The low-resolution district mask defines OSM roads and paths. Sample fine
 // albedo independently, anchored in metres across tile borders.
+// Pink evening light turns grass almost black, so lawns get a little of their own colour back.
+export const dusk = { value: 0 }
 export function paving(canvas) {
   const m = new T.MeshStandardMaterial({ map: canvas, roughness: 0.88 })
   const [, , aggregate, grass] = textures()
   m.onBeforeCompile = (shader) => {
     shader.uniforms.aggregateMap = { value: aggregate }
     shader.uniforms.grassMap = { value: grass }
+    shader.uniforms.dusk = dusk
     shader.fragmentShader =
-      'uniform sampler2D aggregateMap; uniform sampler2D grassMap;\n' +
-      shader.fragmentShader.replace(
+      'uniform float dusk;uniform sampler2D aggregateMap; uniform sampler2D grassMap;\n' +
+      shader.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vec3(.75,1.,.7)*dusk*lawn*.34;').replace(
         '#include <map_fragment>',
         `
      #include <map_fragment>

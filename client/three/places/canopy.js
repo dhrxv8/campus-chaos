@@ -3,6 +3,7 @@
 import * as T from 'three'
 import { canopy } from '../../geo/landscape.js'
 import { trees } from '../../core/world.js'
+import { frame } from '../landmarks/stadium.js'
 import { cleared, palmRows } from '../../geo/plazas.js'
 import { rng } from '../../core/config.js'
 import { group, cyl, rod, bake, texture } from '../geometry.js'
@@ -171,7 +172,9 @@ export function build(root, { elevation }) {
   const close = (x, y) => [-1, 0, 1].some((i) => [-1, 0, 1].some((j) => known.has(Math.round(x * 2) + i + ',' + (Math.round(y * 2) + j))))
   // Old Main lawn: the palm rows stand where they are mapped, and trees that are gone stay away.
   const inRow = (x, y) => y > 956 && y < 1001 && palmRows.find(([a, b]) => x > a && x < b)
-  const all = canopy.filter(([x, y]) => !inRow(x, y) && !cleared.some(([a, b, c, d]) => x > a && x < c && y > b && y < d))
+  // Nothing grows inside the football bowl.
+  const bowl = (x, y) => { const c = Math.cos(frame.turn), s = Math.sin(frame.turn), a = x - frame.x, b = y - frame.z; return Math.abs(a * c - b * s) < 43 && Math.abs(a * s + b * c) < 60 }
+  const all = canopy.filter(([x, y]) => !inRow(x, y) && !bowl(x, y) && !cleared.some(([a, b, c, d]) => x > a && x < c && y > b && y < d))
   for (const { x, y, row } of trees) {
     const palm = inRow(x, y)
     if (palm) all.push([x, y, palm[2] * (0.93 + 0.14 * Math.abs(Math.sin(y))), palm[2] > 9 ? 1.6 : 1.3, 1])
