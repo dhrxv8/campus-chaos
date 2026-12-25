@@ -40,5 +40,19 @@ export const furniture = [
   [719.2, 1150.8, 719.9, 1170.2], [735.3, 1150.8, 735.9, 1170.2], [719.2, 1169.6, 725.8, 1170.4], [731.8, 1169.6, 735.9, 1170.4],
   // Beacon of Knowledge, and the planters at the north-east door of Gammage.
   [725.2, 1134.4, 730.4, 1139.4], [590.9, 1319.7, 592.5, 1321.3], [585.3, 1314.1, 586.9, 1315.7],
+  // Corner pavilion of the Music Building, porch screens at Student Health, a garage stair tower.
+  [475.6, 1232.7, 480.2, 1237.3], [864.5, 1008.3, 870.9, 1008.9], [870.5, 1002.8, 871.1, 1008.9],
+  [1090.5, 736.4, 1095.1, 741.1],
+  // Columns of the College of Design bridge.
+  [611.8, 990.3, 612.8, 991.3], [615.6, 990.3, 616.6, 991.3], [611.8, 1000.8, 612.8, 1001.8], [615.6, 1000.8, 616.6, 1001.8],
 ]
 for (const [a, b, c, d] of furniture) geo.solids.push([[[a, b], [c, b], [c, d], [a, d]]])
+// The design bridge is one floor up, so people walk under it. OSM joins it to the halls on both
+// sides, so that joined wall is split into the two halls.
+{
+  const at = geo.solids.findIndex((p) => p[0].length > 20 && p[0].some(([x, y]) => Math.hypot(x - 616.1, y - 990.3) < 0.3) && p[0].some(([x, y]) => Math.hypot(x - 616.1, y - 1001.7) < 0.3))
+  if (at >= 0) {
+    const [ring] = geo.solids.splice(at, 1)[0], z = 996
+    geo.solids.push([ring.filter(([, y]) => y < z)], [ring.filter(([, y]) => y > z)])
+  }
+}
