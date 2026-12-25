@@ -177,7 +177,7 @@
  {"id": "cs-moe-n", "name": "Moeur, north front", "eye": [33.418404, -111.936153, 1.7], "aim": [33.418058, -111.936171, 3.0], "fov": 66, "clear": false},
  {"id": "cs-moe-se", "name": "Moeur, from the south-east", "eye": [33.417539, -111.935689, 3.0], "aim": [33.417856, -111.936102, 3.0], "fov": 66, "clear": false},
  {"id": "cs-mc-old", "name": "Matthews Center, east porch", "eye": [33.419934, -111.934932, 1.7], "aim": [33.42002, -111.93531, 5.0], "fov": 66, "clear": false},
- {"id": "cs-mce-w", "name": "Matthews Center, book stacks", "eye": [33.419818, -111.935999, 1.7], "aim": [33.419962, -111.935689, 7.0], "fov": 72, "clear": false},
+ {"id": "cs-mce-w", "name": "Matthews Center, book stacks", "eye": [33.419998, -111.935801, 1.7], "aim": [33.419962, -111.935689, 6.0], "fov": 85, "clear": false},
  {"id": "cs-mce-s", "name": "Matthews Center, south gable", "eye": [33.419414, -111.935207, 1.7], "aim": [33.419703, -111.935414, 5.0], "fov": 66, "clear": false},
  {"id": "cs-mh-nw", "name": "Matthews Hall, from the west", "eye": [33.419876, -111.936687, 1.7], "aim": [33.420107, -111.936308, 4.0], "fov": 66, "clear": false},
  {"id": "cs-mh-n", "name": "Matthews Hall, north side", "eye": [33.420453, -111.93593, 1.7], "aim": [33.420193, -111.936136, 4.0], "fov": 70, "clear": false},
