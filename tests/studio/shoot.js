@@ -43,10 +43,12 @@ const studio = {
 import { emotes } from '../../client/core/emotes.js'
 for (const { i, seconds } of emotes) studio['emote' + i] = `what=emote&emote=${i}&look=${process.env.LOOK || 0}&at=` + (process.env.AT || [.12, .26, .4, .54, .68, .82, .95].map(f => (f * seconds).toFixed(2)))
 const game = {
-  title: async p => { await p.waitForTimeout(3500) },
+  title: async p => { await p.waitForTimeout(9000) },
   select: async p => { await p.click('#bypass'); await p.waitForTimeout(3000) },
   ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => ['tour' + n, async p => { await p.click('#tour'); for (let i = 1; i < n; i++) await p.click('#nextsight'); await p.waitForTimeout(3500) }])),
-  play: async p => { await p.click('#bypass'); await p.locator('#nick').fill('Alex'); await p.click('#play'); await p.waitForTimeout(5000) },
+  cinema: async p => { await p.click('#tale'); await p.waitForTimeout(9500) },
+  phonetitle: async p => { await p.waitForTimeout(9000) },
+  play: async p => { await p.click('#walk'); await p.waitForTimeout(5000) },
   run: async p => { await p.click('#bypass'); await p.locator('#nick').fill('Alex'); await p.click('#play'); await p.waitForTimeout(3500); await p.keyboard.down('Shift'); await p.keyboard.down('w'); await p.waitForTimeout(1800) },
 }
 const panel = tap => async p => { await game.play(p); await (tap ? p.tap('.emotes') : p.keyboard.press('g')); await p.waitForTimeout(400) }

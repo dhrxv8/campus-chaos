@@ -1,78 +1,32 @@
 import * as T from 'three'
 import { group, box, ball, rod, cyl, sign, mesh, bake, unit, maroon, white, metal, gold } from './geometry.js'
 import { vehicle } from './actors.js'
+import { load, person, ready } from './people.js'
 import { sites } from '../core/world.js'
 import { clamp } from '../core/config.js'
 import { beats } from '../core/story.js'
 
 // Local +Z points north, out from the steps of Old Main. All coordinates below are metres.
-const suit = 0x242639, lapel = 0x383850, skin = 0xb56a44, hair = 0xccbda9
 const sides = [-1, 1]
+// President Sterling is a film-style person like everyone else, drawn once his body has loaded.
 function sterling(stage) {
-  const max = group(stage), body = group(max, 0, .92, 0)
-  for (const k of sides) {
-    rod(max, [k*.14,.07,0], [k*.109,.98,0], .084, suit, .111)
-    ball(max, k*.14,.063,.056,.097,.073,.171,0x271e26)
-  }
-  bake(max)
-  cyl(body,0,.31,0,.29,.235,.642,suit,22).scale.z *= .64
-  cyl(body,0,.585,0,.111,.19,.149,white).scale.z *= .78
-  cyl(body,0,.669,0,.087,.083,.166,skin)
-  ball(body,0,.479,.139,.122,.177,.05,white)
-  rod(body,[0,.566,.197],[0,.124,.179],.017,maroon,.055)
-  for(const k of sides){
-    rod(body,[k*.136,.6,.133],[0,.229,.167],.055,lapel,.017)
-    ball(body,k*.228,.543,0,.107,.112,.123,suit)
-  }
-  for(let i=0;i<4;i++)box(body,0,.225+i*.08,.22,.063-i*.008,.012,.008,gold).rotation.z=.36
-  ball(body,.167,.463,.152,.023,.023,.011,gold)
-  bake(body)
-  const head = group(body,0,.676,0)
-  ball(head,0,.16,.011,.174,.222,.171,skin)
-  ball(head,0,.059,.032,.139,.114,.137,skin)
-  ball(head,0,.111,.186,.036,.045,.038,skin)
-  ball(head,0,.321,-.012,.187,.106,.18,hair)
-  const arms=[]
-  for (const k of sides) {
-    ball(head,k*.165,.126,0,.033,.056,.039,skin)
-    ball(head,k*.145,.24,-.035,.042,.117,.113,hair)
-    ball(head,k*.073,.142,.157,.037,.024,.016,white)
-    ball(head,k*.073,.142,.174,.014,.018,.01,metal)
-    ball(head,k*.069,.149,.183,.004,.005,.003,white)
-    ball(head,k*.071,.197,.169,.056,.012,.013,0x493934).rotation.z=.17*k
-    mesh(head,new T.TorusGeometry(.055,.0065,7,24),metal,k*.079,.143,.19).scale.y=.8
-    rod(head,[k*.134,.15,.19],[k*.171,.176,-.008],.005,metal)
-    const arm = group(body,k*.252,.552,0)
-    rod(arm,[0,0,0],[0,-.309,0],.091,suit,.075)
-    ball(arm,0,-.308,0,.076,.076,.076,suit)
-    bake(arm)
-    const fore = group(arm,0,-.309,0)
-    rod(fore,[0,0,0],[0,-.253,0],.075,suit,.059)
-    cyl(fore,0,-.259,0,.055,.054,.035,white)
-    ball(fore,0,-.333,0,.051,.091,.058,skin)
-    ball(fore,-k*.04,-.31,.043,.025,.055,.023,skin)
-    bake(fore)
-    arms.push({arm,fore,k})
-  }
-  for(let i=0;i<7;i++){
-    const x=(i-3)*.043
-    ball(head,x,.326-.127*Math.abs(x),.096,.061,.115-.012*Math.abs(i-3),.076,hair).rotation.z=-.75
-  }
-  rod(head,[-.03,.148,.19],[.03,.148,.19],.005,metal)
-  bake(head)
-  const mouth=ball(head,0,.042,.173,.045,.01,.008,0x501e24)
-  return (t,s)=>{
-    const shock = s>beats.crash-.6 && s<beats.crash+7.6, talk = s>=0 && s<beats.end-.6
-    head.rotation.set(.07*Math.sin(5*t)+(shock?.23:0), .19*Math.sin(t*1.66)+(shock?clamp(s-beats.crash-.8,-1,1)*.89:0),.045*Math.sin(2*t))
-    mouth.scale.y = talk ? .009+.019*Math.abs(Math.sin(14*t)*Math.cos(4*t)) : .006
-    body.rotation.y = .1*Math.sin(2*t)
-    body.rotation.x = shock?-.19:0
-    for(const {k,arm,fore} of arms){
-      arm.rotation.x=-.51
-      arm.rotation.z=k*(shock?1.8+.39*Math.sin(8*t):k===1 && s<beats.brag?1.12+.24*Math.sin(4*t):.36+.16*Math.cos(3*t+k))
-      fore.rotation.x=shock?-.8:-1.29+.32*Math.sin(t*3+k)
-      fore.rotation.z=k*(shock?.27:k===1&&s<beats.brag?.95:-.22)
-    }
+  const max = group(stage)
+  let who
+  if (typeof Image !== 'undefined') load(6).then(() => {
+    if (!ready(6)) return
+    who = person({ look: 6, skin: 6, hair: 8, hat: 0, pack: 4, extra: 0, features: 0, outfit: 0, shoes: 3, kind: 'president' })
+    who.userData.glad = 1
+    max.add(who)
+  })
+  return (t, s) => {
+    if (!who) return
+    const shock = s > beats.crash - .6 && s < beats.crash + 7.6
+    who.userData.talking = s >= 0 && s < beats.end - .6
+    who.userData.glad = shock ? 0 : 1
+    // Wave, brag with open hands, clutch the face when the podium goes, then cheer them off.
+    const act = shock ? (s > beats.crash + .5 ? 5 : 4) : s < 0 ? 0 : s < 3.2 ? 1 : s > beats.roll ? 1 : s % 7 < 2.4 ? 4 : 0
+    who.userData.animate(t, 0, act, 0)
+    who.rotation.y = (shock ? clamp(s - beats.crash - .8, -1, 1) * .5 : 0) + .1 * Math.sin(t * .8)
   }
 }
 function rosette(parent,x,y,z,r){

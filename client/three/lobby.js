@@ -35,6 +35,7 @@ export function lobby(scene) {
       if (shown !== look) {
         if (hero) { root.remove(hero); release(hero) }
         hero = student({ look, ...cast[look].style })
+        hero.userData.glad = 1
         root.add(hero)
         shown = look
       }
@@ -42,7 +43,7 @@ export function lobby(scene) {
       const x = tall ? 802.25 : 801.35, z = tall ? 1003.9 : 1003
       hero.position.set(x * unit, floor(x, z), z * unit)
       hero.rotation.y = Math.PI + (tall ? 0 : .2) + Math.sin(t * .5) * .06
-      hero.userData.animate(t, 0, playing ? 7 : 0, 0)
+      hero.userData.animate(t, 0, playing ? 7 : !chosen && t - began > glide - 1.4 && t - began < glide + 1.4 ? 1 : 0, 0)
       if (!walkers && t - began > .4) walkers = crowd()
       for (const w of walkers || []) {
         w.z += w.way * w.pace * dt

@@ -1,0 +1,111 @@
+{
+ "macro": {
+  "gender": 0,
+  "age": 0.44,
+  "muscle": 0.42,
+  "weight": 0.45,
+  "height": 0.38,
+  "proportions": 0.95,
+  "race": {
+   "african": 0.65,
+   "asian": 0.2,
+   "caucasian": 0.15
+  }
+ },
+ "folk": "african",
+ "targets": {
+  "head-round": 0.45,
+  "eye-left-opened-up": 1.0,
+  "eye-right-opened-up": 1.0,
+  "eyebrows-left-inner-up": 0.35,
+  "eyebrows-right-inner-up": 0.35
+ },
+ "assets": {
+  "Eyes": "low-poly",
+  "Eyebrows": "eyebrow009",
+  "Eyelashes": "eyelashes03",
+  "Clothes": [
+   "male_casualsuit02",
+   "shoes06"
+  ],
+  "Teeth": "teeth_base",
+  "Hair": "culturalibre_hair_05"
+ },
+ "skin": "callharvey3d_midtoned_female",
+ "eyes": "brown",
+ "pants": {
+  "flat": 0.7,
+  "color": [
+   86,
+   88,
+   120
+  ]
+ },
+ "print": "brain",
+ "garment": {
+  "puff": 0.034,
+  "rim": 0.007,
+  "drop": 0.08,
+  "slack": 0.09,
+  "hood": 1,
+  "pocket": 1,
+  "strings": 1,
+  "frames": 34,
+  "keep": 0.8
+ },
+ "tall": 1.56,
+ "faces": {
+  "smile": [
+   [
+    "mouth-corner-puller",
+    1.0
+   ],
+   [
+    "mouth-open",
+    0.32
+   ],
+   [
+    "mouth-upward-retraction",
+    0.35
+   ],
+   [
+    "mouth-retraction",
+    0.3
+   ]
+  ],
+  "grin": [
+   [
+    "mouth-corner-puller",
+    1.0
+   ],
+   [
+    "mouth-elevation",
+    0.25
+   ]
+  ],
+  "sad": [
+   [
+    "eyebrows-left-inner-up",
+    1
+   ],
+   [
+    "eyebrows-right-inner-up",
+    1
+   ]
+  ]
+ },
+ "toon": {
+  "head": 1.6,
+  "eye": 1.5,
+  "tall": 1.06,
+  "apart": 0.005,
+  "jaw": 0.9,
+  "cheek": 0.003,
+  "bun": 0,
+  "chin": 0.97,
+  "nose": 0.7,
+  "long": 0.007,
+  "do": "puffs"
+ },
+ "arms": 36
+}

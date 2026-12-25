@@ -106,7 +106,7 @@ def normals(co,t):
     n=m[same];return n/np.maximum(np.linalg.norm(n,axis=1),1e-9)[:,None]
 def gather(n,tl,size,slot,tag=''):
     """One part: vertices split at texture seams, atlas coordinates, tint slot per vertex."""
-    z=np.load(f'{src}/{tag}{n}.npz');co=Zup(z['co'],K);no=normals(co,z['lv'][z['tri']]) if TOON else Raw(z['n']);w=np.zeros((len(co),len(B)),np.float32)
+    tag=tag if os.path.exists(f'{src}/{tag}{n}.npz') else '';z=np.load(f'{src}/{tag}{n}.npz');co=Zup(z['co'],K);no=normals(co,z['lv'][z['tri']]) if TOON else Raw(z['n']);w=np.zeros((len(co),len(B)),np.float32)
     for i,g in enumerate(z['groups']):w[:,ix[G[str(g)]]]+=z['W'][:,i]
     if n in STY+BROW+LASH or n=='low-poly' or 'hair' in n or 'teeth' in n:w[:]=0;w[:,ix['head']]=1
     if TOON and (n in(suit,topn) or n==shoe):
@@ -117,6 +117,8 @@ def gather(n,tl,size,slot,tag=''):
             S=np.zeros_like(X);np.add.at(S,e_[:,0],X[e_[:,1]]);np.add.at(S,e_[:,1],X[e_[:,0]]);X=X*.4+.6*S/np.maximum(d_,1)
         w=X[same].astype(np.float32)
     tri=z['tri'];lv=z['lv'];uv=z['uv'];key={};ids=np.zeros(len(lv),int);vs=[];uu=[];cc=[]
+    if n==suit and spec.get('layout')=='suit': # its own shoes give way to the modelled pair
+        c_=uv[tri].mean(1);tri=tri[~((c_[:,0]>.725)&(1-c_[:,1]>.462)&(1-c_[:,1]<.725))]
     for t in tri:
         q=[(uv[l][0],1-uv[l][1]) for l in t];r=next((a for a in tl if all(a[0]-.003<=u<=a[2]+.003 and a[1]-.003<=v<=a[3]+.003 for u,v in q)),tl[-1]);c=slot(sum(u for u,_ in q)/3,sum(v for _,v in q)/3)
         for l,(u_,v_) in zip(t,q):
@@ -195,8 +197,8 @@ def paint():
 if TOON:skin=paint()
 tiles['body']=[place(skin,(.63,.17,1,.858),(0,0),(760,1408)),place(skin,(.75,.858,.935,1),(768,0),(256,256)),place(skin,(.352,.795,.752,1),(768,260),(640,328)),place(skin,(.225,.03,.535,.2),(768,592),(640,340)),place(skin,(0,0,1,1),(768,936),(320,320))]
 cl=A['Clothes'];suit=next(c for c in cl if not c.startswith('shoes'));topn=suit+'_top';hastop=os.path.exists(f'{src}/{topn}.npz');shoe=next(c for c in cl if c.startswith('shoes'))
-d=load(f1(f'{suit}/*_diffuse.png'));S_=d.size;ao=np.asarray(load(f1(f'{suit}/*_ao.png'),'L').resize(S_)).astype(np.float32)/255;nm=load(f1(f'{suit}/*_normal.png')).resize(S_)
-a=np.asarray(d).astype(np.float32);jacket=spec.get('layout')=='jacket'
+d=load(f1(f'{suit}/*_diffuse.png'));S_=d.size;ao=np.asarray(load(glob.glob(P+f'{suit}/*_ao.png')[0],'L').resize(S_)).astype(np.float32)/255 if glob.glob(P+f'{suit}/*_ao.png') else np.ones(S_[::-1],np.float32);nm=load(f1(f'{suit}/*_normal.png')).resize(S_) if glob.glob(P+f'{suit}/*_normal.png') else Image.new('RGB',S_,(128,128,255))
+a=np.asarray(d).astype(np.float32);jacket=spec.get('layout') in('jacket','suit')
 rng=np.random.default_rng(4);weave=np.asarray(Image.fromarray((rng.normal(0,20,a.shape[:2])+128).clip(0,255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(.7))).astype(np.float32)-128
 uu,vv=np.meshgrid(np.arange(S_[0])/S_[0],np.arange(S_[1])/S_[1])
 INNER=[(0,.115,.175,.215),(.575,0,.71,.31),(.775,.24,.96,.565),(.6,.54,.82,.635)]
@@ -211,6 +213,11 @@ else:cloth=(205+weave*.9)*shade
 out=np.repeat(cloth[...,None],3,2)
 pc=spec['pants'];pl=lum/np.percentile(lum[pant&(lum>25)],70);pl=pl*(1-pc['flat'])+pc['flat']*(1+(lum-np.asarray(Image.fromarray(lum.clip(0,255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(9))))/255*1.2)
 out[pant]=((pl*shade)[...,None]*np.array(pc['color'])+weave[...,None]*.35)[pant]
+if spec.get('layout')=='suit':
+    # A formal suit: cloth in one colour, white shirt, and a maroon tie with gold stripes.
+    soft_=np.asarray(Image.fromarray(lum.clip(0,255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(9))).astype(np.float32);out=np.array(pc['color'])*(1+(lum-soft_)[...,None]/60)*shade[...,None]+weave[...,None]*.12
+    wh=(lum>95);tie=(uu>.35)&(uu<.43)&(vv>.075)&(vv<.19)&(a[...,2]>a[...,0]+6);col=(uu>.32)&(uu<.5)&(vv<.19)&(lum>60);out[wh|col]=(np.array([238,234,224])*shade[...,None])[wh|col]
+    out[tie]=np.array([125,21,50]);out[tie&(lum>118)]=np.array([255,192,46])
 d=Image.fromarray(out.clip(0,255).astype(np.uint8))
 # Original shirt prints. Coloured ink keeps its own colour; only grey cloth takes the outfit tint.
 def ink(kind):
@@ -237,6 +244,7 @@ if TOON:
 else:tiles['low-poly']=[place(load(f1(f"materials/{spec.get('eyes','brown')}_eye.png")),(0,0,1,1),(1412,260),(330,330))]
 brow=A['Eyebrows'];lash=A['Eyelashes']
 def suitslot(u,v):
+    if spec.get('layout')=='suit':return 5
     if TOON and (v<.412 or u>.735):return 8
     if jacket:return 5 if v>.555 and u<.6 else 6 if inside(u,v) else 1
     return 5 if hastop else 1 if v<.412 or u>.735 else 5
@@ -286,14 +294,44 @@ def bun():
     p_,t3=grid(np.array(rows));q=solid(p_,t3,4)
     if (q[1]*(p_-c)).sum()<0:q=solid(p_,t3[:,::-1],4)
     g=np.array([[(b*5+a*5.2)/(2*np.pi)%1 for b in ph] for a in th]).reshape(-1);q=list(q);q[7]=.35+.65*np.sin(np.pi*g)**.5;q[2]=np.c_[(1416+40+g*120)/2048,np.repeat(np.linspace(.05,.25,26),60)];return tuple(q)
+def skull(grow,low=0.):
+    # The hairline area of the head itself, for sculpted hair built on top of it.
+    y0=E[1]+.028;q=body13[(body13[:,1]>E[1]-.045)&(np.abs(body13[:,0])<.2)];c=np.array([0,(E[1]+body13[:,1].max())/2-.01,(q[:,2].min()+E[2])/2]);return c,q
+def curls(k=0,size=1.):
+    # Springy curls: overlapping soft balls on a rounded cap (k=0) or a puff at each side (k=1,-1).
+    c,q=skull(0);top=body13[:,1].max();wide=np.abs(q[:,0]).max();back=q[:,2].min();out=[]
+    if k==0:cen=np.array([0,(E[1]+top)/2+.012,(back+E[2])/2-.022]);rad=np.array([wide*1.06,(top-E[1])*.74,(E[2]-back)*.56]);n=150;ball_=.031*size
+    else:cen=np.array([k*(wide*.98),top-.018,cen_z(back)]);rad=np.array([.05,.05,.05])*size;n=46;ball_=.024*size
+    i=np.arange(n)+.5;a=np.pi*(1+5**.5)*i;y=1-2*i/n;r=np.sqrt(1-y*y);D=np.c_[r*np.cos(a),y,r*np.sin(a)];rng=np.random.default_rng(3)
+    for d in D:
+        p0=cen+d*rad
+        if k==0 and (d[1]<-.62 or (d[2]>.3 and p0[1]<E[1]+.062) or (p0[2]>E[2]-.05 and p0[1]<E[1]+.05)):continue
+        s_=ball_*(.85+.35*rng.random());th=np.linspace(.001,np.pi-.001,8);ph=np.linspace(0,2*np.pi,10,endpoint=False)
+        P=np.array([[p0+s_*np.array([np.sin(x)*np.cos(b),np.cos(x),np.sin(x)*np.sin(b)]) for b in ph] for x in th]);p_,t3=grid(P);u_=solid(p_,t3,4)
+        if (u_[1]*(p_-p0)).sum()<0:u_=solid(p_,t3[:,::-1],4)
+        u_=list(u_);u_[7]=np.clip(.45+.6*((p_-p0)/s_@d),.3,1);u_[2]=np.c_[(1456+rng.random()*300+(p_-p0)[:,0]*600)/2048,np.full(len(p_),.1)+(p_-p0)[:,1]*2];out.append(tuple(u_))
+    return out
+def cen_z(back):return (back+E[2])/2-.03
+def crop(thick=.007):
+    # A close, clean haircut: the scalp lifted a little, ending in a soft edge at the hairline.
+    t=ix_body;P=Zup(zb['co'],K);f=np.clip(1.6-far[near(P,body13)[0]]/.012,0,1);keep=(f>.02)&(P[:,1]>H['head'][1]);ok=keep[t].all(1)
+    use=np.unique(t[ok]);re=np.full(len(P),-1);re[use]=np.arange(len(use));nn=normals(P,t);p_=P[use]+nn[use]*(thick*f[use]**.6-.0015)[:,None]
+    u_=list(solid(p_,re[t[ok]],4));u_[2]=np.c_[(1500+(p_[:,2]*900)%400)/2048,np.clip(.05+(TOP_-p_[:,1])*.8,.02,.28)];return tuple(u_)
 def upper():
     q=gather('teeth_base',tiles['teeth_base'],(N,N),slots['teeth_base']);y=q[0][:,1];t=q[6].reshape(-1,3);top=np.median(y);t=t[(y[t]>top).all(1)];use=np.unique(t);re=np.full(len(y),-1);re[use]=np.arange(len(use));print('upper teeth',len(use),len(t));u_=np.tile((1448/2048,672/2048),(len(use),1))
     return (q[0][use],q[1][use],u_,q[3][use],q[4][use],q[5][use],re[t].reshape(-1),np.clip(q[7][use],.55,1))
 if TOON:
+    zb=np.load(src+'/body.npz');lvb=zb['lv'][zb['tri']];ix_body=lvb;TOP_=body13[:,1].max()
     hz=Zup(np.load(f'{src}/{hn}.npz')['co'],K);TOP=hz[:,1].max();BACK=hz[:,2].min()
+def hairdo(tag):
+    k=t_.get('do','own')
+    if k=='curls':return [crop()]+curls()
+    if k=='puffs':return [crop()]+curls(1)+curls(-1)
+    if k=='crop':return [crop(t_.get('thick',.007))]
+    return [locks(gather(hn,tiles[hn],(N,N),slots[hn],tag))]+([bun()] if t_.get('bun') else [])
 def full(tag):
     ps=[gather(n,tiles[n],(N,N),slots[n],tag if n!='low-poly' else '') for n in ['body']+([] if TOON else ['low-poly'])+[suit,shoe]+([topn] if hastop else [])]
-    if TOON:ps+=balls+[locks(gather(hn,tiles[hn],(N,N),slots[hn],tag))]+([bun()] if t_.get('bun') else [])+([] if tag else [upper()])
+    if TOON:ps+=balls+hairdo(tag)+([] if tag else [upper()])
     n=len(ps[0][0]);tot=sum(len(q[0]) for q in ps);j,_=near(ps[0][0],body13);scalp=np.zeros(tot);scalp[:n]=np.clip(1.6-far[j]/.012,0,1)*(ps[0][0][:,1]>H['head'][1]);mo={}
     if tag and TOON: # far faces keep the resting smile
         q=ps[0];p_=q[0].copy();p_+=turn('grin')[:13380][j]*.85;ps[0]=(p_,*q[1:])
@@ -306,7 +344,7 @@ def brows():
     for k in(1,-1):
         q=P0[P0[:,0]*k>0];x=q[:,0]*k;e=np.linspace(x.min(),x.max(),12);m=np.array([q[np.argsort(np.abs(x-v))[:10]].mean(0) for v in e]);m[:,0]=k*e
         for _ in range(2):m[1:-1]=(m[:-2]+m[1:-1]*2+m[2:])/4
-        m=warp(m);u01=np.linspace(0,1,12);m[:,1]+=.005+.006*(1-u01)**1.3+.004*np.sin(np.pi*u01);m[:,0]+=k*.004*(1-u01);fat=(.0082*np.sin(np.pi*(u01*.86+.1))**.75*(1-.45*u01)).clip(.0008);rows=[]
+        m=warp(m);u01=np.linspace(0,1,12);m[:,1]+=.005+t_.get('kind',.013)*(1-u01)**1.2-.003*u01+.004*np.sin(np.pi*u01);m[:,0]+=k*.004*(1-u01);fat=(.0082*np.sin(np.pi*(u01*.86+.1))**.75*(1-.45*u01)).clip(.0008);rows=[]
         for c,f,u_ in zip(m,fat,u01):
             out_=c-np.array([0,c[1]-.02,m[:,2].min()-.075]);out_[1]=0;out_/=np.linalg.norm(out_)
             rows.append([c+out_*(.0012+.0042*np.cos(a))*min(1,f/.004)+np.array([0,f*(1+.1*np.sin(a*3+u_*20))*np.sin(a)+.004,0]) for a in np.linspace(0,2*np.pi,12,endpoint=False)])

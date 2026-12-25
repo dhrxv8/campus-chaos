@@ -14,9 +14,9 @@
  },
  "folk": "asian",
  "toon": {
-  "head": 1.31,
-  "eye": 1.5,
-  "tall": 1.08,
+  "head": 1.5,
+  "eye": 1.52,
+  "tall": 1.06,
   "apart": 0.005,
   "jaw": 0.95,
   "cheek": 0.003,
@@ -96,7 +96,7 @@
  "garment": {
   "puff": 0.02,
   "rim": 0.007,
-  "drop": 0.03,
+  "drop": 0.055,
   "slack": 0.055,
   "hood": 1,
   "pocket": 1,

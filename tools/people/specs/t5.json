@@ -1,0 +1,108 @@
+{
+ "macro": {
+  "gender": 0,
+  "age": 0.48,
+  "muscle": 0.55,
+  "weight": 0.42,
+  "height": 0.46,
+  "proportions": 0.95,
+  "race": {
+   "caucasian": 1
+  }
+ },
+ "folk": "caucasian",
+ "targets": {
+  "head-triangular": 0.35,
+  "eye-left-opened-up": 1.0,
+  "eye-right-opened-up": 1.0,
+  "eyebrows-left-inner-up": 0.35,
+  "eyebrows-right-inner-up": 0.35
+ },
+ "assets": {
+  "Eyes": "low-poly",
+  "Eyebrows": "eyebrow011",
+  "Eyelashes": "eyelashes01",
+  "Clothes": [
+   "male_casualsuit02",
+   "shoes05"
+  ],
+  "Teeth": "teeth_base",
+  "Hair": "elvs_double_mh_braid"
+ },
+ "skin": "toigo_light_skin_female_ginger",
+ "eyes": "green",
+ "pants": {
+  "flat": 0.75,
+  "color": [
+   126,
+   160,
+   204
+  ]
+ },
+ "print": "brakes",
+ "garment": {
+  "puff": 0.02,
+  "rim": 0.007,
+  "drop": 0.05,
+  "slack": 0.05,
+  "hood": 1,
+  "pocket": 1,
+  "strings": 1,
+  "frames": 34,
+  "keep": 0.8
+ },
+ "tall": 1.68,
+ "faces": {
+  "smile": [
+   [
+    "mouth-corner-puller",
+    1.0
+   ],
+   [
+    "mouth-open",
+    0.32
+   ],
+   [
+    "mouth-upward-retraction",
+    0.35
+   ],
+   [
+    "mouth-retraction",
+    0.3
+   ]
+  ],
+  "grin": [
+   [
+    "mouth-corner-puller",
+    1.0
+   ],
+   [
+    "mouth-elevation",
+    0.25
+   ]
+  ],
+  "sad": [
+   [
+    "eyebrows-left-inner-up",
+    1
+   ],
+   [
+    "eyebrows-right-inner-up",
+    1
+   ]
+  ]
+ },
+ "toon": {
+  "head": 1.48,
+  "eye": 1.52,
+  "tall": 1.06,
+  "apart": 0.005,
+  "jaw": 0.9,
+  "cheek": 0.003,
+  "bun": 0,
+  "chin": 0.95,
+  "nose": 0.74,
+  "long": 0.007
+ },
+ "arms": 36
+}

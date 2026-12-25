@@ -1,0 +1,100 @@
+{
+ "macro": {
+  "gender": 1,
+  "age": 0.78,
+  "muscle": 0.55,
+  "weight": 0.6,
+  "height": 0.62,
+  "proportions": 0.85,
+  "race": {
+   "caucasian": 1.0
+  }
+ },
+ "folk": "caucasian",
+ "targets": {
+  "eye-left-opened-up": 1.0,
+  "eye-right-opened-up": 1.0,
+  "eyebrows-left-inner-up": 0.35,
+  "eyebrows-right-inner-up": 0.35,
+  "head-rectangular": 0.35
+ },
+ "assets": {
+  "Eyes": "low-poly",
+  "Eyebrows": "eyebrow006",
+  "Eyelashes": "eyelashes02",
+  "Clothes": [
+   "male_elegantsuit01",
+   "shoes01"
+  ],
+  "Teeth": "teeth_base",
+  "Hair": "culturalibre_hair_05"
+ },
+ "skin": "young_caucasian_male",
+ "eyes": "blue",
+ "pants": {
+  "flat": 1,
+  "color": [
+   54,
+   58,
+   92
+  ]
+ },
+ "tall": 1.86,
+ "faces": {
+  "smile": [
+   [
+    "mouth-corner-puller",
+    1.0
+   ],
+   [
+    "mouth-open",
+    0.32
+   ],
+   [
+    "mouth-upward-retraction",
+    0.35
+   ],
+   [
+    "mouth-retraction",
+    0.3
+   ]
+  ],
+  "grin": [
+   [
+    "mouth-corner-puller",
+    1.0
+   ],
+   [
+    "mouth-elevation",
+    0.25
+   ]
+  ],
+  "sad": [
+   [
+    "eyebrows-left-inner-up",
+    1
+   ],
+   [
+    "eyebrows-right-inner-up",
+    1
+   ]
+  ]
+ },
+ "toon": {
+  "head": 1.42,
+  "eye": 1.36,
+  "tall": 1.04,
+  "apart": 0.004,
+  "jaw": 1.1,
+  "cheek": 0.004,
+  "chin": 1.1,
+  "nose": 1.02,
+  "long": 0.008,
+  "shoulder": -0.006,
+  "limb": 0.95,
+  "bun": 0,
+  "kind": 0.01
+ },
+ "arms": 36,
+ "layout": "suit"
+}

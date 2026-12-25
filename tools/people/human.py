@@ -90,6 +90,14 @@ def garment(name,o,g):
     co+=nr*(g.get('rim',.006)+(g.get('puff',.03)-g.get('rim',.006))*ease)[:,None]
     torso=np.abs(co[:,0])<.2
     drop=g.get('drop',0);low=np.clip((1.25-co[:,2])/.25,0,1)*torso;co[:,2]-=low*drop
+    if spec.get('toon'):
+        # One even hem line: the stock outfit's lower edge is ragged. Fit a smooth wave around the body.
+        mid=(co[torso][:,2].min()+co[:,2].max())/2;hr=np.nonzero(rim&torso&(co[:,2]<mid))[0];F=lambda t:np.stack([np.ones_like(t),np.sin(t),np.cos(t),np.sin(2*t),np.cos(2*t)],1)
+        k_,*_=np.linalg.lstsq(F(ang[hr]),co[hr,2],rcond=None);dz=F(ang[hr])@k_-co[hr,2];ri=co[hr].copy();co[hr,2]+=dz
+        rr=np.hypot(co[hr,0],co[hr,1]);kr,*_=np.linalg.lstsq(F(ang[hr]),rr,rcond=None);f_=(F(ang[hr])@kr+.004)/rr;co[hr,:2]*=f_[:,None]
+        for i in np.nonzero(torso&~rim&(co[:,2]<mid))[0]:
+            d_=np.linalg.norm(ri-co[i],axis=1);j_=np.argsort(d_)[:4];co[i,2]+=dz[j_].mean()*np.exp(-d_[j_[0]]/.05)
+        print('hem evened',len(hr),np.abs(dz).max().round(3))
     me.vertices.foreach_set('co',co.reshape(-1));me.update()
     body=h.copy();body.data=h.data.copy();bpy.context.collection.objects.link(body)
     for m_ in list(body.modifiers):
@@ -114,6 +122,10 @@ def garment(name,o,g):
     me.vertices.foreach_set('co',q.reshape(-1));me.update();bpy.data.objects.remove(body)
     dm=t.modifiers.new('fewer','DECIMATE');dm.ratio=g.get('keep',.5);bpy.ops.object.select_all(action='DESELECT');bpy.context.view_layer.objects.active=t;t.select_set(True);bpy.ops.object.modifier_apply(modifier='fewer')
     for v in me.polygons:v.use_smooth=True
+    if spec.get('toon'):
+        # Tuck the trousers in under the hem, so they never show through it when the hips move.
+        hem=q[torso][:,2].min();u=o.data;m_=len(u.vertices);a=np.empty(m_*3);u.vertices.foreach_get('co',a);a=a.reshape(-1,3);b=np.empty(m_*3);u.vertices.foreach_get('normal',b);b=b.reshape(-1,3)
+        a-=b*(np.clip((a[:,2]-hem-.005)/.05,0,1)*.022)[:,None];u.vertices.foreach_set('co',a.reshape(-1));u.update();print('hem',hem.round(3))
     print('garment',n,np.abs(q-co).max().round(3))
     return t
 

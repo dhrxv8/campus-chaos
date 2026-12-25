@@ -146,7 +146,7 @@ export function motion(root, options = {}) {
   const idleClip = clips['idle' + cast], lookClip = clips['look' + cast], sitClip = clips['sit' + cast], waveClip = clips['wave' + cast], shrugClip = clips['shrug' + cast]
 
   // Memory of this person. cur is the last pose shown, off the fading difference to it.
-  const cur = new Float32Array(N * 4), curH = new Float32Array(3), off = new Float32Array(N * 4), offH = new Float32Array(3), shown = new Float32Array(3)
+  const cur = new Float32Array(N * 4), curH = new Float32Array(3), off = new Float32Array(N * 4), offH = new Float32Array(3), danced = new Float32Array(N * 4), drawn = new Float32Array(N * 4), shown = new Float32Array(3)
   const both = [1, -1], creep = new Float32Array(2), spot = new Float32Array(6), now3 = new Float32Array(3)
   let tracked = false, mixed = false
   let last, v = 0, phase = random(1), key = 0, began = 0, emoteWas = 0, fade = 0, span = 0.28, yawWas, lean = 0, push = 0, frame = floor(random(2) * 8), wait = 0
@@ -477,6 +477,37 @@ export function motion(root, options = {}) {
     return f
   }
 
+  // Film timing on top of the recorded movement: hips drop into each step and the chest turns against
+  // them, the head arrives late, a standing person settles from one leg to the other, and every
+  // gesture starts with a small dip.
+  let turned = 0, settle = 0
+  function film(t, dt, jog, moving, emote, e, spin) {
+    turned += (clamp(spin * 0.09, -0.3, 0.3) - turned) * (1 - exp(-dt * 6))
+    plant()
+    if (moving) {
+      const a = phase * PI * 2, u = min(1, v / (0.9 * tall)) * (1 - 0.45 * jog), side = cos(a), drop = 0.5 + 0.5 * cos(a * 2), late = cos(a * 2 - 1.1)
+      H[1] -= (0.03 * drop + 0.006) * u * tall
+      H[0] += 0.014 * sin(a) * u
+      swing(Q, HIPS, 0, 0.07 * side * u, 0.05 * sin(a) * u)
+      keep()
+      swing(Q, SPINE, 0.015 * u, -0.06 * side * u, -0.055 * sin(a) * u)
+      swing(Q, CHEST, 0.02 * late * u, -0.11 * side * u, -0.02 * sin(a) * u)
+      swing(Q, NECK, -0.035 * late * u, 0.08 * side * u + turned, 0.045 * sin(a - 0.7) * u)
+      if (!emote) for (const k of both) { swing(Q, SHOULDER[k], 0.13 * side * k * u * (1 - jog), 0, k * 0.03 * u); swing(Q, ELBOW[k], -0.1 * u * (1 - jog), 0, 0) }
+      settle = 0
+    } else {
+      const s = clamp(sin(t * 0.52 + seed) * 2.4, -1, 1), w = s * (1.5 - 0.5 * s * s), late = clamp(sin(t * 0.52 + seed - 0.22) * 2.4, -1, 1)
+      settle += ((emote ? 0.35 : 1) - settle) * (1 - exp(-dt * 3))
+      const dip = emote && e < 0.42 ? sin(e / 0.42 * PI) : 0
+      H[0] += 0.034 * w * settle * tall; H[1] -= (0.008 + 0.055 * dip) * tall
+      swing(Q, HIPS, 0, 0.05 * w * settle, 0.05 * w * settle)
+      keep()
+      swing(Q, SPINE, 0.09 * dip, 0, -0.06 * w * settle)
+      swing(Q, CHEST, 0.05 * dip, -0.05 * w * settle, -0.03 * w * settle)
+      swing(Q, NECK, -0.07 * dip, turned, 0.075 * late * settle)
+    }
+  }
+
   function write() {
     for (let b = 0; b < N; b++) list[b].quaternion.set(cur[b * 4], cur[b * 4 + 1], cur[b * 4 + 2], cur[b * 4 + 3])
     list[HIPS].position.set(rest[0] + shown[0], rest[1] + shown[1], rest[2] + shown[2])
@@ -522,7 +553,7 @@ export function motion(root, options = {}) {
       const c = emote === 2 ? clips[s.dance] : clips.cheer
       read(c, (e / c.dur) % 1, Q, H)
       for (let n = 0; n < 3; n++) H[n] *= leg
-      if (moving) { B.set(Q); walk(t, dt, speed, s); for (let n = 0; n < 3; n++) H[n] *= leg; mixInto(Q, Q, 0, B, 0, 1, upper) }
+      if (moving) { danced.set(Q); walk(t, dt, speed, s); for (let n = 0; n < 3; n++) H[n] *= leg; mixInto(Q, Q, 0, danced, 0, 1, upper) } // walk uses B itself
     } else {
       if (moving) jog = walk(t, dt, speed, s)
       else idle(t)
@@ -537,6 +568,7 @@ export function motion(root, options = {}) {
           H.set(BH)
         } else gesture(emote, look, e)
       }
+      if (!lift && emote < 8) film(t, dt, jog, moving, emote, e, spin)
       if (lift) {
         const keepH0 = H[0], keepH1 = H[1], keepH2 = H[2]
         cur0.set(Q); const f = tuck(lift)
@@ -557,9 +589,10 @@ export function motion(root, options = {}) {
     // A new activity starts from the pose on screen: carry the difference and let it die away.
     let snap = false
     if (now === was && emote > 7 && emote < 99 && dt < 0.05) // a drawn arm can flip over in one frame when it passes its elbow's pole
-      for (let b = 0; b < N * 4; b += 4) if (upper[b >> 2] && abs(Q[b] * cur[b] + Q[b + 1] * cur[b + 1] + Q[b + 2] * cur[b + 2] + Q[b + 3] * cur[b + 3]) < 0.88) snap = true
+      for (let b = 0; b < N * 4; b += 4) if (upper[b >> 2] && abs(Q[b] * drawn[b] + Q[b + 1] * drawn[b + 1] + Q[b + 2] * drawn[b + 2] + Q[b + 3] * drawn[b + 3]) < 0.88) snap = true
+    drawn.set(Q)
     if (change || snap) {
-      span = snap ? 0.13 : hop ? 0.12 : mode || sitting ? 0.4 : 0.3; fade = 1
+      span = snap ? 0.13 : hop ? 0.12 : mode || sitting ? 0.4 : was > 20 ? 0.36 : 0.3; fade = 1
       for (let b = 0; b < N * 4; b += 4) {
         invmul(off, b, Q, b, cur, b)
         if (off[b + 3] < 0) for (let n = 0; n < 4; n++) off[b + n] *= -1
