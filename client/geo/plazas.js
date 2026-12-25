@@ -47,7 +47,10 @@ export const lanterns=[958.7,966.4,973.8,981.6,989.1,996.8].flatMap(z=>[[789.62,
 export const gammage={x:565.1,z:1343.9,pools:[[524.24,1340.22,3.98],[570.17,1385.23,3.98]],beds:[[-.98,-.36],[.36,.98]],inner:24.5,outer:26.3,lift:.34,
  poles:[-.875,-.525,-.2,.2,.525,.875]}
 export const around=(k,r)=>{const t=k-Math.PI/4;return[gammage.x+Math.sin(t)*r,gammage.z+Math.cos(t)*r]}
+// Low tan planters in the W. P. Carey court, [x0, z0, x1, z1], placed from photos and the aerial.
+export const planters=[[789.9,1315.2,792,1322.6],[789.9,1326,792.3,1332.8],[795,1334.2,799.8,1339.4]]
 export const inBed=(x,z,pad=0)=>{
+ if(planters.some(([a,b,c,d])=>x>a+pad&&x<c-pad&&z>b+pad&&z<d-pad))return true
  const r=Math.hypot(x-gammage.x,z-gammage.z)
  if(r<gammage.inner+pad||r>gammage.outer-pad)return false
  let k=Math.atan2(x-gammage.x,z-gammage.z)+Math.PI/4
@@ -58,4 +61,4 @@ export const inBed=(x,z,pad=0)=>{
 const square=(x,z,w,d=w)=>[[x-w,z-d],[x+w,z-d],[x+w,z+d],[x-w,z+d]]
 const arc=([a,b])=>{const n=14,at=i=>a+(b-a)*i/n,ids=[...Array(n+1).keys()];return[...ids.map(i=>around(at(i),gammage.outer)),...ids.reverse().map(i=>around(at(i),gammage.inner))]}
 // Outlines that people cannot walk through: beds, poles, lantern posts and the brick planter.
-export const obstacles=[...gammage.beds.map(arc),...gammage.poles.map(k=>square(...around(k,26.9),.12)),...lanterns.map(([x,z])=>square(x,z,.16)),square(802.2,959.35,4.24,2.09)]
+export const obstacles=[...planters.map(([a,b,c,d])=>square((a+c)/2,(b+d)/2,(c-a)/2,(d-b)/2)),...gammage.beds.map(arc),...gammage.poles.map(k=>square(...around(k,26.9),.12)),...lanterns.map(([x,z])=>square(x,z,.16)),square(802.2,959.35,4.24,2.09)]

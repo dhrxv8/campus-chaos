@@ -1,5 +1,6 @@
 // Fitness complex, Physical Education, W. P. Carey, Cady and Orange Mall south side, Farmer, Payne, Matthews, the old core.
 import { elevation } from '../../../geo/navigation.js'
+import { planters } from '../../../geo/plazas.js'
 import { find, nameOf, place, clear } from '../halls-kit.js'
 import { Campus, M, faces } from './kit.js'
 
@@ -267,7 +268,7 @@ function careyC(k, rows) {
   const base = { h: 4.7, type: 'arcade', mat: 'brick', hex: brick, in: 5, lintel: 0.25, soffit: 0x9a9088, col: { every: 9.5, w: 1.5, d: 2.2, hex: 0xa87b55 }, back: { col: 1.9, lines: [0.6], frame: dark, tint: 0x9aa4a4 } }
   const walls = volume(k, id, ring, g, 0, 27, (e) => {
     const lower = e.i === 3 ? { ...stepped(0), h: 5.4, win: stepped(0).win.map((w) => ({ ...w, sill: w.sill + 1 })) } : thin(0)
-    return [e.i === 0 ? { h: 4.7, mat: 'brick', hex: brick } : base, lower, e.i === 2 ? { h: 3.75, mat: 'brick', hex: brick } : e.i === 3 ? stepped(0) : { ...thin(0), h: 3.75, win: [{ ...thin(0).win[0], sill: 2.2 }] }, stepped(0), stepped(0), stepped(0), { mat: 'brick', hex: brick }]
+    return [e.i === 0 ? { h: 4.7, mat: 'brick', hex: brick } : e.i === 3 ? { ...base, in: 8 } : base, lower, e.i === 2 ? { h: 3.75, mat: 'brick', hex: brick } : e.i === 3 ? stepped(0) : { ...thin(0), h: 3.75, win: [{ ...thin(0).win[0], sill: 2.2 }] }, stepped(0), stepped(0), stepped(0), { mat: 'brick', hex: brick }]
   }, { sunk: true, roof: 0xe7e3da, rim: { h: 0.4, hex: brick } })
   // Stair towers at the north and south points: brick frame, concrete parapets, dark mesh behind.
   for (const [i, atStart] of [[3, false], [1, false]]) {
@@ -290,6 +291,20 @@ function careyC(k, rows) {
       k.quad('wall panel', V(a, y0), V(b, y0), V(b, yb), V(a, ya), white, [0, y0 / 1.9, l, hi / 1.9])
     }
     k.quad('paint', V(p, lo), V(tip, hi), V(q, lo), V(q, lo), white)
+  }
+  // White cafe tables in the covered plaza under the west side, and tan planters in the court.
+  {
+    const e = walls[3]
+    for (let u = 3.4; u < e.l - 6.4; u += 2.7) for (const d of [-1.1, -3]) {
+      const [x, , z] = k.P(e, u + (d < -2 ? 0.9 : 0), 0, d)
+      k.post(x, z, g, g + 0.46, 0.03, white, 6); k.post(x, z, g + 0.46, g + 0.49, 0.32, white, 14)
+      for (const [i, j] of [[0.5, 0], [-0.5, 0.1], [0, -0.5]]) { k.box(x + i, g + 0.26, z + j, 0.24, 0.03, 0.24, white); k.box(x + i * 1.25, g + 0.42, z + j * 1.25, i ? 0.03 : 0.24, 0.3, i ? 0.24 : 0.03, white); k.post(x + i, z + j, g, g + 0.26, 0.02, 0x9a9a9a, 5) }
+    }
+    for (const [x0, z0, x1, z1] of planters) {
+      const y = elevation((x0 + x1) / 2, (z0 + z1) / 2), h = 0.42, w = 0.16, tan = 0xd3c19c
+      for (const [x, z, a, b] of [[(x0 + x1) / 2, z0, x1 - x0 + w, w], [(x0 + x1) / 2, z1, x1 - x0 + w, w], [x0, (z0 + z1) / 2, w, z1 - z0], [x1, (z0 + z1) / 2, w, z1 - z0]]) k.box(x, y + h / 2 - 0.1, z, a, h + 0.2, b, tan)
+      k.box((x0 + x1) / 2, y + 0.1, (z0 + z1) / 2, x1 - x0 - w, 0.44, z1 - z0 - w, 0x7a624a)
+    }
   }
   // Double-deck bridge to the office wing, on round columns, with the school's name on its side.
   const a = [784.4, 1310.6], b = [795.6, 1318.4], l = Math.hypot(b[0] - a[0], b[1] - a[1]), t = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]
