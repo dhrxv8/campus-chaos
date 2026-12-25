@@ -4,7 +4,7 @@
 import { chart, bpm, wide, grade, times, FINISH } from './mogoff/chart.js'
 import { botTalk } from '../slang.js'
 
-const INTRO = 4.6, READY = 2.4, TALLY = 4.4, FINALE = 11
+const INTRO = 4.6, READY = 2.4, TALLY = 4.4, FINALE = 11, BREATH = 1.15
 const EARLY = 0.16, LATE = 0.36 // how far arrival may sit from the claimed moment
 const lines = [
   // sigma: timing scatter. slip: wrong pose or no pose. flinch: cannot do nothing.
@@ -166,7 +166,8 @@ export default {
         if (m.now < when(m, b) + wide(b) + LATE) break
         for (const seat of [0, 1]) if (!memo.done[seat][i]) mark(m, seat, i, -1, b.k === 1 ? 'chill' : 'miss')
       }
-      if (memo.done.every((d) => d.at(-1))) endRound(m)
+      // Let the finisher hang in the air before anybody hears the verdict.
+      if (memo.done.every((d) => d.at(-1)) && m.now > when(m, beats.at(-1)) + BREATH) endRound(m)
     }
   },
   result(m) {

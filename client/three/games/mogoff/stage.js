@@ -163,17 +163,17 @@ export function buildStage(root, light, { names, title }) {
     float ring=max(abs(q.x)*.8,abs(q.y));
     float frames=pow(.5+.5*sin(ring*7.5-uTime*3.6),9.);
     float ray=smoothstep(.2,.9,sin(atan(q.y,q.x)*10.+uTime*.6*(s*2.-1.)))*smoothstep(.2,1.8,ring);
-    vec3 c=tint*(.1+.38*frames*(.5+.7*uBeat)+.16*ray);
+    vec3 c=tint*(.07+.3*frames*(.4+.6*uBeat)+.1*ray);
     c+=mix(uTint[0],uTint[1],.5)*.05*fbm(p*2.+uTime*.3);
     c+=vec3(1.,.95,.9)*1.8*exp(-abs(p.x-x)*22.)+tint*.8*exp(-abs(p.x-x)*4.);
     float bars=step(abs(fract(p.x*4.)-.5),.36)*step(uv.y,.035+.13*noise(vec2(floor(p.x*4.),floor(uTime*9.)))*(.35+uBeat));
-    c+=tint*bars*.8;
-    float a=word(p-vec2(-2.05,1.62),0.,.44),b=word(p-vec2(2.05,1.62),1.,.44);
+    c+=tint*bars*.4;
+    float a=word(p-vec2(-2.05,1.3),0.,.46),b=word(p-vec2(2.05,1.3),1.,.46);
     float hide=uWin<-.5?0.:1.;
     c=mix(c,vec3(1.25,1.12,.85),a*(uWin==1.?.2:1.));c=mix(c,vec3(1.1,1.08,1.4),b*(uWin==0.?.2:1.));
     if(uCard>=0.&&uCardAge<1.4){
       float pop=1.+.5*exp(-uCardAge*14.),fade=smoothstep(1.4,.9,uCardAge);
-      vec2 k=(p-vec2(0.,.05))/(2.3*pop);
+      vec2 k=(p-vec2(0.,-.12))/(2.1*pop);
       float f=abs(box(k,vec2(.46)))-.012;
       if(max(abs(k.x),abs(k.y))<.5){
         c=mix(c,uCardTint*.22,fade*.85);
@@ -219,7 +219,7 @@ export function buildStage(root, light, { names, title }) {
       if(r.z<0.&&abs(uv.x-.5)<.5&&uv.y<1.){
         float b=.004+.02*k*.2;vec3 s=vec3(0.);
         for(int i=0;i<4;i++)s+=wall(vec2(uv.x+(float(i)-1.5)*b*.5,max(uv.y,.0)+(hash(p.xz*90.+float(i))-.5)*b*5.));
-        c+=s*.25*(.12+.55*fres)*smoothstep(-.08,.03,uv.y);
+        c+=s*.25*(.1+.5*fres)*smoothstep(-.08,.03,uv.y)*smoothstep(.5,.4,abs(uv.x-.5))*smoothstep(3.4,-1.5,p.z);
       }
       float x=(uPush-.5)*3.2;
       for(int i=0;i<2;i++){
@@ -247,7 +247,7 @@ export function buildStage(root, light, { names, title }) {
     fragmentShader: `varying float h;varying vec3 n,e,c;uniform float uTime,uBeat;${noise}
     void main(){float soft=pow(abs(dot(normalize(n),normalize(e))),1.7);
       float dust=.65+.6*noise(vec2(h*9.-uTime*.35,gl_FragCoord.x*.012));
-      gl_FragColor=vec4(c*soft*dust*pow(1.-h,1.7)*(.2+.16*uBeat),1.);${finish}}`,
+      gl_FragColor=vec4(c*soft*dust*pow(1.-h,1.7)*(.12+.1*uBeat),1.);${finish}}`,
   }), heads.length)
   beam.frustumCulled = false
   beam.renderOrder = 4

@@ -3,13 +3,17 @@
 import * as T from 'three'
 import { noise, finish, GOLD, VIOLET } from './light.js'
 const own = (g) => { g.userData.own = true; return g }
-const skin = `#include <common>
-#include <skinning_pars_vertex>`
-const skinned = `#include <beginnormal_vertex>
+const skin = `
+#include <common>
+#include <skinning_pars_vertex>
+`
+const skinned = `
+#include <beginnormal_vertex>
 #include <skinbase_vertex>
 #include <skinnormal_vertex>
 #include <begin_vertex>
-#include <skinning_vertex>`
+#include <skinning_vertex>
+`
 export const flesh = (body) => { let m; body.person.traverse((o) => { if (o.isSkinnedMesh && !m) m = o }); return m }
 // A second skin on the same bones. It follows every pose for the price of one draw.
 function shell(body, material, order) {
@@ -47,7 +51,7 @@ export function auraOf(root, light, body, seat) {
       float core=smoothstep(.1+.1*uSize,-.02,d-n*.12);
       float halo=exp(-max(d,0.)*(5.4-2.6*uSize))*.3;
       float tongues=.55+.75*smoothstep(-.12,.2,n);
-      vec3 c=uSeat*(f*1.05*tongues+halo)+mix(uSeat,vec3(1.),.62)*core*core*(.55+uHot);
+      vec3 c=uSeat*(f*1.05*tongues+halo)+mix(uSeat,vec3(1.),.62)*core*core*(.22+uHot*.6);
       float box=smoothstep(2.3,1.7,abs(p.x))*smoothstep(2.5,1.9,abs(p.y));
       gl_FragColor=vec4(c*box*uFade*(.35+.9*uSize),1.);${finish}}`,
   }))
@@ -79,7 +83,7 @@ export function auraOf(root, light, body, seat) {
       a=smoothstep(0.,.1,life)*pow(1.-life,1.3)*step(s.x,.25+uSize)*uFade*(1.+uHot);
       gl_PointSize=(14.+26.*s.x*s.z)*(projectionMatrix[1][1]*2.2)/-q.z;}`,
     fragmentShader: `varying float a;uniform vec3 uSeat;void main(){float d=length(gl_PointCoord-.5);
-      gl_FragColor=vec4((uSeat*exp(-d*d*26.)+vec3(1.)*exp(-d*d*190.))*a*1.5*smoothstep(.5,.3,d),1.);${finish}}`,
+      gl_FragColor=vec4((uSeat*exp(-d*d*26.)+vec3(.8)*exp(-d*d*220.))*a*1.05*smoothstep(.5,.3,d),1.);${finish}}`,
   }))
   sparks.frustumCulled = false
   sparks.renderOrder = 5
@@ -175,8 +179,8 @@ export function clash(root, light) {
       float d=p.x-x-jag*(.6+uJolt);float s=step(0.,d);vec3 tint=mix(uTint[0],uTint[1],s);
       float tall=smoothstep(0.,.12,p.y)*smoothstep(2.9,.7,p.y+.4*noise(vec2(p.x*4.,uTime*2.)));
       float flow=fbm(vec2(abs(d)*3.+uTime*2.2,p.y*2.4+s*9.));
-      float press=exp(-abs(d)*3.3)*smoothstep(.25,.75,flow)*1.25;
-      float seam=exp(-abs(d)*34.)*2.3+exp(-abs(d)*9.)*.55;
+      float press=exp(-abs(d)*3.3)*smoothstep(.25,.75,flow)*.85;
+      float seam=exp(-abs(d)*42.)*1.9+exp(-abs(d)*10.)*.34;
       float edge=smoothstep(2.7,1.6,abs(p.x));
       vec3 c=tint*press+mix(tint,vec3(1.),.75)*seam*(.6+.5*uBeat+uJolt);
       gl_FragColor=vec4(c*tall*edge*uPower,1.);${finish}}`,
