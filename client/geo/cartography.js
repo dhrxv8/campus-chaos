@@ -1,5 +1,5 @@
 import {geo as g} from './tempe.js'
-import {Grid,contains} from './navigation.js'
+import {Grid,contains,palmCourt} from './navigation.js'
 import {ground} from './landscape.js'
 import {plazas} from './plazas.js'
 // One drawing pass serves both the draped terrain and the north-up maps.
@@ -32,6 +32,11 @@ for(const [kind,rows] of ground)for(const rings of rows){
  }
 }
 for(const [kind,ring] of plazas){const f={kind,rings:[ring],order:layers.length,own:true};layers.push(f);cover.add(f,ring,.5)}
+// Palm Walk: loose gravel runs flush to the concrete under the palms, except where there is lawn and at
+// the open crossing by the mall, as photographed in 2025.
+for(const {x,y,side} of palmCourt.filter(t=>t.y<1047||t.y>1066).filter(t=>coverAt(t.x,t.y)!==1)){
+ const a=x-side*.8,b=x+side*1.3,ring=[[a,y-2.66],[b,y-2.66],[b,y+2.66],[a,y+2.66]],f={kind:3,rings:[ring],order:layers.length,straight:true};layers.push(f);cover.add(f,ring,.5)
+}
 // Round the corners of traced outlines.
 function soft(c,ring){
  const n=ring.length,mid=i=>[(ring[i%n][0]+ring[(i+1)%n][0])/2,(ring[i%n][1]+ring[(i+1)%n][1])/2]
@@ -41,8 +46,9 @@ function drawCover(c,x,y,w,h){
  let list=layers
  if(w<=500){const s=new Set();for(let j=Math.floor(y/16);j<=(y+h)/16;j++)for(let i=Math.floor(x/16);i<=(x+w)/16;i++)for(const f of cover.at(i*16,j*16))s.add(f);list=[...s].sort((a,b)=>a.order-b.order)}
  c.lineJoin='round'
- for(const {kind,rings,own} of list){
+ for(const {kind,rings,own,straight} of list){
   if(own)continue
+  if(straight){c.beginPath();rings[0].forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.closePath();c.fillStyle=tones[kind];c.fill();continue}
   c.beginPath();for(const r of rings)soft(c,r)
   c.fillStyle=c.strokeStyle=tones[kind];c.lineWidth=.5;c.stroke();c.fill('evenodd')
   if(kind===7){c.lineWidth=.55;c.strokeStyle='#e9e2d4';c.stroke()}
@@ -95,10 +101,11 @@ export function drawDistrict(c,x,y,w,h,map=false){
    if(!width){c.fillStyle=palette[kind];c.fill('evenodd');continue}
    function stroke(s,col){c.lineWidth=s;c.strokeStyle=col;c.stroke()}
    if(!map&&kind==='walk')stroke(width+.16,'#b4a797')
-   stroke(width,!map&&name==='Palm Walk'?'#bd8566':palette[kind])
+   stroke(width,palette[kind])
    if(!map&&kind==='walk'){
      c.setLineDash([.027,1.07]);stroke(width,'#78574466');c.setLineDash([])
-     if(name==='Palm Walk'){stroke(width-.39,'#dfbc9a');stroke(width-.82,'#c18362');stroke(width-1,'#dcb693');c.setLineDash([.037,.86]);stroke(width-.51,'#805c4761');c.setLineDash([])}
+     // Two long joints run the length of the concrete.
+     if(name==='Palm Walk'){stroke(width*.68+.05,'#94877a');stroke(width*.68,palette[kind]);c.setLineDash([.03,1.6]);stroke(width,'#78574466');c.setLineDash([])}
    }
    if(!map&&kind==='rail'){stroke(width*.85,'#c2bbb3');stroke(width*.66,'#655f5e')}
  }

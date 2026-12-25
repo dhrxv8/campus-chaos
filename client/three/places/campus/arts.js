@@ -531,7 +531,7 @@ function murdock(k, rows) {
 
 // ---- Student Health: brick bars behind bronze slatted bays with lifted canopies ----
 function health(k, rows) {
-  const id = 30406705, base = ground(rows[id][0][1][0]), brick = 0xc67355, bronze = 0x2f2e33, roof = 0xddd9d0, glassy = { type: 'curtain', col: 1.6, frame: 0x6f6c69, tint: 0xb9c6ca }
+  const id = 30406705, base = ground(rows[id][0][1][0]), brick = 0xb87058, bronze = 0x2f2e33, roof = 0xddd9d0, glassy = { type: 'curtain', col: 1.6, frame: 0x6f6c69, tint: 0xb9c6ca }
   const win = { w: 1.1, h: 2, sill: 0.9, in: 0.22, rows: [0.35], frame: 0x4d4a47 }, wall = { type: 'open', mat: 'brick', hex: brick, bay: 3.4, storey: 4.2, win }, cap = { roof, parapet: { h: 0.3, w: 0.3, out: 0.04, hex: bronze } }
   part(k, id, rect(847, 969.3, 870, 982.4), base, 8.7, () => [wall], cap); part(k, id, rect(846, 991, 867.2, 1006.4), base, 8.7, () => [wall], cap)
   part(k, id, rect(849, 982.2, 869, 991.2), base, 7.2, (e) => faces(e) === 'E' ? [{ ...glassy, lines: [0.5] }] : [wall], cap)

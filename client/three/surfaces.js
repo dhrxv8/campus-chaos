@@ -77,7 +77,7 @@ export function fiber(mat) {
   bark.repeat.set(1.35, 6.6)
   mat.bumpMap = bark
   mat.bumpScale = 0.045
-  mat.color.set(0xc9bba6)
+  mat.color.set(0xb4b0a6)
 }
 export function bays(tex, style) {
   if (style === 3) return

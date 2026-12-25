@@ -166,11 +166,8 @@ export function courtyards(root) {
   }
   for (const { x, y: z, side } of palmCourt) {
     const y = elevation(x, z)
-    // Shallow gravel beds do not extend into the centre lane.
-    plant(boxGeo, x, y - 0.024, z, 1.39, 0.115, 2.56, 0, 0x8e6444)
+    // The gravel lies flush with the walk, so the plants stand straight in it.
     for (const k of [-1, 1]) {
-      plant(boxGeo, x + k * 0.68, y + 0.023, z, 0.072, 0.122, 2.62, 0, 0xb29b82)
-      plant(boxGeo, x, y + 0.023, z + k * 1.286, 1.32, 0.12, 0.063, 0, 0xbfa58a)
       desert(x - k * 0.24, z + k * 0.64, 0.21 + rand() * 0.24)
       desert(x + k * 0.44, z + k * 0.38, 0.163)
       if (k * side > 0) shrub(x + k * 0.152, z + k * 0.94, 0.284, rand() > 0.6 ? 0xc5557b : 0xefb631)

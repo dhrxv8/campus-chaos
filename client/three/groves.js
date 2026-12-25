@@ -94,7 +94,7 @@ export function trunk() {
       for (let j = -1; j < 11; j++) {
         const x = (j + (i % 2) * 0.5) * 51.2
         const size = 18 + 6 * r()
-        c.fillStyle = ['#82593c', '#8b6748', '#986744', '#72624a', '#906c54'][Math.floor(r() * 5)]
+        c.fillStyle = ['#7d6450', '#857059', '#8d7259', '#6f6353', '#88715f'][Math.floor(r() * 5)]
         c.beginPath()
         c.moveTo(x, y - size)
         c.lineTo(x + 25, y - 3)

@@ -2,6 +2,7 @@
 // planter at University Drive. Posts stand where the 2025 aerial photo shows them.
 import * as T from 'three'
 import { lanterns } from '../../geo/plazas.js'
+import { palmCourt } from '../../geo/navigation.js'
 import { group, box, bake } from '../geometry.js'
 
 const maroon = 0x8c1d3f, gold = 0xffc232
@@ -68,8 +69,17 @@ export function build(root, { elevation }) {
   box(posts, x, y + 0.2, z, 7.9, 0.4, 3.6, 0x5b4534)
   bake(posts)
   o.add(flags.mesh(cloth(time)))
+  // Pennant strings across Palm Walk, tied between facing palms.
+  const strings = new Cloth(), walk = group(root), west = palmCourt.filter((t) => t.side < 0)
+  walk.name = 'Palm Walk pennants'
+  for (let i = 1; i < west.length; i += 3) {
+    const a = west[i], b = palmCourt.find((t) => t.side > 0 && Math.abs(t.y - a.y) < 0.6)
+    if (b) strings.string([a.x, elevation(a.x, a.y) + 3.35, a.y], [b.x, elevation(b.x, b.y) + 3.35, b.y], 0.42, 14)
+  }
+  walk.add(strings.mesh(cloth(time)))
   return (t, day, px, pz) => {
     time.value = t; globes.material.emissiveIntensity = 0.15 + (1 - day) * 2.2
     o.visible = Math.hypot(px - 802, pz - 980) < 210
+    walk.visible = Math.hypot(px - 877, Math.max(0, Math.abs(pz - 1155) - 125)) < 160
   }
 }
