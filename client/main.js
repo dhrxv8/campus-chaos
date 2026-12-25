@@ -14,6 +14,7 @@ import { closest, region, sites,places,mapSite } from './core/world.js'
 import { W, H, TICK, dist, MODES } from './core/config.js'
 import { options, curb } from './core/streets.js'
 import { missions } from './core/missions.js'
+import { auraMeter } from './aura-ui.js'
 import { arcade } from './arcade-ui.js'
 import { $, initIcons, show, close, hud, btn, toast, escape, icon } from './ui.js'
 const store = (key, v) => {
@@ -60,6 +61,7 @@ const open = () => $('#dialog').open,
   send = (t, props = {}) => net?.send({ t, ...props })
 const voice = new Voice(send)
 const axes = controls(send, voice, menu)
+const meter = auraMeter()
 const games = arcade(scene3, send, { url, toast })
 const guest =
   store('guest') || globalThis.crypto?.randomUUID?.() || String(Math.random()).slice(2) + Date.now()
@@ -106,6 +108,7 @@ function receive(m) {
   }
   voice.message(m)
   if (m.t === 'match') return games.message(m)
+  if (m.t === 'aura') return meter.change(m)
   if (['offline', 'reject'].includes(m.t)) {
     voice.stop()
     close()
@@ -183,8 +186,8 @@ function receive(m) {
 }
 function save() {
   if (net && !net.online && state) {
-    const { chapter, cash, gpa, score, outfit, hair, hat, extra, owned, look, skin, shoes, features, pack } = state.me
-    store('solo', { chapter, cash, gpa, score, look, style: { outfit, hair, hat, extra, owned, skin, shoes, features, pack } })
+    const { aura, chapter, cash, gpa, score, outfit, hair, hat, extra, owned, look, skin, shoes, features, pack } = state.me
+    store('solo', { aura, chapter, cash, gpa, score, look, style: { outfit, hair, hat, extra, owned, skin, shoes, features, pack } })
   }
 }
 window.addEventListener('pagehide', () => {
@@ -635,6 +638,7 @@ function frame(ms) {
       toast(radio(station, lastRadio))
     }
     hud(p)
+    meter.show(p)
     if(p.task?.story!==undefined)$('#quest').innerHTML=tutorial(p)+$('#quest').innerHTML
     $('#answers').hidden = p.task?.i !== 5
     if (state.race)

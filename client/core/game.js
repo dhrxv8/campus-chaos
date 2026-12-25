@@ -15,6 +15,7 @@ import {
   eventAction,
   missionState,
 } from './missions.js'
+import { initAura, auraTick } from './aura.js'
 import { initArcade, matchAction, arcadeTick, arcadeState, leaveMatch } from './arcade.js'
 export const idle = () => ({ x: 0, y: 0, run: false })
 export class Game {
@@ -28,6 +29,7 @@ export class Game {
     initMissions(this)
     this.parked = garage()
     initArcade(this)
+    initAura(this)
   }
   add(id, data) {
     const look = clamp(Number.isFinite(data.look) ? data.look | 0 : 0, 0, 5)
@@ -59,6 +61,7 @@ export class Game {
       input: idle(),
       vehicle: 0,
       score: 0,
+      aura: 0,
     }
     if (this.players.size) {
       const a = this.players.size * 2.4,
@@ -158,6 +161,7 @@ if (dodge(this, p, dt)) return
     })
     tasks(this, dt)
     arcadeTick(this, dt)
+    auraTick(this, dt)
   }
   snapshot(p, publicActors) {
     const near = (q) => Math.abs(q.x - p.x) < VIEW && Math.abs(q.y - p.y) < VIEW
@@ -195,6 +199,7 @@ if (dodge(this, p, dt)) return
         guide,
         ride,
         speaking,
+        aura: q.npc ? undefined : Math.round(q.aura / 100) * 100,
         jumpAt:q.jumpAt,seated:q.seated,sitSide:q.sitSide,skin:q.skin,features:q.features,shoes:q.shoes,pack:q.pack,
         x: +q.x.toFixed(2),
         y: +q.y.toFixed(2),

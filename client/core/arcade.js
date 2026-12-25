@@ -5,6 +5,8 @@ import { drop } from './streets.js'
 import { sites } from './world.js'
 import { rng } from './config.js'
 import { games } from './games/index.js'
+import { aura } from './aura.js'
+import { award } from './missions.js'
 
 export { games }
 export const WATCHERS = 12
@@ -122,10 +124,13 @@ function finish(g, m) {
     const won = r.winners.includes(i)
     // Bots pay pocket change, so nobody farms the board against them.
     const pay = social ? (won ? 20 : 8) : won ? 5 : 2
-    p.cash += pay
-    p.score += social ? pay : 0
+    if (social) award(g, p, pay)
+    else p.cash += pay
     p.vibes = Math.min(100, p.vibes + (won ? 10 : 5))
-    if (social) g.winners.set(p.id, { name: p.name, score: p.score })
+    const rival = m.seats.find((q, j) => q.id && q.id !== p.id && r.winners.includes(j) !== won)
+    const mog = m.game === 'mogoff' && rival
+    if (r.winners.length < m.seats.length)
+      aura(g, p, won ? (mog ? 'mogger' : rival ? 'win' : 'bot win') : mog ? 'mogged' : 'loss', { against: m.game + (rival ? rival.key || rival.id : '') })
   }
   m.seats = m.seats.map((s) => (s.id || s.bot ? s : { ...s, bot: true, away: false, key: null }))
 }

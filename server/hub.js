@@ -14,6 +14,7 @@ export class Hub {
     this.profiles=profiles
     this.db = db
     this.report = report
+    this.auraBook = new Map()
     this.bans = new Set()
     this.rooms = new Map()
     this.sessions = new Map()
@@ -47,6 +48,7 @@ export class Hub {
         code = unique().slice(0, 6).toUpperCase()
       } while (this.rooms.has(code))
       room = { code, clients, g: new Game((p, m) => transmit(clients.get(p.id)?.ws ?? {}, m)) }
+      room.g.auraBook = this.auraBook
       room.g.best = this.db?.top
       room.g.record = this.db?.record
       room.g.report = (m) => this.report({ ...m, time: new Date().toISOString(), room: code })

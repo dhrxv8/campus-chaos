@@ -520,7 +520,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
             ctx,
             a.x,
             a.y,
-            (q.guide ? '★ GUIDE  ' : '') + (q.speaking ? '◖))  ' : '') + q.name,
+            (q.guide ? '★ GUIDE  ' : '') + (q.speaking ? '◖))  ' : '') + q.name + (Math.abs(q.aura) >= 100 ? '  ✦' + q.aura.toLocaleString('en-US') : ''),
             q.speaking ? '#7cffbd' : '#ffdc74',
           )
         const speech = state.bubbles.get(q.id)

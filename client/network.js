@@ -45,6 +45,7 @@ export function local(profile, notify) {
   p.chapter = chapterIndex(profile.save?.chapter)
   const { cash, gpa, score } = profile.save || {}
   if (Number.isFinite(cash) && Number.isFinite(gpa)) Object.assign(p, { cash, gpa, score: score || 0 })
+  if (Number.isFinite(profile.save?.aura)) p.aura = profile.save.aura
   if (profile.save?.style && profile.save.look === p.look) Object.assign(p, profile.save.style)
   let latest, old, received
   const tick = () => {
