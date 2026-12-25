@@ -447,6 +447,206 @@ function istb5(k, rows) {
   door(k, [id], 'ISTB5', { wide: 3.4, frame: dark, canopy: white, name: 'ISTB 5', sign: { w: 1.6, h: 0.34 } })
 }
 
+// Pseudo-random number that is always the same for the same two numbers.
+const pick = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v) }
+// Side moved out (or in, when negative) by w metres.
+const moved = (e, w) => ({ ...e, a: [e.a[0] + e.n[0] * w * M, e.a[1] + e.n[1] * w * M] })
+// Upright fins and level blades in front of a stretch of glass; every size in metres, y in units.
+function screen(k, e, m0, m1, y0, y1, w, { fins = 1.5, blades = 0, fin = 0.35, blade = 0.25, t = 0.08, hex = 0xc9ced2 } = {}) {
+  const l = m1 - m0
+  if (fins) for (let i = 0, n = Math.round(l / fins); i <= n; i++) k.on(e, (m0 + (i * l) / n) * M, (y0 + y1) / 2, w * M, t * M, y1 - y0, fin * M, hex, 'frl')
+  if (blades) for (let j = 0, n = Math.round((y1 - y0) / M / blades); j <= n; j++) k.on(e, ((m0 + m1) / 2) * M, y0 + (j * (y1 - y0)) / n, w * M, l * M, 0.05 * M, blade * M, hex, 'ftu')
+}
+// ---- ISTB 4: finned glass box, louvred west front and tall folded brick walls ----
+function istb4(k, rows) {
+  const id = 221569489, row = rows[id][0], brick = 0xb2644a, red = 0xc4694a, metal = 0x68676c, white = 0xe2e4e8, cast = 0xb9b7b0, teal = 0x9fc4c8, aqua = 0xb4dce2
+  const zones = (e, level) => (level ? [{ mat: level > 27 ? 'panel' : 'brick', hex: level > 27 ? 0x9b9da2 : brick }] : none)
+  const b = k.tower(row, zones, { roof: 0xeceae6, parapet: { h: 0.5, w: 0.4, out: 0.03, hex: metal }, plant: { mat: 'panel', hex: 0x9b9da2 } })
+  const y0 = b.high, y1 = b.main, g = y0 + 5.4 * M, f = (y1 - g) / 6
+  const wallOf = (e, m0, m1, mat, hex, a = y0, t = y1) => k.zone(part(e, m0, m1), a, t, { mat, hex })
+  // Laboratory front: dark panels and a concrete field with small slots, glass corner, brick above.
+  const lab = (e, L, flip) => {
+    const at = (a, c) => (flip ? [L - c, L - a] : [a, c]), top = g + 5 * f, w = [0, 5, 13, 26, L - 5, L]
+    k.zone(part(e, ...at(w[0], w[1])), y0, top, { type: 'curtain', rows: 6, col: 1.6, lines: [0.5], frame: 0xd6dadd, tint: teal })
+    const small = (a, c, mat, hex, o = {}) => k.zone(part(e, ...at(a, c)), y0, top, { type: 'open', mat, hex, rows: 6, bay: 2.3, margin: 0.5, win: { w: 0.62, h: 1.5, sill: 1.6, in: 0.2, frame: 0x2f2f33, tint: 0x6a7378, reveal: 0x3a3a3e }, ...o })
+    small(w[1], w[2], 'panel', metal); small(w[2], w[3], 'concrete', cast, { skip: (i, j) => j < 3 }); small(w[3], w[4], 'panel', metal)
+    k.zone(part(e, ...at(w[4], w[5])), y0, y1, { mat: 'brick', hex: brick }); k.zone(part(e, ...at(w[0], w[4])), top, y1, { mat: 'brick', hex: brick })
+    for (let j = 1; j <= 6; j++) for (const [a, c] of [[w[0], w[2]], [w[3], w[4]]]) { const [p, q] = at(a, c); block(k, e, p, q, y0 + (j * (top - y0)) / 6 - 0.2, y0 + (j * (top - y0)) / 6 + 0.12, 0, 0.35, 'panel', white) }
+  }
+  for (const e of b.edges) {
+    const l = e.l / M
+    if (e.i === 16) {
+      // North: glass wall behind tall fins in a dark metal frame, over an open glass foyer.
+      k.zone(e, y0, g, { type: 'arcade', mat: 'panel', hex: metal, in: 5, lintel: 0.5, col: { every: 8, w: 0.8, round: true, hex: 0xd8d5cd }, soffit: 0x5a595d, back: { col: 1.8, lines: [0.6], frame: 0x55555a, tint: teal } })
+      k.zone(part(e, 1.1, l - 1.1), g + 0.9 * M, y1 - 0.9 * M, { type: 'curtain', rows: 12, col: 1.5, frame: 0x59666e, tint: 0x94aeb8 }, -0.25)
+      for (const [a, c] of [[0, 1.1], [l - 1.1, l]]) k.face(e, a * M, c * M, g, y1, 'panel', metal)
+      k.face(e, 0, e.l, g, g + 0.9 * M, 'panel', metal); k.face(e, 0, e.l, y1 - 0.9 * M, y1, 'panel', metal)
+      screen(k, e, 2, l - 2, g + 0.9 * M, y1 - 0.9 * M, 0.1, { fins: 1.5, fin: 0.7, t: 0.14, hex: 0xb9c2c8 })
+      k.on(e, e.l / 2 + 0.3, y1 + 0.35, 0.5, e.l + 1.6, 0.32, 2.6, 0xa9abae)
+    } else if (e.i === 17) {
+      // Open balconies at the north-west corner, then the louvred front begins.
+      const s = part(e, 0, 4.2)
+      k.zone(s, y0, g, { mat: 'brick', hex: red }); k.zone(s, g, y1, { type: 'curtain', rows: 6, col: 2, frame: 0x55555a, tint: teal }, -1.4)
+      for (let j = 0; j <= 6; j++) k.on(s, s.l / 2, g + j * f, -0.65, s.l, 0.3, 1.5, white, 'fbtulr')
+      for (let j = 0; j < 6; j++) { k.on(s, s.l / 2, g + j * f + 0.8, 0.04, s.l, 0.05, 0.05, white, 'fbtu'); for (let u = 0.2; u < s.l; u += 0.35) k.on(s, u, g + j * f + 0.45, 0.04, 0.03, 0.7, 0.03, white, 'fbrl') }
+      k.post(...(({ a, t, n }) => [a[0] + t[0] * 1.2 - n[0] * 0.5, a[1] + t[1] * 1.2 - n[1] * 0.5])(s), g, y1, 0.3, 0xd8d5cd, 12)
+      k.face(right(s, 0, -1.4, 0), 0, 1.4, g, y1, 'panel', metal); k.face(left(s, s.l, -1.4, 0), 0, 1.4, g, y1, 'panel', metal)
+      front(part(e, 4.2, l), l - 4.2)
+    } else if (e.i === 18) {
+      const p = l - 11
+      front(part(e, 0, p), p); wallOf(e, p, l - 3, 'panel', 0x85858a, g); k.zone(part(e, p, l - 3), y0, g, { mat: 'ribbed', hex: 0xc3c7ca })
+      k.zone(part(e, l - 3, l), y0, y1 + 1.4, { type: 'curtain', rows: 14, col: 0.8, frame: 0xd0dfe2, tint: aqua }, 0.08)
+    } else if ([12, 13, 14, 15].includes(e.i)) k.zone(e, y0, y1 + 1.4, { type: 'curtain', rows: 14, col: 0.85, frame: 0xd0dfe2, tint: aqua }, 0.08)
+    else if (e.i === 7) lab(e, l, true)
+    else if (e.i === 6) lab(e, l, false)
+    else { k.zone(e, y0, y1 + 1.6, { mat: 'brick', hex: brick }, 0.02) }
+  }
+  function front(e, l) {
+    k.zone(e, g, y1, { type: 'curtain', rows: 6, col: 1.5, lines: [0.75], frame: 0x4f6468, tint: teal })
+    for (let j = 0; j < 6; j++) { screen(k, e, 0.2, l - 0.2, g + (j + 0.05) * f, g + (j + 0.42) * f, 0.75, { fins: 3, blades: 0.26, fin: 0.12, t: 0.06, blade: 0.18, hex: 0xc3c8cc }); k.on(e, e.l / 2, g + (j + 1) * f - 0.12, 0.2 * M, e.l, 0.2, 0.4 * M, 0x7c7d82, 'ftu') }
+    k.zone(e, y0, g, { mat: 'splitblock', hex: red })
+    // Folded red blocks of the lecture hall push out under a flat dark canopy.
+    for (let m = 0, i = 0; m < l - 2; m += 4.3, i++) block(k, e, m, Math.min(l, m + 4.1), y0 - 0.1, y0 + (2.6 + pick(i, l) * 1.7) * M, 0, 0.5 + pick(l, i) * 0.9, 'splitblock', red)
+    k.on(e, e.l / 2, g, 0.55, e.l, 0.3, 1.5, 0x6d6c70)
+  }
+  k.lathe(1118, 1208, [[0.2, 26.3], [0.3, 27.2], [1.5, 27.9], [0.2, 27.5]], 0xe9e9e6, 16)
+  door(k, [id], 'ISTB4', { wide: 4.4, frame: 0x55555a, canopy: 0, name: 'ISTB 4', sign: { w: 1.7, h: 0.34 }, lamps: false })
+}
+// ---- Biodesign A and B: long brick laboratories with one glass garden front ----
+function biodesign(k, rows) {
+  const A = 30407331, B = 30407279, brick = 0xc2714b, deep = 0xb5633f, steel = 0xc6ccd1, green = 0xa9c4bd, frame = 0x7f8d92
+  const zones = (e, level) => (level ? [{ mat: 'brick', hex: level > 15 ? deep : brick }] : none)
+  const o = { roof: 0xf0efeb, parapet: { h: 0.35, w: 0.35, out: 0.04, hex: 0xd98f63 }, plant: { mat: 'brick', hex: deep } }
+  const a = k.tower(rows[A][0], zones, o), b = k.tower(rows[B][0], zones, o)
+  const ribbon = (e, y0, top) => k.zone(e, y0, top, { type: 'open', mat: 'brick', hex: brick, rows: 3, bay: 9.4, margin: 1, skip: (i, j) => j === 0, win: { w: 7.6, h: 0.95, sill: 2, in: 0.15, cols: 6, frame: 0x8d979b, reveal: 0xa95c3d } })
+  // Glass garden front: three storeys of glass with close level lines, steel edge fins and a sun shelf.
+  const garden = (e, y0, top) => {
+    const l = e.l / M
+    k.zone(e, y0, top, { type: 'curtain', rows: 3, col: 2.4, lines: [0.22, 0.42, 0.8], frame, tint: green })
+    screen(k, e, 0, l, y0 + 0.6, top - 0.3, 0.16, { fins: 4.8, blades: 1.3, fin: 0.3, blade: 0.16, t: 0.07, hex: steel })
+    for (let q = 0; q < 5; q++) k.on(e, e.l / 2, top + 0.1, 0.25 + q * 0.17, e.l, 0.04, 0.1, steel, 'fbtu')
+    for (let u = 0.2; u < e.l; u += 4.8 * M) k.on(e, u, top + 0.03, 0.5, 0.07, 0.12, 1.1, steel)
+  }
+  // Second skin of steel fins and blades hung in front of glass, open at the foot.
+  const veil = (e, m0, m1, y0, top, dense) => {
+    const s = part(e, m0, m1), l = m1 - m0
+    k.zone(s, y0, top, { type: 'curtain', rows: 3, col: 1.8, lines: [0.35, 0.7], frame, tint: 0xa7bac0 })
+    screen(k, s, 0, l, y0 + 3.8 * M, top + 0.5, 1.15, { fins: dense ? 1.5 : 1.8, blades: dense ? 0.34 : 0.9, fin: 0.4, blade: dense ? 0.3 : 0.12, t: 0.1, hex: dense ? 0xaeb4b8 : steel })
+    k.on(s, s.l / 2, y0 + 3.7 * M, 0.6 * M, s.l, 0.1, 1.2 * M, steel); k.on(s, s.l / 2, top + 0.5, 0.6 * M, s.l, 0.06, 1.2 * M, steel, 'fbtu')
+  }
+  for (const [t, isA] of [[a, true], [b, false]]) for (const e of t.edges) {
+    const F = faces(e), l = e.l / M, y0 = t.high, top = t.main
+    if (joined(e) && l < 20) continue
+    if (F === 'E' && l > 30) garden(e, y0, top)
+    else if (isA && e.i === 4) veil(e, 0, l, y0, top, false)
+    else if (isA && e.i === 5) {
+      veil(e, 0, 4, y0, top, false); k.zone(part(e, 4, 37), y0, top, { mat: 'brick', hex: brick })
+      k.zone(part(e, 9, 32), y0 + 1.4 * M, top - 2.4 * M, { mat: 'brick', hex: deep }, 0.05); veil(e, 37, l, y0, top, true)
+    } else if (!isA && e.i === 8) {
+      // North end: patterned pale glass louvres over the entrance, blue glass to the west, glass parapet.
+      const h = y0 + 4.4 * M, m = l * 0.56
+      k.zone(part(e, 0, m), y0, h, { type: 'arcade', mat: 'panel', hex: steel, in: 4, lintel: 0.2, col: { every: 6.4, w: 0.7, hex: 0xcfcac0 }, soffit: 0xc9ccd0, back: { col: 1.8, lines: [0.7], frame, tint: 0x9aa6a4 } })
+      k.zone(part(e, 0, m), h, top, { type: 'curtain', rows: 2, col: 1.4, frame: 0xa9b1b3, tint: 0xd8d2bb })
+      for (let j = 0; j < 8; j++) for (let i = 0, n = Math.round(m / 0.75); i < n; i++) if (pick(i, j) > 0.1) k.on(e, (i + 0.5) * (m / n) * M, h + ((j + 0.5) * (top - h)) / 8, 0.12, 0.62 * M, ((top - h) / 8) * 0.9, 0.03, pick(j, i) > 0.5 ? 0xe4dcc0 : 0xd2cbb4, 'f')
+      k.zone(part(e, m, l), y0, top, { type: 'curtain', rows: 3, col: 1.7, lines: [0.3, 0.65], frame: 0x8fa0aa, tint: 0xa8bfd0 })
+      k.on(e, m * M / 2, h, 0.9, m * M + 0.6, 0.22, 2.2, 0xe3e5e6); k.zone(e, top, top + 1.5 * M, { type: 'curtain', col: 1.8, frame: steel, tint: 0xb4cbd6, storey: 99 }, 0.55)
+      k.on(e, e.l / 2, top + 0.02, 0.27, e.l + 0.2, 0.14, 0.6, steel); k.on(e, e.l / 2, top + 1.5 * M, 0.5, e.l + 0.2, 0.07, 0.12, steel, 'fbtu')
+      k.on(e, m * M, (y0 + top) / 2, 0.06, 0.4, top - y0, 0.2, steel, 'frl')
+    } else if (!isA && e.i === 7) { k.zone(e, y0, top, { type: 'curtain', rows: 6, col: 1.4, frame: 0xa9b1b3, tint: 0xd8d2bb }); k.on(e, e.l - 0.6, (y0 + top) / 2, 0.1, 1.2, top - y0 + 0.4, 0.25, 0xd3d7da, 'frltb'); k.zone(e, top, top + 1.5 * M, { type: 'curtain', col: 1.8, frame: steel, tint: 0xb4cbd6, storey: 99 }, 0.3) }
+    else if (!isA && e.i === 19) { // glazed bridge above the service gate
+      k.zone(e, y0 - 0.4, y0 + 4 * M, { mat: 'concrete', hex: 0xb9b1a5 }); k.face(e, e.l * 0.2, e.l * 0.8, y0 - 0.4, y0 + 2.9 * M, 'ribbed', 0x4a4644, 0.03)
+      k.on(e, e.l / 2, y0 + 3.2 * M, 0.2, e.l, 0.5, 0.4, 0xe6e6e4); k.zone(e, y0 + 4 * M, top, { type: 'curtain', rows: 2, col: 1.6, lines: [0.25, 0.75], frame, tint: green })
+    } else if (F === 'W' && l > 8 && !(isA && e.i === 4)) ribbon(e, y0, top)
+    else k.zone(e, y0, top, { mat: 'brick', hex: brick })
+  }
+  door(k, [A], 'BDA', { wide: 4, frame, canopy: 0xd7dadc, name: 'Biodesign A', sign: { w: 2.2, h: 0.34 } })
+  door(k, [B], 'BDB', { wide: 4, frame, canopy: 0xd7dadc, name: 'Biodesign B', sign: { w: 2.2, h: 0.34 } })
+}
+// ---- Biodesign C: three copper-clad blocks parted by dark glass, raised on leaning columns ----
+function biodesignC(k, rows) {
+  const id = 561567562, row = rows[id][0], top = 19.72, brick = 0xc0694a, dark = 0x2e2d30
+  const copper = [0xb9764f, 0xa96a48, 0xc48762, 0x9c6a55, 0xa98a80, 0x8f7470, 0xb58c78, 0xc27c50]
+  const b = vol(k, id, row[1], top, { roof: 0xe6e2da, parapet: { h: 0.3, w: 0.25, out: 0.02, hex: 0x8a6a5c } })
+  const y0 = b.high, g = y0 + 6.7 * M, f = (top - g) / 4.4
+  const skin = (e, m0, m1, seed, [b0, b1] = [0, 0]) => {
+    const l = m1 - m0, n = Math.max(1, Math.round(l / 1.45)), w = l / n, r = 9
+    for (let i = 0; i < n; i++) for (let j = 0; j < r; j++) k.face(e, (m0 + i * w) * M, (m0 + (i + 1) * w) * M, g + (j * (top + 0.3 - g)) / r, g + ((j + 1) * (top + 0.3 - g)) / r, 'panel', copper[Math.floor(pick(i * 1.7 + seed, Math.floor(j / 1.5)) * copper.length)], 0.02)
+    if (l < 5) return
+    // Three rows of tall windows, single, paired or in fours, each with a copper blade at one side.
+    for (let j = 0; j < 3; j++) for (let i = 1; i < n - 1;) {
+      const p = pick(seed + i, j * 3 + 1), c = p > 0.93 && i < n - 3 ? 3 : p > 0.8 && i < n - 2 ? 2 : 1, at = m0 + i * w
+      if (p < 0.24 || (j > 0 && at + c * w > b0 && at < b1)) { i++; continue }
+      const u0 = (m0 + i * w + 0.25) * M, u1 = (m0 + (i + c) * w - 0.35) * M, a = g + (j + 0.32) * f
+      k.hole(e, u0, u1, a, a + f * 0.72, 0.04, { in: 0.01, cols: c, frame: dark, tint: 0x8c9aa0 })
+      k.on(e, u1 + 0.03, a + f * 0.36, 0.16, 0.05, f * 0.78, 0.3, 0x8f5b43, 'frltu'); k.on(e, (u0 + u1) / 2, a + f * 0.74, 0.12, u1 - u0, 0.05, 0.2, dark, 'ftu')
+      i += c + (pick(j, i + seed) > 0.4 ? 1 : 0)
+    }
+  }
+  // Two-storey window with steel fins in the north fronts.
+  const big = (e, m0, m1) => { const s = part(e, m0, m1), a = g + 1.25 * f, t = g + 3.1 * f; k.zone(s, a, t, { type: 'curtain', rows: 2, col: 1.6, frame: 0x9aa0a4, tint: 0xa0b0b8 }, 0.06); screen(k, s, 0, m1 - m0, a, t, 0.35, { fins: 1.6, fin: 0.5, t: 0.1, hex: 0xb7bcbf }); for (const y of [a, t]) k.on(s, s.l / 2, y, 0.16, s.l + 0.2, 0.12, 0.35, 0x9c6348) }
+  const slot = (e, m0, m1) => k.zone(part(e, m0, m1), y0, top - 0.4, { type: 'curtain', rows: 6, col: 1.2, frame: dark, tint: 0x56656a }, 0.03)
+  const open = (e, m0, m1) => k.zone(part(e, m0, m1), y0, g, { type: 'arcade', mat: 'panel', hex: 0xb9bbbd, in: 4.5, lintel: 0.12, col: { every: 6.6, w: 0.95, hex: 0xe5e2dc }, soffit: 0xa9adb0, back: { col: 1.8, lines: [0.45, 0.75], frame: 0x8a9094, tint: 0x9db4b8 } })
+  const base = (e, m0, m1, glass) => { block(k, e, m0, m1, y0 - 0.1, g - 1.1 * M, 0, 0.9, 'brick', brick); k.zone(part(e, m0, m1), g - 1.1 * M, g, { type: 'curtain', col: 1.6, frame: dark, tint: 0x7e8c90, storey: 99 }); if (glass) k.zone(part(e, m0 + 3, m1 - 3), y0 + 0.4, g - 2.6 * M, { type: 'curtain', col: 1.6, frame: dark, tint: 0x7e8c90, storey: 99 }, 0.9 * M + 0.03) }
+  for (const e of b.edges) {
+    const l = e.l / M, F = faces(e), s = e.i * 7 + 3
+    if (e.i === 4) { skin(e, 0, l - 2.4, s); slot(e, l - 2.4, l); open(e, 0, l * 0.62); base(e, l * 0.62, l - 2.4) }
+    else if (e.i === 5 || e.i === 6) { const c = e.i === 5 ? 2 : 0; skin(e, 0, l - c, s); if (c) slot(e, l - c, l); base(e, 0, l - c) }
+    else if (F === 'N' && l > 20) { const c = e.i === 12 ? 0 : 2.2; skin(e, c, l, s, [l * 0.4 - 0.5, l * 0.4 + 9.5]); if (c) slot(e, 0, c); big(e, l * 0.4, l * 0.4 + 9); if (e.i === 14) open(e, c, l); else base(e, c, l, true) }
+    else if (F === 'W' || e.i === 0 || e.i === 2) { skin(e, 0, l, s, e.i === 15 ? [l * 0.62 - 0.4, l * 0.62 + 3.2] : undefined); if (l > 5) { open(e, 0, l); if (e.i === 15) big(e, l * 0.62, l * 0.62 + 2.8) } else k.zone(e, y0, g, { type: 'curtain', col: 1.6, frame: 0x8a9094, tint: 0x9db4b8, storey: 99 }) }
+    else { skin(e, 0, l, s); k.zone(e, y0, g, { mat: 'brick', hex: brick }) }
+  }
+  door(k, [id], 'BDC', { wide: 4, frame: 0x8a9094, canopy: 0, name: 'Biodesign C', sign: { w: 2.2, h: 0.34 }, lamps: false })
+}
+// ---- Walton Center: pleated concrete screen outside, teal metal court inside, open ground floor ----
+function walton(k, rows) {
+  const id = 1123501296, row = rows[id][0], top = 18.2, tan = 0xd8cbb8, fold = 0xc4b6a3, under = 0xa9a49b, teal = 0x8fbcc2, block1 = 0x7d6458, dark = 0x2f3336
+  const b = vol(k, id, row[1], top, { roof: 0xe9e1d3, parapet: { h: 0.4, w: 0.5, out: 0.02, hex: tan } })
+  const y0 = b.high, n5 = 4, f = 4.7 * M, g = top - n5 * f
+  // One pleated storey: each window sits in the shadow of a fold that leans out on its left.
+  const pleats = (e, row0, seed) => {
+    const l = e.l / M, n = Math.max(1, Math.round(l / 2.05)), w = e.l / n, P = (u, y, d) => k.P(e, u, y, d)
+    k.face(e, 0, e.l, g + row0 * f, top + 0.4, 'panel', tan, 0)
+    for (let j = row0; j < n5; j++) for (let i = 0; i < n; i++) {
+      const lean = (pick(Math.floor(i / 7), seed + j) - 0.3) * 0.5, u0 = i * w + 0.05, u1 = u0 + w * 0.58, u2 = u0 + w * 0.97, y = g + j * f, a = y + 0.2 * f, c = y + 0.8 * f, d = 0.34
+      const T = (u, up) => Math.min(e.l - 0.01, Math.max(0.01, u + (up ? lean : 0)))
+      const q = (p1, p2, p3, p4, hex) => k.quad('wall panel', p1, p2, p3, p4, hex, [0, 0, 0.35, 0.8])
+      q(P(T(u0), a, 0.01), P(T(u1), a, d), P(T(u1, 1), c, d), P(T(u0, 1), c, 0.01), tan)
+      q(P(T(u0), a, 0.01), P(T((u0 + u1) / 2), y + 0.02, 0.01), P(T(u1), a, d), P(T(u1), a, d), fold)
+      q(P(T(u0, 1), c, 0.01), P(T(u1, 1), c, d), P(T((u0 + u1) / 2, 1), y + f - 0.02, 0.01), P(T((u0 + u1) / 2, 1), y + f - 0.02, 0.01), 0xe0d4c2)
+      q(P(T(u1), a, d), P(T(u1 + 0.05), a, 0.01), P(T(u1 + 0.05, 1), c, 0.01), P(T(u1, 1), c, d), fold)
+      const lit = pick(Math.floor(i / 5) + seed, j) > 0.3
+      if (lit) k.quad('win', P(T(u1 + 0.06), a + 0.1, 0.02), P(T(u2), a + 0.1, 0.02), P(T(u2, 1), c - 0.25, 0.02), P(T(u1 + 0.06, 1), c, 0.02), 0x8d9ca6, [0.02, 0.02, 0.23, 0.48]); else q(P(T(u1 + 0.06), a + 0.1, 0.02), P(T(u2), a + 0.1, 0.02), P(T(u2, 1), c - 0.25, 0.02), P(T(u1 + 0.06, 1), c, 0.02), 0xa39788)
+    }
+  }
+  const foot = (e, y, solid) => solid
+    ? k.zone(e, y0, y, { type: 'open', mat: 'block', hex: block1, storey: 99, bay: 11, win: { w: 7.5, h: 3.4, sill: 0.2, in: 0.4, cols: 5, frame: dark, tint: 0x9fb3b3 } })
+    : k.zone(e, y0, y, { type: 'arcade', mat: 'panel', hex: under, in: 4, lintel: 0.15, col: { every: 9, w: 1, round: true, hex: 0xbdb8ae }, soffit: 0x8f8a82, back: { type: 'open', mat: 'block', hex: block1, storey: 99, bay: 9, win: { w: 6, h: 3.2, sill: 0.2, in: 0.15, cols: 4, frame: dark, tint: 0x9fb8b6 } } })
+  const court = (e, y) => {
+    const l = e.l / M
+    k.zone(e, y, top, { type: 'open', mat: 'panel', hex: teal, rows: 4, bay: 1.9, margin: 0.8, skip: (i, j) => pick(i + e.i * 5, j) < 0.35, win: { w: 0.72, h: 2.4, sill: 1.1, in: 0.18, frame: dark, reveal: 0x5f8c92, tint: 0xb6c0bd } })
+    if (l > 20) { const s = part(e, l * 0.55, l * 0.55 + 9); k.zone(s, y + 1.05 * f, y + 3.1 * f, { type: 'curtain', rows: 2, col: 1.5, lines: [0.6], frame: dark, tint: 0x9cc9c4 }, 0.05) }
+    foot(e, y)
+  }
+  for (const e of b.edges) {
+    const F = faces(e), l = e.l / M
+    if (e.i === 11) {
+      // Railway side: the screen's lower edge slopes from the tall north-west tip.
+      pleats(e, 1, 11); foot(e, g)
+      const P = (u, y) => k.P(e, u, y, 0.02); k.quad('wall panel', P(0, g + f), P(e.l, g), P(e.l, g + f), P(0, g + f), tan, [0, 0, 8, 1])
+      k.face(e, 0, e.l, g - 0.15, g + f, 'panel', under, -0.6)
+    } else if ([8, 9, 10, 7, 6, 13, 12].includes(e.i)) { pleats(e, 0, e.i); foot(e, g, e.i === 8 || e.i === 7) }
+    else court(e, g + 0.35 * f)
+  }
+  // Ribbed metal plant screen along both arms.
+  for (const ring of [[[1183.5, 956], [1226, 956], [1226.3, 971], [1223, 987], [1210, 983.5], [1211, 969], [1188, 968.4], [1181, 970], [1175.5, 963]], [[1172.6, 969], [1177.5, 971.5], [1198, 990], [1214, 999], [1212, 1006], [1192.8, 994.3]]]) { for (const e of k.sides([ring])) k.face(e, 0, e.l, top, 21.4, 'ribbed', 0x9c9aa2); k.cap([ring], 21.4, 0xd9d3c8) }
+  // Shade roof over the edge of the court, and the stacked concrete landings between the two arms.
+  const c3 = b.edges.find((e) => e.i === 3), c4 = b.edges.find((e) => e.i === 4), c0 = b.edges.find((e) => e.i === 0)
+  for (const c of [c3, c4]) for (let i = 0, n = Math.round(c.l / 1.9); i < n; i++) { const u = ((i + 0.5) * c.l) / n; k.on(c, u, top + 0.5, 1.6, c.l / n - 0.12, 0.08, 3.4, 0xa9c0c8); k.on(c, u, top + 0.36, 1.6, 0.1, 0.18, 3.5, 0x85949a) }
+  for (let j = 1; j < 5; j++) { const y = y0 + 5 * M + (j - 1) * f; k.on(c0, 9, y, 1.7, 5, 0.3, 3.4, 0xb4afa6, 'fbrltu'); k.pane(c0, 9, y + 0.55, 3.38, 5, 0.75, 'glass'); k.on(c0, 9, y + 0.93, 3.38, 5, 0.05, 0.06, 0xd8dcdc) }
+  k.on(c0, 9, (y0 + 5 * M + 3 * f + y0) / 2, 1.2, 0.7, 5 * M + 3 * f, 1.6, 0xaaa59c, 'fbrl')
+  door(k, [id], 'WCPH', { wide: 4, frame: dark, canopy: 0, name: 'Walton Center', sign: { w: 2.4, h: 0.34 }, lamps: false })
+}
+
 // { ids, name, match: 'matched' | 'approximate', refs: [photo pages], build(k, rows) }
 export const buildings = [
   { ids: [157628503], name: 'Noble Library', match: 'approximate', refs: ['https://tours.asu.edu/tempe/noble-library', 'https://lib.asu.edu/locations/noble'], build: noble },
@@ -459,4 +659,8 @@ export const buildings = [
   { ids: [28866562], name: 'ISTB 1', match: 'matched', refs: ['https://tours.asu.edu/tempe/interdisciplinary-science-technology-1', 'https://commons.wikimedia.org/wiki/File:ASU_Main_-_ISTB1_SEC_-_2009-01-30.jpg'], build: istb1 },
   { ids: [28866736], name: 'ISTB 2', match: 'matched', refs: ['https://tours.asu.edu/tempe/interdisciplinary-science-technology-2', 'https://commons.wikimedia.org/wiki/File:ASU_Main_-_ISTB2_-_2009-03-25.jpg'], build: istb2 },
   { ids: [30407117], name: 'ISTB 5', match: 'approximate', refs: ['https://tours.asu.edu/tempe/interdisciplinary-science-technology-5', 'https://commons.wikimedia.org/wiki/File:Arizona_State_University,_Tempe_Main_Campus,_Tempe,_AZ_-_panoramio_(107).jpg'], build: istb5 },
+  { ids: [221569489], name: 'ISTB 4', match: 'matched', refs: ['https://tours.asu.edu/tempe/interdisciplinary-science-technology-4', 'https://commons.wikimedia.org/wiki/File:Arizona_State_University,_Bio_Science_Center,_Tempe,_AZ_-_panoramio_(5).jpg', 'https://commons.wikimedia.org/wiki/File:Arizona_State_University,_Bio_Science_Center,_Tempe,_AZ_-_panoramio_(10).jpg'], build: istb4 },
+  { ids: [30407331, 30407279], name: 'Biodesign A and B', match: 'matched', refs: ['https://commons.wikimedia.org/wiki/File:Arizona_State_University,_Bio_Science_Center,_Tempe,_AZ_-_panoramio_(13).jpg', 'https://commons.wikimedia.org/wiki/File:Arizona_State_University,_Bio_Science_Center,_Tempe,_AZ_-_panoramio.jpg'], build: biodesign },
+  { ids: [561567562], name: 'Biodesign C', match: 'matched', refs: ['https://tours.asu.edu/tempe/biodesign-institute-bldg-c', 'https://news.asu.edu/20200529-biodesign-c-shines-copper-awards'], build: biodesignC },
+  { ids: [1123501296], name: 'Walton Center', match: 'matched', refs: ['https://tours.asu.edu/tempe/walton-center-planetary-health', 'https://www.burohappold.com/projects/arizona-state-university-the-rob-and-melani-walton-center-for-planetary-health/'], build: walton },
 ]

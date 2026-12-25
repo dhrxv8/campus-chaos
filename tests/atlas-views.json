@@ -150,5 +150,17 @@
  {"id": "cx-ist2-e", "name": "ISTB 2 from McAllister Avenue", "eye": [33.420857, -111.928859, 1.7], "aim": [33.42103, -111.92922, 6.0], "fov": 80.0, "clear": false},
  {"id": "cx-ist2-w", "name": "ISTB 2 from the north-west", "eye": [33.421391, -111.93039, 14.0], "aim": [33.421059, -111.929823, 4.0], "fov": 70.0, "clear": false},
  {"id": "cx-ist5-sw", "name": "ISTB 5 from Tyler Mall", "eye": [33.42028, -111.931371, 1.7], "aim": [33.420482, -111.931027, 4.0], "fov": 80.0, "clear": false},
- {"id": "cx-ist5-n", "name": "ISTB 5 stepped wing", "eye": [33.421318, -111.930683, 14.0], "aim": [33.420886, -111.930975, 4.0], "fov": 75.0, "clear": false}
+ {"id": "cx-ist5-n", "name": "ISTB 5 stepped wing", "eye": [33.421318, -111.930683, 14.0], "aim": [33.420886, -111.930975, 4.0], "fov": 75.0, "clear": false},
+ {"id": "cx-ist4-ne", "name": "ISTB 4 from the north-east", "eye": [33.418751, -111.927672, 3.0], "aim": [33.418145, -111.928274, 15.0], "fov": 78.0, "clear": false},
+ {"id": "cx-ist4-nw", "name": "ISTB 4 from the north-west", "eye": [33.418534, -111.92898, 2.0], "aim": [33.418145, -111.928567, 15.0], "fov": 85.0, "clear": false},
+ {"id": "cx-bio-sw", "name": "Biodesign A from McAllister Avenue", "eye": [33.418404, -111.928911, 1.7], "aim": [33.418866, -111.928532, 9.0], "fov": 80.0, "clear": false},
+ {"id": "cx-bio-se", "name": "Biodesign A garden front", "eye": [33.418491, -111.927741, 12.0], "aim": [33.418938, -111.928223, 7.0], "fov": 75.0, "clear": false},
+ {"id": "cx-bio-w", "name": "Biodesign service bridge from the west", "eye": [33.4194, -111.92898, 1.7], "aim": [33.419414, -111.928446, 8.0], "fov": 75.0, "clear": false},
+ {"id": "cx-bdc-sw", "name": "Biodesign C from the garden", "eye": [33.419414, -111.928051, 1.7], "aim": [33.419876, -111.927466, 11.0], "fov": 80.0, "clear": false},
+ {"id": "cx-wal-n", "name": "Walton Center across University Drive", "eye": [33.422184, -111.927569, 12.0], "aim": [33.421751, -111.927156, 9.0], "fov": 80.0, "clear": false},
+ {"id": "cx-wal-w", "name": "Walton Center from the railway", "eye": [33.421088, -111.927741, 3.0], "aim": [33.421391, -111.927414, 11.0], "fov": 95.0, "clear": false},
+ {"id": "cx-wal-ct", "name": "Walton Center court from above", "eye": [33.420741, -111.926778, 45.0], "aim": [33.421391, -111.927156, 8.0], "fov": 60.0, "clear": false},
+ {"id": "cx-ist4-sw", "name": "ISTB 4 from McAllister Avenue", "eye": [33.417539, -111.928945, 3.0], "aim": [33.417943, -111.928636, 15.0], "fov": 85.0, "clear": false},
+ {"id": "cx-bdc-nw", "name": "Biodesign C from the north-west", "eye": [33.420381, -111.928016, 3.0], "aim": [33.42002, -111.927586, 11.0], "fov": 85.0, "clear": false},
+ {"id": "cx-bio-ne", "name": "Biodesign B from the north-east", "eye": [33.42028, -111.927965, 3.0], "aim": [33.419991, -111.928223, 8.0], "fov": 85.0, "clear": false}
 ]
