@@ -190,7 +190,7 @@ function land(m) {
       p.jitter = seat
     }
     if (!standing(m, foe)) hold = Math.max(hold, 2.8)
-    m.emit('sink', { seat, id, kind, took: took.length, bounce: memo.bounced, run: st.run })
+    m.emit('sink', { seat, id, what: kind, took: took.length, bounce: memo.bounced, run: st.run })
   } else {
     if (memo.cup >= 0) m.emit('own', { seat })
     st.run = 0
