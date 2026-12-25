@@ -171,5 +171,19 @@
  {"id": "ca-murdock-s", "name": "Murdock Lecture Hall from the south", "eye": [33.418241, -111.933322, 2.0], "aim": [33.418534, -111.933194, 6.0], "fov": 74.0, "clear": false},
  {"id": "ca-murdock-w", "name": "Murdock Lecture Hall, decks", "eye": [33.418326, -111.933351, 2.0], "aim": [33.41852, -111.93328, 5.0], "fov": 78.0, "clear": false},
  {"id": "ca-health-se", "name": "Student Health from the south-east", "eye": [33.420865, -111.932704, 2.0], "aim": [33.421145, -111.932868, 5.0], "fov": 74.0, "clear": false},
- {"id": "ca-health-e", "name": "Student Health from the east", "eye": [33.421323, -111.932561, 2.0], "aim": [33.421318, -111.932902, 5.0], "fov": 80.0, "clear": false}
+ {"id": "ca-health-e", "name": "Student Health from the east", "eye": [33.421323, -111.932561, 2.0], "aim": [33.421318, -111.932902, 5.0], "fov": 80.0, "clear": false},
+ {"id": "ca-design-e", "name": "College of Design, bridge over the mall", "eye": [33.421217, -111.936687, 2.0], "aim": [33.421232, -111.937203, 9.0], "fov": 70.0, "clear": false},
+ {"id": "ca-design-s", "name": "College of Design North, south terrace", "eye": [33.421184, -111.936902, 2.0], "aim": [33.421347, -111.937014, 7.0], "fov": 84.0, "clear": false},
+ {"id": "ca-design-air", "name": "College of Design from above", "eye": [33.420834, -111.936308, 40.0], "aim": [33.421391, -111.9371, 8.0], "fov": 55.0, "clear": true},
+ {"id": "ca-stauffer-e", "name": "Stauffer Communication Arts", "eye": [33.419672, -111.936456, 2.0], "aim": [33.419876, -111.93679, 9.0], "fov": 74.0, "clear": false},
+ {"id": "ca-stauffer-n", "name": "Stauffer from the north", "eye": [33.420353, -111.936745, 2.0], "aim": [33.42002, -111.936859, 8.0], "fov": 78.0, "clear": false},
+ {"id": "ca-wilson-s", "name": "Wilson Hall from the south", "eye": [33.418116, -111.936174, 2.0], "aim": [33.418433, -111.935964, 9.0], "fov": 74.0, "clear": false},
+ {"id": "ca-wilson-air", "name": "Wilson Hall from above", "eye": [33.417638, -111.936195, 40.0], "aim": [33.418491, -111.936016, 8.0], "fov": 55.0, "clear": true},
+ {"id": "ca-piper-s", "name": "Piper Writers House", "eye": [33.420283, -111.932964, 2.0], "aim": [33.420511, -111.933022, 4.0], "fov": 66.0, "clear": false},
+ {"id": "ca-center-s", "name": "University Center from the south", "eye": [33.422576, -111.920689, 2.0], "aim": [33.423021, -111.920774, 6.0], "fov": 70.0, "clear": false},
+ {"id": "ca-center-air", "name": "University Center from above", "eye": [33.422184, -111.920774, 45.0], "aim": [33.423194, -111.920774, 6.0], "fov": 55.0, "clear": true},
+ {"id": "ca-garage-fulton", "name": "Fulton Center garage", "eye": [33.422698, -111.933643, 2.0], "aim": [33.422905, -111.934072, 8.0], "fov": 74.0, "clear": false},
+ {"id": "ca-garage-10th", "name": "10th Street garage", "eye": [33.419929, -111.937535, 2.0], "aim": [33.420164, -111.937616, 9.0], "fov": 80.0, "clear": false},
+ {"id": "ca-garage-packard", "name": "Packard Drive South garage", "eye": [33.424498, -111.929236, 2.0], "aim": [33.424983, -111.929014, 12.0], "fov": 74.0, "clear": false},
+ {"id": "ca-garage-towers", "name": "University Towers garage", "eye": [33.424779, -111.935245, 6.0], "aim": [33.424723, -111.935792, 6.0], "fov": 66.0, "clear": false}
 ]
