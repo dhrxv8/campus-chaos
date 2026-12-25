@@ -78,6 +78,7 @@ function choose(i) {
 }
 choose(look)
 const intro = introduction(scene3, !!(url.get('room') || url.get('party')))
+let lastLook
 let pendingStory=false, nextQuip=0, lesson=null, sprinting=false, lastTask
 function signature() {
   if(performance.now()<nextQuip)return
@@ -116,6 +117,8 @@ function receivePendingStory(){
 // The prank drops the crew on the steps of Old Main. Look at the building, or the
 // default camera starts inside its wall.
 function aim(p) {
+  if (p.task?.look && p.task.look !== lastLook) scene3?.face(p, { x: p.x, y: p.y + 9 * p.task.look })
+  lastLook = p.task?.look
   if (p.task?.id === lastTask) return
   lastTask = p.task?.id
   if (p.task?.i === 3) scene3?.face(p, sites.main)

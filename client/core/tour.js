@@ -7,6 +7,9 @@ import { settle } from './missions.js'
 const SETUP = 13, WINDOW = 1.9
 const stops = [-8, -34, -62, -92]
 const E = (n) => (q, g) => q.emote === n && q.poseEnd > g.time
+// Performers have to be where the visitors can see them, unless hiding is the point.
+const NEAR = 4.5
+const seen = (f, q, r) => f.hide || dist(q, r.spot) < (f.run ? NEAR + 2.5 : NEAR)
 const speed = (q) => Math.hypot(q.vx, q.vy)
 // `once` acts must happen during the turn. `hold` acts must last through all of it.
 export const facts = [
@@ -107,7 +110,7 @@ export const tour = {
   min: 2, max: 6, fill: 4, late: true,
   meet: 'Wait for friends, or press Space to start',
   spawn: (r, i) => {
-    const s = r.spot || { x: lane(sites.palm.y + 6), y: sites.palm.y + 6 }
+    const s = r.spot || { x: lane(sites.palm.y + stops[0]), y: sites.palm.y + stops[0] }
     return { x: s.x + ((i % 3) - 1) * 0.95, y: s.y - 0.4 - Math.floor(i / 3) * 1.1 }
   },
   begin(g, r) {
@@ -147,9 +150,9 @@ export const tour = {
         const s = r.score.get(q.id)
         // Someone who joined during the turn is not judged on it.
         if (!s) { r.score.set(q.id, { once: true, hold: true }); continue }
-        if (f.once?.(q, g, r)) s.once = true
+        if (f.once?.(q, g, r) && seen(f, q, r)) s.once = true
         // Give people a beat to settle before a pose has to hold.
-        if (f.hold && r.until - r.elapsed < WINDOW - 0.35 && !f.hold(q, g, r)) s.hold = false
+        if (f.hold && r.until - r.elapsed < WINDOW - 0.35 && !(f.hold(q, g, r) && seen(f, q, r))) s.hold = false
       }
       if (r.elapsed > r.until) judge(g, r)
     } else if (r.stage === 'react' && r.elapsed > r.until) {
@@ -168,10 +171,14 @@ export const tour = {
       r.fact = null
     }
     for (const p of team(g, r)) {
-      const mine = p.id === r.guide, f = facts[r.fact]
+      const mine = p.id === r.guide, f = facts[r.fact], here = dist(p, r.spot) < 3
+      // Which way to face: north while walking, back at the visitors on arrival.
+      if (r.stage === 'walk') p.task.look = r.stop ? -1 : 1
+      else if (here) p.task.look = 1
       Object.assign(p.task, {
         goal: null, mark: { id: 'stop' + r.id + r.stop, name: 'Stop ' + (r.stop + 1) + ' of ' + stops.length, ...r.spot },
         hint: r.stage === 'walk' ? 'Lead the visitors to the next stop'
+          : !here && r.stage === 'pick' ? 'Get to the gold ring'
           : r.stage === 'pick' ? (mine ? 'Pick a fact before they turn around' : 'The guide is making something up')
           : r.stage === 'setup' ? (mine ? 'Space to stall · ' + (2 - r.stalled) + ' left' : f.ask)
           : r.stage === 'turn' ? (mine ? 'Smile' : f.ask) : r.log[0],

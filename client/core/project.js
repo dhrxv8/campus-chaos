@@ -7,11 +7,11 @@ import { settle } from './missions.js'
 // never part of the public actor, the props or the panel anyone else receives.
 const WORK = 5.5, NEED = 4, VOTE = 40, SCROLLS = 3
 const stations = [
-  ['Research', -5.2, 0.2, ['What Is A Source?', 'Our Hypothesis (A Vibe)', 'Wikipedia, But Shy', 'Prior Work We Skimmed']],
-  ['Slides', -2.6, 2.7, ['Synergy, With Fonts', 'This Slide Has Four Arrows', 'Agenda For The Agenda', 'Thank You (Early)']],
-  ['Graph', 0, 0.2, ['A Line That Goes Up', 'Pie Chart Of A Pie', 'Axis Pending', 'Correlation, Probably']],
-  ['Citations', 2.6, 2.7, ['Personal Communication, 2 AM', 'Ibid. Ibid. Ibid.', 'A Tweet, Peer Reviewed', 'My Roommate, PhD (Pending)']],
-  ['Speaker notes', 5.2, 0.2, ['Say This Louder', 'Pause For Applause', 'If Asked, Cough', 'Blame The Projector']],
+  ['Research', -5.2, -0.9, ['What Is A Source?', 'Our Hypothesis (A Vibe)', 'Wikipedia, But Shy', 'Prior Work We Skimmed']],
+  ['Slides', -2.6, 1.1, ['Synergy, With Fonts', 'This Slide Has Four Arrows', 'Agenda For The Agenda', 'Thank You (Early)']],
+  ['Graph', 0, -0.9, ['A Line That Goes Up', 'Pie Chart Of A Pie', 'Axis Pending', 'Correlation, Probably']],
+  ['Citations', 2.6, 1.1, ['Personal Communication, 2 AM', 'Ibid. Ibid. Ibid.', 'A Tweet, Peer Reviewed', 'My Roommate, PhD (Pending)']],
+  ['Speaker notes', 5.2, -0.9, ['Say This Louder', 'Pause For Applause', 'If Asked, Cough', 'Blame The Projector']],
 ]
 const total = stations.length * NEED
 const checks = [65, 140]
@@ -74,7 +74,7 @@ function bots(g, r, dt) {
 }
 const circle = (r, q) => {
   const all = [...r.seat.keys()], a = (all.indexOf(q.id) / all.length) * Math.PI * 2
-  return [Math.sin(a) * 1.7, 1.9 + Math.cos(a) * 1.2]
+  return [Math.sin(a) * 1.7, 0.3 + Math.cos(a) * 1.1]
 }
 function openVote(g, r) {
   r.stage = 'vote'
@@ -115,7 +115,7 @@ export const project = {
     r.stations = stations.map(([name, x, y, titles], i) => ({ id: i, name, titles, ...at(x, y), done: 0, busy: null, last: null }))
     r.props = r.stations.map((s) => ({ id: 'desk' + r.id + '-' + s.id, kind: 'desk', zone: room(r), x: s.x, y: s.y, angle: 0, name: s.name, n: s.id }))
     seats(g, r).forEach((q, i) => {
-      Object.assign(q, { zone: room(r), ...at((i - 2.5) * 0.85, 1.5), vx: 0, vy: 0, seated: null })
+      Object.assign(q, { zone: room(r), ...at((i - (seats(g, r).length - 1) / 2) * 0.95, 0.15), vx: 0, vy: 0, seated: null })
       sit(r, q)
     })
     const all = seats(g, r)
@@ -142,7 +142,11 @@ export const project = {
     // The panel shows the clock, so it stays at zero while people argue.
     if (r.stage !== 'work') for (const p of team(g, r)) p.task.left = Math.max(0, r.until - r.elapsed)
     bots(g, r, dt)
-    r.props.forEach((o, i) => (o.hands = r.stations[i].busy ? [r.stations[i].busy] : []))
+    r.props.forEach((o, i) => {
+      const s = r.stations[i]
+      o.hands = s.busy ? [s.busy] : []
+      o.name = s.name + ' ' + s.done + '/' + NEED
+    })
     if (r.stage === 'work') {
       for (const q of all) {
         const seat = seatOf(r, q)
@@ -233,7 +237,6 @@ export const project = {
       line: lazy ? 'Fake it: your typing adds nothing. Scroll your phone away from desks (' + Math.min(SCROLLS, seat.scrolls) + '/' + SCROLLS + ') and do not get caught.'
         : 'Someone’s typing adds no slides. Watch who.',
       meters: [{ name: 'Deck', value: Math.round((deck(r) / total) * 100) }],
-      roster: r.stations.map((s) => ({ name: s.name, tag: s.done + '/' + NEED })),
     }
     if (r.stage === 'vote') return {
       ...base,

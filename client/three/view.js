@@ -26,7 +26,7 @@ export function cameraDistance(p, angle, desired) {
       y = p.y + Math.cos(angle) * k
     if (
       p.zone
-        ? Math.abs(x - d.x) > 7.7 || Math.abs(y - d.y) > 5.2 || (p.zone === 'hayden' && y - d.y > 4.69)
+        ? Math.abs(x - d.x) > 7.7 || Math.abs(y - d.y) > 5.2 || (isLibrary(p.zone) && y - d.y > 4.69)
         : blocked({ x, y })
     )
       return Math.max(0.19, (k - 0.14) * unit)
@@ -252,6 +252,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
     drag = null,
     prev = 0,
     lastZone,
+    hoist = 0,
     lookKey = -1,
     hero
   const lightPools = nightLights(campus)
@@ -431,13 +432,15 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
       if (lastZone !== p.zone || focus.distanceTo(tmp) > 5) focus.copy(tmp)
       else focus.lerp(tmp, 1 - Math.exp(-dt * 23))
       lastZone = p.zone
-      zoom += (distance + (p.vehicle >= 4 ? 2.78 : 0) - zoom) * (1 - Math.exp(-dt * 6.2))
+      zoom += (distance + (p.vehicle >= 4 ? 2.78 : p.carrying ? 2.1 : 0) - zoom) * (1 - Math.exp(-dt * 6.2))
       const clearance = cameraDistance(p, yaw, zoom * Math.cos(pitch))
       boom = boom
         ? Math.min(clearance, boom + (clearance - boom) * (1 - Math.exp(-dt * 7.4)))
         : clearance
       const back = boom
-      const atY = focus.y + (p.vehicle >= 4 ? 1.34 : 1.18)
+      // Step aside and up while carrying, so the couch and your friends stay in view.
+      hoist += ((p.carrying ? 1 : 0) - hoist) * (1 - Math.exp(-dt * 4))
+      const atY = focus.y + (p.vehicle >= 4 ? 1.34 : 1.18) + hoist * 0.42
       camera.position.set(
         focus.x + back * Math.sin(yaw),
         atY + Math.tan(pitch) * back + shake * Math.sin(t * 133),
@@ -448,7 +451,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
         height(camera.position.x / unit, camera.position.z / unit) + 0.4,
       )
       if (library) camera.position.y = Math.min(camera.position.y, 2.76 * unit)
-      const shoulder = p.vehicle >= 4 || back < 2 ? 0.0 : 0.347
+      const shoulder = p.vehicle >= 4 || back < 2 ? 0.0 : 0.347 + hoist * 1.15
       camera.position.x += Math.cos(yaw) * shoulder
       camera.position.z -= Math.sin(yaw) * shoulder
       camera.lookAt(focus.x + Math.cos(yaw) * shoulder, atY, focus.z - Math.sin(yaw) * shoulder)
@@ -555,6 +558,9 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
       hearing.scale.setScalar((state.radius || 0) * unit)
       const goal = p.task?.mark || sites[p.task?.goal] || state.pinpoint
       target.visible = !!goal && !insideRoom
+      // Up close, the marker would cover the thing it points at.
+      beam.visible = !p.task?.mark || dist(p, goal) > 9
+      if (goal && p.task?.mark && dist(p, goal) < 2.2) target.visible = false
       if (target.visible) {
         target.position.set(goal.x * unit, height(goal.x, goal.y) + 0.078, goal.y * unit)
         const a = project(goal.x, target.position.y + 2.71, goal.y)

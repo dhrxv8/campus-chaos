@@ -280,6 +280,19 @@ test('every fact can be acted out by a player, and doing nothing fails the ones 
     }
   }
 })
+test('acting out a fact from down the street does not count', () => {
+  const c = crew(8, 2)
+  for (let k = 0; k < 40 * 20 && c.r.stage !== 'pick'; k++) c.tick()
+  c.r.guide = 'p0'
+  c.r.cards = [0]
+  c.act(c.all[0], 'crew', { id: '0' })
+  while (c.r.stage !== 'react') {
+    Object.assign(c.all[1], { x: c.r.spot.x, y: c.r.spot.y - 20 })
+    if (c.r.stage === 'turn') c.act(c.all[1], 'emote', { i: 2 })
+    c.tick()
+  }
+  assert.equal(c.r.score.get('p1').once, false)
+})
 test('the guide role changes hands, and a guide who quits is replaced', () => {
   const c = crew(8, 2), guides = new Set()
   for (let k = 0; k < 40 * 20 && c.r.stage !== 'pick'; k++) c.tick()

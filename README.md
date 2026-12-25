@@ -148,6 +148,16 @@ Tour followers move toward the guide until they steer, enter a different room or
 
 Crews take up to six players. Each mission can also be completed alone. Start the crew before collecting the first objective. The race has a nine-second join window.
 
+**Missions for friends** wait in a lobby until the host presses Space, and classmates fill empty spots, so each one also works alone.
+
+| Mission | Players | What to do |
+| --- | --- | --- |
+| Couch Commute | 2–4 | E grabs a corner, and it takes someone at each end. Push the same way: pulling apart costs grip, and pushing the ends opposite ways turns it. Space braces for scooters, lifts on the stairs when everyone presses together, and shoves at the door while the couch is tipped. |
+| Group Project | 4–6 | Stand at a desk and press Space to add slides. Nobody can do two in a row at one desk. One secret freeloader types but adds nothing. After the deck or four minutes, vote with 1–5. |
+| Totally Real Campus Tour | 2–6 | The guide picks a fact with 1–3 while the visitors look away. Everyone else makes it true on the gold ring as they turn. The guide can stall twice. The guide changes at every stop. |
+
+`carry.js` is the shared carrying. Make an object with `load`, hand out corners with `grab`, and call `haul` each tick. `crew.js` has the lobby, classmates and the panel. Panel text comes from the server. The freeloader's identity is only sent to the freeloader until the reveal. `moment` in `crew.js` is the one place these missions report aura.
+
 | Mission | How to finish |
 | --- | --- |
 | Be On Time | Reach the outside of Lecture Hall before roll call. |
