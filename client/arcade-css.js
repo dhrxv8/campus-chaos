@@ -42,7 +42,7 @@ export const css = `
 #arcade .places em{font-style:normal;color:var(--gold);white-space:nowrap}#arcade .places .won{background:#5a3f14}#arcade .places .me b{text-decoration:underline;text-underline-offset:3px}
 #arcade .opt{display:flex;gap:6px;align-items:center;margin-top:8px}#arcade .opt span{margin-right:auto}#arcade .opt .on{background:var(--mint);color:#10291f}
 #arcade .fine,#arcade .rule,#arcade .wait{color:var(--muted)}#arcade .verdict{text-align:center}#arcade .verdict h2{font-size:32px;color:var(--gold)}#arcade .verdict small{color:var(--muted)}
-#arcade-invite{position:absolute;top:84px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:#1b1328f5;border-radius:14px;padding:10px 12px 10px 18px;pointer-events:auto;box-shadow:0 12px 40px #0009;max-width:94vw}
+#arcade-invite{position:absolute;top:84px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:#1b1328f5;border-radius:14px;padding:10px 12px 10px 18px;pointer-events:auto;box-shadow:0 12px 40px #0009;width:max-content;max-width:94vw}
 @media(max-width:760px){#arcade .cards{grid-template-columns:1fr}#arcade .cards article{display:grid;grid-template-columns:96px 1fr;column-gap:12px;padding:0 12px 12px 0}#arcade .cards .art{grid-row:1/4;margin:0;height:100%}#arcade .cards h3{margin-top:10px}#arcade-panel.lobby{left:50%;top:auto;bottom:10px;transform:translateX(-50%);max-height:62dvh}#arcade-seats b{flex:none;max-width:58px}#arcade-seats small{display:none}#arcade-seats{gap:4px}#arcade-seats>div{padding-right:8px}#arcade-cheers button{width:38px;min-height:38px}#arcade-panel.done{max-height:56dvh}}
 @media(prefers-reduced-motion:reduce){#arcade-float span,#arcade-panel.done{animation-duration:.01s}}
 `

@@ -14,7 +14,7 @@ const button = (go, label, cls = '') => `<button type="button" class="${cls}" da
 
 export function arcade(scene3, send, { url, toast }) {
   const root = $('#arcade')
-  let layer, state, net, panel = '', painted = '', chips = '', shut = true, roster = [], quitting = false
+  let layer, state, net, panel = '', painted = null, chips = '', shut = true, roster = [], quitting = false
   let invites = [], shamed = 0, nextJeer = 0, last = null, cleanView = false, held = new Set()
   const op = (name, data = {}) => send('match', { ...data, op: name })
 
@@ -69,7 +69,7 @@ export function arcade(scene3, send, { url, toast }) {
     else if (cmd === 'roster') op('roster')
     else if (cmd === 'link') copy(m)
     else op(cmd)
-    painted = ''
+    painted = null
     paint()
   }
   function copy(m) {
@@ -101,7 +101,7 @@ export function arcade(scene3, send, { url, toast }) {
     return `<header><h2>${rules[m.game].title}</h2>${button('leave', 'Leave', 'x')}</header><p class="rule">${rules[m.game].how}</p>
       <div class="invite">${asked(m)}</div>
       ${m.host === state.me.id ? button('start', waiting ? 'Start with a bot instead' : 'Play a bot', waiting ? 'big' : 'hot big') + `<div class="row">${button('open', m.open ? 'Listed for campus' : 'Let anyone join')}${button('link', 'Copy invite link')}</div>` : ''}
-      <p class="fine">It starts the moment they accept.</p>`
+      ${waiting ? '<p class="fine">It starts the moment they accept.</p>' : ''}`
   }
   function lobby(m) {
     if (m.duel && m.seats.length < 2) return duel(m)
@@ -192,11 +192,11 @@ export function arcade(scene3, send, { url, toast }) {
       state = s; net = n
       build()
       shut = false
-      painted = ''
+      painted = null
       paint()
     },
     message(m) {
-      if (m.kind === 'roster') { roster = m.list; if (!m.list.length) toast('Nobody else is on this campus yet. Send them the link.'); painted = ''; paint(); return }
+      if (m.kind === 'roster') { roster = m.list; if (!m.list.length) toast('Nobody else is on this campus yet. Send them the link.'); painted = null; paint(); return }
       if (!scene3 || !rules[m.game]) return
       build()
       invites = [m, ...invites.filter((i) => i.code !== m.code)].slice(0, 3)
