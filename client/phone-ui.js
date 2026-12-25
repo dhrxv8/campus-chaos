@@ -440,7 +440,7 @@ export function phone({ send, voice, net, store, waypoint, share, clearKeys, men
       }
       case 'web': return window.open(b, '_blank', 'noopener')
       case 'copy': return copyLink(b)
-      case 'houseVote': op('houseVote', { id: b }); break
+      case 'houseVote': op('houseVote', { id: b }); $('#ph-body').scrollTop = 0; break
       case 'house':
         waypoint({ ...sites[b], name: houseName(b) })
         toast(houseName(b) + ' · Follow the gold marker')

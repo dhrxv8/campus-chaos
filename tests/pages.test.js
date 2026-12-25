@@ -19,8 +19,8 @@ function guest(hub, id, data = {}) {
   ws.tips = () => msgs.filter((m) => m.t === 'tip').map((m) => m.text)
   return ws
 }
-function setup() {
-  const d = dir(), votes = ballot(d), shared = sharedYaps(d), db = { top: () => [{ name: '<b>Al</b>', score: 1200 }], record() {} }
+function setup(clock) {
+  const d = dir(), votes = ballot(d, clock), shared = sharedYaps(d), db = { top: () => [{ name: '<b>Al</b>', score: 1200 }], record() {} }
   const hub = new Hub(() => {}, db, undefined, { ballot: votes, shared }), route = pages({ ballot: votes, shared, db }, false)
   const get = (url, over = {}) => {
     const r = { status: 0, headers: {}, body: '' }
@@ -96,6 +96,57 @@ test('the author can take pages down after the campus has closed', () => {
   assert.equal(get(path).status, 200)
   guest(hub, 'aaa').phone('unshare')
   assert.equal(get(path).status, 404)
+})
+test('a page taken down stays down when another campus still has the yap', () => {
+  const { hub, get } = setup(), b = guest(hub, 'aaa'), reader = guest(hub, 'bbb', { room: b.msgs[0].room })
+  b.phone('yap', { text: 'the elevator knows my name' })
+  const id = b.page('yap').yaps.find((y) => y.mine).id
+  b.phone('yapShare', { id })
+  const { path } = b.msgs.findLast((m) => m.op === 'link')
+  while ([...hub.rooms.values()].filter((r) => !r.private).length < 2) guest(hub, 'fill' + Math.random())
+  const other = guest(hub, 'aaa')
+  assert.notEqual(other.msgs[0].room, b.msgs[0].room)
+  other.phone('unshare')
+  assert.equal(get(path).status, 404)
+  reader.phone('reply', { id, text: 'it told me too' })
+  assert.equal(get(path).status, 404)
+  // Sharing it again on purpose makes a new page.
+  reader.phone('yapShare', { id })
+  const again = reader.msgs.findLast((m) => m.op === 'link').path
+  assert.notEqual(again, path)
+  assert.equal(get(again).status, 200)
+})
+test('three reports take a page down', () => {
+  const { hub, get } = setup(), a = guest(hub, 'aaa'), room = a.msgs[0].room
+  a.phone('yap', { text: 'free parking behind the gym' })
+  const id = a.page('yap').yaps.find((y) => y.mine).id
+  a.phone('yapShare', { id })
+  const { path } = a.msgs.findLast((m) => m.op === 'link')
+  for (const n of ['r1', 'r2', 'r3']) {
+    assert.equal(get(path).status, 200)
+    guest(hub, n, { room }).phone('yapReport', { id })
+  }
+  assert.equal(get(path).status, 404)
+})
+test('when a month ends every campus hears the winner and newcomers see the crown', () => {
+  let now = Date.UTC(2026, 11, 31)
+  const { hub } = setup(() => now), a = guest(hub, 'aaa'), b = guest(hub, 'bbb', { private: true })
+  assert.equal(a.msgs[0].champion, null)
+  a.phone('houseVote', { id: 'GLV19' })
+  now = Date.UTC(2027, 0, 1, 8)
+  for (let i = 0; i < 220; i++) hub.tick()
+  for (const w of [a, b]) {
+    assert.deepEqual(w.msgs.filter((m) => m.t === 'champion'), [{ t: 'champion', id: 'GLV19' }])
+    assert.ok(w.msgs.some((m) => /Lambda Lambda Llama is house of the month/.test(JSON.stringify(m))))
+  }
+  assert.equal(a.page('houses').last.id, 'GLV19')
+  assert.equal(guest(hub, 'ccc').msgs[0].champion, 'GLV19')
+})
+test('no real chapter name reaches the game', () => {
+  for (const h of houses) {
+    assert.equal(sites[h].name, houseName(h))
+    assert.ok(sites[h].info.startsWith(houseName(h)))
+  }
 })
 test('private campus yaps never reach the web', () => {
   const { hub, get } = setup(), a = guest(hub, 'aaa', { private: true })

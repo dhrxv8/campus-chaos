@@ -18,6 +18,7 @@ export function sharedYaps(dir, clock = Date.now) {
     // Called when a yap is shared and again whenever it changes. `post` null takes the page down.
     save(slug, post, key) {
       if (!post) return drop(slug)
+      if (slug && !Object.hasOwn(all, slug)) return null // taken down or expired: it stays down
       if (!slug) {
         sweep()
         const slugs = Object.keys(all)

@@ -167,7 +167,7 @@ function publish(g, y) {
     return { who: names.get(r.key), text: r.text }
   })
   const slug = g.shared.save(y.page, up ? { text: y.text, at: Date.now() - (g.time - y.at) * 1000, score: score(y), campus: !y.key, replies } : null, y.key)
-  y.page = up ? slug : null
+  y.page = (up && slug) || null
 }
 function share(g, p, h, a) {
   if (!g.shared) return g.tip(p, 'Only open campus yaps can be shared.')
@@ -179,7 +179,9 @@ function share(g, p, h, a) {
   const y = g.phone.yaps.find((y) => y.id === a.id)
   if (!y || !shown(g, h, y)) return g.tip(p, 'That yap is gone.')
   if (!allow(g, p, 'share')) return g.tip(p, 'Give it a minute before sharing more.')
+  if (y.page && !g.shared.get(y.page)) y.page = null
   publish(g, y)
+  if (!y.page) return g.tip(p, 'That yap can’t go on the web.')
   g.send(p, { t: 'phone', op: 'link', path: '/yap/' + y.page })
 }
 
