@@ -2,6 +2,7 @@ import { houseName } from '../client/core/houses.js'
 import { pack } from '../client/core/wire.js'
 import { closet, joinParty } from '../client/core/community.js'
 import { allow, joinCrew, openHandset, rememberBlock } from '../client/core/phone.js'
+import { catchUp } from '../client/core/surprises.js'
 import { Limiter } from '../client/core/safety.js'
 import { pair, voiceMessage } from './voice.js'
 import { randomBytes, randomInt } from 'node:crypto'
@@ -93,6 +94,7 @@ export class Hub {
     this.sessions.set(ws, session)
     room.g.host = room.private ? room.host : null
     transmit(ws, { t: 'welcome', id: p.id, room: room.code, private: room.private, saving:!!saving, champion: this.ballot?.champion() })
+    catchUp(room.g, p)
     if (crew) joinCrew(room.g, p, crew)
     if (typeof data.party === 'string' && data.party) joinParty(room.g, p, data.party)
   }

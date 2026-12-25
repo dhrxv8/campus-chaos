@@ -1,3 +1,4 @@
+import { barred, swapCoffee } from './surprises.js'
 import { mod } from './story.js'
 import {safePoint} from '../geo/navigation.js'
 import { SPEED, MODES, clamp, dist } from './config.js'
@@ -77,6 +78,7 @@ export function interact(g, p) {
   if (s.id === 'plaza' && dist(s, p) < 3.3) return g.send(p, { t: 'board' })
   if (dist(s, p) > 2.45) return g.tip(p, 'Find a ride or walk up to a landmark.')
 
+  if (barred(g, p, s.id)) return
   if (s.w) Object.assign(p, { zone: s.id, x: s.x, y: s.y + 0.25 })
   g.tip(p, s.info)
 }
@@ -103,6 +105,7 @@ export function activity(g, p) {
     p.cash -= cost
     if (cost === 8) p.hunger = 100
     else p.energy = 100
+    if (cost === 5 && swapCoffee(g, p)) return
     return g.tip(
       p,
       cost === 8 ? 'Hunger restored. No crumbs left.' : 'Energy restored. Now vibrating in 4K.',
