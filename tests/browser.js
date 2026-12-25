@@ -20,7 +20,8 @@ try {
     args: [
       '--use-fake-device-for-media-stream',
       '--use-fake-ui-for-media-stream',
-      '--enable-unsafe-swiftshader',
+      // Software rendering is too slow for the timed walk, so use the GPU on a Mac.
+      ...(process.platform === 'darwin' ? ['--use-angle=metal', '--ignore-gpu-blocklist'] : ['--enable-unsafe-swiftshader']),
     ],
   })
   const errors = []
