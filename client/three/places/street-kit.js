@@ -57,6 +57,18 @@ export class Batch {
     for (const v of t.i) this.i.push(s + v)
     return this
   }
+  // Share normals between neighbouring faces that meet at a shallow angle.
+  smooth(limit = .62) {
+    const at = new Map(), n = this.n, out = n.slice()
+    for (let k = 0; k < n.length; k += 3) { const key = this.p.slice(k, k + 3).map((v) => Math.round(v * 500)).join(); at.has(key) ? at.get(key).push(k) : at.set(key, [k]) }
+    for (const same of at.values()) for (const k of same) {
+      const s = [0, 0, 0]
+      for (const j of same) if (n[k] * n[j] + n[k + 1] * n[j + 1] + n[k + 2] * n[j + 2] > limit) for (let q = 0; q < 3; q++) s[q] += n[j + q]
+      const l = Math.hypot(...s) || 1; for (let q = 0; q < 3; q++) out[k + q] = s[q] / l
+    }
+    this.n = out
+    return this
+  }
   geometry(extra, size = 1) {
     if (!this.i.length) return null
     const g = new T.BufferGeometry(), f = (a, k) => new T.BufferAttribute(new Float32Array(a), k)
@@ -237,5 +249,5 @@ export const cars = bodies.map((s) => [true, false].map((fine) => {
     if (fine) b.box(m * (s.sect[3][3] + .05), s.roof[3][1] + .06, s.roof[3][0] - .12, .1, .07, .07, 0xffffff, 1)
   }
   if (fine) b.box(0, .2, 0, s.sect[3][3] * 2.02, .05, s.len * 1.25, 0x1b1c1e, 0).box(0, f[2] - .16, f[0] + .05, f[3] * .8, .09, .05, 0x1c1e20, 0).box(0, .32, k[0] - .05, .32, .09, .03, 0xe0ddd0, 0)
-  return b.geometry('body')
+  return b.smooth().geometry('body')
 }))

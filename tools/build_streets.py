@@ -70,7 +70,7 @@ flat = lambda r, pad=0: r.line.buffer(r.w/2+pad, cap_style='flat')
 ground = [r for r in roads if not r.bridge]
 # Closing removes the slivers between consecutive ways of different widths.
 asphalt = unary_union([r.line.buffer(r.w/2, quad_segs=4) for r in ground]).simplify(.02).buffer(.35, quad_segs=3).buffer(-.35, quad_segs=3).simplify(.03)
-allroads = unary_union([asphalt]+[flat(r) for r in roads+services])
+allroads = unary_union([asphalt]+[r.line.buffer(r.w/2+.03, quad_segs=3) for r in roads+services])
 solids = [polygon(r) for r in geo['solids']]
 solid_tree = STRtree(solids)
 def tiled(shape, size):

@@ -87,9 +87,11 @@ export function build(root, { geo, elevation }) {
   for (const row of data.kerbs) steps(row, 2, (s, first, last) => cell(s[0], s[1]).kerbs.push([...s, first, last]))
   for (const row of data.wires) steps(row, 12, (s) => cell(s[0], s[1]).wires.push(s))
   for (const [kind, rows] of Object.entries(data.marks)) for (const row of rows) {
-    const [w, on, off, hex] = paints[kind], add = (s, width = w) => cell(s[0], s[1]).marks.push([...s, width, hex])
+    const [w, on, off, hex] = paints[kind], add = (s, width = w, tint = hex, lift = .026) => cell(s[0], s[1]).marks.push([...s, width, tint, lift])
     if (kind === 'lines' || kind === 'ladder') {
       const [[x, z], [X, Z]] = polyline(row), l = Math.hypot(X - x, Z - z), u = (X - x) / l, v = (Z - z) / l
+      // Asphalt first, because the terrain sheet paints the footpath straight across the road.
+      steps(row, 1.9, (s) => add(s, 1.76, 0x636568, .01))
       for (const k of [-.8, .8]) steps([(x - v * k) * 20, (z + u * k) * 20, (X - x) * 20, (Z - z) * 20], 1.9, (s) => add(s, .15))
       if (kind === 'ladder') for (let s = .35; s < l - .2; s += .85) add([x + u * s, z + v * s, x + u * (s + .36), z + v * (s + .36)], 1.6)
     } else steps(row, 1.9, (s) => add(s), on, off)
@@ -197,7 +199,7 @@ export function build(root, { geo, elevation }) {
         const pts = p.slice(0, -1).map(([x, z]) => new T.Vector2(x, z)), top = .07
         const tile = (A, B, C, k) => {
           const m = (P, Q) => new T.Vector2((P.x + Q.x) / 2, (P.y + Q.y) / 2)
-          if (k < 6 && Math.max(A.distanceTo(B), B.distanceTo(C), C.distanceTo(A)) > 4) { const e = [[A, B], [B, C], [C, A]].sort((u, v) => v[0].distanceTo(v[1]) - u[0].distanceTo(u[1]))[0], M = m(...e), O = [A, B, C].find((v) => !e.includes(v)); tile(e[0], M, O, k + 1); tile(M, e[1], O, k + 1); return }
+          if (k < 9 && Math.max(A.distanceTo(B), B.distanceTo(C), C.distanceTo(A)) > 2.6) { const e = [[A, B], [B, C], [C, A]].sort((u, v) => v[0].distanceTo(v[1]) - u[0].distanceTo(u[1]))[0], M = m(...e), O = [A, B, C].find((v) => !e.includes(v)); tile(e[0], M, O, k + 1); tile(M, e[1], O, k + 1); return }
           const up = (B.y - A.y) * (C.x - A.x) - (B.x - A.x) * (C.y - A.y) > 0, f = up ? [A, B, C] : [A, C, B]
           b.i.push(...f.map((v) => b.vert(v.x, ground(v.x, v.y) + top, v.y, 0, 1, 0, 0xc9beac)))
         }
@@ -210,7 +212,7 @@ export function build(root, { geo, elevation }) {
             const w = [at(A, -.1), at(B, -.1), at(B, top), at(A, top)]; b.quad(...(turnSign > 0 ? [w[1], w[0], w[3], w[2]] : w), 0x9c9489)
             // Warning strip along the long edges.
             const o = .2 * turnSign
-            if (l > 8) lay(b, [A[0] - v * o, A[1] + u * o, B[0] - v * o, B[1] + u * o], .26, 0xd6a52c, top + .008)
+            if (l > 8) lay(b, [A[0] - v * o, A[1] + u * o, B[0] - v * o, B[1] + u * o], .26, 0xd6a52c, top + .025)
           }
         }
         covers.forEach(([x, z, a, depth], i) => {
@@ -223,11 +225,11 @@ export function build(root, { geo, elevation }) {
     },
     paint(q) {
       const b = new Batch()
-      for (const [x, z, X, Z, w, hex] of q.marks) lay(b, [x, z, X, Z], w, hex, .014)
+      for (const [x, z, X, Z, w, hex, lift] of q.marks) lay(b, [x, z, X, Z], w, hex, lift)
       for (const [kind, x, z, a] of q.arrows) {
         const c = Math.cos(a), s = Math.sin(a)
         for (const shape of symbols[kind]) {
-          const f = shape.map(([u, v]) => { const X = x + u * c + v * s, Z = z + v * c - u * s; return b.vert(X, ground(X, Z) + .015, Z, 0, 1, 0, 0xd9d6cb) })
+          const f = shape.map(([u, v]) => { const X = x + u * c + v * s, Z = z + v * c - u * s; return b.vert(X, ground(X, Z) + .026, Z, 0, 1, 0, 0xd9d6cb) })
           const [A, B, C] = shape, up = (B[1] - A[1]) * (C[0] - A[0]) - (B[0] - A[0]) * (C[1] - A[1]) > 0
           for (let k = 2; k < f.length; k++) b.i.push(f[0], ...(up ? [f[k - 1], f[k]] : [f[k], f[k - 1]]))
         }
