@@ -92,7 +92,7 @@ export function people(kit, field) {
       seats.forEach((a, i) => {
         const s = side(team(i)), from = spot(i, n), mine = act?.seat === i, feel = moods[i]?.until > now ? moods[i] : null
         const wait = act && !mine && team(i) !== foes && n > 2
-        const x = from.x + (0.215 + (wait ? (i < 2 ? 0.28 : -0.05) : 0)) * s, z = s * (RELEASE.z + 0.6 + (wait ? 0.25 : 0)), k = a.fresh ? 1 : 1 - Math.exp(-dt * 7)
+        const x = from.x - (0.215 + (wait ? (i < 2 ? 0.28 : 0.1) : 0)) * s, z = s * (RELEASE.z + 0.6 + (wait ? 0.25 : 0)), k = a.fresh ? 1 : 1 - Math.exp(-dt * 7)
         a.fresh = false
         a.root.position.x += (x - a.root.position.x) * k
         a.root.position.z += (z - a.root.position.z) * k

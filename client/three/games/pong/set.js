@@ -5,10 +5,11 @@ import { texture, mesh, group, rod, ball, cyl, bake } from '../../geometry.js'
 import { materials, finish } from '../../materials.js'
 import { rng } from '../../../core/config.js'
 import { slab } from './cups.js'
+import { lathe } from './kit.js'
 const own = (g) => ((g.userData.own = true), g)
 export const DECK = { w: 9.6, d: 10.4, wall: 0.86 }
 const V = (...a) => new T.Vector3(...a)
-const lathe = (o, pts, col, x, y, z, n = 28) => mesh(o, own(new T.LatheGeometry(pts.map(([a, b]) => new T.Vector2(a, b)), n)), col, x, y, z)
+
 const block = (o, x, y, z, w, h, d, col, r = 0.03, e = 0.012) => mesh(o, slab(w, h, d, r, e), col, x, y + h / 2, z)
 
 function planks() {
