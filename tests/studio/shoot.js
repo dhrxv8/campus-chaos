@@ -1,0 +1,71 @@
+// Turntable and in-game captures. node tests/studio/shoot.js <label> [names...]
+// One browser at a time: the machine has little memory, so a lock file serialises runs.
+import { chromium } from 'playwright-core'
+import { createServer } from 'node:http'
+import { mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
+import { respond } from '../../server/static.js'
+import { serve } from '../../server/socket.js'
+const [label = 'now', ...names] = process.argv.slice(2)
+const lock = '/tmp/campus-chaos-studio.lock', wait = ms => new Promise(r => setTimeout(r, ms))
+for (let n = 0; ; n++) {
+  try { mkdirSync(lock); writeFileSync(lock + '/pid', String(process.pid)); break } catch {
+    let alive = true
+    try { process.kill(Number(readFileSync(lock + '/pid', 'utf8')), 0) } catch { alive = n < 2 }
+    if (!alive) rmSync(lock, { recursive: true, force: true })
+    else await wait(1500)
+  }
+}
+const out = 'test-results/studio/' + label
+mkdirSync(out, { recursive: true })
+process.env.DATA_DIR ??= './test-results/profiles'
+const page404 = 'tests/studio/studio.html'
+const http = createServer((q, r) => {
+  if (q.url.startsWith('/studio')) { r.setHeader('Content-Type', 'text/html'); return r.end(readFileSync(page404)) }
+  return respond(q, r)
+})
+serve(http)
+await new Promise(r => http.listen(0, '127.0.0.1', r))
+const base = 'http://localhost:' + http.address().port
+const browser = await chromium.launch({ args: ['--use-angle=metal', '--ignore-gpu-blocklist', '--enable-gpu', '--mute-audio', ...(process.env.CAP ? [] : ['--disable-gpu-vsync', '--disable-frame-rate-limit'])] })
+const studio = {
+  cast: 'what=cast', castback: 'what=cast&turn=3.1', castwalk: 'what=cast&speed=2', castrun: 'what=cast&speed=4.5', signature: 'what=cast&emote=7',
+  npc: 'what=npc', crowd: 'what=crowd&speed=2', vehicles: 'what=vehicles', car: 'what=car', carback: 'what=car&turn=2.6', cart: 'what=car&look=4', scooter: 'what=car&look=1', board: 'what=car&look=2', bike: 'what=car&look=3',
+  ...Object.fromEntries([0, 1, 2, 3, 4, 5].flatMap(i => [['one' + i, 'what=one&look=' + i], ['face' + i, 'what=face&look=' + i], ['side' + i, 'what=face&turn=1.1&look=' + i], ['sig' + i, 'what=one&emote=7&look=' + i]])),
+}
+const game = {
+  title: async p => { await p.waitForTimeout(3500) },
+  select: async p => { await p.click('#bypass'); await p.waitForTimeout(3000) },
+  ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => ['tour' + n, async p => { await p.click('#tour'); for (let i = 1; i < n; i++) await p.click('#nextsight'); await p.waitForTimeout(3500) }])),
+  play: async p => { await p.click('#bypass'); await p.locator('#nick').fill('Alex'); await p.click('#play'); await p.waitForTimeout(5000) },
+  run: async p => { await p.click('#bypass'); await p.locator('#nick').fill('Alex'); await p.click('#play'); await p.waitForTimeout(3500); await p.keyboard.down('Shift'); await p.keyboard.down('w'); await p.waitForTimeout(1800) },
+}
+game.phoneplay = game.play
+game.phoneselect = game.select
+const wanted = names.length ? names : ['cast', 'castback', 'castrun', 'signature', 'npc', 'vehicles', 'car', 'cart', 'face0', 'face2', 'face4', 'title', 'select', 'tour1', 'tour2', 'tour5', 'tour10', 'play', 'run']
+const log = {}
+try {
+  for (const name of wanted) {
+    const page = await browser.newPage({ viewport: name.startsWith('phone') ? { width: 390, height: 844 } : { width: 1600, height: 900 } })
+    const errors = []
+    page.on('pageerror', e => errors.push(String(e)))
+    page.on('console', m => m.type() === 'error' && errors.push(m.text().slice(0, 400)))
+    if (studio[name]) {
+      await page.goto(base + '/studio?' + studio[name])
+      await page.waitForFunction('window.ready', null, { timeout: 60000 }).catch(e => errors.push(String(e).slice(0, 200)))
+      log[name] = await page.evaluate('({...window.info?.(),...window.bench?.(90)})')
+    } else {
+      await page.goto(base + '/?solo&openmap&quality=' + (name.startsWith('phone') ? 'low' : process.env.QUALITY || 'high'))
+      await page.locator('body.three').waitFor({ state: 'attached' })
+      await game[name](page)
+      const fps = await page.evaluate(() => new Promise(done => { const a = []; let last = performance.now(); const f = t => { a.push(t - last); last = t; a.length < 150 ? requestAnimationFrame(f) : (a.sort((x, y) => x - y), done({ median: a[75], p95: a[142] })) }; requestAnimationFrame(f) }))
+      log[name] = fps
+    }
+    await page.screenshot({ path: `${out}/${name}.png` })
+    if (errors.length) log[name] = { ...log[name], errors: [...new Set(errors)].slice(0, 4) }
+    console.log(name, JSON.stringify(log[name]))
+    await page.close()
+  }
+} finally {
+  writeFileSync(out + '/log.json', JSON.stringify(log, null, 1))
+  await browser.close(); http.close(); rmSync(lock, { recursive: true, force: true }); process.exit()
+}
