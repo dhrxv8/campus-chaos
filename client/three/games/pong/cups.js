@@ -7,8 +7,7 @@ const own = (g) => ((g.userData.own = true), g)
 export const TEAMS = [0x14a596, 0xf08a1f] // agave and marigold
 export const LIQUID = [
   [[0.1, 1.0, 0.86], [1.0, 0.25, 0.78], [0.62, 1.0, 0.16]], // energy
-  [[0.86, 0.33, 0.08], [0.58, 0.5, 0.12], [0.78, 0.55, 0.2]], // soup
-  [[0.86, 0.33, 0.08]],
+  [[0.74, 0.2, 0.035], [0.3, 0.33, 0.05], [0.6, 0.32, 0.07]], // tomato, green, and brown
 ]
 export function rounded(w, d, r) {
   const s = new T.Shape(), x = w / 2, y = d / 2
@@ -326,7 +325,7 @@ export function buildArc(field) {
       arc.visible = !!v
       if (!v) return
       for (let i = 0; i < n; i++) {
-        const k = (i + ((t * 2.4) % 1)) / n, u = 0.05 + k * flight * 0.5, s = 0.0125 * (1 - k * 0.72)
+        const k = (i + ((t * 2.4) % 1)) / n, u = 0.05 + k * flight * 0.5, s = 0.0155 * (1 - k * 0.72)
         m.makeScale(s, s, s).setPosition(from.x + v[0] * u, from.y + v[1] * u - (G * u * u) / 2, from.z + v[2] * u)
         arc.setMatrixAt(i, m)
         const f = 1 - k * 0.6

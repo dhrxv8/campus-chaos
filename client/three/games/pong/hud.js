@@ -8,9 +8,9 @@ const css = `
 .pong .rack{display:flex;align-items:center;gap:9px;background:#17101fc9;border-radius:12px;padding:6px 12px 6px 8px}
 .pong .rack svg{width:44px;height:38px;display:block}.pong .rack b{font-size:22px;line-height:1;font-variant-numeric:tabular-nums}.pong .rack small{display:block;font-size:12px;opacity:.75}
 .pong .rack.hit{animation:pong-hit .4s}@keyframes pong-hit{30%{transform:scale(1.13)}}
-.pong .say{left:50%;top:20%;transform:translateX(-50%);text-align:center;width:min(92vw,720px);pointer-events:none}
-.pong .say b{display:block;font:900 clamp(38px,8.4vw,84px)/.92 "Arial Rounded MT Bold","Trebuchet MS",Arial,sans-serif;letter-spacing:-.02em;color:var(--c,#ffcd42);paint-order:stroke fill;-webkit-text-stroke:8px #1d0f2b;text-shadow:0 7px 0 #1d0f2b,0 14px 34px #000a}
-.pong .say span{display:inline-block;margin-top:12px;padding:5px 14px;border-radius:9px;background:#17101fe0;font-size:clamp(14px,2.4vw,19px)}
+.pong .say{left:50%;top:62px;transform:translateX(-50%);text-align:center;width:min(92vw,720px);pointer-events:none}
+.pong .say b{display:block;font:900 clamp(34px,5.6vw,66px)/.95 "Arial Rounded MT Bold","Trebuchet MS",Arial,sans-serif;letter-spacing:-.02em;color:var(--c,#ffcd42);paint-order:stroke fill;-webkit-text-stroke:8px #1d0f2b;text-shadow:0 7px 0 #1d0f2b,0 14px 34px #000a}
+.pong .say span{display:inline-block;margin-top:9px;padding:5px 14px;border-radius:9px;background:#17101fe0;font-size:clamp(14px,2.4vw,19px)}
 .pong .say.in{animation:pong-in .42s cubic-bezier(.2,1.7,.4,1) both}.pong .say.out{transition:opacity .25s,transform .25s;opacity:0;transform:translate(-50%,-18px)}
 @keyframes pong-in{from{opacity:0;transform:translateX(-50%) scale(.5) rotate(-4deg)}}
 .pong .foot{left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(340px,76vw);text-align:center;text-shadow:0 2px 5px #000c;font-size:17px}
@@ -23,7 +23,7 @@ const css = `
 .pong .ring{left:0;top:0;width:86px;height:86px;margin:-43px;border-radius:50%;display:none;place-items:center;font-size:19px;text-shadow:0 2px 4px #000}
 .pong .ring::before,.pong .ring::after{content:"";position:absolute;inset:0;border-radius:50%;border:5px solid #fff8;transform:scale(var(--k,1))}
 .pong .ring::after{transform:none;border-color:#ffcd42}.pong .ring.hot{color:#17101f;text-shadow:none}.pong .ring.hot::after{background:#3fe0cc;border-color:#fff;z-index:-1}
-@media(max-width:760px){.pong .racks{top:auto;bottom:max(104px,calc(env(safe-area-inset-bottom) + 90px));gap:6px}.pong .rack{padding:5px 9px 5px 6px}.pong .rack svg{width:34px;height:30px}.pong .rack b{font-size:18px}.pong .say{top:15%}.pong .foot{font-size:16px}}
+@media(max-width:760px){.pong .racks{top:auto;bottom:max(104px,calc(env(safe-area-inset-bottom) + 90px));gap:6px}.pong .rack{padding:5px 9px 5px 6px}.pong .rack svg{width:34px;height:30px}.pong .rack b{font-size:18px}.pong .say{top:104px}.pong .foot{font-size:16px}}
 @media(prefers-reduced-motion:reduce){.pong .say.in{animation-duration:.01s}}
 `
 const hex = (n) => '#' + n.toString(16).padStart(6, '0')

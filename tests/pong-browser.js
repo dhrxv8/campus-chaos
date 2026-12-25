@@ -54,6 +54,7 @@ async function solo({ width = 1280, height = 720, touch = false, options = {}, s
   await page.click('#play')
   await page.locator('#campus').filter({ hasText: 'Solo' }).waitFor()
   await play(page, 'pong')
+  await page.waitForTimeout(400)
   await page.clock.pauseAt(new Date(Date.now() + 1500))
   const step = async (ms) => { for (let left = ms; left > 0; left -= 100) await page.clock.runFor(Math.min(100, left)) }
   return { page, step }
@@ -132,6 +133,18 @@ try {
     await page.evaluate(() => { globalThis.cheat(1, 1, { bounce: true }) })
     await step(1750)
     await shot(page, 'phone-swat')
+  }
+  if (part === 'phone' || part === 'speed') {
+    // Real clock: how fast does it draw, and what does a lobby look like?
+    const page = await a.player('Dhruv', { width: 1280, height: 720 })
+    await play(page, 'pong', 'create')
+    await page.waitForTimeout(3500)
+    await shot(page, 'lobby')
+    await page.click('[data-go=start]')
+    await page.waitForTimeout(3000)
+    const fps = await page.evaluate(() => new Promise((done) => { let n = 0, from = performance.now(), worst = 0, last = from; const tick = (t) => { n++; worst = Math.max(worst, t - last); last = t; if (t - from > 6000) done({ fps: +((n * 1000) / (t - from)).toFixed(1), worst: Math.round(worst) }); else requestAnimationFrame(tick) }; requestAnimationFrame(tick) }))
+    console.log('Frame rate over 6 s of play at 1280x720 medium:', JSON.stringify(fps))
+    await shot(page, 'live')
   }
   if (part === 'pair') {
     // Two people on one server, a third watching. Real time, small windows.

@@ -29,7 +29,7 @@ export function create(kit) {
   const v = new T.Vector3(), w = new T.Vector3(), keys = new Set()
   let f = 1, now = 0, play = {}, match = null, me = -1, clock = 0, round = -1
   let aimX = 0, power = 0, drag = null, charge = 0, sentAt = 0, sent = '', flung = null, arm = -9, tick = 0
-  let shotKey = '', lastTau = -1, rest = null, geyser = null, swing = null, focusSeat = -1, linger = 0.8, tall = false, swatted = '', later = [], crowdAt = 0, learned = 0
+  let shotKey = '', lastTau = -1, rest = null, geyser = null, swing = null, focusSeat = -1, linger = 0.8, tall = false, swatted = '', later = [], crowdAt = 0
   const talk = new Map()
   const near = (p) => [p[0] * f, p[1], p[2] * f] // field space to viewer space, where effects live
   const cupAt = (id) => { const c = local[id]; return [c.x, top + c.y, c.z] }
@@ -45,7 +45,6 @@ export function create(kit) {
     kit.act('throw', { x: aimX, p: power, at: now })
     flung = { id: play.id, at: now }
     arm = -WINDUP
-    learned++
     sfx.whoosh(0.5 + power * 0.8)
     sfx.tone(210, { to: 340 + power * 260, d: 0.13, v: 0.05, type: 'triangle' })
     navigator.vibrate?.(12)
@@ -342,7 +341,7 @@ export function create(kit) {
     const sank = shot?.hits.at(-1)?.[1] === HIT.sink, pick = sank ? shot.hits.at(-1)[2] : hitCup?.[2]
     if (sank && shot) { const c = local[pick]; w.set(c.x, 0, c.z) } else if (pick >= 0) w.set(local[pick].x, 0, local[pick].z)
     film.frame({
-      t, narrow, me, play, phase: match.phase, f, ball: at && near(at), cup: pick >= 0 && (slow || sank) ? near([w.x, top, w.z]) : null, seats: cast.seats.map((a) => a.root.position),
+      t, narrow, me, play, phase: match.phase, f, ball: at && near(at), cup: pick >= 0 && (slow || sank) ? near([w.x, top, w.z]) : null, seats: cast.seats.map((a) => a.root.position), heads: cast.seats.map((a) => a.tall),
       act, tau, shot: play.stage === 'fly' ? shot : null, after, focusSeat, slow, linger, tall, count: match.seats.length, pull,
     }, dt)
     kit.root.localToWorld(focus.set(0, 0.8, 0))
@@ -359,7 +358,7 @@ export function create(kit) {
       hud.ring((v.x * 0.5 + 0.5) * innerWidth, (0.5 - v.y * 0.5) * innerHeight, hot ? 1 : 1 + (shot.swat[0] - tau) * 4, hot, hot ? 'Swat!' : '')
     } else hud.ring(null)
     const name = match.seats[play.seat]?.name
-    hud.tip(match.phase !== 'play' ? '' : mine ? (now < play.since ? 'You’re up' : learned < 2 || power < 0.1 ? (touch ? 'Pull back, aim, let go' : 'Drag back and let go, or hold Space') : power < LOB ? 'Bounce shot: takes two, can be swatted' : 'Let go when it’s lined up') : ringing ? (touch ? 'Tap to swat it' : 'Click or Space to swat it') : play.stage === 'aim' && name && play.seat !== me ? `${name} is lining one up` : '', mine)
+    hud.tip(match.phase !== 'play' ? '' : mine ? (now < play.since ? 'You’re up' : power < 0.1 ? (touch ? 'Pull back, aim, let go' : 'Drag back and let go, or hold Space') : power < LOB ? 'Bounce shot: takes two, can be swatted' : 'Let go when it’s lined up') : ringing ? (touch ? 'Tap to swat it' : 'Click or Space to swat it') : play.stage === 'aim' && name && play.seat !== me ? `${name} is lining one up` : '', mine)
     // The picker can stay open over a solo match. Tuck it away until the shared panel does.
     const panel = match.phase === 'play' && document.querySelector('#arcade-panel.pick')
     if (panel) panel.hidden = true

@@ -48,9 +48,9 @@ function cloud(root, max, blending) {
 }
 export function effects(root) {
   const soft = cloud(root, 240, T.NormalBlending), glow = cloud(root, 200, T.AdditiveBlending), r = Math.random, both = () => r() * 2 - 1
-  const max = 220, drops = [], bead = new T.InstancedMesh(own(new T.IcosahedronGeometry(1, 2)), new T.MeshPhysicalMaterial({ roughness: 0.12, clearcoat: 1, envMapIntensity: 2.4, emissive: 0xffffff, emissiveIntensity: 0 }), max)
+  const max = 300, drops = [], bead = new T.InstancedMesh(own(new T.IcosahedronGeometry(1, 2)), new T.MeshPhysicalMaterial({ roughness: 0.12, clearcoat: 1, envMapIntensity: 2.4, emissive: 0xffffff, emissiveIntensity: 0 }), max)
   // Droplets of a glowing drink should glow too. Each instance colour doubles as its light.
-  bead.material.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vColor*.42;') }
+  bead.material.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vColor*.42*smoothstep(.75,1.,max(vColor.r,max(vColor.g,vColor.b)));') }
   bead.frustumCulled = false
   bead.count = 0
   bead.setColorAt(0, new T.Color(1, 1, 1))
@@ -65,11 +65,11 @@ export function effects(root) {
   const drop = (d) => { if (drops.length >= max) drops.shift(); drops.push({ age: 0, wet: 0, ...d }) }
   const fx = {
     parts: [soft.points, glow.points, bead, cards], soft, glow,
-    steam(x, y, z, k = 1) { soft.add({ x: x + both() * 0.02, y, z: z + both() * 0.02, vx: both() * 0.02 + 0.02, vy: 0.1 + r() * 0.07, vz: both() * 0.02, lift: 0.02, r: 0.05 * k, grow: 0.1 * k, life: 1.9 + r(), c: [1, 0.9, 0.82], a: 0.13, spin: both() * 0.6, drag: 0.2 }) },
+    steam(x, y, z, k = 1) { soft.add({ x: x + both() * 0.02, y, z: z + both() * 0.02, vx: both() * 0.02 + 0.02, vy: 0.1 + r() * 0.07, vz: both() * 0.02, lift: 0.02, r: 0.035 * k, grow: 0.085 * k, life: 1.9 + r(), c: [1, 0.88, 0.78], a: 0.075, spin: both() * 0.6, drag: 0.2 }) },
     splash(x, y, z, tint, n = 26, power = 1) {
       for (let i = 0; i < n; i++) {
         const a = r() * 6.3, o = (0.12 + r() * 0.5) * power
-        drop({ x: x + Math.cos(a) * 0.02, y, z: z + Math.sin(a) * 0.02, vx: Math.cos(a) * o, vy: (0.9 + r() * 1.5) * power, vz: Math.sin(a) * o, r: 0.003 + r() * 0.0065, c: tint, life: 1.5 })
+        drop({ x: x + Math.cos(a) * 0.02, y, z: z + Math.sin(a) * 0.02, vx: Math.cos(a) * o, vy: (0.9 + r() * 1.5) * power, vz: Math.sin(a) * o, r: 0.0022 + r() * r() * 0.0075, c: tint, life: 1.5 })
       }
       for (let i = 0; i < 5; i++) soft.add({ x, y: y + 0.02, z, vx: both() * 0.2, vy: 0.4 + r() * 0.4, vz: both() * 0.2, r: 0.04, grow: 0.22, life: 0.4, c: tint.map((k) => 0.4 + k * 0.6), a: 0.3, drag: 3 })
     },
@@ -77,18 +77,18 @@ export function effects(root) {
       for (let i = 0; i < n; i++) { const a = r() * 6.3, o = r() * 0.55; glow.add({ x, y, z, vx: Math.cos(a) * o, vy: 0.5 + r() * 1.5, vz: Math.sin(a) * o, lift: -1.6, r: 0.018 + r() * 0.02, life: 0.5 + r() * 0.7, c: tint.map((k) => k * 2.4), a: 1, turn: -1, drag: 1.2 }) }
       glow.add({ x, y, z, r: 0.5, grow: 0.9, life: 0.4, c: tint, a: 0.8, turn: -1 })
     },
-    puff(x, y, z, to, n = 24) {
+    puff(x, y, z, to, n = 34) {
       for (let i = 0; i < n; i++) {
         const k = r()
-        soft.add({ x: x + both() * 0.03, y: y + r() * 0.05, z: z + both() * 0.03, vx: (to[0] - x) * (0.45 + k * 0.7) + both() * 0.15, vy: 0.35 + r() * 0.5, vz: (to[2] - z) * (0.45 + k * 0.7) + both() * 0.15, lift: 0.1, r: 0.08, grow: 0.3, life: 1.5 + r() * 1.1, c: [0.42 + r() * 0.2, 0.78, 0.16], a: 0.34, spin: both(), drag: 0.7 })
+        soft.add({ x: x + both() * 0.03, y: y + r() * 0.05, z: z + both() * 0.03, vx: (to[0] - x) * (0.45 + k * 0.7) + both() * 0.15, vy: 0.35 + r() * 0.5, vz: (to[2] - z) * (0.45 + k * 0.7) + both() * 0.15, lift: 0.1, r: 0.08, grow: 0.3, life: 1.5 + r() * 1.1, c: [0.4 + r() * 0.16, 0.6 + r() * 0.12, 0.14], a: 0.24, spin: both(), drag: 0.7 })
       }
     },
     geyser(x, y, z, tint, k) {
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < 6; i++) {
         const a = r() * 6.3, o = r() * 0.32
-        drop({ x: x + both() * 0.02, y, z: z + both() * 0.02, vx: Math.cos(a) * o, vy: (3.1 + r() * 1.6) * k, vz: Math.sin(a) * o, r: 0.006 + r() * 0.012, c: tint, life: 2 })
+        drop({ x: x + both() * 0.02, y, z: z + both() * 0.02, vx: Math.cos(a) * o, vy: (3.1 + r() * 1.6) * k, vz: Math.sin(a) * o, r: 0.003 + r() * r() * 0.013, c: tint, life: 2 })
       }
-      for (let i = 0; i < 3; i++) soft.add({ x: x + both() * 0.025, y: y + r() * 0.2, z: z + both() * 0.025, vx: both() * 0.13, vy: (2.6 + r() * 1.5) * k, vz: both() * 0.13, lift: -2.6, r: 0.09, grow: 0.34, life: 0.7 + r() * 0.5, c: tint.map((n) => 0.3 + n * 0.8), a: 0.6, spin: both() * 3, drag: 0.8 })
+      for (let i = 0; i < 3; i++) soft.add({ x: x + both() * 0.025, y: y + r() * 0.2, z: z + both() * 0.025, vx: both() * 0.13, vy: (2.6 + r() * 1.5) * k, vz: both() * 0.13, lift: -2.6, r: 0.09, grow: 0.34, life: 0.7 + r() * 0.5, c: tint.map((n) => 0.1 + n * 0.8), a: 0.5, spin: both() * 3, drag: 0.8 })
     },
     dust(x, y, z) { for (let i = 0; i < 4; i++) soft.add({ x, y, z, vx: both() * 0.25, vy: 0.08, vz: both() * 0.25, r: 0.02, grow: 0.1, life: 0.35, c: [1, 0.86, 0.7], a: 0.2, drag: 4 }) },
     confetti(x, y, z, tints, n = 90) {

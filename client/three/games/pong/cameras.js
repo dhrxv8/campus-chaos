@@ -10,11 +10,11 @@ export function director(kit) {
   function choose(s) {
     const { t, narrow, me, play, phase, f, ball, cup, seats, act, tau, shot, after, focusSeat } = s
     const wide = narrow ? 1.28 : 1, mine = (seat) => team(seat) === (me < 0 ? 0 : team(me))
-    const face = (seat, dist, low = 0) => {
+    const face = (seat, dist) => {
       const p = seats[seat]
       if (!p) return null
       const x = p.x * f, z = p.z * f, s1 = Math.sign(z) || 1
-      return [[x + 0.55 * s1, 1.72 - low, z - s1 * dist], [x, 1.42 - low * 0.4, z]]
+      return [[x + 0.55 * s1, 1.7, z - s1 * dist], [x, (s.heads[seat] || 2) * 0.86, z]]
     }
     if (phase === 'lobby' || !play.cups?.length) {
       const g = 0.42 + 0.4 * Math.sin(t * 0.11), r = narrow ? 5 : 4.3, p = [Math.sin(g) * r, 1.95 + 0.2 * Math.sin(t * 0.17), Math.cos(g) * r]
@@ -26,7 +26,7 @@ export function director(kit) {
     }
     if (shot && cup && (s.slow || (after >= 0 && after < s.linger))) {
       const [x, , z] = cup, k = s.slow ? 1 : 1.45, sx = x > 0.1 ? -1 : 1, toward = z < 0 ? 1 : -1
-      return [s.slow ? 'cup' : key === 'cup' ? 'cup' : 'splash', [x + 0.3 * sx * k, top + (narrow ? 0.4 : 0.34) * k + 0.02, z + 0.5 * k * toward], [x, top + (s.tall ? 0.42 : 0.1), z], (narrow ? 46 : 34) * (s.tall ? 1.55 : 1), key === 'cup' || key === 'splash' ? 5 : 0]
+      return [s.slow ? 'cup' : key === 'cup' ? 'cup' : 'splash', [x + (s.tall ? 0.42 : 0.5) * sx * k, top + (narrow ? 0.46 : 0.4) * k, z + (s.tall ? 0.6 : 0.3) * k * toward], [x, top + (s.tall ? 0.42 : 0.1), z], (narrow ? 46 : 34) * (s.tall ? 1.55 : 1), key === 'cup' || key === 'splash' ? 5 : 0]
     }
     if (shot && after >= s.linger && focusSeat >= 0) {
       const w = face(focusSeat, 1.85)
@@ -39,7 +39,7 @@ export function director(kit) {
     const n = Math.max(2, s.count), u = act && mine(act.seat) ? spot(act.seat, n).x * f : 0
     if (shot && tau > 0.06 && mine(shot.seat) && ball) {
       const k = clamp(tau * 2.2, 0, 1)
-      return ['chase', [u * 0.5 + ball[0] * 0.35 + 0.16, Math.max(1.35, ball[1] + 0.34), Math.max(-0.1, ball[2] + 1.35 - k * 0.25)], [ball[0] * 0.5, 0.86 + (ball[1] - 0.86) * 0.3, Math.min(-0.75, ball[2] - 0.4)], 42 * wide, 4.6]
+      return ['chase', [u * 0.5 + ball[0] * 0.35 + 0.16, Math.max(1.35, ball[1] + 0.34), Math.max(0.55, ball[2] + 1.5 - k * 0.25)], [ball[0] * 0.5, 1.02 + (ball[1] - 0.86) * 0.25, Math.min(-0.9, ball[2] - 0.4)], 43 * wide, 4.6]
     }
     if (act && !mine(act.seat)) {
       const lean = shot && tau > 0 ? 1 : 0
