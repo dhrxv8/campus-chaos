@@ -131,5 +131,12 @@
  {"id": "cx-noble-n", "name": "Noble Library north entrance", "eye": [33.420424, -111.930734, 1.7], "aim": [33.420193, -111.930889, 6.0], "fov": 75.0, "clear": false},
  {"id": "cx-noble-nw", "name": "Noble Library from the north-west", "eye": [33.420453, -111.931285, 22.0], "aim": [33.42002, -111.930769, 3.0], "fov": 60.0, "clear": false},
  {"id": "cx-noble-se", "name": "Noble Library from the south-east", "eye": [33.419414, -111.930012, 24.0], "aim": [33.419948, -111.930597, 3.0], "fov": 60.0, "clear": false},
- {"id": "cx-noble-s", "name": "Noble Library south plaza", "eye": [33.419558, -111.930769, 1.7], "aim": [33.419732, -111.930562, 5.0], "fov": 75.0, "clear": false}
+ {"id": "cx-noble-s", "name": "Noble Library south plaza", "eye": [33.419558, -111.930769, 1.7], "aim": [33.419732, -111.930562, 5.0], "fov": 75.0, "clear": false},
+ {"id": "cx-wex-se", "name": "Wexler Hall from the south-east", "eye": [33.420193, -111.931543, 20.0], "aim": [33.420626, -111.932059, 12.0], "fov": 70.0, "clear": false},
+ {"id": "cx-erc-n", "name": "Engineering Research Center entrance", "eye": [33.420323, -111.931526, 1.7], "aim": [33.420135, -111.931371, 6.0], "fov": 75.0, "clear": false},
+ {"id": "cx-ecg-n", "name": "Engineering Center G from Tyler Mall", "eye": [33.420395, -111.932059, 1.7], "aim": [33.420193, -111.932317, 4.0], "fov": 75.0, "clear": false},
+ {"id": "cx-ecg-s", "name": "Engineering Center G and labs from the south-west", "eye": [33.419659, -111.932868, 30.0], "aim": [33.419948, -111.932059, 2.0], "fov": 60.0, "clear": false},
+ {"id": "cx-wex-sw", "name": "Wexler Hall from Palm Walk", "eye": [33.420222, -111.932644, 9.0], "aim": [33.420597, -111.932231, 10.0], "fov": 75.0, "clear": false},
+ {"id": "cx-erc-se", "name": "Engineering Research Center from the south", "eye": [33.419126, -111.931147, 24.0], "aim": [33.419515, -111.931371, 12.0], "fov": 75.0, "clear": false},
+ {"id": "cx-lab-sw", "name": "Engineering labs from Orange Street", "eye": [33.41826, -111.932231, 14.0], "aim": [33.418722, -111.932111, 3.0], "fov": 75.0, "clear": false}
 ]
