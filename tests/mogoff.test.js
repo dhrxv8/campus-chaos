@@ -177,3 +177,62 @@ test('a player who leaves mid-round is covered by a bot, on the wire', () => {
   assert.deepEqual(result.winners, [1], 'the bot in the empty seat beats somebody who does nothing')
   assert.ok(result.sub.length > 10)
 })
+
+test('a minute of silence from one player neither stalls nor ends the match for the other', () => {
+  const m = match({ bots: [false, false] })
+  const run = (seconds) => { for (let i = 0; i < seconds * 20; i++) { m.now += 0.05; hitDue(); game.tick(m, 0.05) } }
+  const hit = new Set()
+  function hitDue() {
+    const c = m.play.chart
+    if (m.play.phase !== 'round') return
+    c.beats.forEach((b, i) => {
+      const id = c.round + ':' + i
+      if (hit.has(id) || m.now < c.t0 + b.t * c.spb) return
+      hit.add(id)
+      if (b.k !== 1) game.act(m, 0, { type: 'pose', beat: i, pose: Math.max(0, b.p), offset: 0.01 })
+    })
+  }
+  run(12)
+  assert.equal(m.play.phase, 'round')
+  const score = m.play.score[0] + m.play.wins[0]
+  run(60)
+  assert.ok(m.play.score[0] + m.play.wins[0] * 1000 > score, 'the one who stayed keeps scoring')
+  assert.ok(m.seats.every((s) => !s.away && !s.bot), 'nobody was replaced')
+  // An answer from before the nap is refused, not applied to today.
+  const calm = JSON.stringify(m.play)
+  game.act(m, 1, { type: 'pose', beat: 0, pose: 0, offset: 0 })
+  assert.equal(JSON.stringify(m.play), calm)
+  run(60)
+  assert.equal(m.play.finale.winner, 0)
+  assert.ok(game.result(m))
+})
+
+test('the song clock and the band wake up in the present after 60 seconds', async (t) => {
+  let ms = 1000, played = []
+  t.mock.method(performance, 'now', () => ms)
+  globalThis.localStorage ??= { getItem: () => null, setItem() {} }
+  const { clock, band } = await import('../client/three/games/mogoff/music.js')
+  const song = clock()
+  let now = 50
+  const step = (s) => { ms += s * 1000; now += s; return song.frame(now) }
+  song.frame(now)
+  assert.equal(song.woke, false)
+  for (let i = 0; i < 120; i++) step(1 / 60)
+  assert.equal(song.woke, false)
+  assert.ok(Math.abs(step(60) - now) < 0.01, 'straight to now')
+  assert.equal(song.woke, true)
+  step(1 / 60)
+  assert.equal(song.woke, false, 'only for one frame')
+  // The same nap, heard through the band: only what is due now gets scheduled.
+  globalThis.AudioContext ??= class { state = 'running'; currentTime = 0; outputLatency = 0 }
+  const music = band({ time: () => ms / 1000, tone: (hz, o) => played.push(o.at), hiss: (o) => played.push(o.at) })
+  const bar = () => music.play({ key: 'a', song: now, origin: 50, spb: 0.5, part: () => ({ kick: true, hat: true }) })
+  for (let i = 0; i < 180; i++) { step(1 / 60); bar() }
+  assert.ok(played.length > 8, 'it plays')
+  played = []
+  step(60); bar(); step(1 / 60); bar()
+  assert.ok(played.length < 8, `${played.length} notes on waking`)
+  assert.ok(played.every((at) => Number.isFinite(at) && at >= 0))
+  for (let i = 0; i < 120; i++) { step(1 / 60); bar() }
+  assert.ok(played.length > 6, 'and the groove goes on')
+})

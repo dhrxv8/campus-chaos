@@ -34,8 +34,8 @@ export function stageLight() {
         vec3 n3=normalize((uInv*vec4(inverseTransformDirection(normal,viewMatrix),0.)).xyz);
         vec3 toKey=normalize(vec3(-1.5,6.5,7.)-vStage);
         float wrap=max(0.,dot(n3,toKey)*.86+.14);
-        vec3 stage=vec3(1.,.93,.84)*wrap*wrap*1.5*uKey*uShare;
-        stage+=vec3(.36,.4,.62)*(.5+.5*dot(n3,vec3(.5,.2,.84)))*.3*uKey;
+        vec3 stage=vec3(1.,.88,.72)*wrap*wrap*1.62*uKey*uShare;
+        stage+=vec3(.3,.42,.78)*(.5+.5*dot(n3,vec3(.62,.1,.78)))*.36*uKey;
         vec3 view3=normalize((uInv*vec4(inverseTransformDirection(normalize(vViewPosition),viewMatrix),0.)).xyz);
         float edge=pow(1.-max(0.,dot(n3,view3)),2.6);
         for(int i=0;i<2;i++){

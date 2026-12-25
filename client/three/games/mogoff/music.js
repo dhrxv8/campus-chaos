@@ -9,11 +9,12 @@ export const note = [36, 31, 43, 39] // left, down, up, right: low pose, low not
 
 // One steady clock: follows server time without ever jumping mid-round.
 export function clock() {
-  let song = null, last = 0
+  let song = null, last = 0, woke = false
   return {
     frame(now) {
       const p = performance.now() / 1000
-      if (song === null || Math.abs(now - song) > 0.4) song = now
+      woke = song !== null && (p - last > 1 || Math.abs(now - song) > 1)
+      if (song === null || woke || Math.abs(now - song) > 0.4) song = now
       else {
         const d = p - last, off = now - song
         song += d + Math.max(-0.02, Math.min(0.02, off * 0.5)) * d
@@ -22,6 +23,8 @@ export function clock() {
       return song
     },
     at: (ms) => song + ms / 1000 - last,
+    // True on the first frame after a sleeping tab, or any other long hole in time.
+    get woke() { return woke },
   }
 }
 export function band(sfx) {
@@ -59,7 +62,9 @@ export function band(sfx) {
       offset = offset === null || Math.abs(drift - offset) > 0.08 ? drift : offset + (drift - offset) * 0.03
       const early = Math.min(0.1, context().outputLatency || 0)
       const when = (beat) => origin + beat * spb + offset - t - early
-      if (key !== id) { id = key; done = Math.ceil(((song - origin) / spb) * 4) - 1 }
+      const here = Math.ceil(((song - origin) / spb) * 4) - 1
+      // Start, or start again, at the present. Notes that were slept through stay unplayed.
+      if (key !== id || here - done > 8) { id = key; done = here }
       const head = ((song + 0.18 - origin) / spb) * 4
       while (done + 1 < head) {
         done++

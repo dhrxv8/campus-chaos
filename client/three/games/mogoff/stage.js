@@ -195,7 +195,7 @@ export function buildStage(root, light, { names, title }) {
     fragmentShader: `varying vec2 st;${paint}
     void main(){
       vec2 grid=vec2(208.,106.),cell=(floor(st*grid)+.5)/grid,d=(fract(st*grid)-.5);
-      float w=fwidth(st.x*grid.x),dotted=smoothstep(.52,.3,length(d));
+      float w=fwidth(st.x*grid.x),dotted=smoothstep(.62,.16,length(d));
       float lamp=mix(dotted*1.5,.86,smoothstep(.25,.9,w));
       gl_FragColor=vec4(wall(cell)*lamp+.004,1.);${finish}}`,
   })
@@ -285,7 +285,7 @@ export function buildStage(root, light, { names, title }) {
         at.scale.set(1, up ? 0.9 : 0.75, 1)
         at.updateMatrix()
         beam.setMatrixAt(i, at.matrix)
-        if (sad) { beam.setColorAt(i, tint.setRGB(1.5, 1.6, 2.4).multiplyScalar(1.6 * pity.w)); return }
+        if (sad) { beam.setColorAt(i, tint.setRGB(1.5, 1.6, 2.4).multiplyScalar(0.95 * pity.w)); return }
         const side = winner >= 0 ? winner : x / 4.4 > (push - 0.5) * 2 ? 1 : 0
         beam.setColorAt(i, tint.copy(side ? VIOLET : GOLD).lerp(white, 0.25).multiplyScalar((winner >= 0 ? 2 : 1.3) * (0.7 + energy * 0.7)))
       })

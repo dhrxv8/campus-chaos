@@ -6,7 +6,7 @@ import { stageLight, GOLD, VIOLET } from './mogoff/light.js'
 import { buildStage, DROP } from './mogoff/stage.js'
 import { auraOf, ghostOf, clash, debris, flesh } from './mogoff/aura.js'
 import { crowd } from './mogoff/crowd.js'
-import { puppet, idle, calls, finishers, chill, folded, stumble, flinch, ghostly, blend, slump, fall, LAND, SIZE } from './mogoff/poses.js'
+import { puppet, idle, calls, finishers, chill, folded, stumble, flinch, ghostly, blend, slump, clutch, plead, fall, LAND, SIZE } from './mogoff/poses.js'
 import { clock, band } from './mogoff/music.js'
 import { makeHud, tints } from './mogoff/hud.js'
 
@@ -33,7 +33,7 @@ export function create(kit) {
   const ui = makeHud(host, { gentle }), song = clock(), music = band(sfx), cloth = light.lit()
   const floorY = root.position.y
   const seats = [null, null], eye = new T.Vector3(0, 2, 9), aim = new T.Vector3(0, 1, 0), at = new T.Vector3(), tmp = new T.Vector3(), scratch = new Float32Array(SIZE), pity = new T.Vector4()
-  let round = -1, chartKey = '', mine = null, phase = '', seen = {}, fov = 42, last = null, me = -1, now = 0, warm = 0, energy = 0.3, cut = true, slam = 0, wasPressed = {}, tune = null, gone = null
+  let round = -1, chartKey = '', mine = null, phase = '', seen = {}, fov = 42, last = null, me = -1, now = 0, warm = 0, energy = 0.3, cut = true, slam = 0, wasPressed = {}, tune = null, gone = null, quiet = -Infinity
 
   // ---- performers
   function seat(i, s) {
@@ -58,12 +58,14 @@ export function create(kit) {
   function strike(p, pose, until, power = 1) {
     if (!p) return
     p.rig.aim(pose, { snap: 27, settle: 0.42 })
+    p.rig.squash(1.5 + power)
     p.until = until
     p.hot = Math.max(p.hot, power)
   }
   function react(i, e, chart) {
     const p = seats[i], b = chart?.beats[e.beat], t = song.at(performance.now())
     if (!p || !b) return
+    if (t - chart.t0 - b.t * chart.spb > 1.2) return // old news from a sleeping tab
     const end = chart.t0 + (b.t + Math.max(0.62, (b.h || 0) + 0.1)) * chart.spb
     p.note = { text: word[e.grade], kind: e.grade, end: t + 0.6 }
     if (e.grade === 'perfect' || e.grade === 'good') {
@@ -122,7 +124,9 @@ export function create(kit) {
     const { chart, done } = mine
     chart.beats.forEach((b, i) => {
       if (done[i]) return void (done[i].age += dt)
-      if (t > chart.t0 + b.t * chart.spb + wide(b)) {
+      const late = t - chart.t0 - b.t * chart.spb - wide(b)
+      if (late > 0.8) { done[i] = { kind: 'past', age: 9 }; mine.streak = 0 }
+      else if (late > 0) {
         if (b.k === 1) { if (mine.active) judge('chill', i, 150); else done[i] = { kind: 'chill', age: 0 } }
         else { mine.streak = 0; judge('miss', i); if (mine.active) music.miss() }
       }
@@ -162,27 +166,41 @@ export function create(kit) {
       // Loser. The pose starts to doubt itself, the head turns, and then gravity.
       const kind = both ? (f.fall + i) % 4 : f.fall, d = s - DOWN
       if (d < 0) {
-        const doubt = smoothstep(s, 1.5, 3)
-        blend(scratch, p.from, slump, doubt * 0.55)
-        scratch[4] = lerp(scratch[4], -side * 0.95, smoothstep(s, LOOK - 0.2, LOOK + 0.5))
-        scratch[31] *= 1 - doubt * 0.7
-        const shiver = smoothstep(s, 1.2, 2) * (1 - smoothstep(s, 3, 4))
-        scratch[2] += Math.sin(t * 38) * 0.012 * shiver
+        // Something is leaving. Curl in, get pulled along with it, check for a pulse, then beg.
+        const doubt = smoothstep(s, 0.9, 1.7), pull = smoothstep(s, PEEL, PEEL + 0.45) * (1 - smoothstep(s, PEEL + 0.65, PEEL + 1.05))
+        const beg = smoothstep(s, LOOK + 0.05, LOOK + 0.45), no = smoothstep(s, SHAKE + 0.45, SHAKE + 0.7) * 0.4 + smoothstep(s, SHAKE + 0.95, EXIT + 0.1) * 0.6
+        const pat = smoothstep(s, PEEL + 0.65, PEEL + 0.95) * (1 - beg)
+        blend(scratch, p.from, slump, doubt * 0.8)
+        blend(scratch, scratch, clutch, smoothstep(s, 1.35, 1.8) * (1 - pull) * (1 - beg))
+        blend(scratch, scratch, plead[side > 0 ? 0 : 1], beg * (1 - no))
+        blend(scratch, scratch, slump, no * beg)
+        scratch[0] -= 0.42 * pull; scratch[2] += side * 0.34 * pull; scratch[3] -= 0.5 * pull
+        scratch[9] += Math.sin(s * 22) * 0.24 * pat; scratch[21] -= Math.sin(s * 22) * 0.24 * pat
+        // The hand opens and closes the distance. It is not a big distance. It is enough.
+        const want = Math.sin((s - LOOK) * 13) * 0.07 * beg * (1 - no)
+        scratch[side > 0 ? 20 : 8] += want
+        scratch[4] = lerp(scratch[4], -side * 0.95, smoothstep(s, LOOK - 0.2, LOOK + 0.2))
+        scratch[31] *= 1 - doubt
+        const shiver = smoothstep(s, 1.2, 1.9) * (1 - smoothstep(s, PEEL, PEEL + 0.2))
+        scratch[2] += Math.sin(s * 38) * 0.016 * shiver
+        const flat = 0.07 * smoothstep(s, 1.5, 1.95) * (1 - pull) * (1 - smoothstep(s, PEEL + 0.5, PEEL + 0.9)) - 0.1 * pull
         p.rig.put(scratch)
-        p.rig.show(t)
+        p.rig.show(t, { flat })
         p.last = Float32Array.from(scratch)
       } else {
         const r = fall(kind, d, p.last || p.from, side)
-        if (d < 0.35) r.joints[4] = lerp(p.last ? p.last[4] : 0, r.joints[4], d / 0.35)
+        if (d < 0.35) r.joints[4] = lerp((p.last || p.from)[4], r.joints[4], d / 0.35)
         p.rig.put(r.joints)
-        p.rig.show(t, { lift: r.hop })
+        p.rig.show(t, { lift: r.hop, flat: r.flat })
         if (r.landed && !p.landed) {
           p.landed = true
-          const flat = { 0: [side * 1.1, 0, 0], 1: [0, 0, 0.95], 2: [0, 0, -0.95], 3: [0, 0, -0.5] }[kind]
-          specks.puff(at.copy(p.body.root.position).add(tmp.fromArray(flat)).setY(0.05))
-          sfx.thud(1); sfx.tone(520, { to: 210, at: 0.42, d: 0.16, v: 0.05, type: 'triangle' })
-          if (!gentle) kit.shake(0.5)
-          people.react('stun', 0, t)
+          if (d < LAND[kind] + 0.5) {
+            const flat = { 0: [side * 1.1, 0, 0], 1: [0, 0, 0.95], 2: [0, 0, -0.95], 3: [0, 0, -0.5] }[kind]
+            specks.puff(at.copy(p.body.root.position).add(tmp.fromArray(flat)).setY(0.05))
+            sfx.thud(1); sfx.tone(520, { to: 210, at: 0.42, d: 0.16, v: 0.05, type: 'triangle' })
+            if (!gentle) kit.shake(0.5)
+            people.react('stun', 0, t)
+          }
         }
       }
       p.size += ((s < PEEL ? 0.32 : 0) - p.size) * (1 - Math.exp(-dt * (s < PEEL ? 3 : 4)))
@@ -209,12 +227,12 @@ export function create(kit) {
     const q = s
     if (pick === 'a') shot([0, 1.1, Math.max(3.4, wide2 * (0.98 - q * 0.45))], [0, 1.15, 0], 40, 30, dt)
     else if (pick === 'hero') { const r = reach(tall ? 1.2 : 1.9, 44, aspect); shot([w * 0.62 + side * 0.5, 0.42, Math.max(2.5, r) - (q - 0.4) * 0.28], [w + (tall ? lean * 0.6 : side * 0.3), Math.max(0.95, chin - 0.22), 0], 44, 40, dt) }
-    else if (pick === 'peel') { const r = Math.max(3.5, reach(tall ? 1.05 : 1.9, 36, aspect)); shot([l * 0.72 - side * (tall ? 0.1 : 0.35), 1.25, r + 0.35 - (q - PEEL) * 0.12], [l * 0.72, tall ? 0.95 : 1.06, 0], 36, 40, dt) }
+    else if (pick === 'peel') { const r = Math.max(3.5, reach(tall ? 1.02 : 1.9, 36, aspect)); shot([(tall ? l - side * 0.36 : l * 0.72) - side * (tall ? 0.1 : 0.35), 1.25, r + 0.35 - (q - PEEL) * 0.12], [tall ? l - side * 0.36 : l * 0.72, tall ? 0.95 : 1.06, 0], 36, 40, dt) }
     else if (pick === 'fall') {
       // Wide enough to watch the aura go, then in close for the landing.
       const k = f.fall, close = smoothstep(q, DOWN + 0.5, DOWN + 2.1), r = Math.max(4.7, reach(tall ? 1.35 : 2.6, 42, aspect)), near = Math.max(3.5, reach(tall ? 1.2 : 1.7, 42, aspect))
-      const x = lerp(l * (tall ? 0.85 : 0.52), l + (k === 0 ? side * 0.6 : 0), close)
-      shot([x - side * lerp(0.9, 0.55, close), lerp(0.7, k === 1 ? 0.95 : k === 0 ? 1.2 : 1.8, close), lerp(r, near + (k === 1 ? 0.75 : 0), close)], [x, lerp(f.exit === 0 ? 1.15 : 0.95, 0.52, close), 0], 42, 40, dt)
+      const x = lerp(l * (tall ? 0.85 : 0.52), l + side * (k === 0 ? 0.6 : tall ? 0 : 0.35), close)
+      shot([x - side * lerp(0.9, 0.55, close), lerp(0.7, k === 1 ? 0.95 : 1.2, close), lerp(r, near + (k === 1 ? 0.75 : k === 0 ? 0 : -0.35), close)], [x, lerp(f.exit === 0 ? 1.15 : 0.95, 0.52, close), 0], 42, 40, dt)
     } else if (pick === 'wide') shot([0, 1.1, wide2 + 0.7 - q * 0.05], [0, tall ? 0.7 : 0.9, 0], 40, 40, dt)
     else {
       // Leave the lower half clear: the results card sits there.
@@ -230,7 +248,7 @@ export function create(kit) {
     const { spirit, spook, ghost: g, side, body } = p, u = g.uniforms, x0 = body.root.position.x
     g.visible = s > PEEL - 0.02
     if (s < PEEL - 0.02) return
-    const peel = clamp((s - PEEL) / 1.15, 0, 1), exit = both ? 0 : f.exit, stand = x0 - side * 1.12
+    const peel = clamp((s - PEEL) / 1.15, 0, 1), exit = both ? 0 : f.exit, tight = camera.aspect < 0.9, stand = x0 - side * (tight ? 0.86 : 1.12)
     u.uPeel.value = peel
     u.uFeetY.value = floorY
     u.uBack.value.set(-(stand - x0), 0, -0.3).applyQuaternion(root.quaternion)
@@ -271,7 +289,10 @@ export function create(kit) {
     scratch[31] = lerp(scratch[31], 0, smoothstep(s, LOOK, LOOK + 0.4)) + yaw
     spook.put(scratch)
     spirit.root.position.set(px, 0, pz)
-    spook.show(t, { lift: lift + (q > 0 && exit === 0 ? 0 : 0.012 * Math.sin(t * 3)) })
+    // It pops out long and thin, wobbles into shape, and crouches before it goes.
+    const pop = s - PEEL - 0.85, leap = exit === 0 && q > 0 ? 0.2 * Math.sin(clamp(q / 0.4, 0, 1) * Math.PI) - 0.2 * smoothstep(q, 0.4, 0.6) * (1 - smoothstep(q, 0.9, 1.6)) : 0
+    const flat = -0.16 * smoothstep(s, PEEL, PEEL + 0.6) * (1 - smoothstep(pop, 0, 0.12)) + (pop > 0 ? 0.17 * Math.exp(-pop * 5) * Math.sin(pop * 17) : 0) + leap
+    spook.show(t, { flat, lift: lift + (q > 0 && exit === 0 ? 0 : 0.012 * Math.sin(t * 3)) })
   }
   function walk(v, phase, amount, sulk) {
     const s = Math.sin(phase), k = amount
@@ -331,8 +352,11 @@ export function create(kit) {
       else if (e.kind === 'cheer') people.react('hype', 1, t)
     },
     frame(f) {
-      const { match, play, t, dt, tag, focus } = f, clockNow = song.frame(f.now), aspect = camera.aspect, tall = aspect < 0.9
+      const { match, play, t, tag, focus } = f, clockNow = song.frame(f.now), aspect = camera.aspect, tall = aspect < 0.9
       now = clockNow
+      // A tab that slept wakes up in the present: cut the camera, settle every spring, stay quiet.
+      const woke = song.woke, dt = woke ? 2 : Math.min(f.dt, 0.1)
+      if (woke) { cut = true; slam = 0; quiet = now + 0.5; if (mine?.held) mine.held.over = true; for (const p of seats) if (p) { p.hot = 0; p.note = null; if (p.until !== Infinity) p.until = 0 } }
       // The shared picker can stay open over a solo match: it skips a repaint to "nothing".
       if (!warm && match.phase === 'play') { const panel = document.querySelector('#arcade-panel.pick'); if (panel) panel.hidden = true }
       last = f
@@ -342,7 +366,7 @@ export function create(kit) {
       for (const i of [0, 1]) match.seats[i] ? seat(i, match.seats[i]) : drop(i)
       set.write([0, 1].map((i) => match.seats[i]?.name || 'Open seat'))
       const live = play.phase || 'lobby', chart = live === 'round' ? play.chart : null
-      if (live !== phase) { phase = live; cut = live !== 'finale'; if (live === 'finale') seen = {} }
+      if (live !== phase) { phase = live; cut ||= live !== 'finale'; if (live === 'finale') seen = {} }
       const key = chart ? chart.round + ':' + chart.t0 : ''
       if (key !== chartKey) {
         chartKey = key
@@ -425,7 +449,7 @@ export function create(kit) {
         else if (s < 1.05) shot([lerp(2.6, 1.1, s), 3.3 - s * 0.9, far + 2.6 - s], [0, 1.7, 0], lens, 30, dt)
         else if (s < 3.45) {
           const i = s < 2.25 ? 0 : 1
-          if (seen.star !== i) { seen.star = i; cut = true; sfx.thud(0.6); ui.flash(0.25); people.react('hype', 1, t) }
+          if (seen.star !== i) { seen.star = i; cut = true; if (now > quiet) { sfx.thud(0.6); ui.flash(0.25) } people.react('hype', 1, t) }
           const x = i ? gap : -gap, r = Math.max(2.7, reach(tall ? 0.95 : 1.75, 40, aspect)), k = (s - (i ? 2.25 : 1.05)) * 0.25
           shot([x * 0.6, 0.42, r - k], [x * (tall ? 1 : 1.12), 1.32, 0], 40, 40, dt)
           ui.say(esc(match.seats[i]?.name || ''))
@@ -455,7 +479,7 @@ export function create(kit) {
         else { const k = clamp(1 - (end - beat) / 4, 0, 1); shot([0, lerp(1, 0.6, k), far * lerp(1.04, 0.92, k * k) * (1 - 0.2 * slam)], [0, y + 0.1, 0], lens, 14, dt) }
       } else if (live === 'tally') {
         const { winner, off } = play.tally, s = now - play.at, name = match.seats[winner]?.name
-        if (seen.tally !== play.at) { seen.tally = play.at; sfx.cheer(0.7); people.react('hype', 3, t) }
+        if (seen.tally !== play.at) { seen.tally = play.at; if (now - play.at < 1) { sfx.cheer(0.7); people.react('hype', 3, t) } }
         const ms = (i) => (off[i] === null ? 'no finisher' : off[i] + ' ms off')
         ui.say(name ? `${esc(name)} takes it` : 'Nobody takes it', `Finisher: ${esc(match.seats[0]?.name || '')} ${ms(0)}, ${esc(match.seats[1]?.name || '')} ${ms(1)}`)
         const x = winner < 0 ? 0 : winner ? gap : -gap, r = Math.max(tall ? 0 : 4.6, reach(tall ? 1.3 : 2.5, 44, aspect))
@@ -483,7 +507,7 @@ export function create(kit) {
         if (!p) { feet[i * 2].w = feet[i * 2 + 1].w = 0; uniforms.uAura.value[i].w = 0; return }
         // Once it peels away, the flame belongs to the ghost.
         const gone = live === 'finale' && i !== play.finale.winner && now - play.finale.at > PEEL
-        if (gone) { const a = p.ghost.uniforms.uAlpha.value; p.aura.frame(camera, 0.55, 0, floorY, a * smoothstep(now - play.finale.at, PEEL, PEEL + 0.7), p.spirit) }
+        if (gone) { const a = p.ghost.uniforms.uAlpha.value; p.aura.frame(camera, 0.55, 0, floorY, a * smoothstep(now - play.finale.at, PEEL + 0.55, PEEL + 1.25), p.spirit) }
         else p.aura.frame(camera, p.size, Math.min(1.4, p.hot), floorY, live === 'finale' && tall ? 0.7 : 1)
         p.aura.rim.visible = !gone
         const { bones } = p.body, fallen = live === 'finale' && p.landed

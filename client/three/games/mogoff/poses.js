@@ -47,6 +47,12 @@ export const ghostly = {
   palm: pose({ spine: [0.16, 0, 0], neck: [0.42, 0, 0], sr: [-1.45, 0, -0.32], er: [-2.05, 0, -0.1], sl: [-0.35, 0, -0.1], el: [-1.45, 0, 0.8] }),
   fly: pose({ spine: [-0.16, 0, 0], neck: [-0.35, 0, 0], sr: [0, 0, 2.9], er: [0, 0, 0], sl: [0.25, 0, -0.35], el: [-0.2, 0, 0], hr: [0.24, 0, 0.03], kr: [0.4, 0, 0], hl: [0.1, 0, -0.03], kl: [0.75, 0, 0] }),
 }
+// The loser's half of the goodbye. Hands to the chest, then one arm out: come back.
+export const clutch = pose({ spine: [0.22, 0, 0], neck: [0.5, 0, 0], sr: [-0.75, 0, -0.1], er: [-1.95, 0, -0.55], sl: [-0.75, 0, 0.1], el: [-1.95, 0, 0.55], hr: [-0.3, 0, -0.04], kr: [0.6, 0, 0], hl: [-0.3, 0, 0.04], kl: [0.6, 0, 0] })
+export const plead = [
+  pose({ spine: [0.06, 0, 0.24], neck: [-0.12, -0.8, 0], sl: [-0.35, 0, -1.5], el: [-0.12, 0, 0], sr: [-0.7, 0, -0.05], er: [-1.95, 0, -0.55], hl: [-0.3, 0, -0.3], kl: [0.55, 0, 0], hr: [-0.05, 0, 0.2], kr: [0.08, 0, 0] }),
+  pose({ spine: [0.06, 0, -0.24], neck: [-0.12, 0.8, 0], sr: [-0.35, 0, 1.5], er: [-0.12, 0, 0], sl: [-0.7, 0, 0.05], el: [-1.95, 0, 0.55], hr: [-0.3, 0, 0.3], kr: [0.55, 0, 0], hl: [-0.05, 0, -0.2], kl: [0.08, 0, 0] }),
+]
 const blend = (out, a, b, f) => { for (let i = 0; i < SIZE; i++) out[i] = a[i] + (b[i] - a[i]) * f; return out }
 export { blend, slump }
 
@@ -61,16 +67,21 @@ const waist = new T.Vector3(0, 0.915, 0), tmp = new T.Vector3(), inv = new T.Mat
 
 // One character: eleven joints on springs, always standing (or lying) on the floor.
 export function puppet(body) {
-  const x = Float32Array.from(idle), v = new Float32Array(SIZE), rig = {}
+  const x = Float32Array.from(idle), v = new Float32Array(SIZE), rig = {}, size = body.root.scale.clone()
+  let give = 0, spring = 0
   let target = idle, stiffness = 25, damping = 0.48
   for (const name of Object.keys(bones)) rig[name] = [0, 0, 0]
   return {
     body, x,
     aim(p, { snap = 25, settle = 0.48 } = {}) { target = p; stiffness = snap; damping = settle },
+    // Squash, on a loose spring: a positive push flattens first and stretches after.
+    squash(power) { spring += power },
     kick(slot, axis, amount) { v[slots[slot] + axis] += amount },
     step(dt) {
       for (let left = dt; left > 0; left -= 1 / 120) {
         const h = Math.min(left, 1 / 120)
+        spring += (-give * 520 - 13 * spring) * h
+        give += spring * h
         for (let i = 0; i < SIZE; i++) {
           v[i] += ((target[i] - x[i]) * stiffness * stiffness - 2 * damping * stiffness * v[i]) * h
           x[i] += v[i] * h
@@ -79,8 +90,9 @@ export function puppet(body) {
     },
     // Replays and the finale write joints directly, as a function of time.
     put(values) { x.set(values); v.fill(0) },
-    show(t, { bob = 0, lift = 0, ground = true } = {}) {
-      const { person, root } = body
+    show(t, { bob = 0, lift = 0, ground = true, flat = give } = {}) {
+      const { person, root } = body, f = clamp(flat, -0.22, 0.3)
+      root.scale.set(size.x * (1 + f * 0.6), size.y * (1 - f), size.z * (1 + f * 0.6))
       for (const [name, at] of Object.entries(bones)) { const r = rig[name]; r[0] = x[at]; r[1] = x[at + 1]; r[2] = x[at + 2] }
       rig.hip1[0] -= bob; rig['hip-1'][0] -= bob
       rig.knee1[0] += bob * 1.9; rig['knee-1'][0] += bob * 1.9
@@ -179,5 +191,8 @@ export function fall(kind, s, from, side) {
     out[12] -= kick * 0.7; out[24] -= kick * 0.95
     hop = kick * 0.07
   }
-  return { joints: out, hop, landed: s > land }
+  // Everything gives a little when it meets the floor, then forgets about it.
+  const give = (at, power) => { const a = s - at; return a < 0 ? 0 : power * Math.exp(-a * 6.5) * Math.cos(a * 17) * Math.min(1, a * 22) }
+  const flat = give(land, 0.24) + (kind === 1 ? give(1, 0.13) : kind === 3 ? give(1.3, 0.13) : 0) - 0.07 * ease(land - 0.45, land - 0.05, s) * (s < land ? 1 : 0)
+  return { joints: out, hop, flat, landed: s > land }
 }

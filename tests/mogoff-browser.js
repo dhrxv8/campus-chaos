@@ -3,6 +3,7 @@
 //   node tests/mogoff-browser.js look       solo captures: lobby, round, poses
 //   node tests/mogoff-browser.js fall 0 2   the finale: which fall, which exit
 //   node tests/mogoff-browser.js phone      portrait touch view
+//   node tests/mogoff-browser.js sleep      one tab stops drawing for 60 s in the middle of a match
 //   node tests/mogoff-browser.js speed      frame rate and draw calls
 import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
@@ -99,6 +100,46 @@ try {
     console.log('round', await p.evaluate(() => window.__measure(6)))
     await phase(p, 'round', 36)
     console.log('late round', await p.evaluate(() => window.__measure(3)))
+  } else if (mode === 'sleep') {
+    const rest = +(args[0] ?? 60), ann = await a.player('Ann'), room = await a.room(ann)
+    const context = await a.browser.newContext({ viewport: { width: 1280, height: 720 } })
+    // Counts every sound as it is scheduled, and can hold back frames the way a hidden tab does.
+    await context.addInitScript(() => {
+      window.__sounds = []
+      const start = AudioScheduledSourceNode.prototype.start
+      for (const C of [OscillatorNode, AudioBufferSourceNode]) { const own = C.prototype.start || start; C.prototype.start = function (...x) { window.__sounds.push(performance.now()); return own.apply(this, x) } }
+      const raf = window.requestAnimationFrame.bind(window), held = []
+      window.__asleep = false
+      window.requestAnimationFrame = (f) => (window.__asleep ? held.push(f) : raf(f))
+      window.__wake = () => { window.__asleep = false; held.splice(0).forEach((f) => raf(f)) }
+    })
+    const bob = await a.player('Bob', { query: '?room=' + room, context })
+    await play(ann, 'mogoff', 'create')
+    await bob.locator('#arcade-invite').filter({ hasText: 'Ann' }).waitFor()
+    await bob.click('#arcade-invite .hot')
+    await ann.locator('.seats').filter({ hasText: 'Bob' }).waitFor()
+    await autopilot(ann, 1)
+    await ann.click('[data-go=start]')
+    await phase(bob, 'round', 9)
+    const usual = await bob.evaluate(async () => { const n = window.__sounds.length; await new Promise((r) => setTimeout(r, 3000)); return (window.__sounds.length - n) / 3 })
+    const state = (p) => p.evaluate(() => ({ ...document.querySelector('.mog').dataset }))
+    const before = await state(bob)
+    await bob.evaluate(() => { window.__asleep = true })
+    let frames = 0
+    for (let i = 0; i < rest; i += 5) { await ann.waitForTimeout(5000); if ((await state(ann)).phase) frames++ }
+    const other = await state(ann)
+    const loud = await bob.evaluate(async () => { const n = window.__sounds.length; window.__wake(); await new Promise((r) => setTimeout(r, 1000)); return window.__sounds.length - n })
+    const [x, y] = [await state(ann), await state(bob)]
+    console.log({ rest, before, other, ann: x, bob: y, 'sounds a second, usual': Math.round(usual), 'first second awake': loud })
+    await shot(bob, 'awake')
+    assert.equal(y.phase, x.phase, 'back in the same phase')
+    assert.ok(Math.abs(y.beat - x.beat) < 1, 'back on the same beat')
+    assert.ok(Number.isFinite(+y.beat))
+    assert.ok(loud < usual * 2 + 20, 'no pile of old sounds')
+    await phase(ann, 'done'); await phase(bob, 'done')
+    const verdict = await Promise.all([ann, bob].map((p) => p.locator('.verdict').innerText()))
+    assert.equal(verdict[0], verdict[1])
+    console.log(verdict[0].replace(/\n+/g, ' | '))
   } else {
     const ann = await a.player('Ann'), room = await a.room(ann)
     const bob = await a.player('Bob', { query: '?room=' + room })
