@@ -59,6 +59,8 @@ function enroll(g, p, r) {
     points: 0,
     hp: 3,
   }
+  // Anyone on this chapter gets credit, whether they hosted, joined or pressed Continue.
+  if (chapters[p.chapter]?.mission === r.i) p.task.story = p.chapter
   if (r.i === 4 || r.i === 5) {
     Object.assign(p, {
       x: sites.plaza.x + ((slot % 3) - 1) * 1.11,
@@ -111,8 +113,6 @@ export function join(g, p, id) {
   )
     return g.tip(p, 'That crew is unavailable.')
   enroll(g, p, r)
-  // Friends on the same chapter progress together, whoever started the crew.
-  if (chapters[p.chapter]?.mission === r.i) p.task.story = p.chapter
 }
 const available = (r) =>
   r.i > 0 &&

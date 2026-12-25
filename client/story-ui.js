@@ -134,16 +134,18 @@ export function tutorial(p) {
 const touch = () => !!globalThis.matchMedia?.('(pointer:coarse)').matches
 // A short hands-on tutorial that runs in the live world before the first mission,
 // so nobody learns the controls while the roll call clock is running.
-export function orientation() {
+export function orientation(view) {
+  // The 2D view has no camera to turn.
+  const steps = lessons.filter(l => view || l.key !== 'look')
   let index = 0, last, progress
   const reset = () => { progress = { moved: 0, turned: 0, sprinted: 0, signed: false, mapped: false }; last = null }
   reset()
   const draw = () => {
-    const step = lessons[index]
+    const step = steps[index]
     $('#lesson').hidden = !step
     if (!step) return
-    $('#lesson').innerHTML = '<small>Freshman orientation · '+(index+1)+' of '+lessons.length+'</small><b>'+step.title+'</b>'+
-      '<p>'+(touch()?step.touch:step.keys)+'</p><div class="pips">'+lessons.map((_, i)=>'<i class="'+(i<index?'done':i===index?'now':'')+'"></i>').join('')+'</div>'+
+    $('#lesson').innerHTML = '<small>Freshman orientation · '+(index+1)+' of '+steps.length+'</small><b>'+step.title+'</b>'+
+      '<p>'+(touch()?step.touch:step.keys)+'</p><div class="pips">'+steps.map((_, i)=>'<i class="'+(i<index?'done':i===index?'now':'')+'"></i>').join('')+'</div>'+
       btn('skipLesson','Skip tutorial')
   }
   draw()
@@ -158,14 +160,14 @@ export function orientation() {
         progress.turned += Math.abs(Math.atan2(Math.sin(yaw-last.yaw), Math.cos(yaw-last.yaw)))
       }
       last = { x: p.x, y: p.y, yaw }
-      if (lessons[index]?.test(progress)) {
+      if (steps[index]?.test(progress)) {
         beep(740, 0, .12, .04, 'triangle'); beep(988, .09, .16, .04, 'triangle')
         index++
         reset()
         draw()
       }
-      return index >= lessons.length
+      return index >= steps.length
     },
-    end() { index = lessons.length; draw() },
+    end() { index = steps.length; draw() },
   }
 }

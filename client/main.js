@@ -108,7 +108,7 @@ function receivePendingStory(){
   if(!pendingStory || !net || !state)return
   pendingStory=false
   if(state.me.zone||state.me.task)return
-  if(!state.me.chapter && !store('oriented')) lesson = orientation()
+  if(!state.me.chapter && !store('oriented')) lesson = orientation(scene3)
   else send('story')
 }
 // The prank drops the crew on the steps of Old Main. Look at the building, or the
@@ -471,7 +471,7 @@ function menu(a) {
               missions
                 .map(
                   ([title, info], i) =>
-                    `<section class="tile"><b>${title}</b><p>${info}</p>${btn('start:' + i, i ? 'Start crew • 1–6' : 'Start tutorial')}</section>`,
+                    `<section class="tile"><b>${title}</b><p>${info}</p>${btn('start:' + i, i ? 'Start crew • 1–6' : 'Start mission')}</section>`,
                 )
                 .join(''),
       )

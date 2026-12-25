@@ -1369,3 +1369,7 @@ body:has(#lesson:not([hidden])) #toast{top:40%}
 @media(max-width:760px) and (pointer:coarse){
  .three #game #hint{left:6px;transform:none;max-width:38vw}
 }
+/* The card never blocks dragging the camera; only its button takes taps */
+.three #game #lesson{pointer-events:none}
+.three #game #lesson button{pointer-events:auto}
+@media(max-aspect-ratio:1/1){#lesson{top:17.5%}}

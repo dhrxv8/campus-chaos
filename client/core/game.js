@@ -100,7 +100,6 @@ export class Game {
       const chapter = chapters[p.chapter]
       if (!chapter) return this.tip(p, 'Campus Legend · All chapters cleared. Replay any mission with J.')
       start(this, p, chapter.mission)
-      if (p.task) p.task.story = p.chapter
     }
     if (a.t === 'start') start(this, p, a.i)
     if (a.t === 'joinTask') join(this, p, a.id)

@@ -116,7 +116,7 @@ export const duration = beats.end
 
 // Each step finishes when the player really does it. `test` reads the live progress record.
 export const lessons = [
-  { key: 'move', title: 'Walk around', keys: '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>', touch: 'Push the stick', test: s => s.moved > 1.5 },
+  { key: 'move', title: 'Walk around', keys: '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>', touch: 'Push the stick', test: s => s.moved > 1 },
   { key: 'look', title: 'Look around', keys: 'Drag the scene, or use the arrow keys', touch: 'Drag the scene', test: s => s.turned > .5 },
   { key: 'run', title: 'Sprint. You are already late', keys: 'Hold <kbd>Shift</kbd> while walking', touch: 'Push the stick to its edge', test: s => s.sprinted > .6 },
   { key: 'flex', title: 'Show off your signature move', keys: '<kbd>7</kbd>', touch: 'Tap 7', test: s => s.signed },

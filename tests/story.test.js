@@ -39,11 +39,17 @@ test('the whole story runs from lost freshman to campus legend', () => {
 })
 test('replays and losses never move the story', () => {
   const { g, act, tick, go } = world(), p = g.add('a', {})
+  p.chapter = 1
   act(p, 'start', { i: 0 }); go(p, 'hall'); tick()
-  assert.equal(p.chapter, 0)
-  g.players.get('a').x = 0
+  assert.equal(p.chapter, 1)
+  p.chapter = 0
   act(p, 'story'); Object.assign(p, { x: sites.plaza.x, y: sites.plaza.y }); tick(91)
   assert.equal(p.task, null); assert.equal(p.chapter, 0)
+})
+test('hosting the current chapter from the mission list also counts', () => {
+  const { g, act, tick, go } = world(), p = g.add('a', {})
+  act(p, 'start', { i: 0 }); go(p, 'hall'); tick()
+  assert.equal(p.chapter, 1)
 })
 test('friends on the same chapter progress together, others just help', () => {
   const { g, act, tick, go } = world(), [a, b, c] = ['a', 'b', 'c'].map(id => g.add(id, {}))
