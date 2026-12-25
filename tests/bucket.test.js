@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { Game } from '../client/core/game.js'
 import { blocked, sites } from '../client/core/world.js'
 import { arrival, card, cards, spots } from '../client/core/facts.js'
-import { items, level, levelAt, pointsFor, restore, spotOf, suggest, total } from '../client/core/bucket.js'
+import { items, level, levelAt, pointsFor, restore, spotOf, suggest, total, vehicleLevels } from '../client/core/bucket.js'
 import { jokes, mood, readWeather, weatherLine, heatRate } from '../client/core/weather.js'
 import { pack, unpack } from '../client/core/wire.js'
 import { load, parse, weather } from '../server/weather.js'
@@ -183,4 +183,17 @@ test('110 degrees gets its joke, once in a while, with a new line each time', ()
   assert.ok(jokes[110].length >= 5)
   assert.ok(heatRate({ f: 110 }) > 1 && heatRate({ f: 55 }) === 0)
   assert.ok(done(p, 'hot'))
+})
+test('a vehicle can be kept for a level, and everything is open by default', () => {
+  const { g, p, act, sent } = setup(), car = g.parked.find((v) => v.mode === 5)
+  Object.assign(p, { x: car.x, y: car.y })
+  vehicleLevels[5] = 2
+  try {
+    act(p, 'use')
+    assert.equal(p.vehicle, 0)
+    assert.match(sent('tip').at(-1).text, /level 2/)
+    p.list.done.push('see-lake')
+    act(p, 'use')
+    assert.equal(p.vehicle, 5)
+  } finally { delete vehicleLevels[5] }
 })

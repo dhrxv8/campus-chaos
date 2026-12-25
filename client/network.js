@@ -83,6 +83,18 @@ export function local(profile, notify) {
   }, 1000 / TICK)
   return { sample, send: (a) => g.action(p, a), stop: () => { clearInterval(timer); clearInterval(watch) }, online: false }
 }
+// Waits for the server, counting only time in which this page could have heard an answer.
+// Building the campus can block a slow laptop for longer than the whole wait. A plain timer
+// would then fire before the answer that is already here, and strand the player on solo.
+export function patience(seconds, giveUp, every = 100) {
+  let left = (seconds * 1000) / every
+  const timer = setInterval(() => {
+    if (--left > 0) return
+    clearInterval(timer)
+    giveUp()
+  }, every)
+  return () => clearInterval(timer)
+}
 export function connect(profile, notify) {
   if (
     location.protocol === 'file:' ||
@@ -94,7 +106,7 @@ export function connect(profile, notify) {
   let ws,
     backup,
     stopped = false,
-    timeout,
+    enough = () => {},
     seq = 0,
     latest,
     old,
@@ -105,7 +117,7 @@ export function connect(profile, notify) {
     predicted
   function fallback() {
     if (stopped || backup) return
-    clearTimeout(timeout)
+    enough()
     ws?.close()
     net.online = false
     backup = local(profile, notify)
@@ -129,7 +141,7 @@ export function connect(profile, notify) {
     },
     stop() {
       stopped = true
-      clearTimeout(timeout)
+      enough()
       backup?.stop()
       ws?.close()
     },
@@ -146,7 +158,7 @@ export function connect(profile, notify) {
     fallback()
     return net
   }
-  timeout = setTimeout(fallback, 4000)
+  enough = patience(8, fallback)
   ws.onopen = () =>
     ws.send(
       JSON.stringify({
@@ -168,7 +180,7 @@ export function connect(profile, notify) {
       return
     }
     if (m.t === 'welcome') {
-      clearTimeout(timeout)
+      enough()
       net.room = m.room
       notify(m)
     }

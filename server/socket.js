@@ -4,6 +4,7 @@ import { TICK } from '../client/core/config.js'
 import { leaderboard } from './ranking.js'
 import { Hub } from './hub.js'
 import { weather } from './weather.js'
+import { allowance } from './allowance.js'
 export function serve(http) {
   const db = leaderboard(process.env.DATA_DIR || './data')
   const guests=profiles(process.env.DATA_DIR||'./data')
@@ -38,8 +39,7 @@ export function serve(http) {
     const auth = setTimeout(() => {
       if (!hub.sessions.has(ws)) ws.close(1008)
     }, 8000)
-    let credits = 90,
-      prev = Date.now()
+    const spend = allowance()
     ws.on('pong', () => (ws.alive = true))
     ws.on('error', () => ws.terminate())
     ws.on('close', () => {
@@ -47,16 +47,15 @@ export function serve(http) {
       hub.leave(ws)
     })
     ws.on('message', (bytes, binary) => {
-      const now = Date.now()
-      credits = Math.min(90, credits + (now - prev) * 0.045) - 1
-      prev = now
-      if (binary || credits < 0) return ws.close(1008)
+      const state = spend()
+      if (binary || state === 'flood') return ws.close(1008)
       let m
       try {
         m = JSON.parse(bytes.toString())
       } catch {
         return ws.close(1007)
       }
+      if (state === 'late' && m?.t === 'input') return
       hub.message(ws, m, req.socket.remoteAddress)
     })
   })

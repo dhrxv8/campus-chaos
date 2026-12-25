@@ -91,6 +91,10 @@ export const levelAt = (points) => Math.floor((Math.sqrt(9 + points / 6.25) - 1)
 export const pointsFor = (l) => 25 * (l - 1) * (l + 2)
 export const total = (list) => list.done.reduce((n, id) => n + (byId.get(id)?.points || 0), 0)
 export const level = (p) => levelAt(total(p.list))
+// Vehicles that need a level, by their number in MODES, such as { 5: 4 }. Anything not listed
+// is open to everyone. Empty until the vehicles for it exist.
+export const vehicleLevels = {}
+export const canRide = (p, mode) => level(p) >= (vehicleLevels[mode] || 1)
 export const freshList = () => ({ done: [], n: {}, seen: [], rides: [] })
 // Saved lists come back through here, so an old or edited save can only hold real entries.
 export function restore(saved) {

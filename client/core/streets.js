@@ -4,7 +4,7 @@ import { SPEED, MODES, clamp, dist } from './config.js'
 import { closest, move, sites, blocked } from './world.js'
 import { leaveRoom } from './community.js'
 import { visible } from './social.js'
-import { report } from './bucket.js'
+import { report, canRide, vehicleLevels } from './bucket.js'
 export const fleet=['plaza','plaza','plaza','plaza','plaza','mill','taco','loft','pizza','mu','main','hayden','palm','hall','eng','cafe','gym','dorm','stage','stadium','lake','bar','GLVA','gammage','lab','hill','BYENG','GLVCC'].map((id,i)=>{
  const p=sites[id],a=i*2.36
  const offset=[[1.98,-3.8],[-1.86,3.4],[1.89,-6.1],[4.7,6.05],[9,6.05]][i]
@@ -56,6 +56,7 @@ export function interact(g, p) {
   }
   const s = closest(p),
     ride = curb(g, p)
+  if (ride && !canRide(p, ride.mode)) return g.tip(p, MODES[ride.mode] + ' unlocks at level ' + vehicleLevels[ride.mode] + '. Press L for your bucket list.')
   if (ride) {
     g.parked.splice(g.parked.indexOf(ride), 1)
     p.rental = ride
