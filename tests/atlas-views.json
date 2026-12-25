@@ -336,5 +336,214 @@
   ],
   "fov": 60,
   "clear": true
+ },
+ {
+  "id": "st2-rural-univ-air",
+  "name": "Rural Road at University Drive from above",
+  "eye": [
+   33.4208,
+   -111.9268,
+   45
+  ],
+  "aim": [
+   33.42225,
+   -111.9262,
+   0
+  ],
+  "fov": 60,
+  "clear": true
+ },
+ {
+  "id": "st2-rural-univ",
+  "name": "Rural Road at University Drive, pavement",
+  "eye": [
+   33.4215,
+   -111.92602,
+   1.7
+  ],
+  "aim": [
+   33.4226,
+   -111.9264,
+   4
+  ],
+  "fov": 65,
+  "clear": false
+ },
+ {
+  "id": "st2-mill-univ",
+  "name": "Mill Avenue at University Drive, pavement",
+  "eye": [
+   33.4216,
+   -111.93975,
+   1.7
+  ],
+  "aim": [
+   33.4224,
+   -111.9402,
+   3
+  ],
+  "fov": 65,
+  "clear": false
+ },
+ {
+  "id": "st2-mill-univ-air",
+  "name": "Mill Avenue at University Drive from above",
+  "eye": [
+   33.4212,
+   -111.9395,
+   35
+  ],
+  "aim": [
+   33.4221,
+   -111.9401,
+   0
+  ],
+  "fov": 60,
+  "clear": true
+ },
+ {
+  "id": "st2-mill",
+  "name": "Mill Avenue pavement",
+  "eye": [
+   33.4237,
+   -111.93978,
+   1.7
+  ],
+  "aim": [
+   33.4249,
+   -111.94005,
+   2.5
+  ],
+  "fov": 65,
+  "clear": false
+ },
+ {
+  "id": "st2-apache",
+  "name": "Apache Boulevard at Rural Road",
+  "eye": [
+   33.41465,
+   -111.92655,
+   1.7
+  ],
+  "aim": [
+   33.4142,
+   -111.9258,
+   3
+  ],
+  "fov": 65,
+  "clear": false
+ },
+ {
+  "id": "st2-station",
+  "name": "Veterans Way light rail station",
+  "eye": [
+   33.42585,
+   -111.93525,
+   1.7
+  ],
+  "aim": [
+   33.4264,
+   -111.9364,
+   3
+  ],
+  "fov": 65,
+  "clear": false
+ },
+ {
+  "id": "st2-station-air",
+  "name": "Veterans Way light rail station from above",
+  "eye": [
+   33.4256,
+   -111.9354,
+   22
+  ],
+  "aim": [
+   33.4262,
+   -111.9361,
+   0
+  ],
+  "fov": 60,
+  "clear": true
+ },
+ {
+  "id": "st2-lot",
+  "name": "Parking lots by the stadium from above",
+  "eye": [
+   33.4248,
+   -111.9287,
+   50
+  ],
+  "aim": [
+   33.4262,
+   -111.9287,
+   0
+  ],
+  "fov": 60,
+  "clear": true
+ },
+ {
+  "id": "st2-lot-eye",
+  "name": "Parking lot at eye level",
+  "eye": [
+   33.4256,
+   -111.9287,
+   1.7
+  ],
+  "aim": [
+   33.4264,
+   -111.929,
+   1.2
+  ],
+  "fov": 65,
+  "clear": false
+ },
+ {
+  "id": "st2-rio",
+  "name": "Rio Salado Parkway",
+  "eye": [
+   33.42865,
+   -111.934,
+   1.7
+  ],
+  "aim": [
+   33.429,
+   -111.932,
+   2.5
+  ],
+  "fov": 65,
+  "clear": false
+ },
+ {
+  "id": "st2-mall",
+  "name": "Orange Mall furniture",
+  "eye": [
+   33.41805,
+   -111.9352,
+   1.7
+  ],
+  "aim": [
+   33.4182,
+   -111.933,
+   2
+  ],
+  "fov": 65,
+  "clear": false
+ },
+ {
+  "id": "st2-night",
+  "name": "Rural Road at University Drive at night",
+  "eye": [
+   33.4215,
+   -111.92602,
+   1.7
+  ],
+  "aim": [
+   33.4226,
+   -111.9264,
+   4
+  ],
+  "fov": 65,
+  "clear": false,
+  "hour": 21
  }
 ]
