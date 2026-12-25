@@ -70,6 +70,20 @@ test('golf: shots stay compact, end, replay exactly and never rest inside a wall
     }
   }
 })
+test('golf: wherever a ball stops, some putt gets it moving again', () => {
+  const rand = rng(21)
+  for (const hole of holes) {
+    let from = hole.tee
+    for (let i = 0; i < 60; i++) {
+      const s = simulate(hole, from, rand() * 6.28, 0.2 + rand() * 0.7, rand() * 40, { record: false })
+      if (s.out || s.sunk) { from = hole.tee; continue }
+      from = s.end
+      let far = 0
+      for (let k = 0; k < 16 && far < 0.8; k++) { const q = simulate(hole, from, k * 0.4, 0.5, 0, { record: false }).end; far = Math.max(far, Math.hypot(q.x - from.x, q.z - from.z)) }
+      assert.ok(far > 0.8, `${hole.id} traps a ball at ${from.x.toFixed(2)}, ${from.z.toFixed(2)}`)
+    }
+  }
+})
 test('golf: the cup takes a gentle putt and lips out a rocket', () => {
   const lab = { ...holes[0], jets: [], movers: [] }, from = { x: lab.cup.x, z: lab.cup.z + 1.2 }
   assert.ok(speedOf(0.24) < 2.2)

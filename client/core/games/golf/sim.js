@@ -41,12 +41,15 @@ export function simulate(hole, from, angle, power, t0, { record = true, limit = 
   const put = () => record && raw.push([t, x, y, z, vx, vy, vz])
   const hit = (kind, power) => { if (record && hits.length < 40) hits.push([Math.round(t * 1000), kind, +Math.min(1, power).toFixed(2)]) }
   // Reflect about a normal. A real knock breaks the curve, so mark both sides of it.
-  const bounce = (nx, ny, nz, e, kind, ux = 0, uy = 0, uz = 0, grip = 0.98) => {
+  const bounce = (nx, ny, nz, e, kind, ux = 0, uy = 0, uz = 0, mu = 0.12) => {
     const vn = (vx - ux) * nx + (vy - uy) * ny + (vz - uz) * nz
     if (vn >= 0) return 0
     if (vn < -0.12) put()
     const k = vn < -0.35 ? e : 0
     const tx = vx - ux - vn * nx, ty = vy - uy - vn * ny, tz = vz - uz - vn * nz
+    // Rubbing costs speed in proportion to the knock. A flat rate per contact would brake
+    // a ball that hugs a curved rail on every single step.
+    const grip = Math.max(0, 1 + (mu * (1 + k) * vn) / (Math.hypot(tx, ty, tz) + 1e-6))
     vx = ux + tx * grip - vn * k * nx; vy = uy + ty * grip - vn * k * ny; vz = uz + tz * grip - vn * k * nz
     if (vn < -0.12) put()
     if (vn < -0.35) hit(kind, -vn / 6)
@@ -73,7 +76,7 @@ export function simulate(hole, from, angle, power, t0, { record = true, limit = 
           vx += soft * s.nx; vy += soft * s.ny; vz += soft * s.nz
           air = false
           put()
-        } else bounce(s.nx, s.ny, s.nz, s.p.e ?? 0.42, pad ? 'pad' : 'land', 0, 0, 0, pad ? 0.97 : Math.max(0.84, 1 - (0.45 * soft) / (speed + 0.1)))
+        } else bounce(s.nx, s.ny, s.nz, s.p.e ?? 0.42, pad ? 'pad' : 'land', 0, 0, 0, pad ? 0.03 : 0.22)
       }
     } else {
       const s = ground(hole, x, z, g)
@@ -130,7 +133,7 @@ export function simulate(hole, from, angle, power, t0, { record = true, limit = 
         const push = BALL + w.w - d
         x += ox * push; z += oz * push
         squeezed += push > 0.03 ? 1 : 0
-        bounce(ox, 0, oz, w.e, w.kind)
+        bounce(ox, 0, oz, w.e, w.kind, 0, 0, 0, w.rub)
       }
     }
     for (const m of hole.movers) {
@@ -156,7 +159,7 @@ export function simulate(hole, from, angle, power, t0, { record = true, limit = 
       if (y < cup.y - 0.004 && c < CUP) {
         if (c > CUP - BALL) { x -= ux * (c - CUP + BALL); z -= uz * (c - CUP + BALL); bounce(-ux, 0, -uz, 0.3, 'cup') }
         if (y < cup.y - 0.03 && !sunk) { sunk = t; hit('sink', 1) }
-        if (y < cup.y - 0.2 + BALL) { y = cup.y - 0.2 + BALL; bounce(0, 1, 0, 0.3, 'cup', 0, 0, 0, 0.6) }
+        if (y < cup.y - 0.2 + BALL) { y = cup.y - 0.2 + BALL; bounce(0, 1, 0, 0.3, 'cup', 0, 0, 0, 0.8) }
       } else if (c < CUP && air) {
         const ex = x - (cup.x + ux * CUP), ey = y - cup.y, ez = z - (cup.z + uz * CUP), l = Math.hypot(ex, ey, ez)
         if (l < BALL && l > 0) {
