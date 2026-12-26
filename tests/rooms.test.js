@@ -7,6 +7,10 @@ test('every building has its own room, and the way in is clear', () => {
   assert.equal(new Set(zones.slice(0, 13).map(planOf)).size, 13)
   for (const z of zones) for (let a = 0; a < 6.3; a += 0.3) assert.ok(!inFurniture(z, Math.sin(a) * 0.5, 0.25 + Math.cos(a) * 0.5), z + ' is blocked at the door')
 })
+test('the game never puts anyone inside the furniture', () => {
+  for (let i = 0; i < 9; i++) assert.ok(!inFurniture('party:x', (i % 3) - 1, Math.floor(i / 3) - 1), 'party guest ' + i)
+  for (const z of zones) for (const s of [-0.9, 0.9]) assert.ok(!inFurniture(z, s, 0.6), 'door gag in ' + z)
+})
 test('furniture stands inside the walls and off other furniture', () => {
   for (const [name, { size: [w, d], items }] of Object.entries(plans)) {
     const at = items.map(([kind, x, z, turn = 0]) => { const [a, b] = kinds[kind]; return [kind, x, z, ...(turn % 2 ? [b, a] : [a, b])] })

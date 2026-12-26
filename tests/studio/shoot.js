@@ -79,9 +79,10 @@ const stops = {
   night: [() => { solo.g.time += 600 * 14 / 24 }], dusk: [() => { solo.g.time += 600 * 11 / 24 }], noon: [() => { solo.g.time += 600 * 5 / 24 }],
   rain: [() => { solo.g.weather = { f: 61, cloud: 1, rain: 2, storm: false, dust: false, fog: false, wind: 12, text: 'Rain', at: 0 }; solo.g.time += 600 * 6 / 24 }, 0, 9000],
   storm: [() => { solo.g.weather = { f: 88, cloud: 1, rain: 3, storm: true, dust: false, fog: false, wind: 40, text: 'Thunderstorm', at: 0 }; solo.g.time += 600 * 1 / 24 }, 0, 9000],
+  stormnight: [() => { solo.g.weather = { f: 88, cloud: 1, rain: 3, storm: true, dust: false, fog: false, wind: 40, text: 'Thunderstorm', at: 0 }; solo.g.time += 600 * 13 / 24 }, 0, 9000],
   dust: [() => { solo.g.weather = { f: 104, cloud: .5, rain: 0, storm: false, dust: true, fog: false, wind: 45, text: 'Dust', at: 0 } }, 0, 9000],
   ...Object.fromEntries(['golf', 'pong', 'mogoff'].map(k => ['game-' + k, [k => { solo.g.action(solo.p, { t: 'match', op: 'create', game: k }); setTimeout(() => solo.g.action(solo.p, { t: 'match', op: 'start' }), 400) }, k, 6000]])),
-  phone: ['key', 't'], missions: ['key', 'j'], social: ['key', 'c'], menu: ['key', 'Escape'], map: ['click', '#tools [data-do=map]'], bucket: ['click', '#tools [data-do=bucket]'], games: ['click', '#tools [data-do=games]'],
+  phone: ['key', 't'], missions: ['key', 'j'], social: ['key', 'c'], menu: ['key', 'Escape'], map: ['click', '#tools [data-do=map]'], bucket: ['click', '#tools [data-do=bucket]'], games: ['click', '#tools [data-do=games]'], voice: ['click', '#voice'], people: ['click', '#comms [data-do=people]'], chat: ['click', '#comms [data-do=chat]'],
 }
 const pauses = {}
 game.audit = async p => {
@@ -112,7 +113,7 @@ const wanted = names.length ? names : ['cast', 'castback', 'castrun', 'signature
 const log = {}
 try {
   for (const name of wanted) {
-    const page = await browser.newPage({ ...(name === 'phoneemotes' && { hasTouch: true, isMobile: true }), viewport: name.startsWith('phone') ? { width: 390, height: 844 } : studio[name] && name.startsWith('emote') ? { width: 1600, height: 620 } : { width: 1600, height: 900 } })
+    const page = await browser.newPage({ ...(['phoneemotes', 'phoneaudit'].includes(name) && { hasTouch: true, isMobile: true }), viewport: name.startsWith('phone') ? { width: 390, height: 844 } : studio[name] && name.startsWith('emote') ? { width: 1600, height: 620 } : { width: 1600, height: 900 } })
     const errors = []
     page.on('pageerror', e => errors.push(String(e)))
     page.on('console', m => m.type() === 'error' && errors.push(m.text().slice(0, 400)))

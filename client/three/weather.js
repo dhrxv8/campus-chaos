@@ -34,7 +34,8 @@ const mix = (a, b, k) => a + (b - a) * k
 export function veil(air, inner, state) {
   const { grey, dust } = now, sum = clamp(grey + dust, 0, 1)
   state.veil = sum * 0.6
-  state.dim = now.dim * (1 + flash)
+  // The night is dark enough already.
+  state.dim = (1 - (1 - now.dim) * (1 - 0.85 * (state.night || 0))) * (1 + flash)
   if (!sum) return
   for (const u of [air.airAway, air.airToward, air.airHigh]) {
     const c = u.value, l = c.x * 0.2126 + c.y * 0.7152 + c.z * 0.0722
