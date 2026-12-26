@@ -1,7 +1,7 @@
 // Mini golf rules. Turns, scores and shots live here; the ball itself is in golf/sim.js.
 import { holes, quick, full, BALL } from './golf/holes.js'
 import { simulate, lie } from './golf/sim.js'
-const CAPPED = 7, TURN = 20, LEAD = 0.1, FLY = 3.6, CARD = 4.2
+const CAPPED = 7, TURN = 20, QUIET = 6, LEAD = 0.1, FLY = 3.6, CARD = 4.2
 const mm = (v) => Math.round(v * 1000) / 1000
 const place = (hole, x, z) => [mm(x), mm(lie(hole, x, z)), mm(z)]
 const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's')
@@ -16,7 +16,7 @@ export default {
 
   begin(m) {
     const n = m.seats.length
-    m.memo = { shot: 0, skill: m.seats.map(() => 0.55 + m.rand() * 0.9), first: Math.floor(m.rand() * n) }
+    m.memo = { shot: 0, quiet: {}, skill: m.seats.map(() => 0.55 + m.rand() * 0.9), first: Math.floor(m.rand() * n) }
     m.play = { score: Array(n).fill(0), order: m.options.holes ? full : quick[(m.rounds - 1) % quick.length], card: [] }
     this.open(m, 0)
   },
@@ -42,7 +42,8 @@ export default {
       m.memo.plan = null
       p.phase = 'aim'
       p.aim = null
-      return m.clock(seat, TURN)
+      // Someone who let the last clock run out gets a short one until they move again.
+      return m.clock(seat, m.memo.quiet[seat] ? QUIET : TURN)
     }
     p.card = [...p.card, p.strokes]
     p.phase = 'card'
@@ -55,6 +56,7 @@ export default {
     if (a.type === 'skip' && p.phase === 'intro' && !p.skip.includes(seat)) p.skip = [...p.skip, seat]
     if (m.turn?.seat !== seat || p.phase !== 'aim' || !Number.isFinite(a.angle) || !Number.isFinite(a.power)) return
     if (a.type !== 'aim' && a.type !== 'putt') return
+    if (m.memo.quiet[seat]) { m.memo.quiet[seat] = false; m.clock(seat, TURN) }
     const angle = a.angle % (Math.PI * 2), power = Math.min(1, Math.max(0, a.power))
     if (a.type === 'aim') p.aim = { seat, a: mm(angle), p: mm(power) }
     // Trust the player's own release moment within reason, so obstacles are where they saw them.
@@ -133,7 +135,8 @@ export default {
     plan.tries++
   },
   timeout(m, seat) {
-    // Asleep at the tee: a quick, modest swing on their behalf.
+    // Asleep at the tee, or in another tab: a quick, modest swing on their behalf.
+    m.memo.quiet[seat] = true
     const plan = { tries: 0, best: null }
     for (let i = 0; i < 6; i++) this.trial(m, seat, plan)
     this.putt(m, seat, plan.best.a, plan.best.p)
