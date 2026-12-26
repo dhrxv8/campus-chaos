@@ -60,7 +60,7 @@ const pilot = (mode, act) => async p => {
   const { garage } = await import('../../client/core/streets.js'), { items } = await import('../../client/core/bucket.js')
   const v = garage().find(v => v.mode === mode)
   await p.evaluate(done => localStorage.setItem('cc:solo', JSON.stringify({ cash: 75, gpa: 3.2, list: { done, n: {}, seen: [], rides: [] } })), items.map(a => a.id))
-  await p.route('**/core/config.js', async r => { const res = await r.fetch(); await r.fulfill({ response: res, body: (await res.text()).replace(/LAWN = \{[^}]*\}/, `LAWN = {x:${v.x + .3},y:${v.y + .3}}`) }) })
+  await p.route('**/core/game.js', async r => { const res = await r.fetch(); await r.fulfill({ response: res, body: (await res.text()).replaceAll("data.start === 'lawn' ? LAWN", `data.start === 'lawn' ? {x:${v.x + .3},y:${v.y + .3}}`) }) })
   await p.reload(); await p.locator('body.three').waitFor({ state: 'attached' })
   await p.click('#walk'); await p.waitForTimeout(3500); await p.keyboard.press('e'); await p.waitForTimeout(500)
   await act(p)

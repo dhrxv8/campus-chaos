@@ -145,7 +145,7 @@ const cabin = garage(() => {
     k.add('metal', tube([[0.86, 0.05, -1.2], [0.86, 0.04, -1], [0.86, 0.04, 1.1], [0.86, 0.1, 1.4], [0.86, 0.24, 1.55]], 0.045, { n: 9, seg: 20 }), dark)
     for (const z of [-0.6, 0.72]) k.add('metal', tube([[0.45, 0.56, z], [0.72, 0.38, z], [0.86, 0.06, z]], 0.034, { n: 7, seg: 8 }), chrome)
   })
-  for (const s of [-1, 1]) k.add('trim', at(text('CHAOS AIR', 0.17, 0.2), s * 0.235, 1.6, -2.1, 0, (s * Math.PI) / 2), cream)
+  for (const s of [-1, 1]) k.add('trim', at(text('CHAOS AIR', 0.15, 0.2), s * 0.232, 1.6, -2.45, 0, (s * Math.PI) / 2), cream)
   k.add('trim', at(rbox(1.2, 0.3, 0.2, 0.07, 3), 0, 0.98, 0.95, -0.25), dark)
   for (const x of [-0.36, -0.12, 0.12, 0.36]) k.add('lamp', at(lathe([[0, 0.075], [0.006, 0.0005]], 14), x, 1.02, 0.846, -0.25, Math.PI / 2, 0, 'XYZ'), [0xbfe9ff, () => 0.6])
   // Tail boom, fins and engine hump.
