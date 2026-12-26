@@ -76,9 +76,9 @@ test('symmetric 8-peer limit, signal gating, private rooms, guest moderation', (
   assert.equal(reports.length, 1)
   h.message(b.ws, { t: 'kick', id: a.p.id })
   assert.ok(h.sessions.has(a.ws))
+  // Nobody owns the open campus, so the first person in cannot remove strangers.
   h.message(a.ws, { t: 'ban', id: b.p.id })
-  assert.ok(!h.sessions.has(b.ws))
-  assert.equal(socket(h, { guest: b.guest }).msgs[0].t, 'reject')
+  assert.ok(h.sessions.has(b.ws))
 })
 test('public actor reuse respects each recipient and expires between ticks', () => {
   const h = new Hub(),

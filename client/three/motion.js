@@ -592,7 +592,7 @@ export function motion(root, options = {}) {
       for (let b = 0; b < N * 4; b += 4) if (upper[b >> 2] && abs(Q[b] * drawn[b] + Q[b + 1] * drawn[b + 1] + Q[b + 2] * drawn[b + 2] + Q[b + 3] * drawn[b + 3]) < 0.88) snap = true
     drawn.set(Q)
     if (change || snap) {
-      span = snap ? 0.13 : hop ? 0.12 : mode || sitting ? 0.4 : was > 20 ? 0.36 : 0.3; fade = 1
+      span = snap ? 0.13 : hop ? 0.12 : mode || sitting ? 0.4 : was > 20 ? 0.42 : 0.3; fade = 1
       for (let b = 0; b < N * 4; b += 4) {
         invmul(off, b, Q, b, cur, b)
         if (off[b + 3] < 0) for (let n = 0; n < 4; n++) off[b + n] *= -1

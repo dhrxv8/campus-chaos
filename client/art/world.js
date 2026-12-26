@@ -3,6 +3,7 @@ import {drawDistrict} from '../geo/cartography.js'
 import {tram,benches} from '../geo/navigation.js'
 import { W, H, rng, dist, clamp } from '../core/config.js'
 import { sites, places, buildings, trees, path, region, door } from '../core/world.js'
+import { down } from '../core/falls.js'
 import { painter, buffer, palm, star, ink, gold, cream, cactus } from './pixels.js'
 import { avatar } from './avatars.js'
 export const T = 24
@@ -112,7 +113,17 @@ export function renderer(el) {
       c.stroke()
       c.setLineDash([])
     }
-    const actors = [p, ...s.players, ...(p.zone ? [] : s.npcs)]
+    for (const o of s.props || []) {
+      const [w2, d2, col] = { couch: [1.9, 0.72, '#c4532f'], steps: [3.4, 4.6, '#b98b57'], door: [2.4, 0.3, '#7a4a2b'], desk: [1.3, 0.6, '#8a6a48'], ring: [1.9, 1.9, '#ffcd4255'] }[o.kind]
+      c.save()
+      c.translate(o.x * T, o.y * T)
+      c.rotate(-o.angle)
+      c.fillStyle = col
+      c.fillRect((-w2 / 2) * T, (-d2 / 2) * T, w2 * T, d2 * T)
+      c.restore()
+      if (o.name) label(c, o.x * T, o.y * T - 12, o.name, gold)
+    }
+    const actors = [p, ...s.players, ...s.npcs]
     actors.sort((a, b) => a.y - b.y)
     for (const q of actors) {
       if (
@@ -140,8 +151,14 @@ export function renderer(el) {
           for (let i = 0; i < 3; i++)
             b(11 + i * 3, -25, 2, Math.round(6 + 4 * Math.sin(t * 16 + i * 2)), '#70ffad')
       }
-      avatar(c, q, t, 1, Math.hypot(q.vx, q.vy) > 0.2)
-      if (!q.npc) label(c, 0, -39, q.name, q === p ? gold : cream)
+      const flat = down(q, s.time)
+      if (flat) {
+        c.save()
+        c.rotate((Math.sin(q.fellDir) < 0 ? -1 : 1) * Math.min(1, (s.time - q.fellAt) / 0.3) * 1.5)
+      }
+      avatar(c, q, t, q.kind === 'cat' ? 0.5 : 1, Math.hypot(q.vx, q.vy) > 0.2)
+      if (flat) c.restore()
+      if (!q.npc || q.kind === 'character' || q.kind === 'cat') label(c, 0, -39, q.name, q === p ? gold : cream)
       const bubble = s.bubbles?.get(q.id)
       if (bubble && bubble.end > t) {
         const lines = bubble.text.match(/.{1,29}/gu) || []
@@ -151,7 +168,7 @@ export function renderer(el) {
       if (q.kind === 'club') label(c, 0, -37, 'JOIN US!', cream, '#ad2444', 9)
       c.restore()
     }
-    const goal = sites[p.task?.goal] || s.pinpoint
+    const goal = p.task?.mark || sites[p.task?.goal] || s.pinpoint
     if (goal && !p.zone) {
       const a = Math.atan2(goal.y - p.y, goal.x - p.x)
       const d = Math.min(
@@ -206,7 +223,7 @@ export function map(canvas,s,big=false){
    for(let x=ox%56;x<w;x+=56){c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke()}
    for(let y=oy%56;y<h;y+=56){c.beginPath();c.moveTo(0,y);c.lineTo(w,y);c.stroke()}
  }
- const goal=sites[p.task?.goal]||s.pinpoint
+ const goal=p.task?.mark||sites[p.task?.goal]||s.pinpoint
  const dot=(x,y,r,col)=>{c.beginPath();c.arc(x*u+ox,y*v+oy,r,0,2*Math.PI);c.fillStyle=col;c.strokeStyle=ink;c.lineWidth=1.7;c.fill();c.stroke()}
  const route=guide(p,goal)
  if(route.length>1){
@@ -235,6 +252,7 @@ export function map(canvas,s,big=false){
  }
  if(goal)star(c,clamp(goal.x*u+ox,13,w-13),clamp(goal.y*v+oy,13,h-13),gold,big?7:12)
  for(const f of s.friends||[])star(c,f.x*u+ox,f.y*v+oy,'#ff61e9',big?7:12)
+ for(const f of s.crew||[])star(c,big?f.x*u+ox:clamp(f.x*u+ox,13,w-13),big?f.y*v+oy:clamp(f.y*v+oy,13,h-13),'#7fe0ff',big?7:12)
  for(const q of s.players)dot(q.x,q.y,big?3:7,'#68eaca')
  if(big){dot(p.x,p.y,5,cream);label(c,w-13,16,'N',cream,ink,10)}
  else{

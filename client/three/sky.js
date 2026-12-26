@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { veil, clouds, veilPars } from './weather.js'
 
 // One atmosphere drives everything: the dome, the image-based light, the haze
 // on geometry and the colour of the sun. Plain {x,y,z} objects are used on
@@ -20,6 +21,8 @@ const inner = {
   bounce: { value: v3(0.3, 0.24, 0.18) },
   // Painted sunset, 0 to 1
   glow: { value: 0 },
+  // Real weather: shift of the cloud edge, grey ceiling, dust
+  clouds,
 }
 
 // Vertical optical depths at roughly 650, 550 and 450 nm for clean desert air.
@@ -151,6 +154,7 @@ export function solve(direction, day, state = {}) {
   state.dusk = dusk
   state.glow = glow
   state.sun = sun
+  veil(air, inner, state)
   return state
 }
 
@@ -204,7 +208,7 @@ function noise() {
 const vertexShader = `varying vec3 ray;void main(){ray=position;gl_Position=(projectionMatrix*modelViewMatrix*vec4(position,1.0)).xyww;}`
 const pars = `varying vec3 ray;
 uniform vec4 sunMass;uniform vec3 key,moon,bounce;uniform float glow;
-${airPars}${scatter}
+${airPars}${scatter}${veilPars}
 vec3 evening(vec3 col,vec3 v){
   if(glow<.004)return col;
   float h=max(v.y,0.),toward=.5+.5*dot(normalize(v.xz+1e-5),normalize(airSun.xz+1e-5));
@@ -245,7 +249,7 @@ void main(){
   vec3 col=skyLight(vec3(v.x,h,v.z));
   // A clearer painted blue overhead, for the friendly film look.
   col=max(mix(vec3(dot(col,vec3(.2126,.7152,.0722))),col,1.+.42*(1.-night)*smoothstep(0.,.3,h)),0.);
-  col=evening(col,v);
+  col=ceiling(evening(col,v));
   if(night>.001){
     vec3 dark=nightSky(v);
     vec3 cell=floor(v*92.),at=normalize(cell+.28+.44*vec3(hash(cell),hash(cell+7.),hash(cell+19.)));
@@ -261,13 +265,13 @@ void main(){
     float maria=texture2D(noiseMap,off.xy*9.+.4).r;
     dark=mix(dark,vec3(1.25,1.22,1.12)*(.62+.62*smoothstep(.3,.62,maria)),face);
     dark+=vec3(.16,.19,.25)*exp(-d*.42)+vec3(.018,.023,.035)*exp(-d*.07);
-    col+=dark*night;
+    col+=dark*night*(1.-clouds.y);
   }
   // Fair-weather cumulus under thin cirrus, both lit from the side of the sun.
   if(v.y>.015){
     vec2 p=v.xz/(v.y+.42)*.21+vec2(time*.0009,time*.00034);
     vec2 toSun=normalize((night>.9?moon.xz:airSun.xz)+1e-5);
-    float d=heap(p),cover=smoothstep(.56,.625,d-night*.08);
+    float d=heap(p),cover=smoothstep(.56,.625,d+clouds.x-night*.08);
     float fade=smoothstep(.02,.17,v.y);
     float wisp=texture2D(noiseMap,v.xz/(v.y+.7)*mat2(.97,.24,-.24,.97)*vec2(.3,.42)+(texture2D(noiseMap,p*.9).rg-.5)*.22+vec2(time*.0002,.2)).b;
     wisp=smoothstep(.44,.84,wisp)*.14*(1.-night*.6)*smoothstep(.4,.62,texture2D(noiseMap,p*.31+.6).r)*fade;
@@ -295,8 +299,9 @@ void main(){
   col=mix(col,mix(haze,rock,.62*smoothstep(-.012,.03,v.y)),smoothstep(soft,-soft,v.y-back));
   col=mix(col,mix(haze,rock*.8,.8*smoothstep(-.012,.026,v.y)),smoothstep(soft,-soft,v.y-front));
   if(v.y>max(back,front)){
-    col+=key*vec3(1.,.9,.74)*(.42*pow(max(c,0.),900.)+.09*pow(max(c,0.),90.))*sunMass.z;
-    col+=(key+.02)*26.*smoothstep(.999945,.99997,c)*sunMass.z;
+    float open=1.-clouds.y;
+    col+=open*key*vec3(1.,.9,.74)*(.42*pow(max(c,0.),900.)+.09*pow(max(c,0.),90.))*sunMass.z;
+    col+=open*(key+.02)*26.*smoothstep(.999945,.99997,c)*sunMass.z;
   }
   gl_FragColor=vec4(max(col,vec3(0.))+(hash(vec3(gl_FragCoord.xy,1.))-.5)*.0035*(col+.02),1.);
   #include <tonemapping_fragment>
@@ -324,7 +329,7 @@ export function lightDome() {
       fragmentShader: `${pars}
 void main(){
   vec3 v=normalize(ray);
-  vec3 col=evening(min(skyLight(vec3(v.x,max(v.y,0.),v.z)),vec3(2.2)),v)+nightSky(v)*sunMass.w;
+  vec3 col=ceiling(evening(min(skyLight(vec3(v.x,max(v.y,0.),v.z)),vec3(2.2)),v))+nightSky(v)*sunMass.w;
   gl_FragColor=vec4(mix(bounce+.012*sunMass.w,col,smoothstep(-.06,.03,v.y)),1.);
 }`,
     }),

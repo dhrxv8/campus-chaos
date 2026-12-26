@@ -190,6 +190,7 @@ export function student(p) {
     root.add(next)
     root.userData.animate = next.userData.animate
     root.userData.bones = next.userData.bones
+    delete root.userData.joints // falls look the arms and legs up again
     root.userData.free = next.userData.free
   })
   return root
@@ -352,7 +353,7 @@ function simple(p) {
   let last,
     phase = 0,
     pace = 0
-  root.userData.animate = (t, speed, emote, mode, sitting = false, lift = 0) => {
+  root.userData.animate = (t, speed, emote, mode, sitting = false, lift = 0, hands = '') => {
     const dt = last === undefined ? 1 / 60 : T.MathUtils.clamp(t - last, 0, 0.08)
     last = t
     const sprint = T.MathUtils.smoothstep(speed, 1.1, 3.45)
@@ -374,6 +375,7 @@ function simple(p) {
       torso.rotation.y = [beat*.33, .08, .18*beat, 0, -.28, -.37*beat][i] || 0
       torso.rotation.x = i===3 ? .18 : i===5 ? .23 : 0
     }
+    if (hands) torso.rotation.x = hands === 'type' ? 0.13 : hands === 'reach' ? 0.42 : 0.16 + 0.04 * Math.sin(t * 9)
     // Rotate about the waist while the feet remain grounded.
     torso.position.z = -0.915 * torso.rotation.x
     torso.position.x = 0.918 * torso.rotation.z
@@ -409,6 +411,12 @@ function simple(p) {
       if ((emote === 1 && k === 1) || dance || emote === 3 || emote === 4 || emote === 6) {
         shoulder.rotation.z = k * (emote === 4 ? 1.17 : 2.51 + Math.sin(t * 8) * 0.34)
         elbow.rotation.x = -0.85
+      }
+      if (hands) {
+        const type = hands === 'type'
+        shoulder.rotation.set(type ? -0.72 + 0.05 * Math.sin(t * 19 + k) : hands === 'carry' ? -0.62 : -0.9, 0, k * (type ? -0.08 : 0.04))
+        elbow.rotation.x = type ? -0.85 + 0.09 * Math.sin(t * 23 + k * 2) : -0.62
+        if (hands === 'carry') knee.rotation.x += 0.12
       }
       elbow.rotation.z = 0
       if(special){

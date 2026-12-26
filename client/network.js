@@ -1,6 +1,8 @@
 import {chapterIndex} from './core/story.js'
 import { unpack } from './core/wire.js'
 import { Game } from './core/game.js'
+import { restore } from './core/bucket.js'
+import { readWeather } from './core/weather.js'
 import { TICK, TIMERS, clamp, dist } from './core/config.js'
 import { move } from './core/world.js'
 export const SERVER = '' // e.g. https://your-app.onrender.com for split hosting
@@ -26,25 +28,39 @@ function animateSnapshot(latest, old, received, me) {
   const mix = (q) => {
     const prev = old?.get(q.id)
     if (!prev || prev.zone !== q.zone || dist(prev, q) > 3) return q
-    return { ...q, x: prev.x + (q.x - prev.x) * f, y: prev.y + (q.y - prev.y) * f }
+    const mixed = { ...q, x: prev.x + (q.x - prev.x) * f, y: prev.y + (q.y - prev.y) * f }
+    if (q.hands) {
+      const turn = q.angle - prev.angle
+      mixed.angle = prev.angle + Math.atan2(Math.sin(turn), Math.cos(turn)) * f
+    }
+    return mixed
   }
   return {
     ...latest,
     time: latest.time + f / TICK,
-    me,
+    // Someone holding a couch moves with it, not with their own keys.
+    me: me.carrying ? mix(me) : me,
+    props: latest.props?.map(mix),
     players: latest.players.map(mix),
     npcs: latest.npcs.map(mix),
   }
 }
 function previousActors(s) {
-  return s && new Map([...s.players, ...s.npcs].map((q) => [q.id, q]))
+  return s && new Map([s.me, ...s.players, ...s.npcs, ...(s.props || [])].map((q) => [q.id, q]))
 }
 export function local(profile, notify) {
   const g = new Game((p, msg) => notify(msg)),
     p = g.add('solo', profile)
   p.chapter = chapterIndex(profile.save?.chapter)
+  p.list = restore(profile.save?.list)
+  // The server passes the reading on. A copy opened as a file simply plays without it.
+  const ask = () => location.protocol?.startsWith('http') &&
+    fetch('/weather').then((r) => r.json()).then((w) => (g.weather = readWeather(w))).catch(() => (g.weather = null))
+  ask()
+  const watch = setInterval(ask, 600000)
   const { cash, gpa, score } = profile.save || {}
   if (Number.isFinite(cash) && Number.isFinite(gpa)) Object.assign(p, { cash, gpa, score: score || 0 })
+  if (Number.isFinite(profile.save?.aura)) p.aura = profile.save.aura
   if (profile.save?.style && profile.save.look === p.look) Object.assign(p, profile.save.style)
   let latest, old, received
   const tick = () => {
@@ -54,19 +70,31 @@ export function local(profile, notify) {
     notify(latest)
   }
   function sample() {
-    if (document.querySelector('dialog').open) return latest
+    if (document.querySelector('dialog').open && !latest.match) return latest
     const me = renderPlayer(latest.me, p.input, ((performance.now() - received) * TICK) / 1000)
     return animateSnapshot(latest, old, received, me)
   }
   g.tick(0)
   tick()
   const timer = setInterval(() => {
-    if (!document.querySelector('dialog').open) {
+    if (!document.querySelector('dialog').open || latest.match) {
       g.tick(1 / TICK)
       tick()
     }
   }, 1000 / TICK)
-  return { sample, send: (a) => g.action(p, a), stop: () => clearInterval(timer), online: false }
+  return { sample, send: (a) => g.action(p, a), stop: () => { clearInterval(timer); clearInterval(watch) }, online: false }
+}
+// Waits for the server, counting only time in which this page could have heard an answer.
+// Building the campus can block a slow laptop for longer than the whole wait. A plain timer
+// would then fire before the answer that is already here, and strand the player on solo.
+export function patience(seconds, giveUp, every = 100) {
+  let left = (seconds * 1000) / every
+  const timer = setInterval(() => {
+    if (--left > 0) return
+    clearInterval(timer)
+    giveUp()
+  }, every)
+  return () => clearInterval(timer)
 }
 export function connect(profile, notify) {
   if (
@@ -79,7 +107,7 @@ export function connect(profile, notify) {
   let ws,
     backup,
     stopped = false,
-    timeout,
+    enough = () => {},
     seq = 0,
     latest,
     old,
@@ -90,7 +118,7 @@ export function connect(profile, notify) {
     predicted
   function fallback() {
     if (stopped || backup) return
-    clearTimeout(timeout)
+    enough()
     ws?.close()
     net.online = false
     backup = local(profile, notify)
@@ -99,6 +127,7 @@ export function connect(profile, notify) {
   const net = {
     online: true,
     room: '',
+    private: false,
     send(m) {
       if (backup) return backup.send(m)
       if (!net.room || ws.readyState !== 1 || ws.bufferedAmount > 65536) return
@@ -114,13 +143,13 @@ export function connect(profile, notify) {
     },
     stop() {
       stopped = true
-      clearTimeout(timeout)
+      enough()
       backup?.stop()
       ws?.close()
     },
     sample() {
       if (backup) return backup.sample()
-      if (!latest) return
+      if (!latest || !predicted) return
       const me = renderPlayer(predicted, command, ((performance.now() - commandAt) * TICK) / 1000)
       return animateSnapshot(latest, old, received, me)
     },
@@ -131,7 +160,7 @@ export function connect(profile, notify) {
     fallback()
     return net
   }
-  timeout = setTimeout(fallback, 4000)
+  enough = patience(9, fallback)
   ws.onopen = () =>
     ws.send(
       JSON.stringify({
@@ -141,6 +170,8 @@ export function connect(profile, notify) {
         room: profile.room,
         guest: profile.guest,
         party: profile.party,
+        private: profile.private,
+        match: profile.match,
       }),
     )
   ws.onclose = fallback
@@ -153,8 +184,13 @@ export function connect(profile, notify) {
       return
     }
     if (m.t === 'welcome') {
-      clearTimeout(timeout)
+      enough()
       net.room = m.room
+      net.private = !!m.private
+      // A new campus means a new body. Nothing from the last one may leak into it.
+      cache.people = null
+      queue = []
+      latest = old = predicted = command = undefined
       notify(m)
     }
     if (m.t === 'state') {

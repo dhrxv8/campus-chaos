@@ -3,8 +3,11 @@ import {blocked,benches} from '../geo/navigation.js'
 import { community, socialTick, initSocial, leaveRoom, socialState, daily } from './community.js'
 import { nickname, visible, chat } from './social.js'
 import { VIEW, DAY, SPAWN, LAWN, clamp, dist } from './config.js'
-import { sites, crowd, move, closest, shaded } from './world.js'
-import { garage, interact, activity, traffic, dodge, drop, study } from './streets.js'
+import { initNpcs, npcTick, npcsFor, talk } from './npcs.js'
+import { shove } from './shove.js'
+import { down } from './falls.js'
+import { sites, move, closest, shaded } from './world.js'
+import { garage, interact, activity, traffic, drop, study } from './streets.js'
 import {
   start,
   tasks,
@@ -15,17 +18,31 @@ import {
   eventAction,
   missionState,
 } from './missions.js'
+import { crewAction, walkers } from './crew.js'
+import { freshList, glance, acted, listTick, listState } from './bucket.js'
+import { weatherTick, heatRate } from './weather.js'
+import { initPhone, openHandset, closeHandset, phoneAction, phoneTick, crewState, patrol } from './phone.js'
+import { initAura, aura, auraTick } from './aura.js'
+import { initArcade, matchAction, arcadeTick, arcadeState, leaveMatch } from './arcade.js'
 export const idle = () => ({ x: 0, y: 0, run: false })
 export class Game {
   constructor(send) {
     this.players = new Map()
     this.send = send
     this.time = 0
-    this.npcs = crowd()
+    this.extras = []
+    // Tempe's real weather, set from outside. Stays empty when nobody can reach the feed.
+    this.weather = null
+    initNpcs(this)
     initSocial(this)
     daily(this)
     initMissions(this)
     this.parked = garage()
+    initPhone(this)
+    initArcade(this)
+    initAura(this)
+    // Missions, characters and the bucket list all pay aura through this one call.
+    this.aura = (p, reason, options) => aura(this, p, reason, options)
   }
   add(id, data) {
     const look = clamp(Number.isFinite(data.look) ? data.look | 0 : 0, 0, 5)
@@ -57,6 +74,8 @@ export class Game {
       input: idle(),
       vehicle: 0,
       score: 0,
+      list: freshList(),
+      aura: 0,
     }
     if (this.players.size) {
       const a = this.players.size * 2.4,
@@ -65,9 +84,12 @@ export class Game {
       p.y += Math.cos(a) * r
     }
     if(blocked(p))Object.assign(p,data.start === 'lawn' ? LAWN : SPAWN);this.players.set(id,p)
+    openHandset(this, p)
     return p
   }
   remove(p) {
+    closeHandset(this, p)
+    leaveMatch(this, p)
     leave(this, p)
     drop(this, p)
     leaveRoom(this, p)
@@ -79,7 +101,20 @@ export class Game {
     this.send(p, { t: 'tip', text })
   }
   action(p, a) {
-    if(a.t==='jump' && !p.ride&&!p.vehicle&&p.seated==null&&p.energy>3&&this.time-(p.jumpAt??-1)>.8){p.jumpAt=this.time;p.energy-=2}
+    if (a.t === 'input') return this.perform(p, a)
+    const was = glance(p)
+    this.perform(p, a)
+    acted(this, p, a, was)
+  }
+  perform(p, a) {
+    if (a.t === 'phone' && (!p.match || a.op === 'close')) return phoneAction(this, p, a)
+    if (a.t === 'match') return matchAction(this, p, a)
+    // Seated or watching, only social actions pass. Everything else belongs to the campus.
+    if (p.match && !['chat', 'emote', 'friend', 'scores', 'input'].includes(a.t)) return
+    // Flat on the floor. Steering and talking still work, the rest waits.
+    if(down(p,this.time)&&['jump','sit','use','action','emote'].includes(a.t))return
+    if(a.t==='shove')return shove(this,p,typeof a.look==='number'?a.look:undefined)
+    if(a.t==='jump' && !p.carrying&&!p.ride&&!p.vehicle&&p.seated==null&&p.energy>3&&this.time-(p.jumpAt??-1)>.8){p.jumpAt=this.time;p.energy-=2}
     if(a.t==='sit'){
       if(p.seated!=null){p.seated=null;return}
       if(p.zone||p.ride||p.vehicle||p.task||this.time-(p.jumpAt??-1)<.75)return
@@ -104,11 +139,12 @@ export class Game {
     if (a.t === 'start') start(this, p, a.i)
     if (a.t === 'joinTask') join(this, p, a.id)
     if (a.t === 'leaveTask') leave(this, p)
+    if (crewAction(this, p, a)) return
     if (a.t === 'use' && p.task?.i !== 5) interact(this, p)
     if (a.t === 'study') study(this, p, a)
     if (a.t === 'action' || a.t === 'answer' || a.t === 'emote') {
       if (eventAction(this, p, a) || missionAction(this, p, a)) return
-      if (a.t === 'action') activity(this, p)
+      if (a.t === 'action' && !talk(this, p)) activity(this, p)
     }
     if (a.t === 'scores') {
       const top = (list) => [...list].sort((a, b) => b.score - a.score).slice(0, 10)
@@ -124,10 +160,10 @@ export class Game {
     daily(this)
     this.hour = (7.2 + (this.time * 24) / DAY) % 24
     for (const p of this.players.values()) {
-      const locked = (p.task?.i === 4 && this.runs.get(p.task.id)?.elapsed < 9) || p.task?.hp === 0
+      const locked = (p.task?.i === 4 && this.runs.get(p.task.id)?.elapsed < 9) || p.task?.hp === 0 || down(p, this.time)
       move(p, locked ? idle() : socialTick(this, p), dt)
       p.heat = clamp(
-        p.heat + dt * (shaded(p) ? -4 : this.hour > 7 && this.hour < 19 ? 0.48 : -1),
+        p.heat + dt * (shaded(p) ? -4 : this.hour > 7 && this.hour < 19 ? 0.48 * heatRate(this.weather) : -1),
         0,
         100,
       )
@@ -140,16 +176,15 @@ export class Game {
       p.hunger = clamp(p.hunger - dt * 0.07, 0, 100)
     }
     for (const p of this.players.values()) traffic(this, p, dt)
-    this.npcs.forEach((p, i) => {
-      p.emote=p.nightlife&&(this.hour<5||this.hour>18)?2:0
-if (dodge(this, p, dt)) return
-      if (p.kind === 'club') return
-      const angle = i * 4 + this.time * (p.kind === 'skater' ? 0.83 : 0.28)
-      const x = p.home.x + Math.cos(angle) * (p.kind === 'skater' ? 6 : 2.7) - p.x,
-        y = p.home.y + Math.sin(angle) * 1.8 - p.y
-      move(p, { x: x * 0.3, y: y * 0.3 }, dt)
-    })
+    npcTick(this, dt)
     tasks(this, dt)
+    phoneTick(this, dt)
+    listTick(this, dt)
+    weatherTick(this, dt)
+    // Classmates, visitors and scooters that belong to missions in progress.
+    this.extras = [...this.runs.values()].flatMap(walkers)
+    arcadeTick(this, dt)
+    auraTick(this, dt)
   }
   snapshot(p, publicActors) {
     const near = (q) => Math.abs(q.x - p.x) < VIEW && Math.abs(q.y - p.y) < VIEW
@@ -187,7 +222,9 @@ if (dodge(this, p, dt)) return
         guide,
         ride,
         speaking,
+        aura: q.npc ? undefined : Math.round(q.aura / 100) * 100,
         jumpAt:q.jumpAt,seated:q.seated,sitSide:q.sitSide,skin:q.skin,features:q.features,shoes:q.shoes,pack:q.pack,
+        fellAt:q.fellAt,fellDir:q.fellDir,shoveAt:q.shoveAt,shoveDir:q.shoveDir,
         x: +q.x.toFixed(2),
         y: +q.y.toFixed(2),
         vx: +q.vx.toFixed(1),
@@ -196,21 +233,31 @@ if (dodge(this, p, dt)) return
       if (q.npc) {
         actor.npc = true
         actor.kind = q.kind
+        actor.heading = q.heading
+        Object.assign(actor, { line: q.line, lineAt: q.lineAt, lineTo: q.lineTo })
       }
       publicActors?.set(q, actor)
       return actor
     }
-    const { blocks, input, hiddenPins, chase, rental, ...me } = p
+    const { blocks, input, hiddenPins, chase, rental, list, ...me } = p
     return {
       t: 'state',
       me,
       ...socialState(this, p),
       ...missionState(this, p),
+      crew: crewState(this, p),
+      ...arcadeState(this, p),
       parked: p.zone ? [] : this.parked.filter(near),
       players: [...this.players.values()].filter((q) => p !== q && near(q) && visible(p, q)).map(pub),
-      npcs: p.zone ? [] : this.npcs.filter(near).map(pub),
+      npcs: [
+        ...npcsFor(this, p, near),
+        ...this.extras.filter((q) => near(q) && (q.zone || '') === p.zone),
+        ...(p.zone ? [] : patrol(this).filter(near)),
+      ].map(pub),
       time: this.time,
       hour: this.hour,
+      bucket: listState(p),
+      weather: this.weather,
     }
   }
 }

@@ -1,6 +1,10 @@
 // Ground of the Old Main lawn, measured from public-domain USDA NAIP 2025 photography: brick walks (4),
 // lawns (1) and planted beds (2). Drawn with straight edges over the mapped paths.
 export const plazas=[
+ // Mill Avenue: red brick pavements on both sides, and the brick crossing with pale rings at 5th Street.
+ ...[[441.7,570,445.6,606],[442.5,606,445.6,626],[444,640,445.6,691],[440.2,711.5,445.6,733],[443.7,733,445.6,771.5],[443.3,788,445.6,848],[458.5,570,461.8,627],[458.5,633,461.9,691],[458.5,712,463.5,770],[458.5,788,462.7,850]].map(([a,b,c,d])=>[4,[[a,b],[c,b],[c,d],[a,d]]]),
+ [4,[[445.9,693.2],[458.3,693.2],[458.3,707.2],[445.9,707.2]]],
+ ...[[5.3,4.9],[2.6,2.25]].flatMap(([o,i])=>Array.from({length:16},(_,k)=>{const a=k*Math.PI/8,b=a+Math.PI/8,p=(r,t)=>[452.1+r*Math.cos(t),700.2+r*Math.sin(t)];return[5,[p(o,a),p(o,(a+b)/2),p(o,b),p(i,b),p(i,(a+b)/2),p(i,a)]]})),
  // Hassayampa: bare tan ground under the trees beside the tracks, then pale paving along Mohave Hall.
  [3,[[1042,1356.2],[1053.3,1344.3],[1064,1336.7],[1070.5,1337],[1071,1346],[1076.7,1360.3],[1060.4,1361.2],[1048.3,1359.8]]],
  [5,[[1040,1357.5],[1042,1356.2],[1048.3,1359.8],[1060.4,1361.2],[1076.7,1360.3],[1078.3,1362],[1078.3,1368],[1037.5,1368]]],
@@ -75,6 +79,10 @@ export const inBed=(x,z,pad=0)=>{
 // Curbed flower beds beside the brick walk to the Old Main fountain, [x0, z0, x1, z1]. Set dressing.
 export const walkBeds=[[798.5,1003.4,800.93,1011.3],[803.47,1003.4,805.9,1011.3]]
 export const walkPalms=walkBeds.flatMap(([a,b,c,d])=>[1.1,6.9].map(k=>[(a+c)/2+Math.sign(a-802)*.9,b+k,k<3?6.9:6.6,1.5,1,'fan',.74]))
+// Mill Avenue street trees [x, z, height, crown, kind, type], read from the 2025 aerial; those on the shaded side are spaced to match.
+export const millTrees=[...[592,599,615,621,647,654,661,672.7,680,686,714,722,732.5,743.7,755.5,762.5,791,798,808.5,815,823,834,841,876,882].map((z,i)=>[445.1+(i%3)*.15,z,4.7+(i%4)*.35,2.05+(i%3)*.22,0]),
+ ...[628,643,651,659.5,667,674,682,716,727.7,738,745,753,762,792.5,799,808,817,826,836].map((z,i)=>[459.1+(i%3)*.15,z,4.6+(i%4)*.35,1.95+(i%3)*.2,0]),
+ ...[[443.4,589.8],[442.6,592.4],[439.4,590.2],[436.4,592],[434.6,589.6],[441.2,587]].map(([x,z],i)=>[x,z,6.4+(i%3)*.4,1.8,1,'date'])]
 const square=(x,z,w,d=w)=>[[x-w,z-d],[x+w,z-d],[x+w,z+d],[x-w,z+d]]
 const arc=([a,b])=>{const n=14,at=i=>a+(b-a)*i/n,ids=[...Array(n+1).keys()];return[...ids.map(i=>around(at(i),gammage.outer)),...ids.reverse().map(i=>around(at(i),gammage.inner))]}
 // Outlines that people cannot walk through: beds, poles, lantern posts and the brick planter.

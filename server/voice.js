@@ -1,7 +1,6 @@
 import { createHmac } from 'node:crypto'
 import { VOICE, dist } from '../client/core/config.js'
-import { visible } from '../client/core/social.js'
-import { shared } from '../client/core/spatial.js'
+import { audible, shared } from '../client/core/spatial.js'
 export function ice() {
   const { TURN_URLS, TURN_SECRET, STUN_URL } = process.env
   const servers = [{ urls: STUN_URL || 'stun:stun.l.google.com:19302' }]
@@ -20,8 +19,9 @@ export function pair(room) {
     for (let j = 0; j < i; j++) {
       const b = active[j],
         d = dist(a.p, b.p)
-      if (!visible(a.p, b.p) || (d >= VOICE.range && !shared(a.p, b.p))) continue
-      edges.push([a, b, shared(a.p, b.p) ? -10 : d - (a.peers?.includes(b.p.id) ? 0.65 : 0)])
+      if (!audible(a.p, b.p)) continue
+      const crew = !!a.p.crew && a.p.crew === b.p.crew
+      edges.push([a, b, crew ? -20 : shared(a.p, b.p) ? -10 : d - (a.peers?.includes(b.p.id) ? 0.65 : 0)])
     }
   const byId = new Map(active.map((a) => [a.p.id, []]))
   for (const [a, b] of edges.sort((a, b) => a[2] - b[2])) {
@@ -58,8 +58,7 @@ export function voiceMessage(s, m) {
     !p.voice ||
     !q.voice ||
     !s.peers?.includes(q.id) ||
-    !visible(p, q) ||
-    (!shared(p, q) && dist(p, q) >= VOICE.range)
+    !audible(p, q)
   )
     return true
   if (typeof m.tag !== 'string' || m.tag.length > 40) return true

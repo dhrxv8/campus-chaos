@@ -1,9 +1,12 @@
+import { barred, swapCoffee } from './surprises.js'
 import { mod } from './story.js'
 import {safePoint} from '../geo/navigation.js'
 import { SPEED, MODES, clamp, dist } from './config.js'
 import { closest, move, sites, blocked } from './world.js'
 import { leaveRoom } from './community.js'
 import { visible } from './social.js'
+import { report, canRide, vehicleLevels } from './bucket.js'
+import { aura } from './aura.js'
 export const fleet=['plaza','plaza','plaza','plaza','plaza','mill','taco','loft','pizza','mu','main','hayden','palm','hall','eng','cafe','gym','dorm','stage','stadium','lake','bar','GLVA','gammage','lab','hill','BYENG','GLVCC'].map((id,i)=>{
  const p=sites[id],a=i*2.36
  const offset=[[1.98,-3.8],[-1.86,3.4],[1.89,-6.1],[4.7,6.05],[9,6.05]][i]
@@ -55,6 +58,7 @@ export function interact(g, p) {
   }
   const s = closest(p),
     ride = curb(g, p)
+  if (ride && !canRide(p, ride.mode)) return g.tip(p, MODES[ride.mode] + ' unlocks at level ' + vehicleLevels[ride.mode] + '. Press L for your bucket list.')
   if (ride) {
     g.parked.splice(g.parked.indexOf(ride), 1)
     p.rental = ride
@@ -77,6 +81,7 @@ export function interact(g, p) {
   if (s.id === 'plaza' && dist(s, p) < 3.3) return g.send(p, { t: 'board' })
   if (dist(s, p) > 2.45) return g.tip(p, 'Find a ride or walk up to a landmark.')
 
+  if (barred(g, p, s.id)) return
   if (s.w) Object.assign(p, { zone: s.id, x: s.x, y: s.y + 0.25 })
   g.tip(p, s.info)
 }
@@ -103,6 +108,7 @@ export function activity(g, p) {
     p.cash -= cost
     if (cost === 8) p.hunger = 100
     else p.energy = 100
+    if (cost === 5 && swapCoffee(g, p)) return
     return g.tip(
       p,
       cost === 8 ? 'Hunger restored. No crumbs left.' : 'Energy restored. Now vibrating in 4K.',
@@ -147,7 +153,7 @@ export function attention(g, p, amount = 1) {
 export function chase(g, p, dt) {
   if (!p.stars) return
   const crowd =
-    g.npcs.filter((q) => dist(q, p) < 2.8).length +
+    g.npcs.filter((q) => !q.zone && dist(q, p) < 2.8).length +
     [...g.players.values()].filter((q) => q !== p && !q.zone && dist(q, p) < 2.8).length
   if (p.zone || crowd >= 4 || g.time > p.hotUntil) {
     if (p.zone || crowd >= 4) p.stars = 0
@@ -199,6 +205,8 @@ export function chase(g, p, dt) {
       p.vibes = Math.max(0, p.vibes - 12)
       p.stars = 0
       p.chase = []
+      report(g, p, 'caught')
+      aura(g, p, 'caught')
       return g.tip(p, 'Caught! $8 campus courtesy workshop.')
     }
   }

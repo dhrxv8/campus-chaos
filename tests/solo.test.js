@@ -13,7 +13,7 @@ test('walk the actual tutorial and earn flex dollars', () => {
     g.action(p, { t: 'input', x, y })
     for (let j = 0; j < n; j++) g.tick(0.05)
   }
-  assert.equal(out.at(-1).grade, 'A+')
+  assert.equal(out.findLast((m) => m.t === 'result').grade, 'A+')
   assert.equal(p.cash, 120)
   assert.ok(p.gpa > 3.2)
   g.action(p, { t: 'use' })

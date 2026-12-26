@@ -450,7 +450,7 @@ export function grading(renderer, scene, camera, sun) {
       ambient.intensity = 1
       // Evenings and nights stay readable: soft rose light at sunset, blue after dark.
       const g = sky.glow, n = sky.night * (1 - g)
-      ambient.color.setRGB(h.x * 0.6 + a.x * b + g * 0.3 + n * 0.09, h.y * 0.6 + a.y * b + g * 0.4 + n * 0.15, h.z * 0.6 + a.z * b + g * 0.44 + n * 0.24)
+      ambient.color.setRGB(h.x * 0.7 + a.x * b + g * 0.3 + n * 0.09, h.y * 0.6 + a.y * b + g * 0.4 + n * 0.15, h.z * 0.46 + a.z * b + g * 0.44 + n * 0.24)
       ambient.groundColor.setRGB(0.17, 0.125, 0.09).multiplyScalar(0.12 + day + g * 0.9)
     }
     if (fill) {
@@ -475,7 +475,8 @@ export function grading(renderer, scene, camera, sun) {
     }
     fit.matrixWorld.copy(camera.matrixWorld)
     scene.environmentRotation.y = 0
-    skyProbe(spot.set(sky.sun.x, sky.sun.y, sky.sun.z))
+    // A change of weather relights the campus the same way a moving sun does.
+    skyProbe(spot.set(sky.sun.x, sky.sun.y, sky.sun.z + sky.veil))
     // Move the caster in small steps so edges do not crawl every frame.
     if (lastSun.distanceToSquared(sky.direction) > 3e-6) lastSun.copy(sky.direction)
     split.lightDirection.copy(lastSun).negate()

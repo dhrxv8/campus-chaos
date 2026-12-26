@@ -153,9 +153,10 @@ function chip() {
   s.quad([-0.5, 0, -0.16], [0.5, 0.1, -0.2], [0.42, 0.06, 0.2], [-0.46, 0.12, 0.14], [[0, 1, 0], [0.2, 1, 0], [0, 1, 0.2], [0, 1, 0]], [w, w, w, w])
   return s.geometry()
 }
-export function build(root, { elevation }) {
-  const o = group(root), r = rng(2214), bins = new Map(), d = new T.Object3D(), tone = new T.Color()
-  o.name = 'Old Main garden'
+// Every garden plant, shared with the other planted walks.
+let kit
+export function garden() {
+  if (kit) return kit
   const time = { value: 0 }
   const waxy = translucent(new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.55 }), 0.12)
   const soft = translucent(new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.85 }), 0.4, time)
@@ -166,6 +167,12 @@ export function build(root, { elevation }) {
     pink: [mound(59, [0xf583ad, 0xfbb0c6, 0xe45a92], 0xfff0b0, [0x5c8644, 0x73994f, 0x4f783c]), soft], violet: [mound(73, [0x9a78d8, 0xb79aea, 0x7f5fc4], 0xffe08a, [0x7d9a70, 0x8faa7e, 0x6c8a62]), soft],
     tussock: [tussock(), soft], chip: [chip(), matte],
   }
+  return (kit = { kinds, matte, time })
+}
+export function build(root, { elevation }) {
+  const o = group(root), r = rng(2214), bins = new Map(), d = new T.Object3D(), tone = new T.Color()
+  o.name = 'Old Main garden'
+  const { kinds, matte, time } = garden()
   const put = (kind, x, y, z, size, turn = r() * 6.283, color = 0xffffff, up = size, tilt = 0) => {
     if (!bins.has(kind)) bins.set(kind, [])
     d.position.set(x, y, z); d.rotation.set(tilt, turn, tilt * 0.6); d.scale.set(size, up, size); d.updateMatrix(); bins.get(kind).push([d.matrix.clone(), tone.set(color).clone()])

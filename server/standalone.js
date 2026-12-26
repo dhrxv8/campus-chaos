@@ -18,6 +18,10 @@ const html = read('client/index.html')
     '<link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./start.css">',
     () => '<style>' + read('client/style.css') + read('client/start.css') + '</style>',
   )
+  .replace(
+    '<link rel="stylesheet" href="./phone.css">',
+    () => '<style>' + read('client/phone.css') + '</style>',
+  )
   .replace('<script type="module" src="./main.js"></script>', () => '<script>' + js + '</script>')
   .replace('</html>', () => '<!-- Three.js\n' + read('node_modules/three/LICENSE') + '-->\n</html>')
 mkdirSync('dist', { recursive: true })

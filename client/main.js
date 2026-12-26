@@ -1,10 +1,16 @@
 import { introduction, showCast, silence, quip, speakLine, orientation, chapterMenu, chapterResult, tutorial } from './story-ui.js'
 import { wordmark } from './start.js'
+import { hearNpcs, npcHint, shoveHint, ahead } from './npc-ui.js'
+import { down } from './core/falls.js'
 import { ranks } from './core/story.js'
 import {benches} from './geo/navigation.js'
+import { crewPanel, cue } from './crew-ui.js'
+import { crewSize } from './core/crew.js'
+import { bucketPanel, cards } from './bucket-ui.js'
+import { items, spotOf, levelAt } from './core/bucket.js'
 import { controls } from './controls.js'
 import { invite, communityMenu } from './social-ui.js'
-import { motor, music, beep, toggle, win, radio } from './audio.js'
+import { motor, music, beep, toggle, win, radio, shh } from './audio.js'
 import { tourUI } from './three/tour.js'
 import { view } from './three/view.js'
 import { Voice } from './voice.js'
@@ -16,6 +22,11 @@ import { closest, region, sites,places,mapSite } from './core/world.js'
 import { W, H, TICK, dist, MODES } from './core/config.js'
 import { options, curb } from './core/streets.js'
 import { missions } from './core/missions.js'
+import { phone, spell } from './phone-ui.js'
+import { camera } from './camera.js'
+import { auraMeter } from './aura-ui.js'
+import { arcade } from './arcade-ui.js'
+import { library } from './library.js'
 import { $, initIcons, show, close, hud, btn, toast, escape, icon } from './ui.js'
 const store = (key, v) => {
   try {
@@ -61,8 +72,22 @@ $('#chatbox').onsubmit = (e) => {
 const open = () => $('#dialog').open,
   send = (t, props = {}) => net?.send({ t, ...props })
 const voice = new Voice(send)
-const axes = controls(send, voice, menu)
+const shove = () => send('shove', scene3 ? { look: ahead(scene3.yaw()) } : {})
+const shushing = library(send)
+const link = (code) => {
+  const invite = new URL(location.pathname, location.origin)
+  invite.searchParams.set('room', code)
+  navigator.clipboard?.writeText(invite.href).then(() => toast('Invite link copied'), () => toast('Friend code: ' + spell(code)))
+}
+const snaps = camera({
+  canvas: () => $(scene3 ? '#perspective' : '#world'), lens: scene3 && Object.assign((l) => scene3.lens(l), { seen: () => scene3.seen() }), send,
+  gallery: () => pocket.toggle('photos'), clearKeys: () => { keys.clear(); voice.press(false) },
+})
+const games = arcade(scene3, send, { url, toast })
+const pocket = phone({ games, snaps: () => snaps.open(), send, voice, store, menu, share: link, net: () => net, waypoint: (site) => (point = site), clearKeys: () => { keys.clear(); voice.press(false) } })
+const axes = controls(send, voice, menu, shove)
 const emotes = emotePanel((i) => (i === 7 ? signature() : send('emote', { i })))
+const meter = auraMeter()
 const guest =
   store('guest') || globalThis.crypto?.randomUUID?.() || String(Math.random()).slice(2) + Date.now()
 store('guest', guest)
@@ -80,6 +105,7 @@ function choose(i) {
 choose(look)
 if (scene3) wordmark($('#wordmark'))
 const intro = introduction(scene3, !!(url.get('room') || url.get('party')))
+let lastLook
 let pendingStory=false, nextQuip=0, lesson=null, sprinting=false, lastTask
 function signature() {
   if(performance.now()<nextQuip)return
@@ -118,9 +144,14 @@ function receivePendingStory(){
 // The prank drops the crew on the steps of Old Main. Look at the building, or the
 // default camera starts inside its wall.
 function aim(p) {
+  if (p.task?.look && p.task.look !== lastLook) scene3?.face(p, { x: p.x, y: p.y + 9 * p.task.look })
+  lastLook = p.task?.look
   if (p.task?.id === lastTask) return
   lastTask = p.task?.id
   if (p.task?.i === 3) scene3?.face(p, sites.main)
+  // Couch crews head north and tour crews face the visitors behind them.
+  if (p.task?.i === 6) scene3?.face(p, { x: p.x, y: p.y - 9 })
+  if (p.task?.i === 8) scene3?.face(p, { x: p.x, y: p.y + 9 })
 }
 function teach(p) {
   if (!lesson) return
@@ -131,20 +162,51 @@ function teach(p) {
     send('story')
   }
 }
+let champion = null // last month's winning house, marked on campus
 function receive(m) {
+  if (m.t === 'champion') champion = m.id
+  if (m.t === 'welcome') {
+    // First arrival, or a move to another campus on the same connection.
+    pocket.reset()
+    if (state) {
+      close()
+      bubbles.clear()
+      point = null
+      scene3?.center()
+      toast(m.private ? 'Private campus' : 'Open campus')
+    }
+    champion = m.champion || null
+    if (m.private) pocket.ping({ app: 'crew', title: 'Private campus', text: 'Your friend code is ' + spell(m.room) })
+  }
   if(m.t==='welcome'&&!m.saving)toast('Guest session · Progress is temporary in this tab.')
   if (m.t === 'state') {
     state = m
     state.yaw = scene3?.yaw() || 0
+    hearNpcs(state, bubbles, document.hidden || !!voice.track?.enabled)
     if (document.hidden) voice.tick(state)
     return
   }
   voice.message(m)
+  if (m.t === 'phone' && m.op === 'flash') {
+    beep(1900, 0, 0.03, 0.015)
+    return
+  }
+  if (m.t === 'phone' && m.op === 'shh') return shh(m.stage)
+  if (m.t === 'phone' && m.op === 'helium') {
+    voice.helium.set(m.id, performance.now() + m.seconds * 1000)
+    if (m.id === state?.me.id && m.seconds) [523, 784, 1175, 1760].forEach((hz, i) => beep(hz, i * 0.07, 0.1, 0.03, 'sine'))
+    return
+  }
+  if (pocket.receive(m)) return
+  if (m.t === 'match') return games.message(m)
+  if (m.t === 'aura') return meter.change(m)
   if (['offline', 'reject'].includes(m.t)) {
     voice.stop()
     close()
     keys.clear()
     bubbles.clear()
+    pocket.close()
+    snaps.close()
   }
   if (m.t === 'reject') {
     motor(null)
@@ -200,7 +262,10 @@ function receive(m) {
         '</div>',
     )
   if (m.t === 'quip') heard(m)
+  if (m.t === 'say') bubbles.set(m.id, { text: m.text, end: performance.now() / 1000 + 4 })
+  if (m.t === 'cue') cue(m.sound)
   if (m.t === 'news' && !lesson) toast('Campus Announcements · ' + m.text)
+  if (['arrive', 'bucket', 'weather'].includes(m.t)) cards.add(m)
   if (m.t === 'trivia') toast(m.title + '  /  ' + m.text)
   if (m.t === 'hosted') {
     if (net.online) invite(net.room, m.key)
@@ -208,20 +273,24 @@ function receive(m) {
   }
   if (m.t === 'result') {
     save()
-    scene3?.burst()
-    win()
+    if (m.reward) {
+      scene3?.burst()
+      win()
+    }
     show(
       m.title,
-      `<strong style="font-size:55px;color:var(--gold);text-align:center">${m.grade}</strong><p>You earned $${m.reward} in flex dollars.</p>` +
-        chapterResult(m) + btn('missions', 'More missions',m.story===undefined?'primary':'') +
+      `<strong style="font-size:55px;color:var(--gold);text-align:center">${m.grade}</strong><p>You earned $${m.reward} in flex dollars.</p>` + (m.note ? '<p>' + escape(m.note) + '</p>' : '') +
+        (m.again === undefined ? '' : btn('start:' + m.again, 'Play again', 'primary')) +
+        chapterResult(m) + btn('missions', 'More missions',m.story===undefined&&m.again===undefined?'primary':'') +
         btn('close', 'Back to campus'),
     )
   }
 }
 function save() {
   if (net && !net.online && state) {
-    const { chapter, cash, gpa, score, outfit, hair, hat, extra, owned, look, skin, shoes, features, pack } = state.me
-    store('solo', { chapter, cash, gpa, score, look, style: { outfit, hair, hat, extra, owned, skin, shoes, features, pack } })
+    const { aura, chapter, cash, gpa, score, outfit, hair, hat, extra, owned, look, skin, shoes, features, pack } = state.me
+    const { points, ...list } = state.bucket
+    store('solo', { list, aura, chapter, cash, gpa, score, look, style: { outfit, hair, hat, extra, owned, skin, shoes, features, pack } })
   }
 }
 window.addEventListener('pagehide', () => {
@@ -243,6 +312,7 @@ $('#join').onsubmit = (e) => {
   const name = $('#nick').value.trim() || nickname()
   store('name', name)
   store('look', look)
+  store('campus', $('#pickPrivate').checked ? 'private' : 'open')
   $('#lobby').hidden = true
   $('#game').hidden = false
   if (!scene3) draw = renderer($('#world'))
@@ -254,17 +324,20 @@ $('#join').onsubmit = (e) => {
       start: lawn ? 'lawn' : '',
       room: $('#inviteField').hidden ? '' : $('#room').value,
       party: url.get('party'),
+      private: $('#inviteField').hidden && !url.get('party') && !!$('#pickPrivate').checked,
+      match: url.get('match'),
       save: store('solo'),
     },
     receive,
   )
 }
+if (store('campus') === 'private') $('#pickPrivate').checked = true
 const help = () =>
   show(
     'How to play',
     `<p>Hang out on Palm Walk, beat the bell and find your people. Murdock Lecture Hall is west of Palm Walk.</p>
 <div class="tile"><div><kbd>WASD</kbd> Move · <kbd>Shift</kbd> Sprint or brake</div><div><kbd>E</kbd> Enter or leave · <kbd>Space</kbd> Action</div>
-<div><kbd>Q</kbd> Jump · <kbd>F</kbd> Sit on a bench</div><div>Drag to look · Arrow keys to orbit · Scroll to zoom · H to reset</div><div><kbd>Enter</kbd> Nearby · Shift + Enter campus chat</div><div><kbd>V</kbd> Talk · <kbd>M</kbd> Mute · <kbd>P</kbd> People</div><div><kbd>C</kbd> Social · <kbd>N</kbd> Notes · <kbd>1–6</kbd> Emotes · <kbd>7</kbd> Signature · <kbd>Y</kbd> All emotes</div><div><kbd>B</kbd> Map · <kbd>J</kbd> Missions · <kbd>Esc</kbd> Menu</div></div><p>Follow the gold marker. Cool off under palms or duck inside when your heat meter fills.</p>` +
+<div><kbd>Q</kbd> Jump · <kbd>F</kbd> Sit on a bench · <kbd>X</kbd> Shove a character</div><div>Drag to look · Arrow keys to orbit · Scroll to zoom · H to reset</div><div><kbd>Enter</kbd> Nearby · Shift + Enter campus chat</div><div><kbd>V</kbd> Talk · <kbd>M</kbd> Mute · <kbd>P</kbd> People</div><div><kbd>C</kbd> Social · <kbd>N</kbd> Notes · <kbd>1–6</kbd> Emotes · <kbd>7</kbd> Signature · <kbd>Y</kbd> All emotes</div><div><kbd>T</kbd> Phone · <kbd>G</kbd> Mini games · <kbd>B</kbd> Map · <kbd>J</kbd> Missions · <kbd>L</kbd> Bucket list · <kbd>Esc</kbd> Menu</div></div><p>Follow the gold marker. Cool off under palms or duck inside when your heat meter fills.</p>` +
       btn('close', 'Got it', 'primary'),
   )
 function people() {
@@ -294,6 +367,9 @@ function menu(a) {
     p = state?.me
   if (a === 'emote:7') { close(); return signature() }
   switch (cmd) {
+    case 'phone':
+      pocket.toggle()
+      break
     case 'skipLesson':
       endLesson()
       send('story')
@@ -323,6 +399,10 @@ function menu(a) {
       break
     case 'prev':
       choose(look - 1)
+      break
+    case 'games':
+      close()
+      games.menu(state, net)
       break
     case 'dice':
       $('#nick').value = nickname()
@@ -401,7 +481,7 @@ function menu(a) {
         )
         break
       }
-      invite(net.room)
+      invite(state.me.crew || net.room)
       break
     }
     case 'copy':
@@ -442,7 +522,9 @@ function menu(a) {
         'Campus menu',
         btn('close', 'Resume', 'primary') +
           btn('social', 'Campus life') +
+          btn('games', 'Mini games') +
           btn('missions', 'Missions') +
+          btn('bucket', 'ASU bucket list') +
           btn('map', 'Campus map') +
           btn('scores', 'Leaderboards') + (scene3?btn('graphics','Graphics · '+scene3.quality()):'') +
           btn('help', 'How to play') +
@@ -477,7 +559,7 @@ function menu(a) {
                 .map((r) =>
                   btn(
                     'joinTask:' + r.id,
-                    'Join ' + escape(r.name) + ' · ' + missions[r.i][0] + ' (' + r.count + '/6)',
+                    'Join ' + escape(r.name) + ' · ' + missions[r.i][0] + ' (' + r.count + '/' + r.max + ')',
                     'primary',
                   ),
                 )
@@ -485,10 +567,27 @@ function menu(a) {
               missions
                 .map(
                   ([title, info], i) =>
-                    `<section class="tile"><b>${title}</b><p>${info}</p>${btn('start:' + i, i ? 'Start crew • 1–6' : 'Start mission')}</section>`,
+                    `<section class="tile"><b>${title}</b><p>${info}</p>${btn('start:' + i, i ? 'Start crew • ' + (crewSize(i)[0] > 1 ? 'made for ' : '') + crewSize(i).join('–') : 'Start mission')}</section>`,
                 )
                 .join(''),
       )
+      break
+    case 'bucket':
+      show('ASU bucket list', bucketPanel(state, arg))
+      break
+    case 'go': {
+      const a = items.find((a) => a.id === arg)
+      point = spotOf(a)
+      close()
+      toast(a.how + ' · Follow the gold marker')
+      break
+    }
+    case 'crew':
+      send('crew', { id: arg })
+      break
+    case 'act':
+      if (arg === 'jump') send('jump')
+      else send('emote', { i: +arg })
       break
     case 'start':
       send('start', { i: +arg })
@@ -545,6 +644,7 @@ window.addEventListener('blur', () => {
 })
 window.addEventListener('keyup', (e) => {
   keys.delete(e.code)
+  games.keyup(e)
   if (e.code === 'KeyV') voice.press(false)
 })
 window.addEventListener('keydown', (e) => {
@@ -564,6 +664,8 @@ window.addEventListener('keydown', (e) => {
     }
     return
   }
+  if (snaps.key(e)) return
+  if (pocket.key(e)) return
   if (e.code === 'Enter') {
     e.preventDefault()
     $('#channel').value=e.shiftKey?'all':'near'
@@ -571,6 +673,7 @@ window.addEventListener('keydown', (e) => {
     return
   }
   const k = e.code
+  if (games.key(e)) return
   keys.add(k)
   if (e.repeat) return
   if (k === 'KeyV') {
@@ -585,8 +688,11 @@ window.addEventListener('keydown', (e) => {
       toast(voice.mute ? 'Mic muted' : 'Mic ready')
     }
   }
+  if (k === 'KeyG') menu('games')
   if (k === 'KeyC') menu('social')
   if (k === 'KeyN') menu('pins')
+  const choice = state.team?.choices?.find((c) => 'Digit' + c.key === k)
+  if (choice) return send('crew', { id: choice.id })
   if (/^Digit[1-6]$/.test(k)) send('emote', { i: +k.at(-1) })
   if (k === 'Digit7')signature()
   if (k === EMOTE_KEY) emotes.key()
@@ -596,7 +702,9 @@ window.addEventListener('keydown', (e) => {
     lastRadio = -1
     toast(station ? 'Station ' + station : 'Radio off')
   }
-  if (k === 'KeyZ' || k === 'KeyX') send('answer', { value: k === 'KeyZ' })
+  // X answers in the finals boss and shoves everywhere else.
+  if (k === 'KeyX' && state.me.task?.i !== 5) shove()
+  else if (k === 'KeyZ' || k === 'KeyX') send('answer', { value: k === 'KeyZ' })
   if(k==='KeyQ')send('jump')
   if(k==='KeyF')send('sit')
   if(k==='KeyH')scene3?.center()
@@ -606,6 +714,7 @@ window.addEventListener('keydown', (e) => {
     send('action')
   }
   if (k === 'KeyB') menu('map')
+  if (k === 'KeyL') menu('bucket')
   if (k === 'KeyJ') menu('missions')
   if (k === 'Escape') {
     e.preventDefault()
@@ -614,7 +723,7 @@ window.addEventListener('keydown', (e) => {
 })
 setInterval(() => {
   if (!net) return
-  if (!state || open() || !$('#chatbox').hidden) return send('input', { x: 0, y: 0 })
+  if (!state || open() || state.me.match || games.open() || !$('#chatbox').hidden || down(state.me, state.time)) return send('input', { x: 0, y: 0 })
   const { x, y, run,touchSprint } = axes(keys, scene3)
   sprinting = run||(!state.me.vehicle&&touchSprint)
   const steer = state.me.vehicle >= 3 && !state.me.ride && Math.abs(y) > 0.4 && scene3
@@ -658,13 +767,19 @@ function frame(ms) {
   const p = state.me
   if (point && dist(p, point) < 1.75) point = null
   state.yaw = scene3?.yaw() || 0
+  voice.crew(state.crew || [], p.crew)
   voice.tick(state)
+  shushing(p.zone, voice)
   state.pinpoint = point
+  state.champion = champion
+  games.frame(state, net, bubbles)
   if (scene3) scene3.draw(state, t, look, keys)
   else draw(state, t)
+  if (state.match) snaps.close()
+  snaps.frame(state)
   if (ms - lastHud > 140) {
     lastHud = ms
-    $('#campus').textContent = net?.online ? net.room + ' · ' + state.count + ' online' : 'Solo'
+    $('#campus').textContent = net?.online ? spell(net.room) + ' · ' + state.count + ' online · ' + (net.private ? 'Private' : 'Open') : 'Solo'
     $('#mode').textContent = !voice.stream
       ? 'Voice'
       : voice.mute
@@ -679,9 +794,13 @@ function frame(ms) {
       lastRadio = Math.floor(state.time / 18)
       toast(radio(station, lastRadio))
     }
-    hud(p, ranks[p.chapter])
+    hud(p, ranks[p.chapter] + ' · Level ' + levelAt(state.bucket.points))
+    cards.tick(ms, open() || !!lesson || !!p.task, p)
     teach(p)
     aim(p)
+    crewPanel(state.team)
+    pocket.tick(state)
+    meter.show(p)
     if(p.task?.story!==undefined)$('#quest').innerHTML=tutorial(p)+$('#quest').innerHTML
     $('#answers').hidden = p.task?.i !== 5
     if (state.race)
@@ -694,27 +813,29 @@ function frame(ms) {
       ' · ' +
       String(Math.floor(state.hour)).padStart(2, '0') +
       ':' +
-      String(Math.floor((state.hour % 1) * 60)).padStart(2, '0')
+      String(Math.floor((state.hour % 1) * 60)).padStart(2, '0') +
+      (state.weather ? ' · ' + state.weather.f + '°F' : '')
     const s = closest(p)
     const v = curb(state, p),
       act = options[sites[p.zone]?.job]
     const passenger = state.players.find((a) => a.vehicle && !a.ride && dist(a, p) < 1.75)
     const seat=closest(p,benches)
-    $('#hint').innerHTML = p.seated!=null?'<kbd>F</kbd> Stand up':!p.zone&&!p.task&&!p.vehicle&&seat&&dist(p,seat)<1.62?'<kbd>F</kbd> Sit on bench':p.zone
-      ? '<kbd>E</kbd> Exit ' + region(p) + (act ? ' · <kbd>Space</kbd> ' + act : '')
+    $('#hint').innerHTML = state.team?'':p.seated!=null?'<kbd>F</kbd> Stand up':!p.zone&&!p.task&&!p.vehicle&&seat&&dist(p,seat)<1.62?'<kbd>F</kbd> Sit on bench':p.zone
+      ? '<kbd>E</kbd> Exit ' + region(p) + (act ? ' · <kbd>Space</kbd> ' + act : '') + shoveHint(state)
       : p.vehicle
         ? MODES[p.vehicle] + ' · <kbd>E</kbd> Leave · <kbd>R</kbd> Radio · <kbd>Shift</kbd> Brake'
         : v
           ? '<kbd>E</kbd> Ride ' + MODES[v.mode]
           : passenger
             ? '<kbd>E</kbd> Ride with ' + escape(passenger.name)
+            : npcHint(state) ? npcHint(state)
             : dist(p, s) < 3.3 && s.id === 'plaza'
               ? ' <kbd>E</kbd> Plaza vote · <kbd>J</kbd> Missions · <kbd>C</kbd> Social'
               : dist(p, s) < 2.35 && s.w
                 ? '<kbd>E</kbd> Enter ' + s.name
                 : p.task
                   ? 'Hold <kbd>Shift</kbd> to sprint'
-                  : dist(p,s)<2.45?'<kbd>E</kbd> '+escape(s.name):'<kbd>WASD</kbd> Move · <kbd>J</kbd> Missions · <kbd>C</kbd> Social'
+                  : dist(p,s)<2.45?'<kbd>E</kbd> '+escape(s.name):'<kbd>WASD</kbd> Move · <kbd>J</kbd> Missions · <kbd>C</kbd> Social'+shoveHint(state)
     $('#event').hidden = !state.event
     if (state.event)
       $('#event').textContent =

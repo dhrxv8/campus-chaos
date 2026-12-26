@@ -1,0 +1,48 @@
+// Real browsers: invite, seat, watch, play, drop, return, rematch. Run with: node tests/arcade-browser.js
+import assert from 'node:assert/strict'
+import { mkdirSync } from 'node:fs'
+import { arena, play } from './arcade-kit.js'
+const out = 'test-results/arcade'
+mkdirSync(out, { recursive: true })
+const a = await arena()
+try {
+  const ann = await a.player('Ann'), room = await a.room(ann)
+  await ann.keyboard.press('g')
+  await ann.locator('#arcade-panel .cards').waitFor()
+  await ann.screenshot({ path: out + '/picker.png' })
+  await ann.keyboard.press('g')
+  const bob = await a.player('Bob', { query: '?room=' + room })
+  await play(ann, 'mogoff', 'create')
+  await bob.locator('#arcade-invite').filter({ hasText: 'Ann' }).waitFor()
+  await ann.click('[data-go^="invite:"]')
+  await bob.locator('#arcade-invite').filter({ hasText: 'wants you in' }).waitFor()
+  await bob.screenshot({ path: out + '/invite.png' })
+  await bob.click('#arcade-invite .hot')
+  await ann.locator('.seats').filter({ hasText: 'Bob' }).waitFor()
+  await ann.screenshot({ path: out + '/lobby.png' })
+  const cy = await a.player('Cy', { query: '?room=' + room, width: 390, height: 844, touch: true })
+  await cy.keyboard.press('g')
+  await cy.click('.live button')
+  await cy.locator('body.gaming').waitFor({ state: 'attached' })
+  await ann.click('[data-go=start]')
+  await bob.locator('#arcade-seats > div').nth(1).waitFor()
+  await cy.click('#arcade-cheers button')
+  await ann.locator('#arcade-float span').first().waitFor({ state: 'attached' })
+  await cy.screenshot({ path: out + '/watch-phone.png' })
+  const home = bob.context()
+  await bob.close()
+  await ann.locator('#arcade-seats').filter({ hasText: '(bot)' }).waitFor()
+  const back = await a.player('Bob', { query: '?room=' + room, context: home })
+  await back.locator('body.gaming').waitFor({ state: 'attached' })
+  await ann.locator('.places').waitFor({ timeout: 180000 })
+  await ann.screenshot({ path: out + '/results.png' })
+  await ann.click('[data-go=again]')
+  await ann.locator('#arcade-seats > div').nth(1).waitFor({ timeout: 15000 })
+  await ann.keyboard.press('Escape')
+  await ann.click('[data-go=leave]')
+  await ann.locator('#hint').waitFor()
+  assert.deepEqual(a.errors, [])
+  console.log('Invite, join, watch, react, drop, return, rematch and leave passed in real browsers.')
+} finally {
+  await a.close()
+}

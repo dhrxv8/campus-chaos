@@ -30,6 +30,18 @@ Open [localhost:3210](http://localhost:3210) in a current desktop browser with h
 
 For solo play, open **Tempe-Simulator.html** directly or visit [solo mode](http://localhost:3210/?solo). A failed connection or a dropped server also starts a fresh local campus with NPCs. WebGL 2 is the default. A compatibility renderer uses a 2D view if WebGL 2 is unavailable. Browser storage keeps nickname and avatar preferences, plus solo cash, GPA, earned points and wardrobe. The Node host remembers cash, GPA, points and cosmetics using a one-year HttpOnly guest cookie. A second simultaneous tab on the same identity uses a temporary profile. The server never imports a local wallet. A browser may restrict storage for local files.
 
+## People on campus
+
+238 characters live in every room: open, private and solo. The simulation runs in the shared `Game`, so everyone in a room sees the same person say the same line. People who are out of everyone's sight move to wherever players are, so no place stays empty. Buildings and parties fill when somebody walks in.
+
+- **Talk:** press Space beside a named character. They also start conversations, and react to emotes, jumps, fast rides, standing still and being chased.
+- **Regulars:** Moonwalk Guy, Permit Pete, Let's Connect Larry, Content Major Casey, Huss Guy, Nonchalant Nate, Pilates Prophet, Eighth-Year Ethan, Crying Quinn, Professor Unc, Clipboard Chloe, Group Project Gary, Backwards Bailey and Dean Whiskers. All are invented.
+- **Surprises:** the wrong wave, hold the door, the Dean Whiskers stare (Heart or Facepalm earns forgiveness) and the Moonwalk Guy dance ambush. Each reaches a player at most once every ten minutes, and never during a mission.
+- **Shove:** X, or the Shove button on touch. The person flops, complains and gets up, and somebody nearby comments. Rude people come back for you on the second shove and most others on the third. Six shoves in 25 seconds bring security. Two characters cannot be knocked over. Players cannot shove each other, and nobody can be shoved during a mission.
+- **The lost tour:** Backwards Bailey leads seven visitors between buildings and gets the facts wrong. Shove one, sprint through or ride through to scatter them. They regroup in about half a minute.
+
+Jokes are in `client/core/npc-cast.js`. Behaviour is in `client/core/npcs.js`, `shove.js` and `tour.js`. A fall is only a start time and a direction in the game state. `client/three/flop.js` turns that into movement for any body: it tips a wrapper group and bends `shoulder1`, `elbow1`, `hip1`, `knee1` and their `-1` partners when the model has them. A new private place needs its zone added to `livable` there to get people. Set `g.aura` in `Game` to connect rewards to the aura score.
+
 ## Story and characters
 
 The title screen opens on Old Main, where the fictional President Max Sterling gives a 42-second welcome speech. **Skip intro** or Esc goes straight to character select, and an invite link always starts there. **Play story** runs a five-step tutorial the first time, then starts chapter 1. The mission clock starts after the tutorial. **Free roam** skips both.
@@ -154,6 +166,16 @@ Tour followers move toward the guide until they steer, enter a different room or
 
 Crews take up to six players. Each mission can also be completed alone. Start the crew before collecting the first objective. The race has a nine-second join window.
 
+**Missions for friends** wait in a lobby until the host presses Space, and classmates fill empty spots, so each one also works alone.
+
+| Mission | Players | What to do |
+| --- | --- | --- |
+| Couch Commute | 2–4 | E grabs a corner, and it takes someone at each end. Push the same way: pulling apart costs grip, and pushing the ends opposite ways turns it. Space braces for scooters, lifts on the stairs when everyone presses together, and shoves at the door while the couch is tipped. |
+| Group Project | 4–6 | Stand at a desk and press Space to add slides. Nobody can do two in a row at one desk. One secret freeloader types but adds nothing. After the deck or four minutes, vote with 1–5. |
+| Totally Real Campus Tour | 2–6 | The guide picks a fact with 1–3 while the visitors look away. Everyone else makes it true on the gold ring as they turn. The guide can stall twice. The guide changes at every stop. |
+
+`carry.js` is the shared carrying. Make an object with `load`, hand out corners with `grab`, and call `haul` each tick. `crew.js` has the lobby, classmates and the panel. Panel text comes from the server. The freeloader's identity is only sent to the freeloader until the reveal. `moment` in `crew.js` is the one place these missions report aura.
+
 | Mission | How to finish |
 | --- | --- |
 | Be On Time | Reach the outside of Lecture Hall before roll call. |
@@ -232,6 +254,12 @@ For a coturn host, enable `use-auth-secret`, set `static-auth-secret` to the sam
 | server/hub.js and server/voice.js | Instance allocation, moderation, voice edge selection and signaling. |
 | client/voice.js and audio.js | Web Audio routing, microphone controls, synthesized music and DJ banter. |
 
+### Bucket list, place cards and weather
+
+- `client/core/bucket.js` holds the list. Each entry has an id, a group, its text, its points and one rule. Points only add up, and `level(player)` turns them into a level that never falls. The same points are paid once as aura where aura is present.
+- `client/core/facts.js` holds the place cards. Lines that start with `!` are true and need a source in `docs/FACTS.md`.
+- `server/weather.js` reads Tempe's weather, `client/core/weather.js` holds the jokes, `client/three/weather.js` changes the sky. Start the server with `WEATHER=off` to play without it, or with `WEATHER='{"f":112,"cloud":0,"text":"Sunny"}'` to pretend. `cloud` runs from 0 to 1 and `rain` from 0 to 3.
+
 ### Verification commands
 
 ```sh
@@ -251,3 +279,11 @@ Unofficial fan project, not affiliated with Arizona State University.
 Outlines and streets: OpenStreetMap contributors (ODbL). Ground and roof heights: USGS lidar (public domain). Ground cover and tree positions: USDA NAIP aerial photo, June 2025 (public domain). Building fronts were modelled by eye from photos, which are not included as textures. [docs/BUILDINGS.md](docs/BUILDINGS.md) lists which buildings are matched, approximate or generic; `node tools/building-list.js` rewrites it. The photos in `docs/screens/real-vs-game.jpg` keep the Creative Commons licences printed under them.
 
 This is a fan project and is not affiliated with Arizona State University.
+## Phone extras
+
+- Camera: open it from the phone. Photos and silent 15-second clips stay in the browser (IndexedDB) until saved.
+- House of the month: `client/core/houses.js` (invented chapters from `client/geo/names.js`) and `server/ballot.js`. One vote per guest per month, stored in `data/houses.json`.
+- Web pages: `/yap`, `/yap/<id>` and `/rankings` (`server/pages.js`). Only yaps shared from the open campus appear, for 30 days. The pages answer only on this computer unless the server runs with `PUBLIC_PAGES=1`.
+- Campus surprises: `client/core/surprises.js`, with every line in `surprise-lines.js`. One surprise per player every ten minutes, never during a match or a mission. The library's shush meter (`client/library.js`) reads the microphone level on the player's own device and only ever sends "that was loud". Helium boba raises the pitch on the listener's side, so voice calls are unchanged.
+- `node tests/voice-live.js` checks voice chat and its effects with two real browsers and fake microphones.
+- `node tests/phone-live.js` plays the phone with three real browser clients.

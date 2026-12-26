@@ -139,7 +139,7 @@ export function paving(canvas) {
      float own=fract(sin(dot(cell,vec2(12.9898,78.233)))*43758.5453)-.5;
      vec3 dust=clamp((stone-vec3(.52,.38,.27))*.34+1.,vec3(.8),vec3(1.16));
      vec3 base=diffuseColor.rgb*dust;
-     base=mix(base,mix(base,vec3(dot(base,vec3(.33)))*vec3(1.1,1.02,.9),.45)*(1.04+own*.1)*(1.-round*.04)*(1.-seam*.3),paved*(1.-brick));
+     base=mix(base,mix(base,vec3(dot(base,vec3(.33)))*vec3(1.24,1.05,.8),.55)*(1.04+own*.1)*(1.-round*.04)*(1.-seam*.18),paved*(1.-brick));
      if(brick>.01){
        vec2 b=vMapUv*64./vec2(.2,.1);b.x+=.5*mod(floor(b.y),2.);
        vec2 id=floor(b),e=abs(fract(b)-.5),w=fwidth(b);float seen=1.-smoothstep(.3,.9,max(w.x,w.y));
@@ -155,7 +155,7 @@ export function paving(canvas) {
        base*=mix(vec3(1.),pebble,loose*fine);
      }
      float mow=.94+.16*(wide.g-.4)+grain*.22;
-     vec3 turf=mix(vec3(.088,.15,.036),vec3(.135,.19,.05),smoothstep(.3,.62,wide.g))*mow*mix(vec3(1.),blades*vec3(2.5,1.9,2.6)+.32,.42);
+     vec3 turf=mix(vec3(.116,.186,.05),vec3(.172,.232,.066),smoothstep(.3,.62,wide.g))*mow*mix(vec3(1.),blades*vec3(2.5,1.9,2.6)+.32,.42);
      diffuseColor.rgb=mix(base,turf,lawn);
    `,
       )
