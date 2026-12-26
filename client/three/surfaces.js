@@ -106,6 +106,28 @@ export function bays(tex, style) {
 // albedo independently, anchored in metres across tile borders.
 // Pink evening light turns grass almost black, so lawns get a little of their own colour back.
 export const dusk = { value: 0 }
+// What the drawn ground colours mean, for the near tiles and the far sheet alike.
+export const groundKinds = `
+// Asphalt is the only grey ground: cool, dark and a little worn.
+float tarmac(vec3 c){
+  float hue=(c.r-c.b)/max(c.r,.001);
+  return step(0.,hue)*(1.-smoothstep(.17,.23,hue))*(1.-smoothstep(.34,.42,c.r));
+}
+vec3 worn(vec3 c){return vec3(.4,.405,.43)*(.45*c.r+.09);}
+#ifdef USE_FOG
+// Steep natural ground is weathered rock: warm browns in tilted bands with darker clefts.
+vec4 cliff(vec3 c){
+  vec3 at=cameraPosition+vAir;float lean=1.-inverseTransformDirection(normalize(vNormal),viewMatrix).y;
+  float crag=smoothstep(.03,.12,lean+(wetNoise(at.xz*.09)-.5)*.07)*smoothstep(4.,11.,at.y)*step(.02,c.r-c.b);
+  if(crag<.01)return vec4(0.);
+  float bend=wetNoise(at.xz*.05)*6.+wetNoise(at.xz*.4)*.7,tilt=at.y+at.x*.18;
+  float band=wetNoise(vec2(tilt*.9+bend,3.))*.65+wetNoise(vec2(tilt*3.1+bend*2.,9.))*.35;
+  float lump=wetNoise(at.xz*.7)*.5+wetNoise(at.xz*2.3)*.3+wetNoise(at.xz*7.)*.2;
+  vec3 tone=mix(vec3(.2,.105,.066),vec3(.44,.27,.17),smoothstep(.25,.75,band*.32+lump*.68));
+  return vec4(tone*(.72+.56*lump),crag*(.55+.4*smoothstep(.3,.6,lump)));
+}
+#endif
+`
 export function paving(canvas) {
   const m = new T.MeshStandardMaterial({ map: canvas, roughness: 0.88 })
   const [, , aggregate, grass] = textures()
@@ -115,7 +137,7 @@ export function paving(canvas) {
     shader.uniforms.dusk = dusk
     shader.fragmentShader =
       'uniform float dusk;uniform sampler2D aggregateMap; uniform sampler2D grassMap;\n' +
-      shader.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vec3(.75,1.,.7)*dusk*lawn*.34;').replace(
+      shader.fragmentShader.replace('void main() {', groundKinds + 'void main() {').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vec3(.75,1.,.7)*dusk*lawn*.34;').replace(
         '#include <map_fragment>',
         `
      #include <map_fragment>
@@ -137,16 +159,14 @@ export function paving(canvas) {
      vec2 cut=smoothstep(vec2(.488)-px,vec2(.494),gap),lip=smoothstep(vec2(.47)-px,vec2(.486),gap);
      float seam=max(cut.x,cut.y)*near,round=max(lip.x,lip.y)*near;
      float own=fract(sin(dot(cell,vec2(12.9898,78.233)))*43758.5453)-.5;
-     // Asphalt is the only grey ground: cool, dark and a little worn, with paler stones in it.
-     float hue=(diffuseColor.r-diffuseColor.b)/max(diffuseColor.r,.001);
-     float tar=(1.-lawn)*step(0.,hue)*(1.-smoothstep(.17,.23,hue))*(1.-smoothstep(.34,.42,diffuseColor.r));
+     float tar=tarmac(diffuseColor.rgb)*(1.-lawn);
      paved*=1.-tar;
      vec3 dust=clamp((stone-vec3(.52,.38,.27))*.34+1.,vec3(.8),vec3(1.16));
      vec3 base=diffuseColor.rgb*dust;
      base=mix(base,mix(base,vec3(dot(base,vec3(.33)))*vec3(1.24,1.05,.8),.55)*(1.04+own*.1)*(1.-round*.04)*(1.-seam*.18),paved*(1.-brick));
      if(tar>.01){
-       float worn=.86+.5*(texture2D(grassMap,vMapUv*1.7+.6).g-.3)+.25*(wide.g-.4);
-       base=mix(base,vec3(.4,.405,.43)*(.45*diffuseColor.r+.09)*worn*(1.+grain*.55),tar);
+       float age=.86+.5*(texture2D(grassMap,vMapUv*1.7+.6).g-.3)+.25*(wide.g-.4);
+       base=mix(base,worn(diffuseColor.rgb)*age*(1.+grain*.55),tar);
      }
      if(brick>.01){
        vec2 b=vMapUv*64./vec2(.2,.1);b.x+=.5*mod(floor(b.y),2.);
@@ -162,16 +182,9 @@ export function paving(canvas) {
        vec3 pebble=mix(vec3(.8,.76,.72),vec3(1.2,1.15,1.1),tone)*(1.08-.34*smoothstep(.3,.7,best));
        base*=mix(vec3(1.),pebble,loose*fine);
      }
-     // Steep natural ground is weathered rock: warm browns in tilted bands with darker clefts.
 #ifdef USE_FOG
-     vec3 at=cameraPosition+vAir;float lean=1.-inverseTransformDirection(normalize(vNormal),viewMatrix).y;
-     float crag=smoothstep(.03,.12,lean+(wetNoise(at.xz*.09)-.5)*.07)*(1.-lawn)*(1.-tar)*smoothstep(4.,11.,at.y)*step(.02,diffuseColor.r-diffuseColor.b);
-     if(crag>.01){
-       float bend=wetNoise(at.xz*.05)*6.+wetNoise(at.xz*.4)*.7,band=wetNoise(vec2((at.y+at.x*.18)*.9+bend,3.))*.65+wetNoise(vec2((at.y+at.x*.18)*3.1+bend*2.,9.))*.35;
-       float lump=wetNoise(at.xz*.7)*.5+wetNoise(at.xz*2.3)*.3+wetNoise(at.xz*7.)*.2;
-       vec3 stoneTone=mix(vec3(.2,.105,.066),vec3(.44,.27,.17),smoothstep(.25,.75,band*.55+lump*.45));
-       base=mix(base,stoneTone*(.72+.56*lump)*(1.+grain*.6),crag*(.55+.4*smoothstep(.3,.6,lump)));
-     }
+     vec4 stony=cliff(diffuseColor.rgb);
+     base=mix(base,stony.rgb*(1.+grain*.6),stony.a*(1.-lawn)*(1.-tar));
 #endif
      float mow=.94+.16*(wide.g-.4)+grain*.22;
      vec3 turf=mix(vec3(.116,.186,.05),vec3(.172,.232,.066),smoothstep(.3,.62,wide.g))*mow*mix(vec3(1.),blades*vec3(2.5,1.9,2.6)+.32,.42);

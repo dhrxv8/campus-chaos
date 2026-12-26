@@ -6,14 +6,15 @@ import { wet } from './weather.js'
 // samples: MSAA on the HDR image. ao: strength. taps: occlusion samples.
 // contact: screen-space shadow steps toward the sun. blooms: glow levels.
 // shafts: light shafts when the sun is on screen.
+// far: how many metres you can see. haze: how thick the air is, so that the end of the view is never sharp.
 export const presets = {
-  low: { pixels: 1280 * 720, shadows: 1024, far: 198, ao: 0, bloom: 0 },
+  low: { pixels: 1280 * 720, shadows: 1024, far: 198, haze: 0.009, ao: 0, bloom: 0 },
   medium: {
-    pixels: 1920 * 1080, shadows: 1280, far: 266, ao: 0.85, bloom: 0.05,
+    pixels: 1920 * 1080, shadows: 1280, far: 460, haze: 0.0044, ao: 0.85, bloom: 0.05,
     samples: 4, taps: 6, contact: 0, blooms: 4, shafts: 0, sharpen: 0.16,
   },
   high: {
-    pixels: 1920 * 1080, shadows: 1536, far: 288, ao: 1, bloom: 0.06,
+    pixels: 1920 * 1080, shadows: 1536, far: 920, haze: 0.0026, ao: 1, bloom: 0.06,
     samples: 4, taps: 10, contact: 8, blooms: 5, shafts: 0.5, sharpen: 0.2,
   },
 }

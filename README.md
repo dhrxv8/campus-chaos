@@ -63,9 +63,9 @@ Open **Graphics** on the title screen or from Esc. High is the default on comput
 
 | Setting | Internal budget at 16∶9 | Shadow maps | Finishing |
 | --- | --- | --- | --- |
-| Low | 1280 × 720 | Two 1024² maps | Direct rendering with native antialiasing and tone mapping |
-| Medium | 1920 × 1080 | Two 1280² maps | Depth-based ambient occlusion, quarter-resolution bloom, directional edge smoothing and filmic grading |
-| High | 1920 × 1080 | Two 1536² maps | Longer view and shadow distance, stronger occlusion and bloom |
+| Low | 1280 × 720 | Two 1024² maps | View to about 200 metres. Direct rendering with native antialiasing and tone mapping |
+| Medium | 1920 × 1080 | Two 1280² maps | View to about 460 metres. Depth-based ambient occlusion, quarter-resolution bloom, directional edge smoothing and filmic grading |
+| High | 1920 × 1080 | Two 1536² maps | View to about 920 metres. Longer view and shadow distance, stronger occlusion and bloom |
 
 **Try the block.** Explore Tempe opens the existing landmark tour. Compare views 1, 2, 3 and 5. Enter campus and face north with H. Sprint on Palm Walk and press F near a bench. Start a dance with 2, then watch the transition back to idle. From spawn, the cart and delivery car are southeast at East Orange Street. Drive with WASD, release the throttle to coast, and hold Shift to brake. R switches the radio. Turn sound on before listening for wheel noise and engine pitch. To see the south entrance of Hayden Library, west patio of the Memorial Union or north steps of Old Main, use B and choose the destination.
 

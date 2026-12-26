@@ -740,7 +740,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
     sun.target.position.copy(focus)
     sun.position.copy(focus).add(lightDir)
     const haze = new T.Color(0xd8e1e6).lerp(new T.Color(0xffb47e), warm)
-    scene.fog.density = shot?.eye[1] > 16 ? 0.00275 : quality === 'low' ? 0.009 : 0.0064
+    scene.fog.density = Math.min(shot?.eye[1] > 16 ? 0.00275 : 1, presets[quality].haze)
     weather.tick(state?.weather, dt, t, camera, !insideRoom && !!p)
     scene.fog.density *= weather.haze()
     scene.fog.color.set(0x1b2035).lerp(haze, brightness)

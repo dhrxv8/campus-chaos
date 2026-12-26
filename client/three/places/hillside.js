@@ -49,14 +49,14 @@ export function build(root, { elevation }) {
   ]
   const [x0, z0, x1, z1] = BOX, w = (x1 - x0) / CELLS, h = (z1 - z0) / CELLS, cells = [], rand = rng(4127)
   for (let i = 0; i < CELLS * CELLS; i++) cells.push({ x: x0 + (i % CELLS + 0.5) * w, z: z0 + (Math.floor(i / CELLS) + 0.5) * h, rows: kinds.map(() => []) })
-  for (let i = 0; i < 9000; i++) {
+  for (let i = 0; i < 11000; i++) {
     const x = x0 + rand() * (x1 - x0), z = z0 + rand() * (z1 - z0), pick = rand(), size = rand(), turn = rand() * 6.283, y = elevation(x, z)
     if (y < 5) continue
     const gx = elevation(x + 1.5, z) - elevation(x - 1.5, z), gz = elevation(x, z + 1.5) - elevation(x, z - 1.5), steep = Math.hypot(gx, gz) / 3
     // Rocks gather in outcrops on the steep parts, scrub in the hollows between them.
     const crag = Math.sin(x * 0.11 + Math.sin(z * 0.07) * 2) + Math.cos(z * 0.13 + x * 0.03) + steep * 3.4, stone = crag > 1.15
     if (pick > (stone ? 0.8 : 0.5) || coverAt(x, z) === 1 || onPath(x, z, 1.1) || blocked({ x, y: z })) continue
-    const kind = stone && pick < 0.52 ? (turn > 3 ? 0 : 1) : pick < 0.3 ? 2 : 3, big = kind < 2 ? 0.25 + size ** 3 * 1.7 : 0.38 + size * 0.5
+    const kind = stone && pick < 0.52 ? (turn > 3 ? 0 : 1) : pick < 0.3 ? 2 : 3, big = kind < 2 ? 0.25 + size ** 3 * 1.7 : 0.55 + size * 0.75
     const cell = cells[Math.min(CELLS - 1, Math.floor((x - x0) / w)) + CELLS * Math.min(CELLS - 1, Math.floor((z - z0) / h))]
     cell.rows[kind].push([x, y, z, turn, big, gx / 3, gz / 3])
   }

@@ -369,5 +369,7 @@
 {"id":"gp-lake-night","name":"Town Lake at night","eye":[33.4320549,-111.9404026,2.6],"aim":[33.4326896,-111.9393704,1],"fov":60,"hour":21},
 {"id":"gp-car-saloon","name":"Parked saloon","eye":[33.4249476,-111.9280559,1.5],"aim":[33.4249059,-111.9280195,0.6],"fov":52},
 {"id":"gp-car-suv","name":"Parked suv","eye":[33.4247099,-111.9280105,1.5],"aim":[33.4247527,-111.9279759,0.6],"fov":52},
-{"id":"gp-car-pickup","name":"Parked pickup","eye":[33.4247927,-111.9257951,1.5],"aim":[33.4247617,-111.9258443,0.6],"fov":52}
+{"id":"gp-car-pickup","name":"Parked pickup","eye":[33.4247927,-111.9257951,1.5],"aim":[33.4247617,-111.9258443,0.6],"fov":52},
+{"id":"gp-butte-college","name":"A Mountain from College Avenue","eye":[33.4231938,-111.9353792,1.7],"aim":[33.4282717,-111.9357577,60],"fov":50},
+{"id":"gp-butte-foot","name":"A Mountain from its trail","eye":[33.4263675,-111.9357577,1.7],"aim":[33.4280986,-111.9357577,60],"fov":65}
 ]
