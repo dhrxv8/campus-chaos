@@ -59,7 +59,7 @@ All story text, character looks, perks (`mods`), voice lines, speech timing and 
 
 ## Four-location graphics preview
 
-Open **Graphics** on the title screen or from Esc. Medium is the default. **Show frame rate** adds a live display of the actual rendering dimensions and recent frame rate. Settings persist on that browser. The renderer fits the pixel budget to the viewport and its device pixel ratio. A wide window may have more horizontal pixels and fewer vertical pixels.
+Open **Graphics** on the title screen or from Esc. High is the default on computers and Medium on phones. A computer that cannot keep up steps down one setting by itself, unless the player picked one. **Show frame rate** adds a live display of the actual rendering dimensions and recent frame rate. Settings persist on that browser. The renderer fits the pixel budget to the viewport and its device pixel ratio. A wide window may have more horizontal pixels and fewer vertical pixels.
 
 | Setting | Internal budget at 16∶9 | Shadow maps | Finishing |
 | --- | --- | --- | --- |
