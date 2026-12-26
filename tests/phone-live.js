@@ -10,7 +10,7 @@ for (const sig of ['SIGTERM', 'SIGINT', 'SIGALRM']) process.on(sig, () => { proc
 const step = (t) => console.log('·', t)
 try {
   const url = (await once(proc.stdout, 'data'))[0].toString().match(/http:\/\/localhost:\d+/)[0]
-  browser = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--enable-unsafe-swiftshader', '--use-angle=metal', '--ignore-gpu-blocklist'] })
+  browser = await chromium.launch({ args: ['--mute-audio', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--enable-unsafe-swiftshader', '--use-angle=metal', '--ignore-gpu-blocklist'] })
   const errors = []
   const shot = (p, name) => shots && p.screenshot({ path: shots + '/' + name + '.png' })
   async function join(name, { priv, small, link = url } = {}) {

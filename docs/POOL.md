@@ -5,7 +5,7 @@
 From the repository root, run
 
 ```sh
-npm ci
+cd ~/Downloads/ASU-game/worktrees/codex-pool
 HOST=127.0.0.1 PORT=0 npm start
 ```
 

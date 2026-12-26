@@ -12,7 +12,7 @@ export async function arena({ shots = false } = {}) {
   })
   const base = (await once(proc.stdout, 'data'))[0].toString().match(/http:\/\/localhost:\d+/)[0]
   const browser = await chromium.launch({
-    args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required',
+    args: ['--mute-audio', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required',
       ...(process.platform === 'darwin' ? ['--use-angle=metal', '--ignore-gpu-blocklist'] : ['--enable-unsafe-swiftshader'])],
   })
   const errors = []

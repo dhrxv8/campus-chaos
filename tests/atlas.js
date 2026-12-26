@@ -8,7 +8,7 @@ mkdirSync(out,{recursive:true})
 const server=createServer((q,r)=>q.url.startsWith('/atlas')?(r.setHeader('Content-Type','text/html'),r.end(readFileSync('tests/atlas.html'))):respond(q,r))
 await new Promise(d=>server.listen(0,'127.0.0.1',d))
 const shots=JSON.parse(readFileSync('tests/atlas-views.json','utf8')).filter(s=>!only||only.test(s.id))
-const browser=await chromium.launch({channel:'chrome',headless:true,args:['--use-angle=metal','--enable-gpu','--ignore-gpu-blocklist']})
+const browser=await chromium.launch({channel:'chrome',headless:true,args:['--mute-audio', '--use-angle=metal','--enable-gpu','--ignore-gpu-blocklist']})
 try{
  const page=await browser.newPage({viewport:{width:1600,height:900}})
  page.on('pageerror',e=>console.log('PAGE ERROR',e.message))

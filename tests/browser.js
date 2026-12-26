@@ -18,6 +18,7 @@ try {
   const url = started[0].toString().match(/http:\/\/localhost:\d+/)[0]
   browser = await chromium.launch({
     args: [
+      '--mute-audio',
       '--use-fake-device-for-media-stream',
       '--use-fake-ui-for-media-stream',
       // Software rendering is too slow for the timed walk, so use the GPU on a Mac.
