@@ -43,6 +43,15 @@ export const css = `
 #arcade .opt{display:flex;gap:6px;align-items:center;margin-top:8px}#arcade .opt span{margin-right:auto}#arcade .opt .on{background:var(--mint);color:#10291f}
 #arcade .fine,#arcade .rule,#arcade .wait{color:var(--muted)}#arcade .verdict{text-align:center}#arcade .verdict h2{font-size:32px;color:var(--gold)}#arcade .verdict small{color:var(--muted)}
 #arcade-invite{position:absolute;top:84px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:#1b1328f5;border-radius:14px;padding:10px 12px 10px 18px;pointer-events:auto;box-shadow:0 12px 40px #0009;width:max-content;max-width:94vw}
+/* The same cream cards as the rest of the game. Whatever floats over a match stays dark wine. */
+#arcade-panel,#arcade-invite{--cream:#4a1024;--muted:#76505a;color:#4a1024;background:#fff6e6;border-radius:28px;box-shadow:0 8px 0 #d9b98c,0 28px 70px #1c081480;scrollbar-color:#dcc3a2 transparent}
+#arcade-invite{border-radius:22px}#arcade-panel h2{color:#7d1532;font-weight:800}
+#arcade :is(#arcade-panel,#arcade-invite) button{background:#f3e2c9;color:#5a1630;border-radius:999px;font-weight:700;box-shadow:0 3px 0 #dcc3a2}
+#arcade :is(#arcade-panel,#arcade-invite) .hot{background:#ffc02e;color:#4a0d22;box-shadow:0 4px 0 #d98a16}
+#arcade #arcade-panel .x{background:#7d1532;color:#fff6e2;box-shadow:none}#arcade #arcade-panel .opt .on{background:#7d1532;color:#fff6e2}
+#arcade .cards article,#arcade .seats li,#arcade .places li{background:#fffbf2;border:2px solid #f0dcbc;border-radius:18px}#arcade .cards .art{margin:0 -14px 12px}
+#arcade .places .won{background:#ffe7ac;border-color:#ffc02e}#arcade .places em,#arcade .verdict h2{color:#9c2342}
+#arcade-seats>div,#arcade-seats .x{background:#351327e0}#arcade-cheers button{background:#351327c4}
 @media(max-width:760px){#arcade .cards{grid-template-columns:1fr}#arcade .cards article{display:grid;grid-template-columns:96px 1fr;column-gap:12px;padding:0 12px 12px 0}#arcade .cards .art{grid-row:1/4;margin:0;height:100%}#arcade .cards h3{margin-top:10px}#arcade-panel.lobby{left:50%;top:auto;bottom:calc(64px + env(safe-area-inset-bottom));transform:translateX(-50%);max-height:58dvh}#arcade-seats b{flex:none;max-width:58px}#arcade-seats small{display:none}#arcade-seats{gap:4px}#arcade-seats>div{padding-right:8px}#arcade-cheers button{width:38px;min-height:38px}#arcade-panel.done{max-height:56dvh}}
 @media(max-width:1000px){#arcade-panel.done{bottom:calc(64px + env(safe-area-inset-bottom));max-height:62dvh}}
 @media(prefers-reduced-motion:reduce){#arcade-float span,#arcade-panel.done{animation-duration:.01s}}

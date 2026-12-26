@@ -1235,40 +1235,41 @@ kbd {
 #performance{position:fixed;bottom:21px;left:50%;transform:translateX(-50%);font:600 12px monospace;background:#120e16bb;color:#f1faff;padding:4px 10px;z-index:9;border-radius:4px}.flat [data-do="graphics"]{display:none}
 
 /* The moving scene stays sharp underneath the in-game display. */
-.three #game { font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; }
+.three #game { font-family: ui-rounded,'SF Pro Rounded','Arial Rounded MT Bold',Nunito,'Segoe UI',Arial,sans-serif; }
 .three #game :is(.dark,nav button,#hint) {
   backdrop-filter: none;
-  background: linear-gradient(110deg,#141922e8,#111521c9);
-  border: 1px solid #ece8ed35;
-  border-radius: 6px;
-  box-shadow: 0 4px 18px #12091530;
-  color:#fff;
+  background: #351327e6;
+  border: 0;
+  border-radius: 18px;
+  box-shadow: 0 5px 16px #1c08143d;
+  color:#fff8ea;
 }
-.three #game nav button:hover,.three #game #voice.live { background:#7a193a; border-color:#f7ba44; }
-.three #game nav button { font-size:14px; font-weight:600; padding:10px 12px; gap:8px }
+.three #game nav button { border-radius:999px; transition:transform .16s cubic-bezier(.3,1.7,.5,1),background .16s }
+.three #game nav button:hover,.three #game #voice.live { background:#8c1d40; filter:none }
+.three #game nav button { font-size:14px; font-weight:700; padding:10px 14px; gap:8px }
 .three #game nav{gap:5px}
-.three #hint kbd { background:#f7f3e7; color:#161716; box-shadow:none; font:bold 13px Arial; }
+.three #hint kbd { background:#fff3dc; color:#5a1630; box-shadow:0 2px 0 #cda878; border-radius:7px; font:800 13px ui-rounded,'SF Pro Rounded','Arial Rounded MT Bold',Nunito,'Segoe UI',Arial,sans-serif; }
 .three #game #stats{font-size:12px;gap:7px 18px;padding:13px 16px;font-weight:600;font-variant-numeric:tabular-nums}
-.three #stats strong{font:800 18px -apple-system,BlinkMacSystemFont,Arial,sans-serif}
+.three #stats strong{font:800 18px ui-rounded,'SF Pro Rounded','Arial Rounded MT Bold',Nunito,'Segoe UI',Arial,sans-serif}
 .three #stats strong:first-child{color:#fff}
 .three #stats b{color:#ffd360;font-size:15px;letter-spacing:.055em;text-align:right}
-.three #stats .track{width:55px;height:5px;border-radius:2px;overflow:hidden;background:#fff2}
+.three #stats .track{width:55px;height:8px;border-radius:9px;overflow:hidden;background:#fff2}
 .three #location { font-size:12px; letter-spacing:.015em; font-weight:600; line-height:1.35 }
 .three #radar{image-rendering:auto}
-.three #game #quest{border-left:3px solid #ffc446;font-size:14px}
+.three #game #quest{border-left:5px solid #ffc446;font-size:14px}
 .three #quest b{color:#ffd360}
 #speed{position:absolute;right:24px;bottom:96px;font:italic 800 45px/1 -apple-system,Arial,sans-serif;text-shadow:0 1px 8px #000a;color:white;font-variant-numeric:tabular-nums}
 #speed small{font:800 14px Arial;color:#ffe3a2}
 @media (min-width:1060px) and (min-height:560px) and (pointer:fine) {
   .three #game header{inset:22px 24px auto}
-  .three #game #mini{bottom:36px;left:24px;right:auto;max-width:234px;padding:6px 6px 9px;gap:8px}
-  .three #radar{width:220px;height:141px;border-radius:4px}
+  .three #game #mini{bottom:36px;left:24px;right:auto;max-width:234px;padding:7px 7px 9px;gap:8px}
+  .three #radar{width:220px;height:141px;border-radius:13px}
   .three #game #hint{bottom:36px;width:max-content;max-width:min(40vw,calc(100vw - 820px));font-size:14px;line-height:1.7}
   .three #game #quest{top:165px;left:24px}
   .three #comms,.three #chatbox,.three #feed{right:24px;left:auto}
   .three #chatbox, .three #comms{bottom:36px}
   .three #feed{bottom:150px;text-align:right}
-  .three #feed p{background:#151824de;color:#fff}
+  .three #feed p{background:#351327de;color:#fff8ea;border-radius:14px}
   .three #game #event{right:24px;top:82px;color:#ffdf91}
 }
 @media(max-width:1059px),(pointer:coarse){
@@ -1424,7 +1425,7 @@ body:has(#crew:not([hidden])) #toast{top:23%}
 #card b{font-size:21px;line-height:1.15;color:#ffd360;text-wrap:balance}
 #card p{color:#fff;font-size:15px;line-height:1.4;text-wrap:pretty}
 #card em{font-style:normal;font-size:12px;color:#d9d3dd}
-.three #game #card{background:#161a24f2}
+.three #game #card{background:#351327f5}
 .three #game #card.bucket{background:#0f3a30f5;border-color:#68ebbd}
 .three #game #card.bucket b{color:#a5f5d5}
 body:has(#card:not([hidden])) #toast{top:300px}

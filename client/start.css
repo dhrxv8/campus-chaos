@@ -87,3 +87,40 @@ body.three #campusPick label{border-color:#4a102433;background:#f3e2c6;color:#4a
 body.three #campusPick small{color:#76505a}
 body.three #campusPick label:has(:checked){border-color:#d99a10;background:#ffdf8f}
 body.three #campusPick b,body.three #campusPick small{display:block}
+
+/* In the game: the same warm paper cards and rounded type as the start screen. Panels over the
+   campus are dark wine so they never fight the picture; menus that stop play are cream. */
+body.three :is(#dialog,#toast,#ping){font-family:ui-rounded,'SF Pro Rounded','Arial Rounded MT Bold',Nunito,'Segoe UI',Arial,sans-serif}
+body.three #toast{background:#351327f0;color:#ffd36a;border-radius:20px;box-shadow:0 6px 18px #1c081438;font-weight:700}
+body.three #chatbox :is(input,select,button){border-radius:999px;border:0;background:#fff6e6;color:#4a1024}
+body.three #chatbox input::placeholder{color:#8a6a62}
+body.three #chatbox button{background:#ffc02e}
+body.three #dialog{--cream:#4a1024;--muted:#76505a;--gold:#9c2342;--soft:#f3e2c9;--edge:#dcc3a2;color-scheme:light;background:#fff6e6;color:#4a1024;border:0;border-radius:28px;box-shadow:0 10px 0 #d9b98c,0 34px 80px #1c081480;padding:26px;scrollbar-color:#dcc3a2 transparent}
+body.three #dialog::backdrop{background:#2a0f1e7a;backdrop-filter:blur(5px) saturate(1.1)}
+body.three #dialog[open]{animation:pop .24s cubic-bezier(.3,1.5,.5,1)}
+@keyframes pop{from{opacity:0;transform:translateY(18px) scale(.95)}}
+@media (prefers-reduced-motion:reduce){body.three #dialog[open]{animation:none}}
+body.three #dialog h2{font-weight:800;font-size:27px;color:#7d1532;letter-spacing:-.01em}
+body.three #dialog button{background:#f3e2c9;color:#5a1630;border:0;border-radius:999px;font-weight:700;box-shadow:0 3px 0 #dcc3a2;transition:transform .16s cubic-bezier(.3,1.7,.5,1),background .16s}
+body.three #dialog button:hover{background:#ffe9bd;filter:none}
+body.three #dialog button:active{transform:translateY(2px);box-shadow:0 1px 0 #dcc3a2}
+body.three #dialog button svg{color:#9c2342}
+body.three #dialog .primary{background:#ffc02e;color:#4a0d22;box-shadow:0 4px 0 #d98a16;font-weight:800}
+body.three #dialog .primary:hover{background:#ffcd54}
+body.three #dialog>[data-do=close]{background:#7d1532;color:#fff6e2;box-shadow:none;width:38px;height:38px;font-size:22px}
+body.three #dialog .tile{background:#fffbf2;border:2px solid #f0dcbc;border-radius:20px;padding:16px}
+body.three #dialog :is(input:not([type=range],[type=checkbox],[type=radio]),select,textarea){background:#fff;color:#3a0c1c;border:2px solid #dcc3a2;border-radius:14px;box-shadow:none}
+body.three #dialog input::placeholder{color:#8a6a62}
+body.three #dialog kbd{background:#7d1532;color:#fff6e2;box-shadow:none;border-radius:7px;font-family:inherit}
+body.three #dialog canvas{border-radius:16px}
+body.three #dialog .chapter-tag{color:#9c2342;font-size:13px}
+body.three #dialog .guidance{color:#76505a;font-size:13px}
+body.three #dialog .level strong{color:#7d1532}
+body.three #dialog .level div{height:12px;border-radius:9px;background:#f0dcbc}
+body.three #dialog .level i{border-radius:9px;background:#ffc02e}
+body.three #dialog .goal{border-color:#ecd8b6}
+body.three #dialog .goal>i{border-color:#d3b48f;border-radius:7px}
+body.three #dialog .goal em{color:#9c5a00}
+body.three #dialog .goal.done>i{background:#2f8f63;border-color:#2f8f63;color:#fff}
+body.three #dialog .goal small{opacity:1;color:#76505a}
+body.three #dialog .tabs .on{background:#7d1532;color:#fff6e2}
