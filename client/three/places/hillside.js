@@ -1,11 +1,10 @@
 // A Mountain from afar and up close: weathered boulders, ledges and low desert scrub over the whole
-// butte. Where each one stands is a seeded guess. Rendering only, nothing here blocks the way.
+// butte. geo/boulders.js says where each one stands, which is a seeded guess.
 import * as T from 'three'
 import { rng } from '../../core/config.js'
-import { onPath } from '../../geo/cartography.js'
-import { blocked } from '../../geo/navigation.js'
+import { butte, hillside, stretch } from '../../geo/boulders.js'
 
-const BOX = [528, 372, 900, 652], CELLS = 4
+const CELLS = 4
 function boulder(seed) {
   const g = new T.IcosahedronGeometry(1, 2), p = g.attributes.position, v = new T.Vector3(), c = [], tone = new T.Color(), r = rng(seed)
   // Cut by a few flat planes, as split rock is, then softened by the round start.
@@ -39,7 +38,7 @@ function scrub(seed, leaves) {
   g.normalizeNormals()
   return g
 }
-export function build(root, { elevation }) {
+export function build(root) {
   const rock = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), leaf = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: T.DoubleSide })
   const kinds = [
     { g: boulder(3), m: rock, tones: [0x8a5a43, 0x9b6a4e, 0x7a4d3c, 0xa67a5c] },
@@ -47,18 +46,11 @@ export function build(root, { elevation }) {
     { g: scrub(5, 90), m: leaf, tones: [0x6f7d3e, 0x7f8a4b, 0x5e6e38, 0x8c8f52] }, // creosote
     { g: scrub(9, 70), m: leaf, tones: [0x9aa07a, 0xa8a986, 0xc3a93f, 0x8b956f] }, // brittlebush, some in flower
   ]
-  const [x0, z0, x1, z1] = BOX, w = (x1 - x0) / CELLS, h = (z1 - z0) / CELLS, cells = [], rand = rng(4127)
+  const [x0, z0, x1, z1] = butte, w = (x1 - x0) / CELLS, h = (z1 - z0) / CELLS, cells = []
   for (let i = 0; i < CELLS * CELLS; i++) cells.push({ x: x0 + (i % CELLS + 0.5) * w, z: z0 + (Math.floor(i / CELLS) + 0.5) * h, rows: kinds.map(() => []) })
-  for (let i = 0; i < 11000; i++) {
-    const x = x0 + rand() * (x1 - x0), z = z0 + rand() * (z1 - z0), pick = rand(), size = rand(), turn = rand() * 6.283, y = elevation(x, z)
-    if (y < 5) continue
-    const gx = elevation(x + 1.5, z) - elevation(x - 1.5, z), gz = elevation(x, z + 1.5) - elevation(x, z - 1.5), steep = Math.hypot(gx, gz) / 3
-    // Rocks gather in outcrops on the steep parts, scrub in the hollows between them.
-    const crag = Math.sin(x * 0.11 + Math.sin(z * 0.07) * 2) + Math.cos(z * 0.13 + x * 0.03) + steep * 3.4, stone = crag > 1.15
-    if (pick > (stone ? 0.8 : 0.5) || blocked({ x, y: z }) || onPath(x, z, 1.1)) continue
-    const kind = stone && pick < 0.52 ? (turn > 3 ? 0 : 1) : pick < 0.3 ? 2 : 3, big = kind < 2 ? 0.25 + size ** 3 * 1.7 : 0.55 + size * 0.75
+  for (const [kind, x, z, y, turn, size, gx, gz] of hillside) {
     const cell = cells[Math.min(CELLS - 1, Math.floor((x - x0) / w)) + CELLS * Math.min(CELLS - 1, Math.floor((z - z0) / h))]
-    cell.rows[kind].push([x, y, z, turn, big, gx / 3, gz / 3])
+    cell.rows[kind].push([x, y, z, turn, size, gx, gz])
   }
   const o = new T.Object3D(), tint = new T.Color()
   for (const cell of cells) {
@@ -69,7 +61,7 @@ export function build(root, { elevation }) {
       rows.forEach(([x, y, z, turn, s, gx, gz], i) => {
         o.position.set(x, y - (k < 2 ? s * 0.22 : 0.03), z)
         o.rotation.set(gz * 0.6, turn, -gx * 0.6)
-        k < 2 ? o.scale.set(s * (0.9 + 0.5 * Math.abs(Math.sin(turn * 3))), s * 0.68, s) : o.scale.set(s, s * 0.86, s)
+        k < 2 ? o.scale.set(s * stretch(turn), s * 0.68, s) : o.scale.set(s, s * 0.86, s)
         o.updateMatrix(); mesh.setMatrixAt(i, o.matrix); mesh.setColorAt(i, tint.setHex(tones[i % tones.length]))
       })
       mesh.name = 'Butte ' + (k < 2 ? 'rocks' : 'scrub'); mesh.receiveShadow = true; mesh.castShadow = false; mesh.computeBoundingSphere(); root.add(mesh)
