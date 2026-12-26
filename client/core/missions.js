@@ -1,3 +1,4 @@
+import { aura } from './aura.js'
 import {safePoint} from '../geo/navigation.js'
 import { TIMERS, dist, clamp, EVENT_INTERVAL, EVENT_TIME, SPEED } from './config.js'
 import { sites } from './world.js'
@@ -164,6 +165,7 @@ function finish(g, r, won) {
       p.gpa = clamp(p.gpa + (r.i === 5 ? 0.25 : 0.1), 0, 4)
       p.vibes = 100
     } else p.vibes = Math.max(0, p.vibes - 8)
+    aura(g, p, ok ? 'mission' : 'flop', { against: String(r.i) })
     const story = p.task.story
     if (ok && story !== undefined && story === p.chapter) p.chapter++
     report(g, p, 'mission', { ok, i: r.i })
@@ -497,7 +499,7 @@ export function missionState(g, p) {
         })
   return {
     props,
-    crew: r?.crew ? crewState(g, r, p) : null,
+    team: r?.crew ? crewState(g, r, p) : null,
     runs,
     race,
     event: g.event,

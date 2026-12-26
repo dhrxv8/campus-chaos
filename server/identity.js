@@ -24,7 +24,7 @@ export function profiles(dir){
  try{db=new Map(JSON.parse(readFileSync(file,'utf8')))}catch(err){if(err.code!=='ENOENT')throw err}
  // The list is changed in place, so keep a copy to compare the next one with.
  const saved=p=>({...values(p),list:structuredClone(p.list)})
- const values=p=>Object.fromEntries(['chapter','look','cash','gpa','score','owned',...Object.keys(closet)].map(k=>[k,p[k]]))
+ const values=p=>Object.fromEntries(['chapter','look','cash','gpa','score','aura','owned',...Object.keys(closet)].map(k=>[k,p[k]]))
  function commit(id,p){
    const data=saved(p)
    if(JSON.stringify(data)!==JSON.stringify(db.get(id))){db.set(id,data);dirty=true}
@@ -35,7 +35,7 @@ export function profiles(dir){
     const prev=db.get(id)
     if(prev){
       const {look,cash,gpa,score,owned}=prev
-      Object.assign(p,{cash,gpa,score,owned,chapter:chapterIndex(prev.chapter),list:restore(prev.list)})
+      Object.assign(p,{cash,gpa,score,owned,chapter:chapterIndex(prev.chapter),aura:Number.isFinite(prev.aura)?prev.aura:0,list:restore(prev.list)})
       if(look===p.look)for(const k of Object.keys(closet))if(Number.isInteger(prev[k]))p[k]=prev[k]
     }
     active.set(id,p)

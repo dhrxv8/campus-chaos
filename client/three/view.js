@@ -4,11 +4,13 @@ import { library as isLibrary } from '../core/world.js'
 import {opening} from './opening.js'
 import {cast} from '../core/story.js'
 import { grading, preference, presets } from './grading.js'
+import { houseName } from '../core/houses.js'
 import { imagery } from '../geo/imagery.js'
 import { blocked } from '../geo/navigation.js'
 import * as T from 'three'
 import { skyDome } from './sky.js'
 import { weatherStage } from './weather.js'
+import { arcadeStage } from './arcade.js'
 import { readingRoom } from './reading-room.js'
 import { approach } from './architecture.js'
 import { deckHeight, cameraReach } from './places/bridges.js'
@@ -23,6 +25,7 @@ import { flag } from './flag.js'
 import { sprawl, straighten } from './flop.js'
 import { down } from '../core/falls.js'
 import { named } from '../npc-ui.js'
+import { patrolCart } from './patrol-cart.js'
 export const cameraSettings = { distance: 4.42, pitch: 0.125, fov: 56, shadows: 2048, maxDPR: 1.55 }
 export function rotateInput(x, y, angle) {
   return { x: x * Math.cos(angle) + y * Math.sin(angle), y: y * Math.cos(angle) - x * Math.sin(angle) }
@@ -116,8 +119,9 @@ function rig(p) {
   halo.position.y = 0.04
   const mode = p.kind === 'skater' ? 2 : p.vehicle || 0
   if (mode && !p.ride) {
-    const v = vehicle(mode)
+    const v = p.kind === 'security' && mode === 4 ? patrolCart() : vehicle(mode)
     root.add(v)
+    root.userData.flash = v.userData.flash
   }
   if (mode === 2) person.rotation.y = 1.17
   if (mode === 5) person.visible = false
@@ -323,7 +327,9 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
       visible: point.z >= -1 && point.z <= 1 && Math.abs(point.x) < 1 && Math.abs(point.y) < 1,
     }
   }
-  let intro=null, stage, previewEnd=0
+  let intro=null, stage, previewEnd=0, lens=null, faceYaw=0
+  const framed = []
+  const arcade = arcadeStage(scene, (x, z) => approach(x, z, elevation) * unit, camera, () => { shake = 0.2 })
   function draw(state, t, look, keys) {
     const dt = clamp(t - prev, 0, 0.08)
     prev = t
@@ -344,7 +350,8 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
     ctx.clearRect(0, 0, w, h)
     const p = state?.me,
       zone = p ? p.zone : shot?.zone,
-      insideRoom = !!zone,
+      playing = arcade.sync(state),
+      insideRoom = !!zone && !playing,
       library = isLibrary(zone),
       party = insideRoom && (zone.startsWith('party:') || zone === 'bar')
     if (library && !reading) reading = readingRoom(scene)
@@ -354,7 +361,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
       const ground = approach(x, z, elevation)
       return (q ? deckHeight(q, x, z, ground) : ground) * unit + rise(state?.props, x, z)
     }
-    const hour = state?.hour ?? shot?.hour ?? 15.34,
+    const hour = playing?.hour ?? state?.hour ?? shot?.hour ?? 15.34,
       phase = ((hour - 6) * Math.PI) / 12
     const brightness = clamp(Math.sin(phase) * 4 + 0.46, 0, 1),
       warm = clamp(1 - Math.abs(Math.sin(phase)) * 1.82, 0, 1)
@@ -362,6 +369,12 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
     commonRoom.visible = insideRoom && !library
     if (reading) reading.visible = library
     const cinematic = !p && !shot && intro !== null
+    if (playing) {
+      for (const list of [rigs, parking]) {
+        for (const a of list.values()) release(a.root || a)
+        list.clear()
+      }
+    }
     showcase.visible = !p && !shot && !cinematic
     if (cinematic && !stage) stage = opening(scene,height)
     if (stage) stage.root.visible = cinematic
@@ -379,10 +392,18 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
       : shot
         ? Math.min(86, shot.fov * Math.max(1, 1.21 / camera.aspect))
         : 47
-    fov = p ? fov + (desiredFov - fov) * (1 - Math.exp(-dt * 7)) : desiredFov
-    camera.fov = fov
+    fov = p && !playing ? fov + (desiredFov - fov) * (1 - Math.exp(-dt * 7)) : desiredFov
+        camera.fov = p && lens ? (lens.selfie ? 62 : 52) / lens.zoom : fov
     camera.updateProjectionMatrix()
-    if (cinematic) {
+    if (playing) {
+      if (hero) hero.visible = false
+      hearing.visible = target.visible = false
+      lastZone = p.zone
+      arcade.frame(state, t, dt, focus, (at, ...rest) => {
+        const a = project(at.x / unit, at.y, at.z / unit)
+        if (a.visible) label(ctx, a.x, a.y, ...rest)
+      })
+    } else if (cinematic) {
       if (hero) hero.visible = false
       stage.frame(t,intro,camera,focus)
     } else if (!p && shot) {
@@ -459,6 +480,23 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
       camera.lookAt(focus.x + Math.cos(yaw) * shoulder, atY, focus.z - Math.sin(yaw) * shoulder)
       if (back < 0.92)
         camera.lookAt(focus.x - Math.sin(yaw) * 3, atY - 0.32, focus.z - Math.cos(yaw) * 3)
+      if (lens) {
+        // The phone's own camera: from the player's eyes, or at arm's length looking back at them.
+        const eye = focus.y + (p.vehicle >= 4 ? 1.5 : 1.62)
+        if (lens.selfie) {
+          const facing = rigs.get(p.id)?.root.rotation.y ?? Math.PI, turn = Math.atan2(Math.sin(facing - faceYaw), Math.cos(facing - faceYaw))
+          faceYaw += turn * (1 - Math.exp(-dt * 9))
+          const a = faceYaw + 0.3 * Math.sin(yaw), arm = p.vehicle ? 1.9 : 1.25
+          camera.position.set(focus.x + Math.sin(a) * arm, eye + 0.2 + (pitch - cameraSettings.pitch) * 0.7, focus.z + Math.cos(a) * arm)
+          const aside = innerWidth > innerHeight ? 0.2 : 0.06 // a tall screen has no room beside your head
+          camera.lookAt(focus.x + Math.cos(a) * aside, eye - 0.1, focus.z - Math.sin(a) * aside)
+        } else {
+          const drop = Math.tan(clamp((pitch - cameraSettings.pitch) * 1.4, -0.9, 1.1))
+          camera.position.set(focus.x - Math.sin(yaw) * 0.12, eye, focus.z - Math.cos(yaw) * 0.12)
+          camera.lookAt(focus.x - Math.sin(yaw) * 3, eye - drop * 3, focus.z - Math.cos(yaw) * 3)
+        }
+      }
+      framed.length = 0
       camera.updateMatrixWorld()
       const held = new Map()
       for (const o of state.props || []) for (const id of o.hands || []) held.set(id, o)
@@ -487,6 +525,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
           model.root.rotation.y = q === p ? Math.PI : 0
         }
         visited.add(q.id)
+        model.root.userData.flash?.(t)
         const { root, wrap, person, mode, halo } = model,
           speed = Math.hypot(q.vx, q.vy),
           flat = down(q, state.time)
@@ -494,7 +533,8 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
         else
           root.position.lerp(tmp.set(unit * q.x, height(q.x, q.y, q), unit * q.y), 1 - Math.exp(-dt * 24))
         // Nobody else gets to fill the screen by walking into the lens.
-        root.visible = q === p ? back > 0.92 : Math.hypot(root.position.x - camera.position.x, root.position.z - camera.position.z) > 0.85
+        // The phone camera shows you only in a selfie. Someone standing inside you is never worth drawing.
+        root.visible = q === p ? (lens ? lens.selfie : back > 0.92) : !(q.npc && dist(p, q) < 0.4) && Math.hypot(root.position.x - camera.position.x, root.position.z - camera.position.z) > 0.85
         const prop = held.get(q.id), couch = prop?.kind === 'couch'
         if (!flat && (speed > 0.21 || prop || q.heading != null)) {
           const facing = prop ? Math.atan2(prop.x - q.x, prop.y - q.y) : speed > 0.21 ? Math.atan2(q.vx, q.vy) : q.heading
@@ -537,13 +577,14 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
         halo.scale.setScalar(q.speaking ? 1.18 + 0.18 * Math.sin(t * 18) : 1)
         const a = project(root.position.x / unit, root.position.y + (q.kind === 'cat' ? 1.02 : fall ? 2.32 - 1.25 * fall.over : 2.32), root.position.z / unit)
         if (!a.visible) continue
+        if (q !== p && dist(p, q) < 16) framed.push(a)
         if (fall?.over > 0.75 && state.time - q.fellAt > 0.45 && dist(p, q) < 13) dizzy(q, root.position, t)
         if ((!q.npc && q !== p) || q.guide || ['security', 'classmate', 'visitor'].includes(q.kind) || q.speaking || (named(q) && dist(p, q) < (speechOf(q) ? 13 : 7)))
           label(
             ctx,
             a.x,
             a.y,
-            (q.guide ? '★ GUIDE  ' : '') + (q.speaking ? '◖))  ' : '') + q.name,
+            (q.guide ? '★ GUIDE  ' : '') + (q.speaking ? '◖))  ' : '') + q.name + (Math.abs(q.aura) >= 100 ? '  ✦' + q.aura.toLocaleString('en-US') : ''),
             q.speaking ? '#7cffbd' : '#ffdc74',
           )
         const speech = speechOf(q)
@@ -567,13 +608,14 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
       for (const v of state.parked || []) {
         if (insideRoom) break
         if (!parking.has(v.id)) {
-          const m = vehicle(v.mode)
+          const m = v.patrol ? patrolCart() : vehicle(v.mode)
           scene.add(m)
           parking.set(v.id, m)
         }
         const m = parking.get(v.id)
         m.position.set(v.x * unit, height(v.x, v.y, v), v.y * unit)
         m.rotation.y = v.angle || 0
+        m.userData.flash?.(t)
         parked.add(v.id)
       }
       for (const [id, m] of parking)
@@ -613,6 +655,18 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
           const a = project(s.x, height(s.x, s.y, s) + 1.61 + Math.sin(t * 3) * 0.13, s.y)
           if (a.visible) label(ctx, a.x, a.y, '✦ Memory · N', '#73ffcb')
         }
+      const best = !insideRoom && sites[state.champion]
+      if (best && dist(p, best) < 60) {
+        const a = project(best.x, height(best.x, best.y) + 4.2, best.y)
+        if (a.visible) label(ctx, a.x, Math.max(18, a.y), '♛ House of the month · ' + houseName(state.champion), '#ffdc74')
+      }
+      // Crewmates too far away to draw still show which way they are.
+      if (!insideRoom)
+        for (const q of state.crew || []) {
+          if (dist(p, q) < 27) continue
+          const a = project(q.x, height(q.x, q.y) + 3, q.y)
+          if (a.visible) label(ctx, a.x, a.y, (q.talking ? '◖))  ' : '● ') + q.name + ' · ' + Math.round((dist(p, q) * unit) / 10) * 10 + ' m', '#7fe0ff')
+        }
       for (const note of state.notes || []) {
         const a = project(note.x, height(note.x, note.y) + 0.71, note.y)
         if (a.visible)
@@ -623,7 +677,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
       props.clear()
       hearing.visible = target.visible = false
     }
-    contact.visible = !shot && !cinematic
+    contact.visible = !shot && !cinematic && !playing
     contact.position.copy(focus)
     contact.position.y += 0.023
     contact.scale.setScalar(p?.vehicle >= 4 ? 2.1 : 1)
@@ -666,11 +720,12 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
     scene.fog.density *= weather.haze()
     scene.fog.color.set(0x1b2035).lerp(haze, brightness)
 
-    streamTiles(!insideRoom && !!(p || shot) && !document.querySelector?.('#big'), campus)
+    streamTiles(!insideRoom && !playing && !!(p || shot) && !document.querySelector?.('#big'), campus)
     grade.draw(lightDir, brightness, t)
   }
   return {
     draw,
+    arcade,
     cinematic: elapsed => {intro = elapsed},
     preview: () => { previewEnd = performance.now()/1000 + 2.5 },
     quality: () => quality,
@@ -680,6 +735,11 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
         grade.set(q)
       }
     },
+    // The phone camera: null, or { selfie, zoom }.
+    lens: (l) => {
+      lens = l
+    },
+    seen: () => framed,
     shot: (s) => {
       shot = s
     },

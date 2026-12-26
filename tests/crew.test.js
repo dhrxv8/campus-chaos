@@ -140,7 +140,7 @@ test('couch, headings and carrying survive the wire, and bystanders see the couc
     const o = s.props.find((q) => q.kind === 'couch')
     assert.deepEqual(o.hands.sort(), ['p0', 'p1'])
     assert.ok(o.up)
-    assert.equal(!!s.crew, p !== by)
+    assert.equal(!!s.team, p !== by)
   }
   const t = crew(8, 2); t.tick()
   const s = unpack(JSON.parse(JSON.stringify(pack(t.g.snapshot(t.all[0]), {}))), {})

@@ -4,10 +4,13 @@ import { readFile } from 'node:fs/promises'
 import { resolve, extname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 const root = fileURLToPath(new URL('../client/', import.meta.url))
+// Extra pages, added once the game server is running.
+export const extra = []
 export async function respond(req, res) {
   try {
     const path = new URL(req.url, 'http://localhost').pathname
     if (path === '/health') return res.end('ok')
+    if (extra.some((page) => page(req, res))) return
     if(path==='/map-config'){
       res.setHeader('Cache-Control','no-store')
       res.setHeader('Content-Type','application/json')

@@ -27,12 +27,12 @@ export const sites = Object.fromEntries(places.map((s) => [s.id, s]))
 export const buildings = places.filter((p) => p.w)
 export const closest = (p, list = places) =>
   list.reduce((a, b) => (!a || dist(p, b) < dist(p, a) ? b : a), null)
-export const privateZone = (z) => !!z && (z.startsWith('party:') || z.startsWith('study:') || z === 'lab')
+export const privateZone = (z) => !!z && (z.startsWith('party:') || z.startsWith('study:') || z.startsWith('game:') || z === 'lab')
 export function barrier(a, b) {
   return a.zone !== b.zone && (privateZone(a.zone) || privateZone(b.zone))
 }
 export function region(p) {
-  return p.zone ? sites[p.zone]?.name || (library(p.zone) ? 'Group study room' : 'Apartment party') : closest(p).name
+  return p.zone ? sites[p.zone]?.name || (p.zone.startsWith('game:') ? 'Arcade' : library(p.zone) ? 'Group study room' : 'Apartment party') : closest(p).name
 }
 // A booked study room looks like the reading room, but only its crew is inside.
 export const library = (z) => !!z && (z === 'hayden' || z.startsWith('study:'))
@@ -53,8 +53,8 @@ export const door = (z) => sites[z] || (library(z) ? sites.hayden : sites.loft)
 // Indexed like SPEED. Longboards coast and cars take time to change direction.
 export const handling=[null,[4.5,3.9,8,9],[3.6,1.7,5.1,6],[3.2,2.5,7.1,8],[2.6,3.4,5.5,7.5],[1.87,2.1,3.75,6.2]]
 export function move(p, input, dt) {
-  // The server moves passengers and anyone holding part of a couch.
-  if (p.ride || p.carrying) return
+  // The server moves passengers and anyone holding part of a couch. Matches have no walking.
+  if (p.ride || p.carrying || p.zone?.startsWith('game:')) return
  if(p.seated!=null){if(!input.x&&!input.y)return; p.seated=null}
   const mag = Math.max(1, Math.hypot(input.x, input.y))
   const speed = p.zone

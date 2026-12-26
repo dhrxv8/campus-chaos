@@ -5,6 +5,7 @@ import { closest, move, sites, blocked } from './world.js'
 import { leaveRoom } from './community.js'
 import { visible } from './social.js'
 import { report, canRide, vehicleLevels } from './bucket.js'
+import { aura } from './aura.js'
 export const fleet=['plaza','plaza','plaza','plaza','plaza','mill','taco','loft','pizza','mu','main','hayden','palm','hall','eng','cafe','gym','dorm','stage','stadium','lake','bar','GLVA','gammage','lab','hill','BYENG','GLVCC'].map((id,i)=>{
  const p=sites[id],a=i*2.36
  const offset=[[1.98,-3.8],[-1.86,3.4],[1.89,-6.1],[4.7,6.05],[9,6.05]][i]
@@ -202,6 +203,7 @@ export function chase(g, p, dt) {
       p.stars = 0
       p.chase = []
       report(g, p, 'caught')
+      aura(g, p, 'caught')
       return g.tip(p, 'Caught! $8 campus courtesy workshop.')
     }
   }

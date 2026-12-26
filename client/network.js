@@ -60,6 +60,7 @@ export function local(profile, notify) {
   const watch = setInterval(ask, 600000)
   const { cash, gpa, score } = profile.save || {}
   if (Number.isFinite(cash) && Number.isFinite(gpa)) Object.assign(p, { cash, gpa, score: score || 0 })
+  if (Number.isFinite(profile.save?.aura)) p.aura = profile.save.aura
   if (profile.save?.style && profile.save.look === p.look) Object.assign(p, profile.save.style)
   let latest, old, received
   const tick = () => {
@@ -69,14 +70,14 @@ export function local(profile, notify) {
     notify(latest)
   }
   function sample() {
-    if (document.querySelector('dialog').open) return latest
+    if (document.querySelector('dialog').open && !latest.match) return latest
     const me = renderPlayer(latest.me, p.input, ((performance.now() - received) * TICK) / 1000)
     return animateSnapshot(latest, old, received, me)
   }
   g.tick(0)
   tick()
   const timer = setInterval(() => {
-    if (!document.querySelector('dialog').open) {
+    if (!document.querySelector('dialog').open || latest.match) {
       g.tick(1 / TICK)
       tick()
     }
@@ -126,6 +127,7 @@ export function connect(profile, notify) {
   const net = {
     online: true,
     room: '',
+    private: false,
     send(m) {
       if (backup) return backup.send(m)
       if (!net.room || ws.readyState !== 1 || ws.bufferedAmount > 65536) return
@@ -147,7 +149,7 @@ export function connect(profile, notify) {
     },
     sample() {
       if (backup) return backup.sample()
-      if (!latest) return
+      if (!latest || !predicted) return
       const me = renderPlayer(predicted, command, ((performance.now() - commandAt) * TICK) / 1000)
       return animateSnapshot(latest, old, received, me)
     },
@@ -158,7 +160,7 @@ export function connect(profile, notify) {
     fallback()
     return net
   }
-  enough = patience(8, fallback)
+  enough = patience(9, fallback)
   ws.onopen = () =>
     ws.send(
       JSON.stringify({
@@ -168,6 +170,8 @@ export function connect(profile, notify) {
         room: profile.room,
         guest: profile.guest,
         party: profile.party,
+        private: profile.private,
+        match: profile.match,
       }),
     )
   ws.onclose = fallback
@@ -182,6 +186,11 @@ export function connect(profile, notify) {
     if (m.t === 'welcome') {
       enough()
       net.room = m.room
+      net.private = !!m.private
+      // A new campus means a new body. Nothing from the last one may leak into it.
+      cache.people = null
+      queue = []
+      latest = old = predicted = command = undefined
       notify(m)
     }
     if (m.t === 'state') {

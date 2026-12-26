@@ -21,6 +21,9 @@ import {
 import { crewAction, walkers } from './crew.js'
 import { freshList, glance, acted, listTick, listState } from './bucket.js'
 import { weatherTick, heatRate } from './weather.js'
+import { initPhone, openHandset, closeHandset, phoneAction, phoneTick, crewState, patrol } from './phone.js'
+import { initAura, aura, auraTick } from './aura.js'
+import { initArcade, matchAction, arcadeTick, arcadeState, leaveMatch } from './arcade.js'
 export const idle = () => ({ x: 0, y: 0, run: false })
 export class Game {
   constructor(send) {
@@ -35,6 +38,11 @@ export class Game {
     daily(this)
     initMissions(this)
     this.parked = garage()
+    initPhone(this)
+    initArcade(this)
+    initAura(this)
+    // Missions, characters and the bucket list all pay aura through this one call.
+    this.aura = (p, reason, options) => aura(this, p, reason, options)
   }
   add(id, data) {
     const look = clamp(Number.isFinite(data.look) ? data.look | 0 : 0, 0, 5)
@@ -67,6 +75,7 @@ export class Game {
       vehicle: 0,
       score: 0,
       list: freshList(),
+      aura: 0,
     }
     if (this.players.size) {
       const a = this.players.size * 2.4,
@@ -75,9 +84,12 @@ export class Game {
       p.y += Math.cos(a) * r
     }
     if(blocked(p))Object.assign(p,SPAWN);this.players.set(id,p)
+    openHandset(this, p)
     return p
   }
   remove(p) {
+    closeHandset(this, p)
+    leaveMatch(this, p)
     leave(this, p)
     drop(this, p)
     leaveRoom(this, p)
@@ -95,6 +107,10 @@ export class Game {
     acted(this, p, a, was)
   }
   perform(p, a) {
+    if (a.t === 'phone' && (!p.match || a.op === 'close')) return phoneAction(this, p, a)
+    if (a.t === 'match') return matchAction(this, p, a)
+    // Seated or watching, only social actions pass. Everything else belongs to the campus.
+    if (p.match && !['chat', 'emote', 'friend', 'scores', 'input'].includes(a.t)) return
     // Flat on the floor. Steering and talking still work, the rest waits.
     if(down(p,this.time)&&['jump','sit','use','action','emote'].includes(a.t))return
     if(a.t==='shove')return shove(this,p,typeof a.look==='number'?a.look:undefined)
@@ -162,10 +178,13 @@ export class Game {
     for (const p of this.players.values()) traffic(this, p, dt)
     npcTick(this, dt)
     tasks(this, dt)
+    phoneTick(this, dt)
     listTick(this, dt)
     weatherTick(this, dt)
     // Classmates, visitors and scooters that belong to missions in progress.
     this.extras = [...this.runs.values()].flatMap(walkers)
+    arcadeTick(this, dt)
+    auraTick(this, dt)
   }
   snapshot(p, publicActors) {
     const near = (q) => Math.abs(q.x - p.x) < VIEW && Math.abs(q.y - p.y) < VIEW
@@ -203,6 +222,7 @@ export class Game {
         guide,
         ride,
         speaking,
+        aura: q.npc ? undefined : Math.round(q.aura / 100) * 100,
         jumpAt:q.jumpAt,seated:q.seated,sitSide:q.sitSide,skin:q.skin,features:q.features,shoes:q.shoes,pack:q.pack,
         fellAt:q.fellAt,fellDir:q.fellDir,shoveAt:q.shoveAt,shoveDir:q.shoveDir,
         x: +q.x.toFixed(2),
@@ -225,9 +245,15 @@ export class Game {
       me,
       ...socialState(this, p),
       ...missionState(this, p),
+      crew: crewState(this, p),
+      ...arcadeState(this, p),
       parked: p.zone ? [] : this.parked.filter(near),
       players: [...this.players.values()].filter((q) => p !== q && near(q) && visible(p, q)).map(pub),
-      npcs: [...npcsFor(this, p, near), ...this.extras.filter((q) => near(q) && (q.zone || '') === p.zone)].map(pub),
+      npcs: [
+        ...npcsFor(this, p, near),
+        ...this.extras.filter((q) => near(q) && (q.zone || '') === p.zone),
+        ...(p.zone ? [] : patrol(this).filter(near)),
+      ].map(pub),
       time: this.time,
       hour: this.hour,
       bucket: listState(p),

@@ -279,3 +279,9 @@ Unofficial fan project, not affiliated with Arizona State University.
 Outlines and streets: OpenStreetMap contributors (ODbL). Ground and roof heights: USGS lidar (public domain). Ground cover and tree positions: USDA NAIP aerial photo, June 2025 (public domain). Building fronts were modelled by eye from photos, which are not included as textures. [docs/BUILDINGS.md](docs/BUILDINGS.md) lists which buildings are matched, approximate or generic; `node tools/building-list.js` rewrites it. The photos in `docs/screens/real-vs-game.jpg` keep the Creative Commons licences printed under them.
 
 This is a fan project and is not affiliated with Arizona State University.
+## Phone extras
+
+- Camera: open it from the phone. Photos and silent 15-second clips stay in the browser (IndexedDB) until saved.
+- House of the month: `client/core/houses.js` (invented chapters from `client/geo/names.js`) and `server/ballot.js`. One vote per guest per month, stored in `data/houses.json`.
+- Web pages: `/yap`, `/yap/<id>` and `/rankings` (`server/pages.js`). Only yaps shared from the open campus appear, for 30 days. The pages answer only on this computer unless the server runs with `PUBLIC_PAGES=1`.
+- `node tests/phone-live.js` plays the phone with three real browser clients.
