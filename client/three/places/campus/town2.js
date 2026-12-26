@@ -115,13 +115,13 @@ function millHall(k, rows) {
   }
 }
 
-// Oliv, Atmosphere and Canopy: student high-rises. Photos and builders' notes: red ribbed metal with
+// Oliv, Atmosphere and University House: student high-rises. Photos and builders' notes: red ribbed metal with
 // scattered slots round Oliv's parking floors; white and grey towers with a glazed crown at Atmosphere.
-const oliv = 1319179369, atmos = 1319179371, canopy = 1319179367, uhouse = 544817193
+const oliv = 1319179369, atmos = 1319179371, uhouse = 544817193
 function highRise(k, rows) {
   const dark = 0x34373b
-  const look = { [oliv]: [0xa34f45, 0xd2c4ae, 0x8a6b56], [atmos]: [0x8fa6b8, 0xe6e3dc, 0x7f8287], [canopy]: [0xb9a184, 0xd9d5cc, 0x5d6166], [uhouse]: [0xb8714c, 0xd3c3a8, 0xa5654a] }
-  each([oliv, atmos, canopy, uhouse], rows, (row, id) => {
+  const look = { [oliv]: [0xa34f45, 0xd2c4ae, 0x8a6b56], [atmos]: [0x8fa6b8, 0xe6e3dc, 0x7f8287], [uhouse]: [0xb8714c, 0xd3c3a8, 0xa5654a] }
+  each([oliv, atmos, uhouse], rows, (row, id) => {
     const [foot, wall, strip] = look[id]
     k.tower(row, (e, level) => {
       if (e.l < 1.2) return [{ mat: 'panel', hex: strip }]
@@ -196,7 +196,7 @@ export const buildings = [
   { ids: [power], name: 'Combined Heat and Power', match: 'photo', refs: [wiki + 'ASU_Main_-_CHaP_SWC_-_03-18-2009.jpg'], build: powerPlant },
   { ids: [ut], name: 'University Towers', match: 'photo', refs: [wiki + 'University_Towers,_north_building,_Tempe,_AZ.jpg'], build: uTowers },
   { ids: [mash], name: 'Mill Avenue residence hall', match: 'approximate', refs: ['https://disrupt.asu.edu/2024-25/creativity-and-connection', 'https://cfo.asu.edu/mill-ave-housing'], build: millHall },
-  { ids: [oliv, atmos, canopy, uhouse], name: 'Student high-rises', match: 'approximate', refs: ['https://www.pac-clad.com/case-study/oliv-apartments/'], build: highRise },
+  { ids: [oliv, atmos, uhouse], name: 'Student high-rises', match: 'approximate', refs: ['https://www.pac-clad.com/case-study/oliv-apartments/'], build: highRise },
   { ids: [novus], name: 'Novus Place garage', match: 'matched', refs: ['https://cfo.asu.edu/novus-parking-structure'], build: (k, rows) => garages(k, rows, [novus]) },
   { ids: [apache], name: 'Apache garage', match: 'approximate', refs: [], build: (k, rows) => garages(k, rows, [apache]) },
   { ids: [vistaDeck], name: 'Vista del Sol garage', match: 'matched', refs: ['https://commons.wikimedia.org/wiki/Category:Parking_garages_at_Arizona_State_University_Tempe_campus'], build: vistaGarage },

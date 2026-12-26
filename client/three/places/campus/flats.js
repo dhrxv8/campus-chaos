@@ -242,7 +242,109 @@ function moxyHotel(k, rows) {
   const g = 1.98, ring = Array.from({ length: 24 }, (_, i) => { const a = (i / 24) * Math.PI * 2, r = 1 - 0.28 * Math.max(0, Math.cos(a - 0.2)); return [1277.6 + 2.9 * r * Math.cos(a), 1530.4 + 5.6 * Math.sin(a)] })
   for (let i = 0; i < 24; i++) { const [a, b] = [ring[i], ring[(i + 1) % 24]], c = [1277.2, g + 0.05, 1530.4]; k.quad('paint', c, [b[0], g + 0.05, b[1]], [a[0], g + 0.05, a[1]], c, 0x3fc0bd); k.box((a[0] + b[0]) / 2, g + 0.03, (a[1] + b[1]) / 2, 0.5, 0.12, 0.5, 0xdcd6ca) }
 }
+// Marina Heights by the lake: blue glass raised on columns over a brown soffit, with short white fins
+// scattered storey by storey and one deep slot round the body. Two garages in pale panels with dark slits.
+const marina = [548483471, 548483472, 548483473, 439081930, 548483474], decks = [1077132273, 16863646], pavilions = [1019787161, 1019787162]
+const speck = (a, b, c) => { const v = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return v - Math.floor(v) }
+function marinaHeights(k, rows) {
+  const white = 0xf1f3f3, frame = 0x5f7f9c, wood = 0x8d6a4b, steel = 0xb4b8ba, glass = { type: 'curtain', col: 1.5, frame, tint: 0x5f9fdc, mw: 0.05 }
+  for (const id of marina) for (const row of rows[id]) {
+    const from = k.edges.length
+    k.tower(row, () => [{ type: 'none' }], { roof: 0xeef0f0, parapet: { h: 0.6, w: 0.35, out: 0.03, hex: 0xaebccb } })
+    k.edges.slice(from).forEach((e, q) => {
+      if (e.y1 - e.y0 < 3) { k.zone(e, e.y0, e.y1, { mat: 'ribbed', hex: 0xb7bfc6 }); return }
+      const foot = e.level ? 0 : 5.6 * M, y0 = e.y0 + foot, n = Math.max(1, Math.round((e.y1 - y0) / (4.3 * M))), h = (e.y1 - y0) / n, slot = n > 6 ? 4 : -1
+      if (foot) k.zone(e, e.y0, y0, { type: 'arcade', mat: 'paint', hex: wood, in: 2.8, lintel: 0.35, soffit: wood, col: { every: 8.5, w: 0.95, hex: steel }, back: { col: 2.2, lines: [0.7], frame: 0x3b4248, tint: 0x5a6872 } })
+      for (let j = 0; j < n; j++) {
+        const y = y0 + j * h
+        if (j === slot) { k.zone(e, y, y + h * 0.5, { type: 'arcade', mat: 'paint', hex: 0xb99f84, in: 1.6, lintel: 0.12, soffit: wood, col: { every: 200, w: 0.08, hex: frame }, back: { col: 3, frame: 0x3b4248, tint: 0x4d5d69 } }); k.zone(e, y + h * 0.5, y + h, { ...glass, rows: 1 }); continue }
+        k.zone(e, y, y + h, { ...glass, rows: 1 })
+        const c = Math.max(1, Math.round(e.l / (1.5 * M))), b = e.l / c
+        if (e.l > 4) for (let i = 0; i < c; i++) if (speck(i, j, q) < 0.34) k.on(e, (i + 0.5) * b, y + h / 2, 0.05, 0.3, h * 0.94, 0.09, white, 'frl')
+      }
+    })
+  }
+  for (const id of decks) for (const row of rows[id]) {
+    const from = k.edges.length
+    k.tower(row, () => [{ h: 2.6, mat: 'panel', hex: 0x8f9294 }, { mat: 'panel', hex: 0xd2d5d6 }], { tiers: [], roof: 0xc9c5ba, parapet: { h: 0.7, w: 0.25, out: 0.02, hex: 0xd2d5d6 } })
+    k.edges.slice(from).forEach((e, q) => {
+      const y0 = e.y0 + 2.6 * M, n = Math.max(1, Math.round((e.y1 - y0) / 1.9)), h = (e.y1 - y0) / n, c = Math.floor(e.l / 1.1)
+      for (let j = 0; j < n; j++) for (let i = 0; i < c; i++) if (speck(i, j, q + 9) < 0.36) k.on(e, (i + 0.5) * (e.l / c), y0 + (j + 0.5) * h, 0.02, 0.34, h * 0.72, 0.03, 0x596066, 'frltu')
+    })
+  }
+  for (const id of pavilions) for (const row of rows[id]) k.tower(row, () => [{ type: 'curtain', col: 1.8, lines: [0.65], frame: 0x4a5258, tint: 0x7f98a8 }, { h: 0.8, mat: 'panel', hex: white }], { roof: 0xf2f2ef, parapet: { h: 0.3, w: 0.4, out: 0.5, hex: white } })
+}
+// Canopy hotel on University Drive: white upright piers that shift from floor to floor between wide and
+// narrow windows, over a dark glass base with a flat canopy and one tan stone block.
+const cut = (e, a, b) => ({ ...e, a: [e.a[0] + e.t[0] * a, e.a[1] + e.t[1] * a], l: b - a })
+const canopyId = 1319179367
+function canopyHotel(k, rows) {
+  const white = 0xf0efeb, grey = 0xb9bcbc, dark = 0x3b4046, blue = 0x5b8fbd
+  for (const row of rows[canopyId]) {
+    const from = k.edges.length
+    k.tower(row, () => [{ type: 'none' }], { roof: 0xe9e6de, parapet: { h: 0.6, w: 0.3, out: 0.04, hex: white } })
+    for (const e of k.edges.slice(from)) {
+      if (e.level || e.y1 - e.y0 < 3) { k.zone(e, e.y0, e.y1, { mat: 'panel', hex: grey }); continue }
+      const y0 = e.y0 + 6.2 * M, n = Math.round((e.y1 - y0) / (3.15 * M)), h = (e.y1 - y0) / n, c = Math.max(1, Math.round(e.l / 3.4)), b = e.l / c
+      k.zone(e, e.y0, y0, e.l > 9 ? { type: 'arcade', mat: 'panel', hex: white, in: 1.6, lintel: 0.7, soffit: 0x77706a, col: { every: 9, w: 0.6, hex: 0x55585a }, back: { col: 2.2, lines: [0.6], frame: dark, tint: 0x55636c } } : { type: 'curtain', col: 2, lines: [0.6], frame: dark, tint: 0x55636c })
+      for (let j = 0; j < n; j++) {
+        const y = y0 + j * h, s = j % 2 ? 0.1 : -0.1
+        k.face(e, 0, e.l, y, y + 0.36, 'panel', grey); k.zone(e, y + 0.36, y + h, { type: 'curtain', col: 1.7, rows: 1, frame: dark, tint: blue })
+        if (b > 2) for (let i = 0; i < c; i++) for (const [u, w] of [[0.16, 0.62], [0.66, 0.5]]) { const at = Math.min(e.l - w / 2, Math.max(w / 2, (i + u) * b + s)); k.on(e, at, y + h / 2, 0.1, w, h, 0.22, i * 7 % 5 ? white : 0xe3e4e2, 'frl') }
+      }
+      if (faces(e) === 'S' && e.l > 20) { k.box(e.a[0] + e.l * 0.72, (e.y0 + y0) / 2 + 0.5, e.a[1] + 0.5, 6.4, y0 - e.y0 + 1.4, 1.4, 0xd8bf94); k.on(e, e.l * 0.38, e.y0 + 5.2 * M, 1, e.l * 0.58, 0.22, 2, 0x7d8182, 'frltub') }
+    }
+  }
+}
+// Hayden Ferry by the lake: the AC hotel, the tower with two glass bays, and the white four-storey flats.
+const acHotel = 628936852, bays = 712504675, terrace = 712504678, ferry = [504282772, 1110280362]
+function haydenFerry(k, rows) {
+  const white = 0xf3f2ee, grey = 0xd9d8d4, dark = 0x3a4046, blue = 0x4f86bb, trim = 0xc3c6c6
+  const start = (id, o) => { const from = k.edges.length; for (const row of rows[id]) k.tower(row, () => [{ type: 'none' }], { roof: 0xefede7, parapet: { h: 0.6, w: 0.3, out: 0.04, hex: white }, plant: { mat: 'panel', hex: 0xd5d6d4 }, ...o }); return k.edges.slice(from) }
+  const punched = (e, y0, y1, hex = white) => k.zone(e, y0, y1, { type: 'open', mat: 'panel', hex, bay: 2.6, storey: 3.2, margin: 0.3, win: { w: 1.5, h: 2.1, sill: 0.6, in: 0.25, cols: 1, frame: dark, tint: blue } })
+  // Stacked balconies: dark recess, white slab and a glass rail on every floor.
+  const balcony = (e, y0, y1) => { const n = Math.max(1, Math.round((y1 - y0) / (3.2 * M))), h = (y1 - y0) / n; for (let j = 0; j < n; j++) { const y = y0 + j * h; k.zone(e, y, y + h, { type: 'open', mat: 'panel', hex: white, rows: 1, count: 1, margin: 0, win: { w: (e.l - 0.3) / M, h: h / M - 0.4, sill: 0.1, in: 1.4, cols: 2, frame: dark, tint: 0x56666f, reveal: 0xc9c8c3 } }); k.on(e, e.l / 2, y + 0.1, 0.25, e.l, 0.16, 0.5, white, 'frltub'); k.on(e, e.l / 2, y + 0.48, 0.46, e.l - 0.1, 0.56, 0.04, 0xa9c0c8, 'frltub') } }
+  for (const e of start(acHotel)) {
+    if (e.level || e.l < 3) { k.zone(e, e.y0, e.y1, { mat: 'panel', hex: e.level ? 0xd5d6d4 : white }); continue }
+    const west = e.n[0] < -0.8, y = e.y0 + (west ? 7 : 3.8) * M
+    if (west) { k.zone(e, e.y0, y, { type: 'curtain', col: 1.8, rows: 2, frame: 0x44586c, tint: 0x4a78a8 }); balcony(cut(e, e.l - 3.4, e.l), y, e.y1); k.zone(cut(e, 0, e.l - 3.4), y, e.y1, { type: 'open', mat: 'panel', hex: 0xc9c9c5, bay: 5, rows: 3, win: { w: 3, h: 2, sill: 0.8, in: 0.2, cols: 2, frame: dark, tint: blue } }) }
+    else { k.zone(e, e.y0, y, { type: 'open', mat: 'panel', hex: 0xe6e1d6, bay: 6, rows: 1, win: { w: 4, h: 2.6, sill: 0.2, in: 0.4, cols: 3, frame: dark } }); k.zone(e, y, e.y1, { type: 'open', mat: 'panel', hex: white, bay: 5.4, rows: 4, win: [{ w: 1.9, h: 2.1, sill: 0.6, at: -0.21, in: 0.3, cols: 1, frame: dark, tint: blue }, { w: 1.9, h: 2.1, sill: 0.6, at: 0.21, in: 0.3, cols: 1, frame: dark, tint: blue }] }) }
+  }
+  for (const e of start(bays)) {
+    const h = e.y1 - e.y0
+    if (h < 2) { k.zone(e, e.y0, e.y1, { mat: 'panel', hex: white }); continue }
+    const y0 = e.level ? e.y0 : e.y0 + 3.6 * M, glass = (q, out = 0) => k.zone(q, y0, e.y1, { type: 'curtain', col: 1.6, storey: 3.2, frame: 0xbfd0da, tint: 0x5a9ad6, spandrel: { h: 0.7, hex: 0x86a9c4 } }, out)
+    if (!e.level) k.zone(e, e.y0, y0, e.l > 3 ? { type: 'open', mat: 'panel', hex: 0xe3ddd0, bay: 3.4, rows: 1, win: { w: 2.2, h: 2.4, sill: 0.5, in: 0.35, cols: 2, frame: dark } } : { mat: 'panel', hex: 0xe3ddd0 })
+    const f = faces(e)
+    if (f === 'S' && e.l > 6) { const west = e.mid[0] < 648, a = west ? 3.1 : 0, b = west ? e.l : 3.7; punched(west ? cut(e, 0, a) : cut(e, b, e.l), y0, e.y1); glass(cut(e, a, b), 0.45); for (const u of [a, b]) k.on(e, u, (y0 + e.y1) / 2, 0.24, 0.16, e.y1 - y0, 0.5, white, 'frl') }
+    else if (f === 'S' && e.l > 3 && e.l < 3.6 && e.mid[0] < 652) balcony(e, y0, e.y1)
+    else if (e.mid[1] < 304.5 && !e.level) glass(e)
+    else if (e.l > 9 && 'EW'.includes(f)) { const n = Math.round(e.l / 4); strips(e, e.l / n, (p, i) => (i % 2 ? balcony(p, y0, e.y1) : punched(p, y0, e.y1))) }
+    else if (e.l > 3.8) balcony(e, y0, e.y1)
+    else if (e.l > 1.5) punched(e, y0, e.y1)
+    else k.zone(e, y0, e.y1, { mat: 'panel', hex: white })
+  }
+  for (const id of ferry) for (const e of start(id)) {
+    if (e.y1 - e.y0 < 2 || e.l < 2.5) { k.zone(e, e.y0, e.y1, { mat: 'panel', hex: white }); continue }
+    if (e.l < 6) { punched(e, e.y0, e.y1); continue }
+    strips(e, 4, (p, i) => (i % 2 ? balcony(p, e.y0, e.y1) : punched(p, e.y0, e.y1)))
+  }
+  // Flats: white picture frames round pale blue-green panels, deep balconies between, on a recessed grey base.
+  start(terrace, { parapet: { h: 0.35, w: 0.3, out: 0.45, hex: white } }).forEach((e, q) => {
+    if (e.level || e.l < 1) { k.zone(e, e.y0, e.y1, { mat: 'panel', hex: white }); return }
+    const y0 = e.y0 + 3.2 * M, hex = [0xd3e2e1, white, 0xe4e6e3][q % 3]
+    k.zone(e, e.y0, y0, e.l > 4 ? { type: 'open', mat: 'panel', hex: 0xb9b7b1, bay: 5, rows: 1, win: { w: 3, h: 2.2, sill: 0.4, in: 0.8, cols: 2, frame: dark } } : { mat: 'panel', hex: 0xb9b7b1 })
+    if (e.l < 3) { k.zone(e, y0, e.y1, { mat: 'panel', hex }); return }
+    const n = Math.max(1, Math.round(e.l / 3.6))
+    strips(e, e.l / n, (p, i) => (n > 1 && (i + q) % 3 === 0 ? balcony(p, y0, e.y1) : k.zone(p, y0, e.y1, { type: 'open', mat: 'panel', hex, count: 1, storey: 3.2, margin: 0.2, win: { w: 2.9, h: 2.1, sill: 0.55, in: 0.2, cols: 2, frame: 0x7d8688, tint: 0x8fb3c0 } })))
+    for (const u of [0.1, e.l - 0.1]) k.on(e, u, (y0 + e.y1) / 2, 0.22, 0.2, e.y1 - y0, 0.44, white, 'frl')
+    k.on(e, e.l / 2, y0 + 0.05, 0.22, e.l, 0.18, 0.44, white, 'frltub')
+  })
+}
 export const buildings = [
+  { ids: [canopyId], name: 'Canopy hotel', match: 'approximate', refs: [], build: canopyHotel },
+  { ids: [acHotel, bays, terrace, ...ferry], name: 'Hayden Ferry and the AC hotel', match: 'approximate', refs: [], build: haydenFerry },
+  { ids: [...marina, ...decks, ...pavilions], name: 'Marina Heights', match: 'approximate', refs: [], build: marinaHeights },
   { ids: [moxy, lobby], name: 'Moxy', match: 'approximate', refs: [], build: moxyHotel },
   { ids: [mira], name: 'Mira', match: 'approximate', refs: [], build: miraFlats },
   { ids: [nine20], name: 'Nine20', match: 'approximate', refs: [], build: nine20Flats },

@@ -1,7 +1,7 @@
 # Campus check, building by building
 
 Each named building in the map against recent photos. Street photos were only looked at. Positions and roofs were
-compared with the public-domain aerial photo of June 2025. 330 buildings: 92 matching, 31 needing work, 207 still to check.
+compared with the public-domain aerial photo of June 2025. 330 buildings: 101 matching, 36 needing work, 193 still to check.
 
 ## 1 Rural Road and Greek Village
 
@@ -160,7 +160,7 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 92 mat
 | San Pablo Residence Hall | matching | Apr 2013 | North and west sides |
 | The Bodhi | to check |  |  |
 | The Piedmont | needs work | undated, blurry | South-west corner compared; other sides follow it |
-| Tooker House C | to check |  |  |
+| Tooker House C | matching | undated, blurry | East end; south front from published photos only |
 | Tooker House Dining | matching | Apr 2025 | East side only |
 | University Center A | matching | Mar 2018 | Only the west side seen |
 | University Center B | matching | Jul 2018 | North side hidden by solar roofs |
@@ -185,9 +185,9 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 92 mat
 | Hundred Mile Brewing Company | to check |  |  |
 | In-N-Out Burger | to check |  |  |
 | Macayo's Mexican Food | to check |  |  |
-| Marina Heights Building #3 | to check |  |  |
-| Marina Heights Building #4 | to check |  |  |
-| Marina Heights Building #5 | to check |  |  |
+| Marina Heights Building #3 | needs work | undated, blurry | Same system as its neighbours, own sides only partly seen |
+| Marina Heights Building #4 | matching | undated, blurry | Street side |
+| Marina Heights Building #5 | needs work | undated, blurry | Same system as its neighbours, own sides only partly seen |
 | Mira Tempe | needs work | undated, blurry | Rural Road side compared; other sides follow it |
 | Mountain America Stadium | to check |  |  |
 | Mullett Arena | matching | Oct 2022 | Only the south side seen in a photo |
@@ -275,7 +275,7 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 92 mat
 | Tattooed Planet | to check |  |  |
 | The Chuckbox | to check |  |  |
 | Tooker House A | matching | Feb 2019 | South front from published photos only |
-| Tooker House B | matching | Feb 2019 | South front from published photos only |
+| Tooker House B | matching | Feb 2019, and undated | North side and east end; south front from published photos only |
 | University Club | to check |  |  |
 | University House Tempe | to check |  |  |
 | University Towers Parking Structure | to check |  |  |
@@ -305,7 +305,7 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 92 mat
 
 | Building | State | Newest street photo | Left or not confirmed |
 | --- | --- | --- | --- |
-| AC Hotel | to check |  |  |
+| AC Hotel | matching | undated, blurry | Street sides |
 | AMC Centerpoint 11 | to check |  |  |
 | Aiden Tempe | to check |  |  |
 | Arizona Distilling Co. | to check |  |  |
@@ -313,11 +313,11 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 92 mat
 | Brakes Plus | to check |  |  |
 | Brickyard Artisan Courtyard | matching | Nov 2025 | Two rear buildings still to compare |
 | Brickyard Engineering | matching | Nov 2025 | Two rear buildings still to compare |
-| Bridgeview at Hayden Ferry Lakeside | to check |  |  |
+| Bridgeview at Hayden Ferry Lakeside | needs work | undated, blurry | Street tower compared; lake side not seen |
 | CVS Pharmacy | to check |  |  |
 | Cabin Tempe | to check |  |  |
 | Café Zupas | to check |  |  |
-| Canopy | to check |  |  |
+| Canopy | matching | undated, blurry | University Drive side |
 | Centerpoint | to check |  |  |
 | Chase | to check |  |  |
 | Chick-fil-A | to check |  |  |
@@ -328,7 +328,7 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 92 mat
 | College of Design South | to check |  |  |
 | Cox James Architects | to check |  |  |
 | Culinary Dropout | to check |  |  |
-| Edgewater at Hayden Ferry Lakeside | to check |  |  |
+| Edgewater at Hayden Ferry Lakeside | needs work | undated, blurry | Same style as its neighbour, own walls not seen |
 | Emerson Mill Avenue | to check |  |  |
 | Encore On Farmer | to check |  |  |
 | First Watch | to check |  |  |
@@ -336,19 +336,19 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 92 mat
 | Gadzooks Enchiladas and Soup | to check |  |  |
 | Governor Benjamin B. Moeur House | to check |  |  |
 | Hayden Ferry Lakeside Parking Garage | to check |  |  |
-| Hayden Flour Mill | to check |  |  |
-| Hayden Silos | to check |  |  |
+| Hayden Flour Mill | matching | published photos | Mill Avenue side |
+| Hayden Silos | matching | published photos | Mill Avenue side |
 | Hayden Square Condominiums | to check |  |  |
 | Islamic Community Center | to check |  |  |
 | Jack in the Box | to check |  |  |
 | Laymoon Cafe | to check |  |  |
 | Little Szechuan | to check |  |  |
-| Marina Heights Building #1 | to check |  |  |
-| Marina Heights Building #2 | to check |  |  |
+| Marina Heights Building #1 | needs work | undated, blurry | Same system as its neighbours, own sides only partly seen |
+| Marina Heights Building #2 | matching | undated, blurry | Street side |
 | Mary O'Connor Memorial Bus Shelter | to check |  |  |
-| Mirabella at ASU | to check |  |  |
+| Mirabella at ASU | matching | undated, blurry | University Drive side and west end; south end from published photos |
 | Mrs Rita's Spiritual Awakening Center | to check |  |  |
-| Omni Tempe Hotel at ASU | to check |  |  |
+| Omni Tempe Hotel at ASU | matching | undated, blurry | All four sides compared; heights from photos, newer than the laser survey |
 | Orchidhouse | to check |  |  |
 | Oregano's | to check |  |  |
 | Perfect Pear Bistro | to check |  |  |

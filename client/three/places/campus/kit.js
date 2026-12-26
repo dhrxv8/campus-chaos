@@ -158,7 +158,9 @@ export class Campus extends Kit {
     }
     if (type === 'arcade') {
       const d = Math.min((z.in ?? 2.5) * M, 6), c = z.col || {}, n = Math.max(1, Math.round(l / ((c.every || 6) * M))), cw = (c.w || 0.6) * M, cd = (c.d || c.w || 0.6) * M, lintel = (z.lintel ?? 0.4) * M
-      this.zone(e, y0, y1, { type: 'curtain', ...z.back }, w - d)
+      // open: 'l', 'r' or 'lr' leaves that end without a side wall, for a corner that hangs free.
+      const gap = (s) => (z.open || '').includes(s) ? d : 0, from = gap('l'), run = l - from - gap('r')
+      if (run > 0.05) this.zone(from || run < l ? { ...e, a: [e.a[0] + e.t[0] * from, e.a[1] + e.t[1] * from], l: run } : e, y0, y1, { type: 'curtain', ...z.back }, w - d)
       this.quad('paint', this.P(e, 0, y1, w - d), this.P(e, l, y1, w - d), this.P(e, l, y1, w), this.P(e, 0, y1, w), z.soffit ?? 0xd8cbb8, [0, 0, 1, 1], 0.8)
       this.face(e, 0, l, y1 - lintel, y1, mat, hex, w)
       for (let i = 0; i <= n; i++) {
@@ -170,7 +172,7 @@ export class Campus extends Kit {
           for (let k = 0; k < N; k++) { const f = (t) => [a + R - R * Math.cos((t / N) * Math.PI), top - R + R * Math.sin((t / N) * Math.PI)], [p, q] = [f(k), f(k + 1)]; this.quad('paint', this.P(e, p[0], p[1], w), this.P(e, q[0], q[1], w), this.P(e, q[0], top, w), this.P(e, p[0], top, w), hx) }
         }
       }
-      for (const u of [0, l]) this.quad('paint', this.P(e, u, y0, w - d), this.P(e, u, y0, w), this.P(e, u, y1, w), this.P(e, u, y1, w - d), hex, [0, 0, 1, 1], 0.9), this.quad('paint', this.P(e, u, y0, w), this.P(e, u, y0, w - d), this.P(e, u, y1, w - d), this.P(e, u, y1, w), hex, [0, 0, 1, 1], 0.9)
+      for (const u of [0, l]) if (!gap(u ? 'r' : 'l')) this.quad('paint', this.P(e, u, y0, w - d), this.P(e, u, y0, w), this.P(e, u, y1, w), this.P(e, u, y1, w - d), hex, [0, 0, 1, 1], 0.9), this.quad('paint', this.P(e, u, y0, w), this.P(e, u, y0, w - d), this.P(e, u, y1, w - d), this.P(e, u, y1, w), hex, [0, 0, 1, 1], 0.9)
     }
     for (const f of [z.fins || []].flat()) {
       const n = Math.max(1, Math.round((l - 2 * (f.margin || 0) * M) / (f.every * M))), a = (f.margin || 0) * M, fy0 = y0 + (f.from || 0) * M, fy1 = y1 + (f.over || 0) * M

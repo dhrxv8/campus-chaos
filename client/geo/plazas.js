@@ -130,4 +130,8 @@ const arc=([a,b])=>{const n=14,at=i=>a+(b-a)*i/n,ids=[...Array(n+1).keys()];retu
 // Outlines that people cannot walk through: beds, poles, lantern posts and the brick planter.
 // Pool of the fitness complex, and its field lights: people walk around them.
 export const pool=[905.8,1406.6,947.6,1421.8],masts=[[951.4,1297.4],[951.6,1328.6],[1019.6,1303.4],[1019.6,1322.6],[1019.4,1350],[983.4,1359.6]]
-export const obstacles=[square((pool[0]+pool[2])/2,(pool[1]+pool[3])/2,(pool[2]-pool[0])/2,(pool[3]-pool[1])/2),...masts.map(([x,z])=>square(x,z,.25)),...strip(terraceWall,.5),...gardenWalls.flatMap(([p,w])=>strip(p,w+.2)),...walkBeds.map(([a,b,c,d])=>square((a+c)/2,(b+d)/2,(c-a)/2,(d-b)/2)),...planters.map(([a,b,c,d])=>square((a+c)/2,(b+d)/2,(c-a)/2,(d-b)/2)),...gammage.beds.map(arc),...gammage.poles.map(k=>square(...around(k,26.9),.12)),...lanterns.map(([x,z])=>square(x,z,.16)),square(802.2,959.35,4.24,2.09)]
+export const obstacles=[square((pool[0]+pool[2])/2,(pool[1]+pool[3])/2,(pool[2]-pool[0])/2,(pool[3]-pool[1])/2),...masts.map(([x,z])=>square(x,z,.25)),...strip(terraceWall,.5),...gardenWalls.flatMap(([p,w])=>strip(p,w+.2)),...walkBeds.map(([a,b,c,d])=>square((a+c)/2,(b+d)/2,(c-a)/2,(d-b)/2)),...planters.map(([a,b,c,d])=>square((a+c)/2,(b+d)/2,(c-a)/2,(d-b)/2)),...gammage.beds.map(arc),...gammage.poles.map(k=>square(...around(k,26.9),.12)),...lanterns.map(([x,z])=>square(x,z,.16)),square(802.2,959.35,4.24,2.09),
+ // Bulldog Hall: the outside stair on the south side and the two piers under its landing.
+ square(991,1255.55,2.4,.75),square(984.4,1256.05,.3),square(988,1256.05,.3),
+ // Tooker House: the brick stairwells at the east ends.
+ square(919.6,849.65,1.4,2.35),square(918.9,873.75,2.3,.85)]

@@ -441,7 +441,73 @@ function westinTower(k, rows) {
   k.box(490.7, tall / 2 + 0.7, 877.4, 1, tall + 1.4, 6.6, red); k.box(490.7, tall / 2 + 0.2, 884.9, 1, tall + 0.4, 6.2, 0x9f453e)
   for (let j = 0; j < n; j++) { const a = e.y0 + 5.5 + (j * (tall - 6)) / n; k.glazed(e, u - 0.75, u + 0.75, a, a + 1.1, 0.06, 0x5b6874, j); k.face(e, u - 0.75, u + 0.75, a + 1.1, a + (tall - 6) / n, 'panel', 0x54433f, 0.05) }
 }
+// Omni at University and Mill. Newer than the laser survey: plan from the June 2025 aerial, 54 m tower from
+// its storey count, podium heights from street photos. Tan stone piers face University Drive, a glass box
+// hangs over the Mill corner, the ends are plain white, and the pool deck stands on tall white columns.
+const omni = 18094599
+function omniHotel(k, rows) {
+  const tan = 0xc4ab8c, pale = 0xd8c5a8, white = 0xf0ebe0, rust = 0x9c5a44, dark = 0x3a3734, steel = 0x55606a, brown = 0x8a7365, cream = 0xdfcdb0, blue = 0x6fa3d2
+  const g = Math.max(...rows[omni][0][1][0].map((p) => elevation(...p)))
+  const put = (id, ring, h, o = {}) => { const n = k.edges.length; k.tower([id, [ring], h], () => [{ type: 'none' }], { base: g, main: g + h, tiers: [], roof: 0xe9e4d8, parapet: { h: 0.5, w: 0.3, out: 0.04, hex: white }, ...o }); return k.edges.slice(n) }
+  const cut = (e, a, b) => ({ ...e, a: [e.a[0] + e.t[0] * a, e.a[1] + e.t[1] * a], l: b - a })
+  const F = 2.05, room = { h: 2.3, sill: 0.55, in: 0.2, cols: 2, frame: steel, tint: blue }
+  // A column of windows from y up, w units wide.
+  const column = (e, a, b, y, top, hex, mat = 'panel', w = 0.62) => k.zone(cut(e, a, b), y, top, { type: 'open', mat, hex, rows: Math.round((top - y) / F), count: Math.max(1, Math.round((b - a) / 2.6)), margin: 0, win: { ...room, w: ((b - a) / Math.max(1, Math.round((b - a) / 2.6))) * w / M } })
+  const plain = (e, a, b, y, top, hex, mat = 'panel') => k.zone(cut(e, a, b), y, top, { mat, hex })
+  const tower = put('omniN', [[468.1, 958.3], [499.6, 958.3], [499.6, 965.6], [468.1, 965.6]], 33.8), T = g + 33.8, low = g + 9.2
+  for (const e of tower) {
+    if (faces(e) === 'N') {
+      const box = 25.2, n = 9, w = box / n
+      k.zone(cut(e, 0, box), e.y0, g + 3, { type: 'arcade', mat: 'block', hex: tan, in: 2.4, lintel: 0.5, soffit: 0x8d7c68, col: { every: 9, w: 1.1, hex: tan }, back: { col: 2, lines: [0.7], frame: dark, tint: 0x6d7a82 } })
+      for (let i = 0; i < n; i++) {
+        const p = cut(e, i * w, (i + 1) * w), bay = (y, h, sp) => k.zone(p, y, y + h, { type: 'open', mat: 'block', hex: tan, rows: 1, count: 1, margin: 0, win: { w: (w * 0.62) / M, h: (h - sp) / M, sill: sp / M, in: 0.25, cols: 2, frame: steel, tint: blue } })
+        bay(g + 3, 3.1, 0.5); bay(g + 6.1, 3.1, 0.7); k.on(p, p.l / 2, g + 6.45, -0.02, w * 0.62, 0.62, 0.08, rust)
+        for (let y = low, j = 0; j < 12; j++, y += (T - low) / 12) { bay(y, (T - low) / 12, 0.55); k.on(p, p.l / 2, y + 0.3, -0.02, w * 0.62, 0.5, 0.06, j < 1 ? rust : 0xe2d6c3) }
+      }
+      k.zone(cut(e, box, e.l), low - 1.4, T, { type: 'curtain', col: 2.1, storey: F / M, frame: steel, tint: blue })
+      k.zone(cut(e, box, e.l), e.y0, low - 1.4, { type: 'arcade', open: 'r', mat: 'paint', hex: rust, in: 4.2, lintel: 1.1, soffit: 0xb9a68f, col: { every: 40, w: 0.8, round: true, hex: 0xd9d5cc }, back: { col: 2, lines: [0.4, 0.72], frame: dark, tint: 0x7f98a0 } })
+    } else if (faces(e) === 'W') {
+      const a = 2.6
+      k.zone(cut(e, 0, a), low - 1.4, T, { type: 'curtain', col: 2, storey: F / M, frame: steel, tint: blue })
+      k.zone(cut(e, 0, a), e.y0, low - 1.4, { type: 'arcade', open: 'l', mat: 'paint', hex: rust, in: 4.2, lintel: 1.1, soffit: 0xb9a68f, col: { every: 40, w: 0.8, round: true, hex: 0xd9d5cc }, back: { col: 2, lines: [0.4, 0.72], frame: dark, tint: 0x7f98a0 } })
+      plain(e, a, a + 1.1, e.y0, T, white); column(e, a + 1.1, a + 2.7, g + 3, T, white, 'panel', 0.9); plain(e, a + 1.1, a + 2.7, e.y0, g + 3, white); plain(e, a + 2.7, e.l, e.y0, T, white)
+    } else if (faces(e) === 'E') { // a strip of teal glass beside the taller half, pale tan panels round it
+      plain(e, 0, 0.5, e.y0, T, pale); plain(e, 0.5, 1.9, e.y0, g + 3, pale); k.zone(cut(e, 0.5, 1.9), g + 3, T, { type: 'curtain', col: 1.2, storey: F / M, frame: steel, tint: 0x6fb0b4 }); plain(e, 1.9, e.l, e.y0, T, pale)
+    } else plain(e, 0, e.l, e.y0, T, pale)
+  }
+  k.box(471.2, T + 0.45, 961, 7.4, 0.35, 6.4, 0x6e4a3c) // brown cap over the glass corner
+  for (const e of put('omniS', [[465.4, 965.5], [504.7, 965.5], [504.7, 970.4], [503.4, 973.4], [465.4, 973.4]], 32.6)) {
+    const top = e.y1, f = faces(e)
+    if (f === 'S') {
+      plain(e, 0, 9, e.y0, top, white); plain(e, 30, e.l, e.y0, top, white); plain(e, 9, 30, e.y0, g + 8, white)
+      for (const [a, b, hex] of [[9, 11.8, white], [11.8, 14.4, tan], [14.4, 17, white], [17, 22, tan], [22, 24.6, white], [24.6, 27.2, tan], [27.2, 30, white]]) column(e, a, b, g + 8, top, hex, 'panel', 0.56)
+    } else if (f === 'W') { column(e, 0, 2.4, g + 3, top, 0xa99a7c); plain(e, 0, 2.4, e.y0, g + 3, dark); plain(e, 2.4, e.l, e.y0, top, white) }
+    else if (f === 'E' && e.l > 4) plain(e, 0, e.l, e.y0, top, pale)
+    else plain(e, 0, e.l, e.y0, top, f === 'N' ? pale : white)
+  }
+  const slats = { every: 1.15, w: 0.42, out: 0.35, hex: 0xe5dccf }
+  // Pool deck on Mill: a deep rust band on white columns, glass set far back.
+  for (const e of put('omniDeck', [[464.8, 973.4], [472.8, 973.4], [472.8, 1003.3], [464.8, 1003.3]], 7.5, { roof: 0xd6cbb9, parapet: { h: 0.55, w: 0.3, out: 0.05, hex: rust } })) if (faces(e) === 'W') {
+    k.zone(cut(e, 0, 3.4), e.y0, g + 3, { type: 'curtain', col: 1.8, frame: dark, tint: 0x5e6a70 }); k.zone(cut(e, 0, 3.4), g + 3, e.y1, { mat: 'panel', hex: 0x75635a, fins: slats })
+    k.zone(cut(e, 3.4, e.l), e.y0, e.y1, { type: 'arcade', mat: 'panel', hex: rust, in: 5, lintel: 2.3, soffit: 0xe4d7c2, col: { every: 9, w: 0.85, round: true, hex: 0xefebe2 }, back: { col: 3, rows: 2, lines: [0.75], frame: dark, tint: 0x7f9db4 } })
+  }
+  // Ballroom block and service side: brown brick, a pale course, then cream panels with high ribbon windows.
+  const back = (e) => {
+    if (e.l < 1) return plain(e, 0, e.l, e.y0, e.y1, cream)
+    const y = g + 3.7
+    k.zone(e, e.y0, y, { mat: 'brick', hex: brown }); k.on(e, e.l / 2, y + 0.22, 0.03, e.l, 0.44, 0.08, 0xe8dcc8)
+    k.zone(e, y, e.y1, e.l > 8 && faces(e) !== 'S' ? { type: 'open', mat: 'panel', hex: cream, rows: 1, bay: 7, margin: 0.8, win: { w: 6.2, h: 1.7, sill: (e.y1 - y) / M - 3.4, in: 0.15, cols: 4, frame: 0xe7e2d6, tint: 0x8f9ba0 } } : { mat: 'panel', hex: cream })
+    if (faces(e) === 'E' && e.l > 8) for (const u of [2.4, 5.6]) k.on(e, u, g + 1.1, 0.05, 2.7, 2.2, 0.1, 0x40332d)
+  }
+  for (const [id, ring, h] of [['omniHall', [[472.8, 973.3], [494.8, 973.3], [494.8, 1012.6], [472.8, 1012.6]], 8.8], ['omniEast', [[494.8, 992], [502.6, 992], [502.6, 1002.8], [494.8, 1002.8]], 7.6], ['omniDock', [[494.8, 1002.8], [503.5, 1002.8], [503.5, 1012.9], [494.8, 1012.9]], 8.8]]) put(id, ring, h, { roof: 0xf3eee2, parapet: { h: 0.4, w: 0.3, out: 0.03, hex: cream } }).forEach(back)
+  for (const e of put('omniWest', [[465.7, 1003.3], [472.8, 1003.3], [472.8, 1012.9], [466.3, 1012.9]], 9.4)) {
+    if (faces(e) === 'E') continue
+    k.zone(e, e.y0, g + 1.9, { mat: 'panel', hex: 0x4b423d }); k.zone(e, g + 1.9, g + 6.8, { mat: 'panel', hex: 0x75635a, fins: slats }); k.zone(e, g + 6.8, e.y1, { type: 'open', mat: 'panel', hex: white, rows: 1, bay: 3.4, win: { w: 1.7, h: 1.5, sill: 1.2, in: 0.2, cols: 1, frame: dark, tint: 0x6f7c84 } })
+  }
+  for (let i = 0; i < 4; i++) k.box(478 + i * 6, T - 0.4, 969, 2.6, 1.8, 1.8, 0xb9b5ac)
+}
 export const buildings = [
+  { ids: [omni], name: 'Omni Tempe', match: 'approximate', refs: [], build: omniHotel },
   { ids: [corner], name: 'Laird and Dines corner, 5th and Mill', match: 'matched', refs: [wiki + 'Laird_and_Dines_Building_in_Tempe.jpg', wiki + 'Fackler_Square,_Tempe,_AZ,_2013_-_panoramio.jpg'], build: laird },
   { ids: [andreId], name: 'Andre Building and neighbours, Mill Avenue', match: 'matched', refs: [wiki + 'Andre_Building.jpg', wiki + 'Vienna_Bakery_(Tempe,_Arizona).jpg'], build: andre },
   { ids: [shop, west], name: 'Tempe Hardware, Goodwin and corner shop', match: 'matched', refs: [wiki + 'Tempe_Hardware_Building_(Tempe,_Arizona).jpg', wiki + 'Goodwin_Building_(Tempe,_Arizona).jpg', wiki + 'View_S,_Fackler_Square,_Mill_Avenue,_Tempe,_AZ_-_panoramio.jpg'], build: row },

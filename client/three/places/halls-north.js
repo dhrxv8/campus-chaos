@@ -76,6 +76,7 @@ function tooker(root, m) {
     if (id === B && [13, 14, 15, 16].includes(e.i)) return 'lift'
     if (slant && id === A) return 'corner'
     if (slant) return 'prow'
+    if (nx > 0.9 && (id === B || id === C) && e.mid[0] > 915) return 'east'
     if (e.l < 6) return id === A ? 'prow' : 'notch'
     if (Math.abs(nx) > 0.9) return 'end'
     if (nz > 0) return id === C ? 'fold' : 'screen'
@@ -95,6 +96,7 @@ function tooker(root, m) {
     notch: [ground({ mat: 'stone', hex: sand }), { type: 'curtain', mat: 'panel', col: 1.4, tint: 0xc98d68, frame: rust }],
     end: [{ mat: 'stone', hex: sand }],
     stone: [{ mat: 'stone', hex: sand }],
+    east: [{ type: 'none' }],
     fold: [ground({ h: 6.2, type: 'arcade', mat: 'panel', hex: 0x8a5a44, in: 2.6, lintel: 0.8, col: { every: 6.2, w: 0.75, round: true, hex: 0x8c6350 }, back: lobbyBack, soffit: 0xa06a4c }), { type: 'none' }],
     plain: [{ type: 'none' }],
     court: [ground({ type: 'arcade', mat: 'panel', hex: 0xb9a68e, in: 3, lintel: 0.7, col: { every: 5.5, w: 0.9, round: true, hex: 0xc9a27c }, back: lobbyBack, soffit: 0xc9b69c }), { type: 'none' }],
@@ -108,6 +110,17 @@ function tooker(root, m) {
     if (e.level) continue
     const what = kind(e.id, e), top = e.y1
     const g = e.base + 4.6 * M, rows = Math.max(1, Math.round((top - g) / (3.35 * M))), f = (top - g) / rows
+    if (what === 'east') {
+      // East ends, from street photos: beside the stair a strip of dark glass, then a plain tiled wall held up
+      // over an open ground floor. The set-back half is plain pale panel down to the ground.
+      const tile = e.id === B ? 0xd9935f : 0xeee3d2, low = e.base + 4.9 * M
+      if (e.mid[0] < 919) k.zone(e, e.base - 0.1, top, { mat: 'panel', hex: 0xefe4d0 })
+      else {
+        k.zone(span(e, 0, 0.55), low, top, { type: 'curtain', col: 0.9, rows, frame: 0xe6ddd0, tint: 0x39465c })
+        k.zone(span(e, 0.55, e.l), low, top, { mat: 'panel', hex: tile })
+        k.zone(e, e.base - 0.1, low, { type: 'arcade', mat: 'panel', hex: tile, in: 3, lintel: 0.3, soffit: 0xb98a6c, col: { every: 8, w: 0.8, hex: 0xeae4d8 }, back: { col: 3, frame: 0x4a423d, tint: 0x3c3a3a } })
+      }
+    }
     if (what === 'court') {
       // Ribbons of glass between pale bands turn the corner; the rest has rooms.
       if (e.mid[0] > 870) k.zone(e, g, top, { type: 'open', mat: 'panel', hex: render, rows, count: 1, margin: 0, win: { w: e.l / M - 0.5, h: 2, sill: 0.75, in: 0.12, cols: Math.max(2, Math.round(e.l / M / 1.5)), frame: 0x3a3634, tint: 0x6f8bb0, reveal: 0xcdbfa8 } })
@@ -147,6 +160,19 @@ function tooker(root, m) {
       const lo = e.base + 6.2 * M, hi = top + 0.45, cut = e.l * 0.66, h = (hi - lo - 0.9) / 5, tanWall = { ...e, l: cut }
       k.zone(tanWall, lo, lo + 5 * h, { type: 'open', mat: 'stucco', hex: 0xe3cfae, rows: 5, count: 2, win: { ...small, w: 0.9, h: 2.1, sill: 0.5 } }); k.face(e, 0, cut, lo + 5 * h, hi, 'stucco', 0xe3cfae)
       k.on(e, cut + 0.35, (lo + hi) / 2, 0.1, 0.7, hi - lo, 0.2, 0x7c3827, 'frltu'); mesh(k, e, cut + 0.7, e.l, lo, hi, 5, 3, 0)
+    }
+  }
+  // Brick stairwells at both east ends. Narrow dark slots climb with the flights inside, one to a storey.
+  for (const [id, ring] of [[B, [[918.2, 852], [921, 852], [921, 847.3], [918.2, 847.3]]], [C, [[916.6, 874.6], [921.2, 874.6], [921.2, 872.9], [916.6, 872.9]]]]) {
+    const { high, main, floor } = built[id], g = high + 4.6 * M
+    const b = k.tower(['stair' + id, [ring], main - high], () => [{ mat: 'brick', hex: 0xc88158 }], { base: high, main: main - 0.1, tiers: [], roof: 0xb0603f, parapet: { h: 0.4, w: 0.2, out: 0.02, hex: 0xb87350 } })
+    for (const e of b.edges) {
+      const climbs = id === B ? e.n[0] > 0.9 : e.n[1] > 0.9, flat = id === B ? e.n[1] > 0.9 : e.n[0] > 0.9
+      if (!climbs && !flat) continue
+      for (let y = g - floor * 0.45; y < main - floor * 0.6; y += floor) {
+        const line = climbs ? [[0.12, y], [e.l * 0.25, y], [e.l * 0.72, y + floor * 0.42], [e.l, y + floor * 0.42]] : id === B ? [[0, y], [e.l, y]] : [[0, y + floor * 0.42], [e.l, y + floor * 0.42]]
+        for (let i = 1; i < line.length; i++) k.bar(e, ...line[i - 1], ...line[i], 0.01, 0.2, 0.05, 0x33251f)
+      }
     }
   }
   // Copper balconies step out at the north-east corner of A.

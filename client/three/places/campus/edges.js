@@ -44,7 +44,12 @@ function mirabella(k, rows) {
     const s = side(e), sail = Math.max(e.a[1], (e.a[1] + e.t[1] * e.l)) < 979.5
     const south = e.mid[1] > 981, wing = level > 28 && level < 29
     if ((!level || level < 6) && south) return e.l > 9 && s === 'S' && e.mid[1] > 1015 ? [{ h: 3.6, type: 'curtain', col: 1.7, lines: [0.75], tint: 0x8fb4b6, frame: black }, { mat: 'ribbed', hex: coal }] : [{ mat: 'ribbed', hex: coal }]
-    if (!level || level < 6) return [{ type: 'open', mat: 'stone', hex: lime, bay: 3.4, storey: 3.6, win: { w: 1.5, h: 2.3, sill: 0.6, in: 0.35, frame: black } }]
+    // The west end of the glass sail hangs over an open forecourt on round columns (street photo).
+    if ((!level || level < 6) && e.mid[0] < 527) return [level ? { mat: 'panel', hex: 0x3b3a3c } : { type: 'arcade', open: s === 'W' ? 'lr' : s === 'N' ? 'r' : 'l', mat: 'panel', hex: 0x3b3a3c, in: 5.5, lintel: 0.3, soffit: 0x5b5450, col: { every: 9, w: 0.8, round: true, hex: 0xd8d4ca }, back: { col: 2, lines: [0.72], frame: black, tint: 0x6f8f92 } }]
+    if (!level || level < 6) {
+      const row = { type: 'open', mat: 'stone', hex: lime, bay: 3.2, rows: 1, win: { w: 1.7, h: 9, sill: 0.45, in: 0.35, cols: 2, frame: black, tint: 0x7f97ac, reveal: 0xcfc5b0 } }
+      return level || e.l < 5 ? [row] : [{ h: 2.7, type: 'arcade', mat: 'stone', hex: lime, in: 1.8, lintel: 0.3, soffit: 0x6d655c, col: { every: 9.6, w: 0.6, hex: 0x6a615a }, back: { col: 2.4, frame: black, tint: 0x4f5a60 } }, row]
+    }
     // The wing's top storey sits back in dark glass under the flat roof.
     const loft = { h: 3.3, type: 'curtain', col: 2.2, tint: 0x6f8f92, frame: black, bands: { at: 'base', h: 0.5, out: 0.12, hex: rust } }
     if (wing && e.l > 14 && s === 'W') return [{ type: 'curtain', col: 1.7, storey: 3.3, lines: [0.75], tint: teal, frame: coal, bands: { h: 0.22, out: 0.7, hex: 0x4a4643 } }, loft]
