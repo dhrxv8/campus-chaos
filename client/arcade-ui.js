@@ -14,7 +14,7 @@ const button = (go, label, cls = '') => `<button type="button" class="${cls}" da
 
 export function arcade(scene3, send, { url, toast }) {
   const root = $('#arcade')
-  let layer, state, net, panel = '', painted = null, chips = '', shut = true, roster = [], quitting = false
+  let layer, state, net, panel = '', painted = null, chips = '', shut = true, roster = [], quitting = false, looking = false
   let invites = [], shamed = 0, nextJeer = 0, last = null, cleanView = false, held = new Set()
   const op = (name, data = {}) => send('match', { ...data, op: name })
 
@@ -66,7 +66,7 @@ export function arcade(scene3, send, { url, toast }) {
     else if (cmd === 'cheer') op('cheer', { i: +a })
     else if (cmd === 'option') op('option', { key: a, i: +b })
     else if (cmd === 'invite') op('invite', { id: a })
-    else if (cmd === 'roster') op('roster')
+    else if (cmd === 'roster') { looking = true; op('roster') }
     else if (cmd === 'link') copy(m)
     else op(cmd)
     painted = null
@@ -196,7 +196,7 @@ export function arcade(scene3, send, { url, toast }) {
       paint()
     },
     message(m) {
-      if (m.kind === 'roster') { roster = m.list; if (!m.list.length) toast('Nobody else is on this campus yet. Send them the link.'); painted = null; paint(); return }
+      if (m.kind === 'roster') { roster = m.list; if (looking && !m.list.length) toast('Nobody else to invite right now. Send them the link.'); looking = false; painted = null; paint(); return }
       if (!scene3 || !rules[m.game]) return
       build()
       invites = [m, ...invites.filter((i) => i.code !== m.code)].slice(0, 3)

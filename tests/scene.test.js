@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { student, vehicle } from '../client/three/actors.js'
-import { buildCampus, interior, elevation } from '../client/three/campus.js'
+import { buildCampus, elevation } from '../client/three/campus.js'
 import { rotateInput, cameraDistance } from '../client/three/view.js'
 import { unit } from '../client/three/geometry.js'
 import { buildings, blocked, sites, trees, shaded, fountain } from '../client/core/world.js'
@@ -17,7 +17,6 @@ export function testScene() {
 }
 test('3D campus buffers, landmarks, actor rigs and camera clearance', () => {
   const scene = testScene()
-  interior(scene)
   for (const id of ['main', 'mu', 'hayden', 'stadium', 'gammage'])
     assert.ok(scene.getObjectByName(sites[id].name), id)
   assert.ok(scene.getObjectByName('Old Main fountain court'))

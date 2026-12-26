@@ -112,6 +112,7 @@ try {
   await a.waitForFunction(() => document.querySelector('#shush b').textContent !== 'Silent. Suspicious.')
   step('shush meter reacts:', await a.locator('#shush b').textContent())
   const { loud } = await import('../client/core/surprises.js')
+  g.phone.handsets.get(alex.id).surprised = undefined // any earlier surprise would keep the librarian quiet
   loud(g, alex)
   await b.locator('#feed').filter({ hasText: 'Librarian' }).waitFor()
   assert.ok((await hear()).peak > quiet, 'voice still works in the library')

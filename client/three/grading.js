@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { CSM } from './cascade.js'
 import { air, airPars, lightDome, solve } from './sky.js'
+import { wet } from './weather.js'
 
 // samples: MSAA on the HDR image. ao: strength. taps: occlusion samples.
 // contact: screen-space shadow steps toward the sun. blooms: glow levels.
@@ -55,6 +56,9 @@ chunk.fog_vertex = '#ifdef USE_FOG\nvAir=mvPosition.xyz*mat3(viewMatrix);\n#endi
 chunk.fog_pars_fragment = `#ifdef USE_FOG
 varying vec3 vAir;uniform float fogDensity;
 ${airPars}
+uniform vec4 airWet;
+float wetHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float wetNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(wetHash(i),wetHash(i+vec2(1.,0.)),f.x),mix(wetHash(i+vec2(0.,1.)),wetHash(i+1.),f.x),f.y);}
 vec3 throughAir(vec3 c){
   float span=length(vAir);
   vec3 way=vAir/max(span,.001);
@@ -67,9 +71,35 @@ vec3 throughAir(vec3 c){
 }
 #endif`
 chunk.fog_fragment = ''
+// Rain on everything that faces the sky: darker and glossier, with puddles that mirror the sky and
+// rings where drops land. This chunk runs after the normal is known and before any light is added.
+chunk.clearcoat_normal_fragment_begin += `
+#ifdef USE_FOG
+if(airWet.x>.004){
+  vec3 wetAt=cameraPosition+vAir,wetUp=inverseTransformDirection(normal,viewMatrix),wetWay=normalize(vAir);
+  float level=smoothstep(.5,.95,wetUp.y),wetFar=length(vAir),soak=airWet.x*(.1+.9*level),puddle=0.;
+  float green=smoothstep(.0,.04,diffuseColor.g-diffuseColor.r);
+  if(wetUp.y>.96)puddle=smoothstep(.55,.63,wetNoise(wetAt.xz*.5)*.72+wetNoise(wetAt.xz*1.9)*.28)*smoothstep(.96,.99,wetUp.y)*(1.-green)*airWet.x;
+  if(puddle>.02){
+    vec2 ring=vec2(0.);
+    if(wetFar<20.&&airWet.z>.05)for(int k=0;k<2;k++){
+      vec2 q=wetAt.xz*(2.2+float(k)*1.3)+float(k)*7.3,cell=floor(q),o=fract(q)-.5;
+      float seed=wetHash(cell),beat=fract(airWet.y*(.9+seed*.5)+seed*9.),r=length(o)+1e-4;
+      ring+=o/r*sin((r-beat*.5)*46.)*smoothstep(.1,.0,abs(r-beat*.5))*(1.-beat)*step(seed,.75);
+    }
+    normal=normalize((viewMatrix*vec4(normalize(vec3(ring.x*.22,1.,ring.y*.22)),0.)).xyz);
+    wetUp=inverseTransformDirection(normal,viewMatrix);
+  }
+  diffuseColor.rgb*=1.-soak*.42-puddle*.3;
+  roughnessFactor=mix(roughnessFactor,mix(.42,.05,puddle),soak*level);
+  float skim=pow(1.-clamp(dot(-wetWay,wetUp),0.,1.),3.);
+  vec3 up=reflect(wetWay,wetUp);up.y=abs(up.y);
+  totalEmissiveRadiance+=airColor(up)*(puddle*(.04+.55*skim)+soak*level*(1.-green*.7)*.16*skim);
+}
+#endif`
 chunk.tonemapping_fragment =
   '#ifdef USE_FOG\ngl_FragColor.rgb=throughAir(gl_FragColor.rgb);\n#endif\n' + chunk.tonemapping_fragment
-for (const { uniforms } of Object.values(T.ShaderLib)) if (uniforms?.fogDensity) Object.assign(uniforms, air)
+for (const { uniforms } of Object.values(T.ShaderLib)) if (uniforms?.fogDensity) Object.assign(uniforms, air, { airWet: wet })
 
 // AgX film curve (Troy Sobotka; fit by Benjamin Wrensch) with a mild grade.
 // It rolls saturated light off toward white, which keeps skin from going orange.
@@ -448,11 +478,17 @@ export function grading(renderer, scene, camera, sun) {
   let ambient, fill
   const tint = new T.Color(),
     spot = new T.Vector3()
-  function balance(direction, day) {
+  function balance(direction, day, room) {
     ambient ??= scene.children.find((o) => o.isHemisphereLight)
     fill ??= scene.children.find((o) => o.isDirectionalLight && o !== sun && !split.lights.includes(o))
     solve(direction, day, sky)
-    const indoor = ambient && ambient.intensity > 1.5
+    const indoor = !!room || (ambient && ambient.intensity > 1.5)
+    if (room) {
+      // The rooms bring their own light. The sky only fills the glossy reflections.
+      scene.environmentIntensity = 0.1 + 0.3 * day
+      renderer.toneMappingExposure = room.exposure ?? 1.7
+      return { color: sun.color, intensity: sun.intensity, indoor }
+    }
     if (indoor) {
       scene.environmentIntensity = 0.12 + 0.25 * day
       renderer.toneMappingExposure = 1.35
@@ -478,12 +514,12 @@ export function grading(renderer, scene, camera, sun) {
     const s = sky.up
     // Fixed exposure for each hour: open up as the light goes.
     renderer.toneMappingExposure =
-      1.95 + 0.5 * sky.low * (1 - sky.night) + 1.6 * sky.night * (s < 0 ? 1 : 0.5)
+      (1.95 + 0.5 * sky.low * (1 - sky.night) + 1.6 * sky.night * (s < 0 ? 1 : 0.5)) * (sky.dim ?? 1)
     return sky
   }
-  function draw(direction, day) {
+  function draw(direction, day, room) {
     camera.updateMatrixWorld()
-    const key = balance(direction, day)
+    const key = balance(direction, day, room)
     const lens = [50, 69, 88, 110].find((f) => f >= camera.fov) ?? 130
     if (camera.aspect !== lastAspect || lens !== lastFit) {
       lastAspect = fit.aspect = camera.aspect

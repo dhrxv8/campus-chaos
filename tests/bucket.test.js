@@ -167,7 +167,10 @@ test('a dead feed leaves the game on its usual sunny day', async () => {
   console.warn = warn
   assert.equal(weather.now(), null)
   assert.equal(heatRate(null), 1)
-  assert.deepEqual(aim(null), { shift: 0, grey: 0, dust: 0, haze: 1, rain: 0 })
+  assert.deepEqual(aim(null), { shift: 0, grey: 0, dust: 0, haze: 1, rain: 0, wet: 0, dim: 1 })
+  const dry = { cloud: 0.4, rain: 0, dust: false, fog: false, storm: false }
+  assert.equal(aim(dry).wet, 0)
+  assert.ok(aim({ ...dry, rain: 1 }).wet > 0.5 && aim({ ...dry, rain: 1, storm: true }).dim < aim({ ...dry, rain: 1 }).dim)
   for (const bad of [null, {}, { f: 'hot' }, { f: 900 }]) assert.equal(readWeather(bad), null)
 })
 test('110 degrees gets its joke, once in a while, with a new line each time', () => {

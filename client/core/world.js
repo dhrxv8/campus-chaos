@@ -1,6 +1,7 @@
 import {mod} from './story.js'
 import {facilities} from '../geo/facilities.js'
 import {clamp,dist,rng,FLIGHT} from './config.js'
+import {inFurniture,reach} from './rooms.js'
 import {geo} from '../geo/tempe.js'
 import {nameOf} from '../geo/names.js'
 import {blocked,safePoint,inShade,path,roofAt} from '../geo/navigation.js'
@@ -39,7 +40,8 @@ export const library = (z) => !!z && (z === 'hayden' || z.startsWith('study:'))
 export const fountain = { x: geo.fountain[0], z: geo.fountain[1], r: geo.fountain[2] }
 export const readingTables = [-2, -1, 0, 1, 2].map((i) => ({ x: 3.061 * i, z: -3.029 }))
 export function hitsFurniture(p) {
-  if (!library(p.zone)) return false
+  if (!p.zone || p.zone.startsWith('game:')) return false
+  if (!library(p.zone)) { const d = door(p.zone); return inFurniture(p.zone, p.x - d.x, p.y - d.y) }
   const x = p.x - sites.hayden.x,
     z = p.y - sites.hayden.y
   return readingTables.some((q) => {
@@ -105,13 +107,15 @@ export function move(p, input, dt) {
   const flying = !!FLIGHT[p.vehicle] && !p.zone
   if (flying) hover(p, input, dt)
   if (Math.abs(vx) > 0.25) p.face = Math.sign(vx)
-  const d = door(p.zone)
+  const d = door(p.zone), room = reach(p.zone)
+  // Whoever starts inside a table, say after a teleport, may walk out of it.
+  const stuck = !!p.zone && hitsFurniture(p)
   const steps=Math.max(1,Math.ceil(Math.max(Math.abs(vx),Math.abs(vy))*dt/.18)); for(let i=0;i<steps;i++)for (const a of ['x', 'y']) {
     const v = a === 'x' ? 'vx' : 'vy',
       old = p[a]
     p[a] += p[v] * dt /steps
-    if (p.zone) p[a] = clamp(p[a], d[a] - (a === 'x' ? 7 : 4.5), d[a] + (a === 'x' ? 7 : 4.5))
-    if (p.zone ? hitsFurniture(p) : flying && p.alt > 0 ? clearance(p) > p.alt : blocked(p)) {
+    if (p.zone) p[a] = clamp(p[a], d[a] - room[a === 'x' ? 0 : 1], d[a] + room[a === 'x' ? 0 : 1])
+    if (p.zone ? !stuck && hitsFurniture(p) : flying && p.alt > 0 ? clearance(p) > p.alt : blocked(p)) {
       p[a] = old
       p[v] = 0
     }

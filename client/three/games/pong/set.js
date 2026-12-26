@@ -12,7 +12,7 @@ const V = (...a) => new T.Vector3(...a)
 
 const block = (o, x, y, z, w, h, d, col, r = 0.03, e = 0.012) => mesh(o, slab(w, h, d, r, e), col, x, y + h / 2, z)
 
-function planks() {
+export function planks() {
   const map = texture(1024, 1024, (c, W, H) => {
     const r = rng(12), n = 9, w = W / n
     for (let i = 0; i < n; i++) {
@@ -44,7 +44,7 @@ function planks() {
   map.anisotropy = 8
   return map
 }
-const rugMap = () => texture(768, 1024, (c, W, H) => {
+export const rugMap = () => texture(768, 1024, (c, W, H) => {
   const cols = ['#f1dfc0', '#b8323f', '#e5963a', '#1f7f7a', '#33234f'], tri = (x, y, s, k, up) => { c.fillStyle = k; c.beginPath(); c.moveTo(x, y); c.lineTo(x + s, y); c.lineTo(x + s / 2, y + (up ? -s : s) * 0.8); c.fill() }
   c.fillStyle = cols[4]; c.fillRect(0, 0, W, H)
   c.fillStyle = cols[1]; c.fillRect(26, 26, W - 52, H - 52)
@@ -57,7 +57,7 @@ const rugMap = () => texture(768, 1024, (c, W, H) => {
   const r = rng(4)
   for (let i = 0; i < 26000; i++) { c.fillStyle = r() > 0.5 ? '#ffffff12' : '#00000022'; c.fillRect(r() * W, r() * H, 1.5, 4) }
 })
-const board = (w, h, lines, tint = '#f6ead2') => texture(w, h, (c) => {
+export const board = (w, h, lines, tint = '#f6ead2') => texture(w, h, (c) => {
   c.fillStyle = '#20302c'; c.fillRect(0, 0, w, h)
   const r = rng(lines.length * 9)
   for (let i = 0; i < 70; i++) { c.strokeStyle = '#ffffff0b'; c.lineWidth = 14; c.beginPath(); c.moveTo(r() * w, r() * h); c.lineTo(r() * w, r() * h); c.stroke() }
@@ -65,7 +65,7 @@ const board = (w, h, lines, tint = '#f6ead2') => texture(w, h, (c) => {
   lines.forEach(([text, y, size, col]) => { c.fillStyle = col || tint; c.font = `italic 700 ${size}px "Chalkboard SE","Comic Sans MS","Segoe Print",cursive`; c.fillText(text, w / 2, y, w - 50) })
 })
 // Neon is drawn twice: a wide soft halo, then a hot thin tube.
-function neon(o, x, y, z, w, h, power, draw) {
+export function neon(o, x, y, z, w, h, power, draw) {
   const W = 1280, H = Math.round((W * h) / w)
   const map = texture(W, H, (c) => {
     c.lineCap = c.lineJoin = 'round'
@@ -97,7 +97,7 @@ function leaf(len, wide, bend, fold = 0.35) {
   g.computeVertexNormals()
   return own(g)
 }
-function greenery(root, spots) {
+export function greenery(root, spots) {
   const r = rng(31), kinds = { agave: [leaf(0.62, 0.055, 0.55), 34], grass: [leaf(0.95, 0.009, 0.9, 0.1), 60], fern: [leaf(0.5, 0.05, 1.1), 26] }, m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), c = new T.Color()
   for (const [name, [geo, n]] of Object.entries(kinds)) {
     const here = spots.filter((s) => s[3] === name)
