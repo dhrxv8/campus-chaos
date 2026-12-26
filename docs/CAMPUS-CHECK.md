@@ -1,7 +1,7 @@
 # Campus check, building by building
 
 Each named building in the map against recent photos. Street photos were only looked at. Positions and roofs were
-compared with the public-domain aerial photo of June 2025. 330 buildings: 89 matching, 27 needing work, 214 still to check.
+compared with the public-domain aerial photo of June 2025. 330 buildings: 92 matching, 31 needing work, 207 still to check.
 
 ## 1 Rural Road and Greek Village
 
@@ -11,7 +11,7 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 89 mat
 | Biodesign Institute Building B | matching | Oct 2025 |  |
 | Biodesign Institute Building C | matching | undated, blurry | Window pattern of the back sides |
 | Campus Children's Center | to check |  |  |
-| Canvas | to check |  |  |
+| Canvas | needs work | undated, blurry | South-west corner compared; height not confirmed |
 | Choice Auto Repair | to check |  |  |
 | Combined Heat & Power Facility | matching | Oct 2025 | East side not seen |
 | Devereux Golf Office | to check |  |  |
@@ -24,7 +24,7 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 89 mat
 | Greek Leadership Village Community Center | matching | Nov 2025 | Chapter names are fictional on purpose |
 | Greek Leadership Village D | matching | Nov 2025 | Chapter names are fictional on purpose |
 | Interdisciplinary Science and Technology Building (ISTB) 4 | matching | Apr 2013 |  |
-| Nine20 Tempe | to check |  |  |
+| Nine20 Tempe | needs work | undated, blurry | Terrace Road side compared; other sides follow it |
 | Rural Road Parking Structure | matching | Oct 2025 |  |
 | The Wedge | to check |  |  |
 | Tyler Street Parking Structure | matching | Oct 2025 | West side |
@@ -59,7 +59,7 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 89 mat
 | Material Services | matching | Nov 2025 | Seen from across its car park |
 | McDonald's | to check |  |  |
 | Mohave Hall | matching | Nov 2025 on Apache, Apr 2013 inside | Courtyards seen only from the air |
-| Moxy Phoenix Tempe | to check |  |  |
+| Moxy Phoenix Tempe | matching | undated, blurry | Rural Road side only |
 | Nexa Apartments | to check |  |  |
 | Pete's Fish and Chips | to check |  |  |
 | Potbelly | to check |  |  |
@@ -113,9 +113,9 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 89 mat
 | Engineering Center G-Wing | matching | Mar 2017 | North side |
 | Engineering Research Center | matching | Apr 2025 | East side |
 | Institute of Religion - The Church of Jesus Christ of Latter-day Saints | matching | Apr 2013 | No newer sharp photo |
-| Interdisciplinary Science and Technology Building (ISTB) 1 | needs work | Apr 2025 | Only the south-east corner checked |
+| Interdisciplinary Science and Technology Building (ISTB) 1 | needs work | Apr 2025 | South and south-east sides match; the lane side was not seen |
 | Noble Science and Engineering Library | matching | Apr 2025 |  |
-| Physical Education East | needs work | undated, blurry | No sharp photo of any side |
+| Physical Education East | matching | undated, blurry | Bulldog Hall: north porch, south and east sides compared, west side behind trees |
 | Psychology Building | matching | undated, blurry | Stair towers |
 | Ross-Blakley Hall | matching | Apr 2013 | No newer sharp photo |
 | Schwada Classroom Office Building | needs work | undated, blurry | Brick colour corrected, no sharp photo of any side |
@@ -153,7 +153,7 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 89 mat
 | Physical Science E Wing | matching | Mar 2017 | White plant boxes placed from the air |
 | Physical Science F Wing | matching | Apr 2025 |  |
 | Physical Science G Wing | to check |  |  |
-| Physical Science H Wing | to check |  |  |
+| Physical Science H Wing | matching | undated, blurry | University Drive side and east end |
 | Psychology North | matching | Mar 2017 | North stair placed from the air |
 | Raising Cane's | to check |  |  |
 | San Pablo Hall | needs work | undated, blurry | No sharp photo |
@@ -165,7 +165,7 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 89 mat
 | University Center A | matching | Mar 2018 | Only the west side seen |
 | University Center B | matching | Jul 2018 | North side hidden by solar roofs |
 | University Center C | matching | Jul 2018 | North side hidden by solar roofs |
-| Urban Systems Engineering | to check |  |  |
+| Urban Systems Engineering | needs work | undated, blurry | Only a corner seen, camera spot uncertain |
 | Vero | needs work | undated, blurry | Seen from a distance only |
 | Walton Center for Planetary Health | matching | Oct and Nov 2025 | Railway side not seen from the street |
 | Wexler Hall | matching | Mar 2017 | North side |
@@ -188,7 +188,7 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 89 mat
 | Marina Heights Building #3 | to check |  |  |
 | Marina Heights Building #4 | to check |  |  |
 | Marina Heights Building #5 | to check |  |  |
-| Mira Tempe | to check |  |  |
+| Mira Tempe | needs work | undated, blurry | Rural Road side compared; other sides follow it |
 | Mountain America Stadium | to check |  |  |
 | Mullett Arena | matching | Oct 2022 | Only the south side seen in a photo |
 | Norte Town Lake Apartments | to check |  |  |
@@ -353,7 +353,7 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 89 mat
 | Oregano's | to check |  |  |
 | Perfect Pear Bistro | to check |  |  |
 | Pita Jungle | to check |  |  |
-| Residence Inn Tempe Downtown | to check |  |  |
+| Residence Inn Tempe Downtown | needs work | undated, blurry | 5th Street corner compared; garage walls not seen |
 | Residences on Farmer | to check |  |  |
 | Skywater at Town Lake | to check |  |  |
 | Snakes & Lattes | to check |  |  |

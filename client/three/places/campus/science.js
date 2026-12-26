@@ -874,13 +874,15 @@ k.zone(part(e, 0, 18.5), y0, y0 + f, { type: 'arcade', mat: 'brick', hex: brick,
       const l = e.l / M
       if (e.i === 10) { solid(e, y0, y1); continue }
       if (e.i === 9) {
-        k.zone(part(e, 0, 40), y0, y0 + 4.4 * M, { type: 'arcade', mat: 'brick', hex: brick, in: 3, lintel: 0.3, col: { every: 6.6, w: 0.9, round: true, hex: 0xc7a488 }, soffit: 0xcdbba4, back: { col: 1.7, lines: [0.7], frame: dark, tint: 0x6b7478 } })
-        solid(part(e, 40, l), y0, y0 + 4.4 * M); solid(e, y0 + 4.4 * M, y1)
+        // Street photos: open along its whole length, a set-back brick wall for the east two thirds, then glass.
+        const open = { type: 'arcade', mat: 'brick', hex: brick, in: 3, lintel: 0.3, col: { every: 6.6, w: 0.9, round: true, hex: 0xc7a488 }, soffit: 0xcdbba4 }
+        k.zone(part(e, 0, 50), y0, y0 + 4.4 * M, { ...open, back: { col: 1.7, lines: [0.7], frame: dark, tint: 0x6b7478 } }); k.face(e, 0.1, 50 * M, y0, y0 + 4.4 * M, 'brick', 0x9c6249, -3 * M + 0.1); k.zone(part(e, 50, l - 3), y0, y0 + 4.4 * M, { ...open, back: { col: 1.7, lines: [0.7], frame: dark, tint: 0x6b7478 } })
+        solid(part(e, l - 3, l), y0, y0 + 4.4 * M); solid(e, y0 + 4.4 * M, y1)
         for (const y of [y0 + 8.4 * M, y0 + 12.6 * M]) k.on(e, e.l / 2, y, 0.005, e.l, 0.05, 0.02, 0x8f6345, 'f')
-        for (const m of [44, 58]) k.hole(e, m * M, (m + 2.6) * M, y0 + 6 * M, y0 + 8 * M, 0.02, { in: 0.02, frame: 0x8b9194, cols: 1, rows: [0.2, 0.4, 0.6, 0.8] })
+        for (const [m, h] of [[7, 13.6], [18, 6.2], [34, 13.6], [59, 6.2], [65, 6.2]]) for (const d of [0, 1.8]) k.hole(e, (m + d) * M, (m + d + 1.2) * M, y0 + h * M, y0 + (h + 1.2) * M, 0.02, { in: 0.02, frame: 0xc9d0d4, cols: 1, tint: 0x5f7fa8 })
       } else if (e.i === 13 || e.i === 12) {
         k.zone(e, y0, y0 + 6.4 * M, { type: 'curtain', rows: 2, col: 1.8, frame: white, tint: 0xb9c9cd }, 0.03); k.zone(e, y0 + 6.4 * M, y1, { type: 'curtain', rows: 6, col: 1.9, lines: [0.35], frame: 0x4a5058, tint: 0x5e6878 }, 0.03)
-      } else { solid(e, y0, y1); for (const y of [y0 + 4.2 * M, y0 + 8.4 * M, y0 + 12.6 * M]) k.on(e, e.l / 2, y, 0.005, e.l, 0.05, 0.02, 0x8f6345, 'f') }
+      } else { solid(e, y0, y1); for (const y of [y0 + 4.2 * M, y0 + 8.4 * M, y0 + 12.6 * M]) k.on(e, e.l / 2, y, 0.005, e.l, 0.05, 0.02, 0x8f6345, 'f'); if (faces(e) === 'E' && l > 20) for (const m of [6, 13, 15]) k.hole(e, m * M, (m + 1.3) * M, y0 + 13.4 * M, y0 + 14.8 * M, 0.02, { in: 0.02, frame: 0xc9d0d4, cols: 1, tint: 0x5f7fa8 }) }
     }
     for (const [x, z] of [[929.6, 973.6], [929.6, 975.4]]) k.post(x, z, y0 - 0.2, y0 + 4 * M, 0.32, 0xd9b08c, 14)
   }

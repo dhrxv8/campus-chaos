@@ -515,17 +515,37 @@ function campusStore(k, rows) {
 
 // ---- Bulldog Hall (Physical Education East) ---- brick hall with a pale fascia and an open porch.
 function peEast(k, rows) {
-  const id = 28878299, g = top(rows[id][0][1][0]), brick = 0xb0866c, cast = 0xcdbfae, dark = 0x4b4643
+  const id = 28878299, g = top(rows[id][0][1][0]), brick = 0xb0866c, hall = 0xcb9271, cast = 0xcdbfae, dark = 0x4b4643
   const slit = { type: 'open', mat: 'brick', hex: brick, storey: 4.6, bay: 5.4, win: { w: 0.8, h: 3, sill: 0.8, in: 0.3, frame: dark, reveal: 0x8c5d4c, rows: [0.5] } }
-  volume(k, id, [[1014.2, 1204.5], [992.5, 1204.6], [992.5, 1210], [987.4, 1210], [987.8, 1254.7], [1014.8, 1254.4]], g, 0, 8.2, (e) => (faces(e) === 'N' && e.l > 8 ? [slit, { mat: 'brick', hex: brick }] : e.l > 8 && faces(e) === 'E' ? [{ ...slit, bay: 9 }, { mat: 'brick', hex: brick }] : { mat: 'brick', hex: brick }), { sunk: true, roof: 0xf0eee8, rim: { h: 0.9, w: 0.35, out: 0.35, hex: cast } })
+  // North range: slit windows under a pale slab edge. The hall behind it is blank brick (street photos).
+  volume(k, id, [[1014.2, 1204.5], [992.5, 1204.6], [992.5, 1210], [987.4, 1210], [987.5, 1217.5], [1014.4, 1217.5]], g, 0, 8.2, (e) => (faces(e) === 'N' && e.l > 8 ? [slit, { mat: 'brick', hex: brick }] : { mat: 'brick', hex: brick }), { sunk: true, roof: 0xf0eee8, rim: { h: 0.9, w: 0.35, out: 0.35, hex: cast } })
+  volume(k, id, [[987.5, 1217.5], [1014.4, 1217.5], [1014.8, 1254.4], [987.8, 1254.7]], g, 0, 8.4, () => ({ mat: 'brick', hex: hall }), { sunk: true, roof: 0xf0eee8, rim: { h: 0.35, w: 0.35, out: 0.05, hex: 0xb5694b } })
   volume(k, id, [[987.4, 1210], [987.4, 1207.5], [986, 1206.6], [968.1, 1206.7], [964.7, 1207.7], [964.7, 1221.4], [987.4, 1221.4]], g, 0, 8.2, (e) => (faces(e) === 'N' && e.l > 8 ? [slit, { mat: 'brick', hex: brick }] : { mat: 'brick', hex: brick }), { sunk: true, roof: 0xf0eee8, rim: { h: 0.9, w: 0.35, out: 0.35, hex: cast } })
-  volume(k, id, [[962.8, 1218.4], [964.7, 1218.4], [964.7, 1221.4], [987.4, 1221.4], [987.8, 1254.8], [963, 1254.9]], g, 0, 4.6, (e) => (e.l > 8 ? { ...slit, win: { ...slit.win, w: 1.6, h: 1.4, sill: 1.8, cols: 2, rows: [] } } : { mat: 'brick', hex: brick }), { sunk: true, roof: 0xe9e5dc, rim: { h: 0.6, w: 0.35, out: 0.2, hex: cast } })
+  // Low south-west range: an open walk on square brick piers below a flat pale roof edge.
+  volume(k, id, [[962.8, 1218.4], [964.7, 1218.4], [964.7, 1221.4], [987.4, 1221.4], [987.8, 1254.8], [963, 1254.9]], g, 0, 4.2, (e) => (e.l > 8 && 'SW'.includes(faces(e)) ? [{ h: 3.6, type: 'arcade', mat: 'brick', hex: hall, in: 2.6, lintel: 0.2, col: { every: 4.6, w: 0.8, hex: hall }, soffit: 0xd9cdbb, back: { col: 2.3, lines: [0.72], frame: dark, tint: 0x6b7478 } }, { mat: 'render', hex: cast }] : { mat: 'brick', hex: hall }), { sunk: true, roof: 0xe9e5dc, rim: { h: 0.45, w: 0.35, out: 0.3, hex: cast } })
+  volume(k, id, [[966.5, 1221.4], [987.6, 1221.4], [987.7, 1252.4], [966.5, 1252.4]], g, 4.2, 6.6, () => ({ mat: 'brick', hex: hall }), { roof: 0xf0eee8, rim: { h: 0.35, w: 0.3, out: 0.05, hex: 0xb5694b } })
+  // Car park side: two pale doors. South side: two vents, and a white stair with rust rails up to a landing.
+  for (const z of [1228.6, 1231]) { k.box(1014.62, g + 1.1 * M, z, 0.12, 2.2 * M, 0.72, 0xd6d3cb); k.box(1014.6, g + 2.26 * M, z, 0.14, 0.08, 0.86, dark) }
+  k.box(1003, g + 5.6 * M, 1254.62, 0.8, 0.3, 0.12, dark); k.box(1002.4, g + 1.7 * M, 1254.62, 0.5, 0.45, 0.12, 0x8d857c)
+  const deck = g + 3.1 * M, z = 1255.6, rust = 0x9a5a48
+  k.box(986.3, deck, z, 4.6, 0.26, 1.6, 0xeeeae2); for (const x of [984.4, 988]) k.box(x, (g + deck) / 2 - 0.1, z + 0.45, 0.6, deck - g, 0.6, hall)
+  for (let i = 0; i < 16; i++) k.box(988.75 + i * 0.29, deck - (i + 0.5) * (deck - g) / 16, z, 0.32, 0.17, 1.3, i % 2 ? 0xe9e4da : 0xdfd9ce)
+  k.box(987.3, deck + 1.05 * M, 1254.75, 0.8, 2.1 * M, 0.1, 0xd6d3cb)
+  for (const s of [-0.66, 0.66]) {
+    const e = { a: [988.6, z + s], t: [1, 0], n: [0, 1], l: 4.7 }
+    for (const h of [0.4, 0.75]) k.bar(e, 0, deck + h, 4.65, g + h, 0, 0.05, 0.05, rust)
+    for (let u = 0; u < 4.7; u += 0.93) k.on(e, u, deck - (u / 4.65) * (deck - g) + 0.36, 0, 0.05, 0.76, 0.05, rust, 'fbrl')
+  }
+  for (const h of [0.3, 0.68]) { k.box(986.3, deck + h, z + 0.75, 4.6, 0.05, 0.05, rust); k.box(984.05, deck + h, z, 0.05, 0.05, 1.5, rust) }
+  for (let x = 984.1; x < 988.7; x += 0.9) k.box(x, deck + 0.35, z + 0.75, 0.05, 0.7, 0.05, rust)
+  {
   // Porch: brick piers, a deep slab, and a stepped pale crown holding a louvre.
   const x = 989.9, z = 1201, y = elevation(x, z), up = y + 3.7 * M
   for (const i of [-1, 1]) for (const d of [-7.4, -2.5, 2.5, 7.4]) k.box(x + i * 2.5, (y - 0.2 + up) / 2, z + d * 0.8, 0.5, up - y + 0.2, 0.9, 0xa3654f)
   k.box(x, up + 0.17, z, 6.6, 0.5, 14.6, 0xd6c9b8); k.box(x, up + 0.62, z, 6, 0.45, 13.6, cast); for (const i of [-1, 1]) k.box(x + i * 2.8, up + 1.05, z, 0.3, 0.75, 13.6, cast)
   k.box(x, up + 1.15, z, 2.9, 1.1, 13.7, cast); k.box(x, up + 1.12, z - 6.86, 2.3, 0.72, 0.04, 0x8b7f73); for (let i = 0; i < 6; i++) k.box(x, up + 0.84 + i * 0.12, z - 6.9, 2.3, 0.05, 0.08, 0xb5a897)
   k.box(x, (y + up) / 2 - 0.1, z - 5.8, 2.4, up - y + 0.2, 1.4, 0xd3c6b5); for (let i = -4; i <= 4; i++) k.box(x + i * 0.27, (y + up) / 2, z - 6.52, 0.035, up - y, 0.02, 0xb0a292)
+  }
   door(k, [id], 'BDH', { wide: 4, high: 2.1, frame: dark, canopy: 0, sign: { fg: '#4b3a30', bg: '#ddd0bf', out: 0.2, lift: 0.25 } })
 }
 
