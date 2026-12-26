@@ -117,6 +117,11 @@ const until = (g, limit, check, want) => {
   }
   assert.ok(check(), 'did not happen within ' + limit + 's')
 }
+// Nobody waves, holds a door or dances, so the tour gets the next free moment.
+const calm = (g) => {
+  g.npc.nextShow = Infinity
+  g.phone.handsets.get('a').surprise = 'door'
+}
 const script = (g, type) => g.npc.scripts.find((s) => s.type === type)
 test('the wrong wave: wave back and regret it', () => {
   const { g } = campus(), p = g.add('a', {})
@@ -353,12 +358,11 @@ test('the lost tour finds you, walks backwards, talks nonsense and moves on', ()
   for (const id of ['plaza', 'mill', 'gammage']) {
     const { g } = campus(), p = g.add('a', {}), t = g.npc.tour
     put(g, p, id, 0, 1)
-    until(g, 120, () => t.stage === 'stop', 'tour')
+    calm(g)
+    until(g, 120, () => t.stage === 'stop')
     assert.ok(dist(t.guide, p) < 9, id + ' stopped ' + dist(t.guide, p) + ' away')
     let said = 0, backwards = 0, asked = 0, stops = 1, last = 'stop', from = { ...t.guide }
     run(g, 150, () => {
-      const h = g.phone.handsets.get('a')
-      if (h.surprise !== 'tour') h.surprised = undefined
       if (t.guide.lineAt === Math.round(g.time * 100) / 100) said++
       if (t.group.some((n) => gags.tour.ask.includes(n.line))) asked++
       const dx = t.guide.x - from.x, dy = t.guide.y - from.y
@@ -376,7 +380,8 @@ test('scatter the tour by shoving or by scooter, and it pulls itself together ag
   for (const how of ['shove', 'ride']) {
     const { g } = campus(), p = g.add('a', {}), t = g.npc.tour
     put(g, p, 'plaza', 0, 2)
-    until(g, 120, () => t.stage === 'stop', 'tour')
+    calm(g)
+    until(g, 120, () => t.stage === 'stop')
     run(g, 1)
     const victim = t.group[0], spread = () => t.group.reduce((s, n) => s + dist(n, t.guide), 0) / 7
     const before = spread(), vibes = (p.vibes = 50)

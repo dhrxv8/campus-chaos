@@ -128,7 +128,7 @@ function cues(g, t) {
   if (!now.length) return
   t.cues = t.cues.filter((c) => c.at > g.time)
   for (const { who, text, to } of now)
-    if (!down(who, g.time) && !crowded(g, who, 3) && outdoors(g).some((p) => dist(p, who) < 15)) say(g, who, text, to)
+    if (!down(who, g.time) && (text === lines.ask || !crowded(g, who, 3)) && outdoors(g).some((p) => dist(p, who) < 15)) say(g, who, text, to)
 }
 export function scatter(g, t, p) {
   if (t.stage === 'scatter') return
