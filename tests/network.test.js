@@ -101,3 +101,7 @@ test('public actor reuse respects each recipient and expires between ticks', () 
   assert.equal(find(c), undefined)
   for (const ws of [a, b, c]) ws.close()
 })
+test('the place you chose on the start screen reaches the server', async () => {
+  const { readFile } = await import('node:fs/promises')
+  assert.match(await readFile(new URL('../client/network.js', import.meta.url), 'utf8'), /start: profile\.start/)
+})

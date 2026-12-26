@@ -5,7 +5,8 @@
 // Speech is plain actor state (line, lineAt, lineTo), never a separate message.
 // Reactions come from watching players, so missions and social code need no hooks here.
 import { characters, byId, moods, crowdLines, dodged, roomLines, gags } from './npc-cast.js'
-import { dist, rng } from './config.js'
+import { dist, rng, LAWN } from './config.js'
+import { roofAt } from '../geo/navigation.js'
 import { sites, buildings, crowd, move, closest, blocked, path, door, hitsFurniture, students } from './world.js'
 import { reach } from './rooms.js'
 import { dodge } from './streets.js'
@@ -13,13 +14,14 @@ import { mod } from './story.js'
 import { down } from './falls.js'
 import { REPEAT, rested, startle } from './surprise-timer.js'
 import { gossip } from './shove.js'
-import { visitors, initTour, tourTick, tourMove } from './lost-tour.js'
+import { visitors, initTour, tourTick, tourMove, findWay } from './lost-tour.js'
 
 export { REPEAT }
-export const SEEN = 26.5 // the 3D view draws people up to 26 tiles away
-export const AWAKE = 42
-const DENSITY = 8 // people within 22 tiles of any player
-const COMPANY = 2 // named characters near any player
+export const SEEN = 38.5 // the 3D view draws characters up to 38 tiles away
+export const AWAKE = 50
+export const AWAY = 'away' // nowhere near anyone: not drawn, not moved, waiting for a turn
+const PASSING = 4 // students walking past a player at any time
+const COMPANY = 1 // and one named character
 const WAVE = 1, DANCE = 2, CRY = 5, HEART = 6, SHOW = 7
 const nightSpots = ['mill', 'bar', 'GLVCC', 'GLVA', 'pizza']
 
@@ -53,7 +55,9 @@ export function initNpcs(g) {
     tourists,
   )
   initTour(g)
+  for (const n of g.npcs) if (!n.tour) park(n)
 }
+const park = (n) => Object.assign(n, { zone: AWAY, x: -999, y: -999, vx: 0, vy: 0, route: [], visit: null, line: undefined, until: 0, far: Infinity })
 function dress(g, n, i) {
   const { int } = g.npc
   Object.assign(n, {
@@ -117,9 +121,22 @@ export function clear(a, b) {
   return true
 }
 export const outdoors = (g) => [...g.players.values()].filter((p) => !p.zone)
-export const unseen = (g, q) => outdoors(g).every((p) => dist(p, q) > SEEN)
+// Behind a building, wherever the camera behind the player happens to be.
+const eyes = [[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5]]
+function covered(p, q) {
+  if (p.alt > 1.5) return false
+  return eyes.every(([u, v]) => {
+    const x = p.x + u, y = p.y + v, n = Math.floor(Math.hypot(q.x - x, q.y - y) / 1.3)
+    for (let i = 1; i < n; i++) if (roofAt(x + ((q.x - x) * i) / n, y + ((q.y - y) * i) / n) > 4) return true
+    return false
+  })
+}
+export const unseenBy = (p, q) => dist(p, q) > SEEN || (dist(p, q) > 13 && covered(p, q))
+export const unseen = (g, q) => outdoors(g).every((p) => unseenBy(p, q))
+// Where somebody can start walking towards a player without popping into anyone's view.
+export const entry = (g, p) => spot(g, p, 14, SEEN + 5, (q) => unseen(g, q))
 export function relocate(g, n, q, home = q) {
-  Object.assign(n, { x: q.x, y: q.y, vx: 0, vy: 0, home: { x: home.x, y: home.y }, jam: 0, detour: 0, line: undefined, until: 0 })
+  Object.assign(n, { zone: '', x: q.x, y: q.y, vx: 0, vy: 0, route: [], passed: false, pause: 0, stuck: 0, home: { x: home.x, y: home.y }, jam: 0, detour: 0, line: undefined, until: 0 })
   n.nightlife = !n.who && nightSpots.includes(closest(n.home).id)
 }
 
@@ -146,6 +163,38 @@ export function walk(g, n, goal, stop, dt, pace = 1, run = false) {
     }
   }
   return false
+}
+// Along a route found around the buildings. True at the end of it.
+export function follow(g, n, dt, pace = 1, run = false) {
+  if (!n.route?.length) return true
+  if (walk(g, n, n.route[0], 0.5, dt, pace, run)) n.route.shift()
+  return !n.route.length
+}
+// Students cross the player's part of campus, sometimes stop for a moment, and walk on.
+function passBy(g, n, dt) {
+  if (n.pause > g.time) {
+    if (!n.emote && n.mood === 'crying') n.emote = CRY
+    else if (!n.emote && n.nightlife && (g.hour < 5 || g.hour > 18)) n.emote = DANCE
+    return stand(n)
+  }
+  // People stop to say something to your face.
+  if ((n.until > g.time && n.lineTo) || n.emote) return stand(n)
+  if (n.stuck > 4) Object.assign(n, { stuck: 0, route: [] })
+  if (!n.route?.length) {
+    stand(n)
+    if (n.nextRoute > g.time) return
+    n.nextRoute = g.time + 1.5
+    n.route = onward(g, n)
+    return
+  }
+  if (follow(g, n, dt) && !n.passed) {
+    n.passed = true
+    n.pause = g.time + (n.mood === 'crying' ? 12 : g.npc.r() < 0.4 ? 3 + g.npc.r() * 6 : 0)
+  }
+}
+function onward(g, n) {
+  const goal = spot(g, n, 14, 30, (q) => path(q.x, q.y))
+  return goal ? findWay(n, goal) : []
 }
 export const stand = (n) => { n.vx = n.vy = 0 }
 
@@ -176,24 +225,7 @@ function step(g, n, dt) {
     }
     return
   }
-  if (n.kind === 'club') return stand(n)
-  if (n.who) return stroll(g, n, dt)
-  const night = g.hour < 5 || g.hour > 18
-  if (!n.emote && n.nightlife && night) n.emote = DANCE
-  if (!n.emote && n.mood === 'crying') n.emote = CRY
-  // People stop to say something to your face.
-  if ((n.until > g.time && n.lineTo) || n.emote) return stand(n)
-  if (dist(n, n.home) > 6) {
-    walk(g, n, n.home, 2, dt)
-    if (n.stuck > 3) Object.assign(n, { stuck: 0, home: { x: n.x, y: n.y } })
-    return
-  }
-  const skater = n.kind === 'skater'
-  const angle = n.phase = (n.phase ?? g.npc.r() * 6.28) + dt * (skater ? 0.83 : 0.28)
-  move(n, {
-    x: (n.home.x + Math.cos(angle) * (skater ? 6 : 2.7) - n.x) * 0.3,
-    y: (n.home.y + Math.sin(angle) * 1.8 - n.y) * 0.3,
-  }, dt)
+  return n.who && n.visit ? stroll(g, n, dt) : passBy(g, n, dt)
 }
 // Named characters. A visit brings one to a player, then they hang around that spot.
 function stroll(g, n, dt) {
@@ -225,6 +257,7 @@ function stroll(g, n, dt) {
     }
     if (d < gap + 1) n.met = true
     // Only the clingy ones and the camera keep following once they have met you.
+    if (!n.met && n.route.length && d > 5) return void follow(g, n, dt, 1, d > 9)
     if (!n.met || c.role === 'clingy' || c.role === 'filmer') return walk(g, n, p, gap, dt, 1, d > 5)
     n.home = { x: n.x, y: n.y }
     n.visit = null
@@ -244,6 +277,7 @@ export function recall(g, p) {
     m = { born: g.time, x: p.x, y: p.y, zone: p.zone, stillAt: g.time, met: new Map(),
       poseEnd: p.poseEnd, jumpAt: p.jumpAt, nextGreet: g.time + 3, nextReact: 0, nextIdle: g.time + 5, nextCast: 0, fresh: true, shoves: new Map(), spree: [] }
     g.npc.memory.set(p.id, m)
+    g.npc.nextLook = 0
   }
   return m
 }
@@ -267,6 +301,7 @@ function react(g, p, m, event, r = 4.8) {
 function watch(g, p, m) {
   if (p.zone !== m.zone || Math.hypot(p.x - m.x, p.y - m.y) > 5) {
     m.fresh = true // walked out of a door or teleported
+    g.npc.nextLook = 0
     m.stillAt = g.time
   }
   const moved = Math.hypot(p.vx, p.vy) > 0.1
@@ -339,41 +374,51 @@ function chatter(g, p, m) {
 
 // ---- Nobody arrives to an empty campus -------------------------------------------
 function populate(g) {
-  const s = g.npc, people = outdoors(g)
+  const people = outdoors(g)
   for (const n of g.npcs) {
-    n.far = n.zone ? 0 : Infinity
+    n.far = n.zone && n.zone !== AWAY ? 0 : Infinity
     if (!n.zone) for (const p of people) n.far = Math.min(n.far, dist(n, p))
+    // Out of everyone's sight again, so somebody else gets a turn.
+    const free = !n.zone && !n.tour && !n.script && !(n.who && g.players.has(n.visit)) && !down(n, g.time)
+    if (free && (n.far > SEEN + 8 || (n.passed && unseen(g, n)))) park(n)
   }
   for (const p of people) {
-    const m = recall(g, p)
-    const alone = people.every((q) => q === p || dist(p, q) > 34 || recall(g, q).fresh)
-    // On arrival people are simply there. After that they only appear out of sight.
-    const fresh = m.fresh && alone
-    const place = () => fresh ? spot(g, p, 5, 19, () => true) : spot(g, p, SEEN + 0.6, 32, (q) => unseen(g, q))
+    const m = recall(g, p), others = people.filter((q) => q !== p)
+    // The moment a player appears somewhere, people are simply there, unless a friend is watching
+    // that spot. After that everyone walks in from out of sight.
+    const fresh = m.fresh
+    // Somebody who has just joined looks at Old Main from the lawn, or up Palm Walk, so the first two are ahead.
+    let ahead = fresh && g.time - m.born < 1 ? 2 : 0
+    const front = dist(p, LAWN) < 5 ? 1 : -1, inView = (q) => (q.y - p.y) * front > 1.3 * Math.abs(q.x - p.x)
+    const place = () => {
+      if (!fresh) return entry(g, p)
+      const free = (q) => others.every((o) => unseenBy(o, q))
+      return (ahead-- > 0 && spot(g, p, 6, 16, (q) => inView(q) && free(q))) || spot(g, p, 6, 21, free) || entry(g, p)
+    }
     m.fresh = false
-    let need = DENSITY - g.npcs.filter((n) => !n.zone && !n.who && dist(n, p) < 22).length
-    if (!fresh) need = Math.min(need, 2)
-    if (need > 0)
-      for (const n of g.npcs) {
-        if (n.who || n.kind === 'club' || n.tour || n.script || n.far < AWAKE) continue
-        const at = place()
+    const near = g.npcs.filter((n) => !n.zone && !(n.tour && !g.npc.tour.live) && dist(n, p) < SEEN + 6), named = near.filter((n) => n.who && !n.tour).length
+    let need = PASSING - near.length + Math.min(named, COMPANY)
+    if (!fresh) need = Math.min(need, 1)
+    if (need > 0) {
+      const idle = g.npcs.filter((n) => n.zone === AWAY && !n.who && n.kind !== 'club' && !n.tour)
+      while (need-- > 0 && idle.length) {
+        const n = idle.splice(g.npc.int(idle.length), 1)[0], at = place()
         if (!at) break
-        relocate(g, n, at, fresh ? at : spot(g, p, 4, 13, () => true) || at)
-        n.far = dist(n, p)
-        if (--need <= 0) break
+        const by = spot(g, p, 2.5, 8, () => true), route = by ? findWay(at, by) : []
+        if (!route.length && !fresh) break
+        relocate(g, n, at)
+        Object.assign(n, { route, far: dist(n, p), nextRoute: 0 })
       }
-    if (busy(p) || (m.nextCast > g.time && !fresh)) continue
-    const here = g.npcs.filter((n) => n.who && !n.zone && dist(n, p) < 24).length
-    if (here >= COMPANY) continue
+    }
+    if (busy(p) || (m.nextCast > g.time && !fresh) || named >= COMPANY) continue
     m.nextCast = g.time + 9
-    const free = g.npcs.filter((n) => n.who && !n.zone && !n.script && !['dancer', 'cat'].includes(byId[n.who].role) && n.far > SEEN && !n.tour && !g.players.has(n.visit))
+    const free = g.npcs.filter((n) => n.who && n.zone === AWAY && !n.tour && !n.script && !['dancer', 'cat'].includes(byId[n.who].role))
     // Whoever this player has not met for longest.
-    const last = (n) => (m.met.get(n.who) || 0) + s.r()
-    const n = free.sort((a, b) => last(a) - last(b))[0]
-    const at = n && place()
+    const last = (n) => (m.met.get(n.who) || 0) + g.npc.r()
+    const n = free.sort((a, b) => last(a) - last(b))[0], at = n && place()
     if (!at) continue
     relocate(g, n, at)
-    Object.assign(n, { visit: p.id, visitEnd: g.time + 60, met: false, stuck: 0, lap: null, far: dist(n, p) })
+    Object.assign(n, { route: findWay(at, p), visit: p.id, visitEnd: g.time + 60, met: false, lap: null, far: dist(n, p) })
   }
 }
 // Buildings and parties get people when somebody walks in, and forget them when it empties.
@@ -521,17 +566,19 @@ function holdDoor(g, p) {
 // Dean Whiskers walks up, stares, and docks you unless you pay your respects.
 function stare(g, p) {
   const n = g.npcs.find((n) => n.who === 'dean'), lines = byId.dean.lines
-  if (n.script || n.zone) return
-  if (n.far > SEEN) {
-    const at = spot(g, p, SEEN + 0.6, 32, (q) => unseen(g, q))
+  if (n.script || (n.zone && n.zone !== AWAY)) return
+  if (n.zone || n.far > SEEN) {
+    const at = entry(g, p)
     if (!at) return
     relocate(g, n, at)
+    n.route = findWay(at, p)
   }
   startle(g, p, 'stare')
   run(g, {
     type: 'stare',
     move(n, dt) {
       if (this.stage) return stand(n)
+      if (n.route.length && dist(n, p) > 5) return void follow(g, n, dt, 1.15, true)
       this.near = walk(g, n, p, 2.2, dt, 1.15, true)
     },
     tick(s) {
@@ -573,12 +620,12 @@ function ambush(g, p) {
     relocate(g, n, { x: d.x + side * (w - 1), y: d.y + h - 0.8 })
     n.zone = p.zone
   } else if (n.zone || dist(n, p) > 14 || !clear(n, p)) {
-    // He can slide out from behind anything, but never vanishes in front of someone.
+    // He comes from out of sight, and never vanishes in front of someone.
     if (!n.zone && !(n.far > SEEN)) return
-    const at = spot(g, p, 8, 14, (q) => clear(q, p))
+    const at = entry(g, p)
     if (!at) return
-    n.zone = ''
     relocate(g, n, at)
+    n.route = findWay(at, p)
   }
   audience().forEach((q) => startle(g, q, 'show'))
   say(g, n, lines.greet, p)
@@ -590,6 +637,7 @@ function ambush(g, p) {
     type: 'show',
     move(n, dt) {
       if (!this.stage) {
+        if (!p.zone && n.route.length && dist(n, p) > 5) return void follow(g, n, dt, 1, true)
         this.near = walk(g, n, p, 2.3, dt, 1, !p.zone)
         return
       }
@@ -603,7 +651,7 @@ function ambush(g, p) {
     tick(s) {
       const age = g.time - (s.since ?? s.at)
       const change = (stage) => Object.assign(s, { stage, since: g.time })
-      if (!g.players.has(p.id) || p.zone !== n.zone || (!s.stage && age > 12)) return this.leave(s)
+      if (!g.players.has(p.id) || p.zone !== n.zone || (!s.stage && age > 26)) return this.leave(s)
       if (!s.stage) {
         if (!s.near) return
         change('invite')
@@ -704,7 +752,7 @@ export function npcTick(g, dt) {
   for (const script of s.scripts) script.tick(script)
   s.scripts = s.scripts.filter((a) => !a.over)
   // Nobody can see the rest, so they wait.
-  for (const n of g.npcs) if (n.far < AWAKE || n.script || n.zone || (n.tour && n.tour.live)) step(g, n, dt)
+  for (const n of g.npcs) if (n.far < AWAKE || n.script || (n.zone && n.zone !== AWAY) || (n.tour && n.tour.live)) step(g, n, dt)
   const up = (n) => !down(n, g.time)
   spread(g.npcs.filter((n) => !n.zone && n.far < AWAKE && up(n)), outdoors(g))
   for (const [zone, room] of s.rooms) {
@@ -713,6 +761,6 @@ export function npcTick(g, dt) {
   }
 }
 export function npcsFor(g, p, near) {
-  const all = g.npcs.filter((n) => (n.zone || '') === p.zone && near(n))
+  const all = g.npcs.filter((n) => (n.zone || '') === p.zone && (p.zone || dist(n, p) < SEEN + 0.5))
   return p.zone ? all.concat(g.npc.rooms.get(p.zone) || []) : all
 }

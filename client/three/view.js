@@ -520,7 +520,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
         return said?.end > t ? said : null
       }
       for (const q of [p, ...state.players, ...state.npcs, ...(state.chasers || [])]) {
-        if ((q.zone || '') !== p.zone || dist(p, q) > 26) continue
+        if ((q.zone || '') !== p.zone || dist(p, q) > (q.npc ? 38 : 30)) continue
         let model = rigs.get(q.id)
         if (!model || model.key !== key(q)) {
           if (model) release(model.root)

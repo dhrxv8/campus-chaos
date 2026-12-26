@@ -172,6 +172,7 @@ export function connect(profile, notify) {
         party: profile.party,
         private: profile.private,
         match: profile.match,
+        start: profile.start,
       }),
     )
   ws.onclose = fallback
