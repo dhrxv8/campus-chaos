@@ -27,11 +27,11 @@ For optional map imagery, voice relay or server settings, copy [`.env.example`](
 
 A failed connection or a dropped server also starts a fresh local campus with NPCs. WebGL 2 is the default. A compatibility renderer uses a 2D view if WebGL 2 is unavailable. Browser storage keeps nickname and avatar preferences, plus solo cash, GPA, earned points and wardrobe. The Node host remembers cash, GPA, points and cosmetics using a one-year HttpOnly guest cookie. A second simultaneous tab on the same identity uses a temporary profile. The server never imports a local wallet. A browser may restrict storage for local files.
 
-## Design notes before implementation
+## How the game works
 
-I reviewed the [Miami OH Simulator public start screen](https://miamiohsimulator.com/) and [public gameplay description](https://aigame.news/en/games/miami-oh-simulator). The guest and character buttons, online count, location facts and live rankings make it easy to decide where to meet. A continuous walk from campus into town, public conversation and notes give people reasons to stay. Tempe applies those ideas with proximity voice, collaborative activities and landmark votes. No code, artwork, layouts or character designs were imported from that game.
+Three.js renders the campus in the browser. The client and Node.js server share the same map and movement code. In multiplayer, the server updates each room 20 times per second over WebSockets. The browser predicts your movement and smooths the motion of other players between updates. Solo mode runs the simulation locally.
 
-**Architecture.** Keep the existing ES modules, Three.js camera, Web Audio and Node WebSockets. The browser and server import one immutable geographic dataset and the same movement code. The server simulates rooms at 20 Hz. Clients predict locally and interpolate peers. A guest can also run the simulation entirely locally. Terrain, path navigation and collisions come from independent public sources. A streaming renderer may replace the exterior visuals without affecting anyone's position. A static snapshot keeps geometry consistent across players and removes the need for a runtime spatial database. See [the staged plan and test gates](ROADMAP.md).
+A bundled map supplies the terrain, paths and collision boundaries. Optional streamed scenery changes how the campus looks while keeping player positions consistent. See the [roadmap](ROADMAP.md) for planned features and playtests.
 
 ## Geospatial sources and limits
 
