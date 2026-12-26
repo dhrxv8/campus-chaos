@@ -113,6 +113,10 @@ test('helium: ordered, shared with everyone but blocked people, and it wears off
   assert.ok(got(b, 'helium').at(-1).seconds < HELIUM)
   run(HELIUM)
   assert.equal(got(b, 'helium').at(-1).seconds, 0)
+  // A campus character may have just had their turn, which holds the next surprise back.
+  g.npc.memory.get('a').gagAt = g.time
+  assert.ok(!swapCoffee(g, a, 0))
+  g.npc.memory.get('a').gagAt = -99
   assert.ok(!swapCoffee(g, a, 0.9))
   assert.ok(swapCoffee(g, a, 0))
   a.zone = 'game:ABCD'
