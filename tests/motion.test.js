@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import { motion, clips } from '../client/three/motion.js'
 import { bones as order } from '../client/three/people/motion-data.js'
-import p0 from '../client/three/people/p0.js'
+import p0 from './skeleton.js'
 
 // The skeleton alone, as people.js builds it. `scale` makes a shorter or taller person.
 function body(options, scale = 1) {

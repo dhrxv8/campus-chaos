@@ -70,19 +70,14 @@ function refine(g, eye, [back, nose, up = 0]) {
     a.setZ(i, z + front * (nose * Math.exp(-((x / 0.018) ** 2) - ((y + 0.06) / 0.014) ** 2) - back * Math.exp(-((x / 0.055) ** 2) - ((y + 0.105) / 0.032) ** 2)))
   }
 }
-let wigs
 const models = [], waiting = []
 async function read(look) {
-  wigs ??= import('./people/hair.js').then(async ({ default: f }) => {
-    const raw = bytes(f.bin).buffer
-    return { map: await image(f.cut, true), styles: f.meta.styles.map((s) => geometry(raw, s)) }
-  })
-  const [{ default: file }, hair] = await Promise.all([sources[look](), wigs])
+  const { default: file } = await sources[look]()
   const raw = bytes(file.bin).buffer, parts = {}
   for (const p of file.meta.parts) parts[p.kind] = geometry(raw, p)
   for (const k of ['body', 'lod']) if (parts[k]) refine(parts[k], file.meta.head.eye, profile[look])
   const [color, normal] = await Promise.all([image(file.color, true), image(file.normal)])
-  return (models[look] = { ...file.meta, parts, color, normal, hair, fitted: [] })
+  return (models[look] = { ...file.meta, parts, color, normal })
 }
 // Bodies load one after another, the asked one first, so the first screen is not held up.
 let queue = Promise.resolve()
@@ -90,49 +85,7 @@ export function load(look) {
   return (waiting[look] ??= queue = queue.then(() => read(look)).catch((e) => { console.warn('Model ' + look + ' did not load', e) }))
 }
 export const ready = (look) => !!models[look]
-// Shared hair is moved onto this skull once per body and style.
-function fit(model, style) {
-  return (model.fitted[style] ??= (() => {
-    const g = model.hair.styles[style].clone(), a = g.attributes.position, m = model.fit
-    for (let i = 0; i < a.count; i++) {
-      const x = a.getX(i), y = a.getY(i), z = a.getZ(i)
-      a.setXYZ(i, m[0] * x + m[1] * y + m[2] * z + m[3], m[4] * x + m[5] * y + m[6] * z + m[7], m[8] * x + m[9] * y + m[10] * z + m[11])
-    }
-    g.boundingSphere = new T.Sphere(new T.Vector3(0, 1, 0), 1.7)
-    return g
-  })())
-}
 // Tint slots: 0 eyes, 1 shirt, 2 skin, 3 shoes, 4 hair, 5 trousers, 6 trim.
-function tinted(mat, own) {
-  mat.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, own)
-    s.vertexShader = 'attribute float tint;attribute float scalp;varying float slot;varying float crown;varying vec3 still;\n' +
-      s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n slot=tint;crown=scalp;still=position;')
-    s.fragmentShader =
-      'uniform vec3 tints[7];uniform vec4 brim;uniform float freckles;uniform vec3 nose;varying float slot;varying float crown;varying vec3 still;\n' +
-      s.fragmentShader
-        .replace('#include <map_fragment>', `#include <map_fragment>
-  int kind=int(slot+.5);
-  // Under a hat the hair stops at the brim.
-  if(kind==4&&still.y>brim.x+brim.y*(still.z-brim.z)&&brim.w>.5)discard;
-  float ink=kind==1?smoothstep(.06,.2,max(max(diffuseColor.r,diffuseColor.g),diffuseColor.b)-min(min(diffuseColor.r,diffuseColor.g),diffuseColor.b)):0.;
-  diffuseColor.rgb=mix(diffuseColor.rgb*tints[kind],diffuseColor.rgb,ink);
-  if(kind==2){
-    if(freckles>.5){
-      vec3 f=(still-nose)*vec3(1.,1.25,.6);float near=exp(-dot(f.xy,f.xy)*420.)*step(nose.z-.07,still.z);
-      vec2 cell=still.xy*310.,id=floor(cell);float r=fract(sin(dot(id,vec2(41.3,289.1)))*43758.5);
-      vec2 at=fract(cell)-.5-vec2(r-.5,fract(r*17.)-.5)*.5;
-      diffuseColor.rgb*=1.-near*step(.45,r)*smoothstep(.3,.12,length(at))*vec3(.3,.45,.5);
-    }
-    diffuseColor.rgb=mix(diffuseColor.rgb,tints[4]*.12,crown*.92);
-  }`)
-        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor=kind==0?.14:kind==2?.5:kind==4?.5:kind==3?.6:roughnessFactor;')
-        // Light bleeding through thin skin softens the shadow edge and warms it.
-        .replace('#include <opaque_fragment>', 'if(kind==2)outgoingLight+=diffuseColor.rgb*vec3(.10,.03,.015)*pow(1.-abs(dot(normal,normalize(vViewPosition))),2.);\n#include <opaque_fragment>')
-  }
-  mat.customProgramCacheKey = () => 'person'
-  return mat
-}
 // The animated-film look for one character: painted skin that glows at the shadow edge, drawn eyes,
 // a soft fuzz on cloth, a sheen along sculpted hair, and baked contact shade. Light, sky and
 // grading stay with the campus; this only changes how the character answers them.
@@ -223,7 +176,7 @@ export function person(p) {
   const skeleton = new T.Skeleton(bones, inverse), style = p.hair ?? i, tone = new T.Color(tones[p.skin ?? i]).multiply(model.toon ? new T.Color(1.06, 1.2, 1.42).lerp(new T.Color(.96, .93, .92), Math.min(1, Math.max(0, (new T.Color(tones[p.skin ?? i]).g - .12) / .3))) : new T.Color(1, 1, 1)), avg = model.skin
   const shirt = p.kind === 'security' ? 0x273a56 : cloths[p.outfit ?? i]
   const worn = wear(model, { ...p, shirt })
-  const film = model.toon, dress = film ? filmed : tinted
+  const film = model.toon, dress = filmed
   const own = {
     tints: { value: [linear('#ffffff', 1), linear(shirt, 1.6), new T.Color(tone.r / avg[0], tone.g / avg[1], tone.b / avg[2]), linear(soles[p.shoes || 0], 1.12), linear(hairs[style], 1.7), linear('#ffffff', 1), linear(look === 4 ? 0xe9e2d2 : 0xf2ead9, 1.35), new T.Color(1, 1, 1), new T.Color(...(film?.legs || [1, 1, 1])).multiply(p.npc ? trousers[(parseInt(String(p.id).slice(3)) || 0) % trousers.length] : trousers[0])] },
     ...(film && { eyes: { value: film.eyes.map((c) => new T.Vector3(...c)) }, gaze: { value: new T.Vector2() }, iris: { value: new T.Color(0x4a2a14) }, toecap: { value: film.toe } }),
@@ -232,7 +185,6 @@ export function person(p) {
     nose: { value: new T.Vector3(0, model.head.eye[1] - 0.026, model.head.front) },
   }
   const cloth = dress(new T.MeshStandardMaterial({ map: model.color, normalMap: model.normal, roughness: 0.88 }), own)
-  const strands = dress(new T.MeshStandardMaterial({ map: model.hair.map, roughness: 0.55, alphaTest: 0.32, side: T.DoubleSide }), own)
   const put = (geo, mat, shadow = true) => {
     const mesh = new T.SkinnedMesh(geo, mat)
     mesh.bind(skeleton, new T.Matrix4())
@@ -242,13 +194,12 @@ export function person(p) {
     root.add(mesh)
     return mesh
   }
-  const near = put(model.parts.body, cloth), far = put(model.parts.lod, cloth), lids = model.parts.cut ? put(model.parts.cut, strands, false) : near
+  const near = put(model.parts.body, cloth), far = put(model.parts.lod, cloth), lids = model.parts.cut ? put(model.parts.cut, cloth, false) : near
   const tuft = film && put(model.parts.brow, cloth, false)
-  if (!film) put(fit(model, style), strands)
   for (const [geo, mat] of worn.parts) put(geo, mat).userData.baked = true
-  near.userData.person = strands.userData.person = true
+  near.userData.person = true
   far.visible = false
-  root.userData.free = () => { cloth.dispose(); strands.dispose() }
+  root.userData.free = () => { cloth.dispose() }
   // Faces: rounder or narrower heads, blinking, talking and grinning.
   const { head } = root.userData.bones, wide = [1, 1.06, 0.95, 1][p.features || 0]
   if (!film) head.scale.set(1.05 * wide, 1.05, 1.05 * (wide > 1 ? 1.02 : 1))
