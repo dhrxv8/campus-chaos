@@ -113,7 +113,7 @@ float tarmac(vec3 c){
   float hue=(c.r-c.b)/max(c.r,.001);
   return step(0.,hue)*(1.-smoothstep(.17,.23,hue))*(1.-smoothstep(.34,.42,c.r));
 }
-vec3 worn(vec3 c){return vec3(.425,.405,.395)*(.45*c.r+.09);}
+vec3 worn(vec3 c){return vec3(.44,.405,.38)*(.45*c.r+.16);}
 #ifdef USE_FOG
 float lean(){return 1.-inverseTransformDirection(normalize(vNormal),viewMatrix).y;}
 // The survey calls bare rock on the butte asphalt or concrete. Too steep to pave, so show it as open ground. Mapped roads are darker and stay.
