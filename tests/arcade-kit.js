@@ -5,7 +5,7 @@ import { once } from 'node:events'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join as path } from 'node:path'
-export async function arena() {
+export async function arena({ shots = false } = {}) {
   const proc = spawn(process.execPath, ['server/index.js'], {
     env: { ...process.env, HOST: '127.0.0.1', PORT: '0', DATA_DIR: mkdtempSync(path(tmpdir(), 'chaos-')) },
     stdio: ['ignore', 'pipe', 'inherit'],
@@ -23,6 +23,8 @@ export async function arena() {
       context ??= await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch })
       const page = await context.newPage()
       page.setDefaultTimeout(60000)
+      // The checks are about play, not looks, and several players share one computer.
+      if (!shots) await page.addInitScript(() => localStorage.getItem('cc:quality') || localStorage.setItem('cc:quality', 'low'))
       page.on('pageerror', (e) => errors.push(name + ': ' + (e.stack || e)))
       page.on('console', (m) => { if (m.type() === 'error' && !/404/.test(m.text())) errors.push(name + ': ' + m.text()) })
       await page.goto(base + '/' + query)

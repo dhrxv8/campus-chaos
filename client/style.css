@@ -1469,3 +1469,5 @@ body:has(#card:not([hidden])) #toast{top:300px}
 }
 @media(max-width:760px){.three #game #comms{transform:translateY(-15px)}}
 @media(max-width:760px){.three #stats .track{width:32px;height:6px}.three #stats b{font-size:11px;letter-spacing:0}}
+/* The hint only informs. It never takes a click meant for the buttons under it. */
+#hint{pointer-events:none}

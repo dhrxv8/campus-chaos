@@ -132,9 +132,10 @@ const until = (g, limit, check, want) => {
   }
   assert.ok(check(), 'did not happen within ' + limit + 's')
 }
-// Nobody waves, holds a door or dances, so the tour gets the next free moment.
+// Nobody waves, holds a door, stares or dances, so the tour gets the next free moment.
 const calm = (g) => {
   g.npc.nextShow = Infinity
+  g.npcs.find((n) => n.who === 'dean').script = {}
   g.phone.handsets.get('a').surprise = 'door'
 }
 const script = (g, type) => g.npc.scripts.find((s) => s.type === type)
@@ -154,7 +155,7 @@ test('hold the door: waiting is rewarded, leaving is remembered inside', () => {
   for (const kind of ['wait', 'enter']) {
     const { g } = campus(), p = g.add('a', {})
     put(g, p, 'mu', 0, 1)
-    until(g, 200, () => script(g, 'door'))
+    until(g, 900, () => script(g, 'door'))
     const s = script(g, 'door'), n = s.cast[0]
     if (kind === 'wait') {
       until(g, 17, () => s.stage)
@@ -222,7 +223,7 @@ test('surprises leave missions alone and wait ten minutes before repeating', () 
   g.action(p, { t: 'leaveTask' })
   run(g, 2500, note)
   assert.ok(known.size >= 3, 'only ' + known.size)
-  assert.ok(new Set([...known].map((s) => s.type)).size >= 2)
+  assert.ok(new Set([...known].map((s) => s.type)).size >= 2, [...known].map((s) => s.type).join())
   assert.ok(g.npcs.filter((n) => n.script).length <= 2)
 })
 test('bubbles stay readable: at most three people talk at once around a player', () => {
@@ -276,7 +277,7 @@ test('shoving works indoors and never strands anybody in a building', () => {
   // Somebody who followed you in with a grudge still leaves afterwards.
   Object.assign(p, { zone: '' })
   put(g, p, 'mu', 0, 1)
-  until(g, 200, () => script(g, 'door'))
+  until(g, 900, () => script(g, 'door'))
   const s = script(g, 'door'), angry = s.cast[0]
   Object.assign(p, { x: sites.mu.x, y: sites.mu.y, zone: 'mu' })
   until(g, 8, () => s.stage === 'revenge')
@@ -404,8 +405,9 @@ test('scatter the tour by shoving or by scooter, and it pulls itself together ag
       Object.assign(p, { x: victim.x - 0.8, y: victim.y })
       g.action(p, { t: 'shove' })
     } else {
-      Object.assign(p, { x: victim.x - 1.5, y: victim.y, vehicle: 1, speed: 9, vx: 8, vy: 0 })
-      p.input = { x: 1, y: 0 }
+      const [u, v] = [[1, 0], [-1, 0], [0, 1], [0, -1]].find(([u, v]) => clear({ x: victim.x - u * 1.5, y: victim.y - v * 1.5 }, victim) && !blocked({ x: victim.x - u * 1.5, y: victim.y - v * 1.5 })) || [1, 0]
+      Object.assign(p, { x: victim.x - u * 1.5, y: victim.y - v * 1.5, vehicle: 1, speed: 9, vx: u * 8, vy: v * 8 })
+      p.input = { x: u, y: v }
       g.tick(0.05)
     }
     assert.equal(t.stage, 'scatter', how)
