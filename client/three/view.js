@@ -742,7 +742,9 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
     const haze = new T.Color(0xd8e1e6).lerp(new T.Color(0xffb47e), warm)
     scene.fog.density = Math.min(shot?.eye[1] > 16 ? 0.00275 : 1, presets[quality].haze)
     weather.tick(state?.weather, dt, t, camera, !insideRoom && !!p)
-    scene.fog.density *= weather.haze()
+    // Rain and dust close the long view in: they thicken the air from its old, denser base.
+    const thick = weather.haze(), clear = scene.fog.density
+    scene.fog.density = (clear + Math.max(0, 0.0064 - clear) * Math.min(1, (thick - 1) / 0.9)) * thick
     scene.fog.color.set(0x1b2035).lerp(haze, brightness)
 
     streamTiles(!insideRoom && !playing && !!(p || shot) && !document.querySelector?.('#big'), campus)

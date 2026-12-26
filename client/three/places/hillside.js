@@ -2,7 +2,7 @@
 // butte. Where each one stands is a seeded guess. Rendering only, nothing here blocks the way.
 import * as T from 'three'
 import { rng } from '../../core/config.js'
-import { onPath, coverAt } from '../../geo/cartography.js'
+import { onPath } from '../../geo/cartography.js'
 import { blocked } from '../../geo/navigation.js'
 
 const BOX = [528, 372, 900, 652], CELLS = 4
@@ -55,7 +55,7 @@ export function build(root, { elevation }) {
     const gx = elevation(x + 1.5, z) - elevation(x - 1.5, z), gz = elevation(x, z + 1.5) - elevation(x, z - 1.5), steep = Math.hypot(gx, gz) / 3
     // Rocks gather in outcrops on the steep parts, scrub in the hollows between them.
     const crag = Math.sin(x * 0.11 + Math.sin(z * 0.07) * 2) + Math.cos(z * 0.13 + x * 0.03) + steep * 3.4, stone = crag > 1.15
-    if (pick > (stone ? 0.8 : 0.5) || coverAt(x, z) === 1 || onPath(x, z, 1.1) || blocked({ x, y: z })) continue
+    if (pick > (stone ? 0.8 : 0.5) || blocked({ x, y: z }) || onPath(x, z, 1.1)) continue
     const kind = stone && pick < 0.52 ? (turn > 3 ? 0 : 1) : pick < 0.3 ? 2 : 3, big = kind < 2 ? 0.25 + size ** 3 * 1.7 : 0.55 + size * 0.75
     const cell = cells[Math.min(CELLS - 1, Math.floor((x - x0) / w)) + CELLS * Math.min(CELLS - 1, Math.floor((z - z0) / h))]
     cell.rows[kind].push([x, y, z, turn, big, gx / 3, gz / 3])
