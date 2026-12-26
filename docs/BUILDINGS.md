@@ -6,6 +6,7 @@ Outlines come from OpenStreetMap and roof heights from USGS lidar, except a few 
 The main sides were compared with photos. Sides that no photo shows are inferred.
 
 - All Saints Catholic Newman Center ([ref 1](https://icfmag.com/2014/05/all-saints-catholic-newman-center/))
+- Andre Building and neighbours, Mill Avenue ([ref 1](https://commons.wikimedia.org/wiki/File:Andre_Building.jpg), [ref 2](https://commons.wikimedia.org/wiki/File:Vienna_Bakery_%28Tempe,_Arizona%29.jpg))
 - Arena ([ref 1](https://commons.wikimedia.org/wiki/Category:Desert_Financial_Arena))
 - Armstrong Hall ([ref 1](https://commons.wikimedia.org/wiki/Category:Armstrong_Hall_%28Arizona_State_University%29), [ref 2](https://tours.asu.edu/tempe/armstrong-hall))
 - Art Building ([ref 1](https://commons.wikimedia.org/wiki/File:Arizona_State_University,_Tempe_Main_Campus,_Tempe,_AZ_-_panoramio_%28133%29.jpg), [ref 2](https://commons.wikimedia.org/wiki/File:Architecture,_Arizona_State_University,_Tempe,_AZ_-_David_Pinter,_davidpinter.com_-_panoramio_%2814%29.jpg), [ref 3](https://commons.wikimedia.org/wiki/File:Architecture,_Arizona_State_University,_Tempe,_AZ_-_David_Pinter,_davidpinter.com_-_panoramio_%2817%29.jpg), [ref 4](https://commons.wikimedia.org/wiki/File:Architecture,_Arizona_State_University,_Tempe,_AZ_-_David_Pinter,_davidpinter.com_-_panoramio_%2819%29.jpg))
@@ -17,12 +18,14 @@ The main sides were compared with photos. Sides that no photo shows are inferred
 - Best Hall ([ref 1](https://tours.asu.edu/tempe/best-hall))
 - Biodesign A and B ([ref 1](https://commons.wikimedia.org/wiki/File:Arizona_State_University,_Bio_Science_Center,_Tempe,_AZ_-_panoramio_%2813%29.jpg), [ref 2](https://commons.wikimedia.org/wiki/File:Arizona_State_University,_Bio_Science_Center,_Tempe,_AZ_-_panoramio.jpg))
 - Biodesign C ([ref 1](https://tours.asu.edu/tempe/biodesign-institute-bldg-c), [ref 2](https://news.asu.edu/20200529-biodesign-c-shines-copper-awards))
+- Brickyard on Mill ([ref 1](https://commons.wikimedia.org/wiki/File:View_S,_5th_and_Mill,_Tempe,_AZ_2013_-_panoramio.jpg), [ref 2](https://commons.wikimedia.org/wiki/File:View_S,_Fackler_Square,_Mill_Avenue,_Tempe,_AZ_-_panoramio.jpg))
 - Bulldog Hall ([ref 1](https://tours.asu.edu/tempe/bulldog-hall))
 - Business Administration ([ref 1](https://commons.wikimedia.org/wiki/Category:Business_Administration_building_%28Arizona_State_University%29))
 - Business Administration C Wing ([ref 1](https://commons.wikimedia.org/wiki/Category:Business_Administration_C_Wing), [ref 2](https://commons.wikimedia.org/wiki/Category:McCord_Hall))
 - Campus garages ([ref 1](https://azbigmedia.com/real-estate/mccarthy-completes-mill-avenue-parking-structure-for-asu/), [ref 2](https://commons.wikimedia.org/wiki/Category:Parking_garages_at_Arizona_State_University_Tempe_campus))
 - Campus Store ([ref 1](https://tours.asu.edu/tempe/sun-devil-campus-stores))
 - Center for Family Studies ([ref 1](https://tours.asu.edu/tempe/center-family-studies))
+- Centerpoint offices ([ref 1](https://commons.wikimedia.org/wiki/File:Arizona_State_University,_Tempe_Main_Campus,_Tempe,_AZ_-_panoramio_%28177%29.jpg), [ref 2](https://commons.wikimedia.org/wiki/File:Arizona_State_University,_Tempe_Main_Campus,_Tempe,_AZ_-_panoramio_%28181%29.jpg))
 - Central Plant ([ref 1](https://commons.wikimedia.org/wiki/File:Arizona_State_University_Campus,_Tempe,_Arizona_-_panoramio_%2876%29.jpg))
 - College Avenue Commons ([ref 1](https://architizer.com/projects/asu-college-avenue-commons/))
 - College of Design ([ref 1](https://commons.wikimedia.org/wiki/Category:College_of_Design_North))
@@ -47,6 +50,7 @@ The main sides were compared with photos. Sides that no photo shows are inferred
 - Hayden Hall ([ref 1](https://commons.wikimedia.org/wiki/File:Hayden_Hall,_Arizona_State_University,_Apache_Boulevard,_Tempe,_AZ.jpg))
 - Hayden Library ([ref 1](https://commons.wikimedia.org/wiki/Category:Charles_Trumbull_Hayden_Library))
 - Hayden Library west court ([ref 1](https://commons.wikimedia.org/wiki/Category:Charles_Trumbull_Hayden_Library))
+- Hayden Square ([ref 1](https://commons.wikimedia.org/wiki/File:Tempe,_AZ,_USA_-_panoramio_%285%29.jpg), [ref 2](https://commons.wikimedia.org/wiki/File:Hayden_Square,_Tempe,_AZ.jpg))
 - Interdisciplinary A ([ref 1](https://commons.wikimedia.org/wiki/Category:Interdisciplinary_A_%28Arizona_State_University%29))
 - Interdisciplinary B ([ref 1](https://commons.wikimedia.org/wiki/Category:Interdisciplinary_B_%28Arizona_State_University%29))
 - Irish Hall ([ref 1](https://tours.asu.edu/tempe/irish-hall))
@@ -55,6 +59,7 @@ The main sides were compared with photos. Sides that no photo shows are inferred
 - ISTB 2 ([ref 1](https://tours.asu.edu/tempe/interdisciplinary-science-technology-2), [ref 2](https://commons.wikimedia.org/wiki/File:ASU_Main_-_ISTB2_-_2009-03-25.jpg))
 - ISTB 4 ([ref 1](https://tours.asu.edu/tempe/interdisciplinary-science-technology-4), [ref 2](https://commons.wikimedia.org/wiki/File:Arizona_State_University,_Bio_Science_Center,_Tempe,_AZ_-_panoramio_%285%29.jpg), [ref 3](https://commons.wikimedia.org/wiki/File:Arizona_State_University,_Bio_Science_Center,_Tempe,_AZ_-_panoramio_%2810%29.jpg))
 - ISTB 5 ([ref 1](https://tours.asu.edu/tempe/interdisciplinary-science-technology-5), [ref 2](https://commons.wikimedia.org/wiki/File:Arizona_State_University,_Tempe_Main_Campus,_Tempe,_AZ_-_panoramio_%28107%29.jpg))
+- Laird and Dines corner, 5th and Mill ([ref 1](https://commons.wikimedia.org/wiki/File:Laird_and_Dines_Building_in_Tempe.jpg), [ref 2](https://commons.wikimedia.org/wiki/File:Fackler_Square,_Tempe,_AZ,_2013_-_panoramio.jpg))
 - Life Sciences ([ref 1](https://commons.wikimedia.org/wiki/File:ASU_Life_Sciences_Building_1.jpg), [ref 2](https://commons.wikimedia.org/wiki/File:Arizona_State_University,_Tempe_Main_Campus,_Tempe,_AZ_-_panoramio_%2873%29.jpg))
 - Lyceum Theatre ([ref 1](https://commons.wikimedia.org/wiki/Category:Lyceum_Theatre_%28Arizona_State_University%29))
 - Manzanita Hall ([ref 1](https://commons.wikimedia.org/wiki/Category:Manzanita_Hall_%28Arizona_State_University%29))
@@ -93,6 +98,7 @@ The main sides were compared with photos. Sides that no photo shows are inferred
 - Sun Devil Fitness Complex addition ([ref 1](https://www.sasaki.com/projects/arizona-state-university-sun-devil-fitness-complex/), [ref 2](https://www.architectmagazine.com/project-gallery/arizona-state-university-sun-devil-fitness-complex), [ref 3](https://commons.wikimedia.org/wiki/Category:Sun_Devil_Fitness_Complex))
 - Sun Devil Hall ([ref 1](https://commons.wikimedia.org/wiki/Category:Sun_Devil_Hall), [ref 2](https://tours.asu.edu/tempe/sun-devil-hall))
 - Tempe City Hall
+- Tempe Hardware, Goodwin and corner shop ([ref 1](https://commons.wikimedia.org/wiki/File:Tempe_Hardware_Building_%28Tempe,_Arizona%29.jpg), [ref 2](https://commons.wikimedia.org/wiki/File:Goodwin_Building_%28Tempe,_Arizona%29.jpg), [ref 3](https://commons.wikimedia.org/wiki/File:View_S,_Fackler_Square,_Mill_Avenue,_Tempe,_AZ_-_panoramio.jpg))
 - Tooker House
 - Union Tempe ([ref 1](https://www.smithgroup.com/projects/union-tempe))
 - University Center ([ref 1](https://commons.wikimedia.org/wiki/Category:University_Center_%28Arizona_State_University%29))

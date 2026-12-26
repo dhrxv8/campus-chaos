@@ -589,7 +589,10 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
     un.time.value = t
     un.light.value = brightness
     un.sunset.value = warm
-    const lightDir = tmp.set(Math.cos(phase) * 54, Math.max(12, Math.sin(phase) * 48), 31)
+    // A film sun. It rises north of east and sets north of west, so it rakes across north fronts such as
+    // Old Main early and late, and it never climbs so high that the campus goes flat at noon.
+    const high = Math.sin(phase)
+    const lightDir = tmp.set(Math.cos(phase) * 54, high * (high > 0 ? 38 : 48), -32 + 63 * Math.max(0, high) ** 1.6)
     un.sun.value.copy(lightDir)
     ambient.intensity = insideRoom ? 1.93 : 0.55 + brightness * 0.73
     fill.intensity = insideRoom ? 0.81 : p || shot ? 0.36 : 0.97

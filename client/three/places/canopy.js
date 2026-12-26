@@ -4,9 +4,10 @@ import * as T from 'three'
 import { canopy, inMall } from '../../geo/planting.js'
 import { trees } from '../../core/world.js'
 import { frame } from '../landmarks/stadium.js'
-import { cleared, palmRows } from '../../geo/plazas.js'
+import { cleared, palmRows, walkPalms, millTrees } from '../../geo/plazas.js'
 import { rng } from '../../core/config.js'
 import { group, cyl, rod, bake, texture } from '../geometry.js'
+import { glowThrough } from '../surfaces.js'
 import { palmLeaf, crown, trunk } from '../groves.js'
 const reach = [36, 110, 330] // outer distance of each level in game units
 
@@ -71,13 +72,48 @@ function fanCrown(rand, live, dry, seg) {
   for (const [k, a, n] of [['position', p, 3], ['normal', nor, 3], ['uv', uv, 2], ['color', col, 3]]) g.setAttribute(k, new T.Float32BufferAttribute(a, n))
   return g
 }
+// The same palm up close: every leaf is a pleated fan of separate fingers that split and hang on their own.
+function fingerCrown(rand, live, dry) {
+  const p = [], col = [], nor = [], c = new T.Color(), tip = new T.Color(), k = new T.Color()
+  const out = new T.Vector3(), side = new T.Vector3(), up = new T.Vector3(), way = new T.Vector3(), across = new T.Vector3(), v = new T.Vector3()
+  const strip = (rows, shade) => {
+    // rows: [centre, half width vector, lift of the fold]. Two faces per step make a shallow V.
+    for (let j = 0; j + 1 < rows.length; j++) for (const s of [-1, 1]) {
+      const [a, wa, n, ka] = rows[j], [b, wb, , kb] = rows[j + 1], A = a.clone().addScaledVector(wa, s), B = b.clone().addScaledVector(wb, s)
+      for (const [q, t] of s < 0 ? [[a, ka], [b, kb], [B, kb], [a, ka], [B, kb], [A, ka]] : [[a, ka], [A, ka], [B, kb], [a, ka], [B, kb], [b, kb]]) {
+        p.push(q.x, q.y, q.z); nor.push(n.x + across.x * s * 0.25, n.y, n.z + across.z * s * 0.25); k.copy(c).lerp(tip, t); const m = shade * (0.62 + 0.42 * t); col.push(k.r * m, k.g * m, k.b * m)
+      }
+    }
+  }
+  for (let i = 0; i < live + dry; i++) {
+    const old = i >= live, t = old ? (i - live) / dry : i / live, a = i * 2.39996 + rand() * 0.4
+    const e = old ? -1.2 - 0.3 * rand() : 1.35 - 2.15 * t ** 1.1 + rand() * 0.16, stalk = old ? 0.12 + 0.12 * rand() : 0.42 + 0.62 * Math.sin(0.4 + t * 2.4), size = (old ? 0.42 : 0.86) * (0.86 + rand() * 0.28)
+    out.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)); side.set(Math.cos(a), 0, -Math.sin(a)); up.crossVectors(side, out); if (up.y < 0) up.negate()
+    const foot = new T.Vector3(Math.sin(a) * 0.13, old ? -0.02 - 1.5 * t : 0.1 - 0.14 * t, Math.cos(a) * 0.13), hub = foot.clone().addScaledVector(out, stalk); hub.y -= old ? 0 : 0.09 * t
+    c.set(old ? [0x8a6a42, 0x745634, 0xa07e50][i % 3] : t > 0.95 ? 0xa08c44 : [0x3f7a3a, 0x4d8a40, 0x376c36, 0x569244][i % 4]); tip.set(old ? 0xc7a26c : t > 0.95 ? 0xc9ab58 : 0x6fa84c)
+    across.copy(side)
+    if (!old) strip([[foot, side.clone().multiplyScalar(0.022), up, 0.5], [hub, side.clone().multiplyScalar(0.016), up, 0.7]], 0.9)
+    const n = old ? 7 : 19, spread = old ? 1.15 : 2.05
+    for (let f = 0; f < n; f++) {
+      const w = ((f + 0.5) / n - 0.5) * 2 * spread, len = size * (1 - 0.2 * (w / spread) ** 2) * (0.88 + rand() * 0.2), droop = (old ? 0.1 : 0.34 + 0.34 * t) * (0.7 + rand() * 0.6)
+      way.copy(out).multiplyScalar(Math.cos(w)).addScaledVector(side, Math.sin(w)).addScaledVector(up, 0.16 * Math.abs(Math.sin(w)))
+      across.copy(side).multiplyScalar(Math.cos(w)).addScaledVector(out, -Math.sin(w))
+      const normal = up.clone().multiplyScalar(0.75).addScaledVector(way, 0.35); normal.y += 0.3
+      const rows = [0, 0.4, 0.76, 1].map((q, j) => { v.copy(hub).addScaledVector(way, len * q); v.y -= droop * len * q ** 2.6 * 1.25; return [v.clone(), across.clone().multiplyScalar(len * [0.008, 0.054, 0.042, 0.002][j]), normal, q ** 1.4] })
+      strip(rows, (old ? 0.85 - 0.25 * t : 1 - 0.28 * t) * (0.9 + rand() * 0.2))
+    }
+  }
+  const g = new T.BufferGeometry()
+  for (const [name, a] of [['position', p], ['normal', nor], ['color', col]]) g.setAttribute(name, new T.Float32BufferAttribute(a, 3))
+  return g
+}
 function fanTrunk(n) {
   const map = texture(256, 1024, (c) => {
     const r = rng(31); c.fillStyle = '#86664b'; c.fillRect(0, 0, 256, 1024)
     // Leaf scars: uneven rings, light on the lip and dark beneath.
     for (let y = 0; y < 1024; y += 21) {
       const wave = (x) => y + 3 * Math.sin(x * 0.05 + y) + 2 * Math.sin(x * 0.0982)
-      for (const [o, col, w] of [[0, '#5d463499', 6], [5, '#c29d78a0', 4], [11, '#7d624a55', 7]]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); for (let x = -8; x <= 264; x += 8) c.lineTo(x, wave(x) + o); c.stroke() }
+      for (const [o, col, w] of [[0, '#5d463466', 5], [5, '#b8967466', 3], [11, '#7d624a44', 7]]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); for (let x = -8; x <= 264; x += 8) c.lineTo(x, wave(x) + o); c.stroke() }
     }
     for (let i = 0; i < 2600; i++) { c.fillStyle = i % 2 ? '#4a372a40' : '#f0d9b93c'; c.fillRect(r() * 256, r() * 1024, 1.5, 5 + r() * 20) }
   })
@@ -85,7 +121,7 @@ function fanTrunk(n) {
   const g = new T.CylinderGeometry(0.16, 0.2, 1, n, 8), q = g.attributes.position
   for (let i = 0; i < q.count; i++) { const k = 1 + 0.5 * Math.exp(-(q.getY(i) + 0.5) * 12); q.setX(i, q.getX(i) * k); q.setZ(i, q.getZ(i) * k) }
   g.computeVertexNormals()
-  return [g, new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 2, roughness: 0.92 })]
+  return [g, new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 0.6, roughness: 0.92 })]
 }
 // Leaf spray. Broad leaves for ash, oak and citrus; fine ones for mesquite, olive and palo verde.
 function foliage(fine) {
@@ -161,7 +197,7 @@ function soften(material, time, sway) {
       transformed.z+=cos(time*1.07+phase+position.x*2.)*${sway}*max(0.,position.y+.6);
       #endif`)
     // Keep the outward normal on both sides of a leaf card.
-    s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')
+    s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + glowThrough(0.14))
   }
   return material
 }
@@ -184,11 +220,15 @@ export function build(root, { elevation }) {
   }
   // Young street trees between Barrett and Rural Road, spaced as in the 2025 aerial.
   for (let z = 1318; z < 1405; z += 4.1) if (z < 1359 || z > 1371) if (!close(1238.6, z)) if (Math.abs(z - 1364.7) > 3) all.push([1238.6, z, 2.5 + (z % 3) * 0.2, 0.8, 0])
+  all.push(...walkPalms)
+  const nearMill = (x, y) => x > 440 && x < 462 && y > 585 && y < 890 && millTrees.some((t) => Math.hypot(t[0] - x, t[1] - y) < 4)
+  for (let i = all.length - 1; i >= 0; i--) if (nearMill(all[i][0], all[i][1])) all.splice(i, 1)
+  all.push(...millTrees)
   const cells = new Map()
   all.forEach((t, i) => {
     const key = Math.floor(t[0] / 32) + Math.floor(t[1] / 32) * 100, r = rng(i * 7 + 13)
     if (!cells.has(key)) cells.set(key, [])
-    cells.get(key).push({ x: t[0], z: t[1], y: elevation(t[0], t[1]), h: t[2], r: t[3], kind: t[4], turn: r() * 6.283, type: t[5], fine: t[5] === 'fine' || i % 5 < 2, tone: new T.Color(t[5] === 'fine' || i % 5 < 2 ? olives[i % 4] : greens[i % 6]).multiplyScalar(0.86 + r() * 0.3), lean: r() })
+    cells.get(key).push({ slim: t[6], x: t[0], z: t[1], y: elevation(t[0], t[1]), h: t[2], r: t[3], kind: t[4], turn: r() * 6.283, type: t[5], fine: t[5] === 'fine' || i % 5 < 2, tone: new T.Color(t[5] === 'fine' || i % 5 < 2 ? olives[i % 4] : greens[i % 6]).multiplyScalar(0.86 + r() * 0.3), lean: r() })
   })
   const time = { value: 0 }
   const [leaf, airy] = [false, true].map((fine) => soften(new T.MeshStandardMaterial({ map: foliage(fine), vertexColors: true, alphaTest: 0.36, side: T.DoubleSide, roughness: 0.95, envMapIntensity: 0.6 }), time, fine ? '.026' : '.018'))
@@ -210,7 +250,10 @@ export function build(root, { elevation }) {
   const wisps = [make(crownCards(250, 0.27, 11), airy, 300, true), make(crownCards(56, 0.46, 12, 7), airy, 1000, false), make(crownCards(10, 0.95, 13, 1), airy, 3000, false)]
   // Same three distances for fan palms: [crown, trunk].
   const fan = soften(fanLeaf(), time, '.03'), [mast, husk] = fanTrunk(12), [pole2] = fanTrunk(6)
+  const fingers = soften(new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.7, envMapIntensity: 0.7 }), time, '.03')
+  const closeFans = 20 // the finger crown is only worth its triangles this near
   const fans = [
+    [make(fingerCrown(rand, 38, 38), fingers, 40, true), make(mast, husk, 120, true)],
     [make(fanCrown(rand, 38, 44, 4), fan, 120, true), make(mast, husk, 120, true)],
     [make(fanCrown(rand, 28, 18, 2), fan, 700, false), make(pole2, husk, 700, false)],
     [make(fanCrown(rand, 15, 6, 1), fan, 3000, false), make(pole2, husk, 3000, false)],
@@ -242,7 +285,7 @@ export function build(root, { elevation }) {
       if (k > 2) continue
       const [leaves, stem, head, pole] = levels[k]
       if (t.kind === 1 && !(t.date ??= t.type === 'date' || (!t.type && date(t.x, t.z)) ? 1 : 2) || t.date === 2) {
-        const [top, stem2] = fans[k], s = Math.max(0.8, Math.min(1.25, 0.62 + t.r * 0.42)), w = 0.8 + t.lean * 0.35
+        const [top, stem2] = fans[d < closeFans ? 0 : k + 1], s = Math.max(0.8, Math.min(1.25, 0.62 + t.r * 0.42)), w = (0.8 + t.lean * 0.35) * (t.slim || 1)
         put(stem2, t.x, t.y + t.h * 0.46, t.z, t.turn, w, t.h * 0.92, w)
         put(top, t.x, t.y + t.h * 0.92, t.z, t.turn, s, s, s)
       } else if (t.kind === 1) {

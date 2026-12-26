@@ -139,9 +139,9 @@ export function paving(canvas) {
      float own=fract(sin(dot(cell,vec2(12.9898,78.233)))*43758.5453)-.5;
      vec3 dust=clamp((stone-vec3(.52,.38,.27))*.34+1.,vec3(.8),vec3(1.16));
      vec3 base=diffuseColor.rgb*dust;
-     base=mix(base,mix(base,vec3(dot(base,vec3(.33)))*vec3(1.1,1.02,.9),.45)*(1.04+own*.1)*(1.-round*.04)*(1.-seam*.3),paved*(1.-brick));
+     base=mix(base,mix(base,vec3(dot(base,vec3(.33)))*vec3(1.24,1.05,.8),.55)*(1.04+own*.1)*(1.-round*.04)*(1.-seam*.18),paved*(1.-brick));
      if(brick>.01){
-       vec2 b=vMapUv*64./vec2(.3,.15);b.x+=.5*mod(floor(b.y),2.);
+       vec2 b=vMapUv*64./vec2(.2,.1);b.x+=.5*mod(floor(b.y),2.);
        vec2 id=floor(b),e=abs(fract(b)-.5),w=fwidth(b);float seen=1.-smoothstep(.3,.9,max(w.x,w.y));
        float tone=fract(sin(dot(id,vec2(41.3,289.1)))*43758.5453),line=max(smoothstep(.455-w.x,.485,e.x),smoothstep(.41-w.y,.47,e.y));
        base=mix(base,base*mix(vec3(.84,.8,.78),vec3(1.16,1.13,1.1),tone)*(1.-line*.36),brick*seen);
@@ -155,10 +155,42 @@ export function paving(canvas) {
        base*=mix(vec3(1.),pebble,loose*fine);
      }
      float mow=.94+.16*(wide.g-.4)+grain*.22;
-     vec3 turf=mix(vec3(.088,.15,.036),vec3(.135,.19,.05),smoothstep(.3,.62,wide.g))*mow*mix(vec3(1.),blades*vec3(2.5,1.9,2.6)+.32,.42);
+     vec3 turf=mix(vec3(.116,.186,.05),vec3(.172,.232,.066),smoothstep(.3,.62,wide.g))*mow*mix(vec3(1.),blades*vec3(2.5,1.9,2.6)+.32,.42);
      diffuseColor.rgb=mix(base,turf,lawn);
    `,
       )
   }
   return m
+}
+
+// Sun that passes through thin leaves and petals, and an optional sway in the wind.
+export function translucent(material, amount, time) {
+  material.onBeforeCompile = (s) => {
+    if (time) {
+      s.uniforms.time = time
+      s.vertexShader = 'uniform float time;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      #ifdef USE_INSTANCING
+      float sway=sin(time*1.6+instanceMatrix[3].x*2.1+instanceMatrix[3].z*1.7+position.x*3.);
+      transformed.xz+=sway*.035*position.y;
+      #endif`)
+    }
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <normal_fragment_begin>', 'float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${glowThrough(amount)}`)
+  }
+  material.customProgramCacheKey = () => 'thin' + amount + !!time
+  return material
+}
+export const glowThrough = (amount) => `#if NUM_DIR_LIGHTS > 0
+  {float behind=.5-.5*dot(normal,directionalLights[0].direction);reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(1.05,1.12,.6)*directionalLights[0].color*behind*behind*${amount.toFixed(2)};}
+  #endif`
+
+// Softens a strong picture texture: less colour, a little more light.
+export function mute(material, keep, gain) {
+  material.onBeforeCompile = (s) => {
+    s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.55,.15))),diffuseColor.rgb,${keep.toFixed(2)})*${gain.toFixed(2)};`)
+  }
+  material.customProgramCacheKey = () => 'mute' + keep + '/' + gain
+  return material
 }

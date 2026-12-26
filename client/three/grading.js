@@ -68,7 +68,9 @@ swap(
   x=15.5*z*y-40.14*z*x+31.96*z-6.868*y*x+.4298*y+.1191*x-.00232;
   x=1.05*pow(max(x,vec3(0.)),vec3(1.42));
   float l=dot(x,vec3(.2126,.7152,.0722));
-  x=l+(x-l)*1.24;
+  // Full colour for soft tones, less for ones that are already strong, so brick stays brick.
+  float top=max(x.r,max(x.g,x.b)),rich=(top-min(x.r,min(x.g,x.b)))/max(top,.001);
+  x=l+(x-l)*mix(1.26,.92,smoothstep(.4,.95,rich));
   // Cool the deep shadows, warm the highlights, by a hair.
   x*=mix(vec3(1.07,1.0,.89),vec3(1.03,1.005,.955),smoothstep(.05,.7,l));
   return pow(clamp(back*x,0.,1.),vec3(2.2));
@@ -440,7 +442,7 @@ export function grading(renderer, scene, camera, sun) {
       return { color: sun.color, intensity: sun.intensity, indoor }
     }
     // The sky map now carries the ambient colour. These two only soften it.
-    scene.environmentIntensity = 0.95
+    scene.environmentIntensity = 0.72
     if (ambient) {
       const a = air.airAway.value,
         h = air.airHigh.value,
@@ -448,7 +450,7 @@ export function grading(renderer, scene, camera, sun) {
       ambient.intensity = 1
       // Evenings and nights stay readable: soft rose light at sunset, blue after dark.
       const g = sky.glow, n = sky.night * (1 - g)
-      ambient.color.setRGB(h.x * 0.6 + a.x * b + g * 0.3 + n * 0.09, h.y * 0.6 + a.y * b + g * 0.4 + n * 0.15, h.z * 0.6 + a.z * b + g * 0.44 + n * 0.24)
+      ambient.color.setRGB(h.x * 0.7 + a.x * b + g * 0.3 + n * 0.09, h.y * 0.6 + a.y * b + g * 0.4 + n * 0.15, h.z * 0.46 + a.z * b + g * 0.44 + n * 0.24)
       ambient.groundColor.setRGB(0.17, 0.125, 0.09).multiplyScalar(0.12 + day + g * 0.9)
     }
     if (fill) {
