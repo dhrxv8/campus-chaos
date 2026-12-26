@@ -24,8 +24,9 @@ export function build(root, { elevation, m }) {
     const run = (q, from, to, step, section, hex, under = 1) => {
       let last = null
       for (let i = 0, n = Math.max(1, Math.round((to - from) / step)); i <= n; i++) {
-        const p = w.place(from + ((to - from) * i) / n), row = section(p).map(([d, y]) => on(p, d, p.y + y))
-        if (last) for (let j = 0; j < row.length; j++) quad(q, last[j], row[j], row[(j + 1) % row.length], last[(j + 1) % row.length], row.length > 2 && j < under ? below : hex)
+        const p = w.place(from + ((to - from) * i) / n), cut = section(p), row = cut.map(([d, y]) => on(p, d, p.y + y))
+        // A flat strip is one face looking up. A second one looking down in the same place would lie in its own shadow.
+        if (last) for (let j = 0; j < row.length; j++) if (cut.length > 2 || cut[j][0] > cut[1 - j][0]) quad(q, last[j], row[j], row[(j + 1) % row.length], last[(j + 1) % row.length], row.length > 2 && j < under ? below : hex)
         last = row
       }
     }
