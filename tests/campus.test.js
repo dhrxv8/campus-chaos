@@ -1,3 +1,4 @@
+import { rested, startle } from '../client/core/surprise-timer.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Hub } from '../server/hub.js'
@@ -34,8 +35,10 @@ test('switching campus keeps progress and the connection, and a crew code gather
   h.message(b, { t: 'campus', room: 'NOPE1234' })
   assert.equal(b.msgs.at(-1).op, 'oops')
   assert.equal(h.sessions.get(b).room.code, open)
+  startle(h.sessions.get(b).room.g, h.sessions.get(b).p, 'show')
   h.message(b, { t: 'campus', room: code })
   assert.equal(welcome(b).room, code)
+  assert.ok(!rested(h.sessions.get(b).room.g, h.sessions.get(b).p), 'a new campus does not reset the surprise timer')
   assert.equal(h.sessions.get(b).p.cash, 321)
   assert.ok(!h.rooms.has(open))
   h.tick()

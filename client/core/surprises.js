@@ -1,10 +1,10 @@
 // Campus surprises that live on the phone and in the library: the reply-all storm, shushing and
 // helium boba. Nobody is surprised during a match or a mission, or twice in ten minutes.
 import { dist } from './config.js'
+import { rested, startle } from './surprise-timer.js'
 import { leaveRoom } from './community.js'
 import { storms, starts, replies, script, snapback, snaps, buzzed, shush, boba } from './surprise-lines.js'
 
-export const QUIET = 600 // seconds between surprises for one player
 export const HELIUM = 45
 export const BARRED = 20
 const pick = (list) => list[Math.floor(Math.random() * list.length)]
@@ -12,12 +12,8 @@ const some = (list, n) => [...list].sort(() => Math.random() - 0.5).slice(0, n)
 const handset = (g, p) => g.phone.handsets.get(p.id)
 const playing = (p) => !!p.match || (p.zone || '').startsWith('game:')
 const strangers = (a, b) => a.blocks.has(b.id) || b.blocks.has(a.id)
-export function ready(g, p) {
-  const h = handset(g, p)
-  return !!h && !playing(p) && !p.task && !(g.time - h.surprised < QUIET)
-    && !(g.npc?.memory.get(p.id)?.gagAt > g.time - 30) // a character just had their turn
-}
-const mark = (g, p) => (handset(g, p).surprised = g.time)
+export const ready = (g, p, kind) => rested(g, p, kind)
+const mark = startle
 const mailNote = (g, p, title, text, count = 1) => g.send(p, { t: 'phone', op: 'note', app: 'mail', title, text, count })
 
 // ---- Reply all ----
@@ -42,7 +38,7 @@ export function startStorm(g, by, i) {
     return { at, who, text }
   })
   f.storm = { live: true, by: by?.id, subject: first ? starts[i] : mail.subject, to, queue, mails: [], replied: new Map(), snapped: 0, barks: [queue[4].at, queue[10].at], end: at + 3 }
-  for (const id of to) mark(g, g.players.get(id))
+  for (const id of to) mark(g, g.players.get(id), 'storm')
   deliver(g, first || { who: mail.from, text: mail.text })
 }
 function deliver(g, mail) {
@@ -120,7 +116,7 @@ export function loud(g, p) {
   if (!h || p.zone !== 'hayden' || playing(p) || p.task) return
   if (!h.shush || h.shush.until < g.time) {
     if (!ready(g, p)) return
-    mark(g, p)
+    mark(g, p, 'shush')
     h.shush = { stage: 0, next: 0, until: 0 }
   }
   const s = h.shush
@@ -169,7 +165,7 @@ export function orderBoba(g, p) {
 // Now and then the coffee isn't coffee.
 export function swapCoffee(g, p, roll = Math.random()) {
   if (roll > 0.3 || squeaky(g, p) || !ready(g, p)) return false
-  mark(g, p)
+  mark(g, p, 'boba')
   inhale(g, p)
   g.tip(p, boba.cafe)
   return true

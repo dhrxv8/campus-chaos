@@ -1,5 +1,6 @@
 // Shoving. Characters only: players can never shove each other. Shove somebody often enough
 // and they come back for you.
+import { startle } from './surprise-timer.js'
 import { byId, crowdLines, gags } from './npc-cast.js'
 import { dist } from './config.js'
 import { down, topple, reachOut, heading, FALL } from './falls.js'
@@ -47,7 +48,7 @@ export function shove(g, p, look) {
   if (n.tour) scatter(g, n.tour, p)
   else if (count >= (patience[c?.mood || n.mood] || 3) && !n.script && !p.zone) {
     m.shoves.delete(n.id)
-    m.gagAt = g.time // no other surprise on top of this one
+    startle(g, p, 'payback') // earned, so it may come early, but nothing else follows it
     payback(g, p, n)
   }
   if (p.zone) return
