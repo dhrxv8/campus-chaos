@@ -37,7 +37,7 @@ const studio = {
   arm4: 'what=one&look=4&emote=7&zoomarm=1',
    arm4: 'what=one&look=4&emote=7&arm=1', t4walk: 'what=motion&file=p4&rows=walk:4:0.5,walk:4:1.57&at=0,.15,.3,.45,.6,.75,.9,1.05', t4idle: 'what=motion&file=p4&rows=idle:4:0.25,e7:4:0.25,e4:4:0.25&at=.3,.7,1.1,1.5,1.9,2.4', back4: 'what=one&look=4&turn=2.6',
   model: 'what=model', modelface: 'what=model&zoom=1', npc: 'what=npc', crowd: 'what=crowd&speed=2', vehicles: 'what=vehicles', car: 'what=car', carback: 'what=car&turn=2.6', cart: 'what=car&look=4', scooter: 'what=car&look=1', board: 'what=car&look=2', bike: 'what=car&look=3',
-  ...Object.fromEntries([0, 1, 2, 3, 4, 5].flatMap(i => [['one' + i, 'what=one&look=' + i], ['face' + i, 'what=face&look=' + i], ['front' + i, 'what=face&front=1&look=' + i], ['side' + i, 'what=face&turn=1.1&look=' + i], ['sig' + i, 'what=one&emote=7&look=' + i]])),
+  ...Object.fromEntries([0, 1, 2, 3, 4, 5, 6].flatMap(i => [['one' + i, 'what=one&look=' + i], ['face' + i, 'what=face&look=' + i], ['front' + i, 'what=face&front=1&look=' + i], ['side' + i, 'what=face&turn=1.1&look=' + i], ['sig' + i, 'what=one&emote=7&look=' + i]])),
 }
 // emote8 to emote19: the same emote at several times, front row and back row. AT=0.5,1,2 picks the times.
 import { emotes } from '../../client/core/emotes.js'

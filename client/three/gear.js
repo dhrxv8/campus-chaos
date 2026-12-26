@@ -125,20 +125,21 @@ export function wear(model, p) {
     }
     brim = new T.Vector4(ey + 0.03, 0, mid, 1)
   }
-  // ---- Glasses and earrings
-  const arm = (o, col) => { for (const k of [-1, 1]) rod(o, [k * (ex + 0.036), ey + 0.004, ez + 0.012], [k * (h.ear - 0.012), ey + 0.002, mid - 0.012], 0.0022, col, 0.0026, 6) }
+  // ---- Glasses and earrings. Film-style eyes are larger, and so are the frames.
+  const big = model.toon ? 1.55 : 1
+  const arm = (o, col) => { for (const k of [-1, 1]) rod(o, [k * (ex + 0.036 * big), ey + 0.004, ez + 0.012 * big], [k * (h.ear - 0.012), ey + 0.002, mid - 0.012], 0.0022, col, 0.0026, 6) }
   if (extra === 1 || extra === 3) {
     const o = gloss.head, tone = extra === 3 ? 0x1d5a80 : 0x0b0d12
     for (const k of [-1, 1]) {
       const s = new T.Shape(); s.moveTo(-0.027, 0.013); s.quadraticCurveTo(0, 0.018, 0.028, 0.015); s.quadraticCurveTo(0.03, -0.012, 0.012, -0.02); s.quadraticCurveTo(-0.018, -0.022, -0.025, -0.004); s.closePath()
       const g = new T.ExtrudeGeometry(s, { depth: 0.002, bevelThickness: 0.0014, bevelSize: 0.002, bevelSegments: 2, curveSegments: 8 })
-      const lens = mesh(o, g, tone, k * (ex + 0.002), ey, ez + 0.02); lens.scale.x = k; lens.rotation.y = k * 0.2
+      const lens = mesh(o, g, tone, k * (ex + 0.002), ey, ez + (big > 1 ? 0.03 : 0.02)); lens.scale.set(k * big, big, 1); lens.rotation.y = k * 0.2
     }
     rod(o, [-0.012, ey + 0.01, ez + 0.026], [0.012, ey + 0.01, ez + 0.026], 0.0024, 0x14161c, 0.0024, 6)
     arm(o, 0x14161c)
   } else if (extra === 2) for (const k of [-1, 1]) ring(gloss.head, k * (h.ear - 0.008), ey - 0.052, mid - 0.006, 0.0095, 0.0018, 0xffc24a, 16).rotation.y = Math.PI / 2 - k * 0.3
   if (own && i === 3 && !p.extra) {
-    for (const k of [-1, 1]) ring(gloss.head, k * (ex + 0.002), ey - 0.002, ez + 0.02, 0.0225, 0.0019, 0x3a2a20, 26).rotation.y = k * 0.16
+    for (const k of [-1, 1]) ring(gloss.head, k * (ex + 0.002), ey - 0.002, ez + (big > 1 ? 0.03 : 0.02), 0.0225 * big, 0.0019 * big, 0x3a2a20, 26).rotation.y = k * 0.16
     rod(gloss.head, [-0.01, ey + 0.003, ez + 0.024], [0.01, ey + 0.003, ez + 0.024], 0.0018, 0x3a2a20, 0.0018, 6)
     arm(gloss.head, 0x3a2a20)
   }

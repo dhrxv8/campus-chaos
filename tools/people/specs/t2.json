@@ -91,16 +91,16 @@
   ]
  },
  "toon": {
-  "head": 1.34,
-  "eye": 1.36,
+  "head": 1.4,
+  "eye": 1.52,
   "tall": 1.06,
   "apart": 0.005,
   "jaw": 1.14,
   "cheek": 0,
   "bun": 0,
-  "chin": 1.06,
-  "nose": 0.85,
-  "long": 0.007,
+  "chin": 1.16,
+  "nose": 0.98,
+  "long": 0,
   "do": "crop",
   "shoulder": -0.03,
   "limb": 0.9

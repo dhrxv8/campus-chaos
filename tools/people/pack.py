@@ -235,6 +235,8 @@ if jacket:tiles[suit]=[place(d,(0,0,1,1),(1088,936),(960,1112),nm)]
 else:
     tiles[suit]=[place(d,(0,.4,.76,1),(1088,1500),(664,548),nm),place(d,(0,0,.735,.42),(1088,936),(960,560),nm),place(d,(.705,0,1,1),(1760,1500),(288,548),nm)]
 tiles[topn]=[tiles[suit][1],tiles[suit][2]] if not jacket else tiles[suit]
+if TOON and not jacket: # no shirt colour may bleed into the trousers at the edge of their patch
+    leg=np.asarray(d).astype(np.float32).copy();leg[~pant]=np.array(pc['color'])*.9;tiles[suit]=[place(Image.fromarray(leg.clip(0,255).astype(np.uint8)),(0,.4,.76,1),(1088,1500),(664,548),nm),*tiles[suit][1:]]
 sd=grey(picture(shoe),(1024,1024),235).convert('RGB')
 if 'leather' in spec:sd=load(picture(shoe))
 tiles[shoe]=[place(sd,(0,0,1,1),(0,1412),(636,636))]

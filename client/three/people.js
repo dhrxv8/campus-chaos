@@ -205,7 +205,7 @@ export function person(p) {
     inverse.push(m.clone().invert())
   }
   root.userData.bones = Object.fromEntries(bones.map((b) => [b.name, b]))
-  const skeleton = new T.Skeleton(bones, inverse), style = p.hair ?? i, tone = new T.Color(tones[p.skin ?? i]).multiply(model.toon ? new T.Color(1.06, 1.2, 1.42) : new T.Color(1, 1, 1)), avg = model.skin
+  const skeleton = new T.Skeleton(bones, inverse), style = p.hair ?? i, tone = new T.Color(tones[p.skin ?? i]).multiply(model.toon ? new T.Color(1.06, 1.2, 1.42).lerp(new T.Color(.96, .93, .92), Math.min(1, Math.max(0, (new T.Color(tones[p.skin ?? i]).g - .12) / .3))) : new T.Color(1, 1, 1)), avg = model.skin
   const shirt = p.kind === 'security' ? 0x273a56 : cloths[p.outfit ?? i]
   const worn = wear(model, { ...p, shirt })
   const film = model.toon, dress = film ? filmed : tinted

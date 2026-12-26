@@ -6,7 +6,7 @@ export const cast = [
   {
     name: 'Moonwalk Guy', role: 'Street dancer', signature: 'Lunar slide',
     perk: '+4 Vibes on a dance, once every 12 seconds.', mods: { danceVibes: 4 },
-    style: { hat: 1, hair: 3, pack: 4, shoes: 0, extra: 2 },
+    style: { hat: 0, hair: 3, pack: 4, shoes: 0, extra: 2 },
     voices: ['Eddy', 'Daniel'], pitch: 1.06, rate: 1.08,
     lines: [
       'Walked backwards into an A. Still counts.',
@@ -19,7 +19,7 @@ export const cast = [
   {
     name: 'The Frat Legend', role: 'Social chair', signature: 'Hype conductor',
     perk: '+2 extra party Vibes when you hype the floor.', mods: { partyHype: 8 },
-    style: { hat: 0, hair: 1, pack: 1, shoes: 1, extra: 1 },
+    style: { hat: 0, hair: 2, pack: 1, shoes: 1, extra: 1 },
     voices: ['Rocko', 'Reed'], pitch: .83, rate: 1.02,
     lines: [
       'I put the rizz in risk management.',
@@ -45,7 +45,7 @@ export const cast = [
   {
     name: 'Study Gremlin', role: 'Library resident', signature: 'Brain reboot',
     perk: '+0.10 GPA per right study answer instead of +0.075.', mods: { studyGain: .1 },
-    style: { hat: 3, hair: 2, pack: 2, shoes: 2, features: 1, extra: 0 },
+    style: { hat: 0, hair: 1, pack: 2, shoes: 2, features: 1, extra: 0 },
     voices: ['Flo', 'Karen', 'Samantha'], pitch: 1.32, rate: 1.18,
     lines: [
       'Locked in. Literally. The library closed.',
