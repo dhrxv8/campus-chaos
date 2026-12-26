@@ -3,6 +3,7 @@ import { chromium } from 'playwright-core'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import assert from 'node:assert/strict'
+import { skipPainting } from './no-gpu.js'
 const proc = spawn(process.execPath, ['server/index.js'], {
   env: { ...process.env, HOST: '127.0.0.1', PORT: '0' },
   stdio: ['ignore', 'pipe', 'inherit'],
@@ -28,6 +29,7 @@ try {
   const errors = []
   async function join(name, link) {
     const page = await browser.newPage({ viewport: { width: 1280, height: 820 } })
+    await skipPainting(page)
     page.on('pageerror', (e) => errors.push(String(e)))
     page.on('console', (msg) => {
       if (msg.type() === 'error' && msg.text().includes('Shader')) errors.push(msg.text())

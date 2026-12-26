@@ -282,9 +282,11 @@ npm run smoke
 npm run load -- 100 360
 npx playwright-core install chromium
 npm run browser
+node tests/bridge-browser.js
+node tests/couch-browser.js
 ```
 
-The unit suite checks mission and social logic, server authority, filtering, WebSocket frames, voice math and the 3D scene graph. The smoke harness runs the bundled script with test doubles for browser APIs. The load harness simulates clients, voice pairing and serialization in memory. It excludes internet latency, microphone media, TURN throughput and GPU frame rates. The optional browser test launches an isolated localhost server and two Chromium sessions with synthetic microphones. It requires permission to bind a port and launch Chromium. Confirm audio quality with actual headphones and a second person.
+The unit suite checks mission and social logic, server authority, filtering, WebSocket frames, voice math and the 3D scene graph. The smoke harness runs the bundled script with test doubles for browser APIs. The load harness simulates clients, voice pairing and serialization in memory. It excludes internet latency, microphone media, TURN throughput and GPU frame rates. The optional browser test launches an isolated localhost server and two Chromium sessions with synthetic microphones. It requires permission to bind a port and launch Chromium. Confirm audio quality with actual headphones and a second person. The bridge check has two players ride over both Mill Avenue bridges, and the couch check has two players finish Couch Commute. On Linux these three checks skip painting, because a machine without a graphics card needs about a second per picture. Set `PAINT=1` to paint anyway.
 
 Unofficial fan project, not affiliated with Arizona State University.
 
