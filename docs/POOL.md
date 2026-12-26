@@ -1,15 +1,8 @@
 # Campus Chaos · 8-ball pool
 
-The local `codex-pool` branch starts from `mini-games` at `6fbbd14`. Nothing was pushed.
-
-- `baf9f6cf414245a7eccab40c89c7c1048e871ca4` adds the game and tests.
-- `2c41310d6ebf2f6e1a9e17789b3685c5f8e701ea` is the final code revision. It clears old reactions as soon as the next shooter aims and checks that behavior in the browser.
-
-Merge both commits in order or take the branch, which also includes this handoff.
-
 ## Run locally
 
-From this clone, use Node 22 or newer. The existing dependencies were copied into the clone after checking that the lockfiles matched. No packages were added.
+From the repository root, run
 
 ```sh
 npm ci
@@ -31,15 +24,15 @@ Open the printed address, enter campus, press **G**, and pick **8-ball pool**. C
 - Each turn has 32 seconds. The timeout takes a shot and the existing arcade handles repeated inactivity, return to a seat, spectating, rematches, invite expiry and aura. There is no separate pool payout.
 - The server or solo match simulates one stroke and sends sparse per-ball paths and contact times. Clients interpolate against the match clock. Pool uses the existing cup-pong replay timing helpers for the winning close-up. Spin is a tabletop approximation. There are no jumps or airborne shots.
 
-## Shared files changed
+## Game registration
 
-| File | Merge detail |
+| File | Role |
 | --- | --- |
 | `client/core/games/index.js` | Import pool and include it in the games registry. |
 | `client/three/arcade.js` | Import the pool stage and include it in the stages registry. |
 | `client/arcade-art.js` | Add the pool card's original inline SVG. |
 
-Keep the other branches' game entries in all three places. The rest of the implementation lives in the two pool modules, their pool subdirectories and the two pool tests. The scene generates its own textures and props, uses the shared student rigs, and synthesizes effects through the existing audio kit.
+The rest of the implementation lives in the two pool modules, their pool subdirectories and the two pool tests. The scene generates its own textures and props, uses the shared student rigs, and synthesizes effects through the existing audio kit.
 
 ## Verification
 
@@ -51,6 +44,8 @@ node tests/pool-browser.js solo
 node tests/pool-browser.js
 ```
 
+### Original pool playtest
+
 - All 13 pool tests passed. The full suite passed all 119 tests on two consecutive runs. The first run missed the existing cup-pong assertion about a bot taking over for Bob and cancelled a nested test. No changes were made to those tests or to cup pong.
 - The standalone build and offline smoke harness passed.
 - The solo Chromium check exercised touch input, power, spin, Hard selection and the bot's reply. The online check used separate guest contexts in one Chromium browser, desktop mouse and emulated phone touch. In a 26-stroke rack Ann took 12 shots, Bo took 14 and won on a called 8. Ann won a second rack in 16 strokes. On the final code revision both guests took nine strokes and Ann won on the called 8. Every shot passed the check that the previous reaction had cleared. The check compared both players' tables, scores and results, verified a single rematch and saw a bot cover a departing player. An earlier attempt reached an early-8 loss and found that the browser lock was missing on cleanup. The driver now adds its own marker to the lock and checks ownership before releasing it.
@@ -59,5 +54,3 @@ node tests/pool-browser.js
 ## Limits and questions
 
 Touch was emulated in Chromium. Physical phones, Safari, Firefox, lossy networks and a third live browser spectator were not tested. Spectator permissions, background inactivity and invite expiry were checked through the game and hub tests. No deployment was attempted.
-
-No blocking questions. The merge decision to revisit is whether the lounge should keep calling only the 8 or require a called pocket for every object ball.

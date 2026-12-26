@@ -1,6 +1,31 @@
-# Tempe Simulator • Campus Chaos
+# Campus Chaos
 
-A shared third-person student playground in Tempe, Arizona. Spawn on Palm Walk, find classmates, tour the library and head downtown. The geography uses metres. The campus stories, characters and activities are original.
+Explore Arizona State University’s Tempe campus in a 3D browser game. Race to an 8 AM class, take a detour through Hayden Library, or meet friends on Palm Walk for a round of mini golf. Play solo or share a room with friends.
+
+An unofficial student project built with Three.js and Node.js. [See the campus comparison](docs/screens/real-vs-game.jpg) · [Controls](#controls) · [8-ball pool](docs/POOL.md) · [Credits](CREDITS.md)
+
+## Play locally
+
+Use Node.js 22.9 or newer and npm. From a terminal, run
+
+```sh
+git clone https://github.com/dhrxv8/campus-chaos.git
+cd campus-chaos
+npm ci
+npm run dev
+```
+
+Open [localhost:3210](http://localhost:3210) and choose **Walk around campus** or **Play the story**. Press **B** for the map and **G** for mini-games. The default map works without an API key.
+
+- **Multiplayer** runs on the same Node server as the game. Anyone who can reach your server can use **Join a friend** with a six-character room code. The first guest hosts the room. When they leave, the next guest takes over.
+- **Solo** works at [localhost:3210/?solo](http://localhost:3210/?solo). To play without the server, run `npm run build` and open `Tempe-Simulator.html`.
+- **Development** uses `npm test` for game and server tests and `npm run smoke` to build and exercise the offline game. See [verification commands](#verification-commands) for the load and browser checks.
+
+For optional map imagery, voice relay or server settings, copy [`.env.example`](.env.example) to `.env` and see [Environment](#environment). Keep credentials and local player data out of Git.
+
+### Saved progress and compatibility
+
+A failed connection or a dropped server also starts a fresh local campus with NPCs. WebGL 2 is the default. A compatibility renderer uses a 2D view if WebGL 2 is unavailable. Browser storage keeps nickname and avatar preferences, plus solo cash, GPA, earned points and wardrobe. The Node host remembers cash, GPA, points and cosmetics using a one-year HttpOnly guest cookie. A second simultaneous tab on the same identity uses a temporary profile. The server never imports a local wallet. A browser may restrict storage for local files.
 
 ## Design notes before implementation
 
@@ -17,18 +42,6 @@ I reviewed the [Miami OH Simulator public start screen](https://miamiohsimulator
 * `client/geo/finishes.js` holds hand-written wall systems and colours for named buildings. They are approximations. ASU publishes no licence with its campus map layers, so no geometry was imported from them.
 * Google Maps Platform Photorealistic 3D Tiles are optional for deployments with an eligible account and coverage. Use a browser key restricted to the Map Tiles API and allowed website origins. [Follow the display policy](https://developers.google.com/maps/documentation/tile/policies) and [renderer guidance](https://developers.google.com/maps/documentation/tile/create-renderer). Stream directly with provider attribution. No tile archive, extraction, tracing, collision generation or offline copy. The offline edition uses open-data geometry only.
 * This is a geographic prototype. Heights of buildings newer than the survey, visual details, vegetation, interiors and gameplay entrances are estimates. Source omissions, changes on campus and vertical offsets can affect alignment. This game is unsuitable for real-world directions.
-
-## Play locally
-
-Install Node.js 22 or newer. In the directory containing this README, run
-
-```sh
-npm install && npm run dev
-```
-
-Open [localhost:3210](http://localhost:3210) in a current desktop browser with hardware acceleration. The same Node process serves the client and the WebSocket endpoint. Pick a student and a name, then enter campus. Choose the room code in the social controls to copy the session link. A friend can also select **Join a friend** on the title screen and enter the six-character code. The first guest becomes room host. When that guest leaves, the next guest inherits the role.
-
-For solo play, open **Tempe-Simulator.html** directly or visit [solo mode](http://localhost:3210/?solo). A failed connection or a dropped server also starts a fresh local campus with NPCs. WebGL 2 is the default. A compatibility renderer uses a 2D view if WebGL 2 is unavailable. Browser storage keeps nickname and avatar preferences, plus solo cash, GPA, earned points and wardrobe. The Node host remembers cash, GPA, points and cosmetics using a one-year HttpOnly guest cookie. A second simultaneous tab on the same identity uses a temporary profile. The server never imports a local wallet. A browser may restrict storage for local files.
 
 ## People on campus
 

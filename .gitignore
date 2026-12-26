@@ -1,14 +1,28 @@
+# Dependencies and local development copies
 node_modules/
+/worktrees/
+.venv/
+__pycache__/
+
+# Server state and credentials
 data/
 .env
+.env.*
+!.env.example
 *.pem
-*.zip
-.DS_Store
-Campus-Chaos.html
-test-results/
+*.key
+*.p12
 
+# Builds, captures and archives
 dist/
-
-Campus-Chaos.bundle
-Tempe-Simulator.html
+test-results/
 generated_images/
+Campus-Chaos.html
+Tempe-Simulator.html
+*.bundle
+*.zip
+
+# Local files
+.DS_Store
+*.log
+*.bak
