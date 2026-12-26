@@ -16,12 +16,29 @@ export const presets = {
     samples: 4, taps: 10, contact: 8, blooms: 5, shafts: 0.5, sharpen: 0.2,
   },
 }
-export function preference() {
+// High is the look of the game. Phones start on Medium. `chosen` is what the player or the link asks for.
+export function chosen() {
   try {
     const v = new URLSearchParams(location.search).get('quality') || localStorage.getItem('cc:quality')
     if (Object.hasOwn(presets, v)) return v
   } catch {}
-  return 'medium'
+}
+export const preference = () => chosen() || (globalThis.matchMedia?.('(pointer: coarse) and (hover: none)').matches ? 'medium' : 'high')
+// Watches frame times, and answers with the next lower setting after eight slow seconds.
+export function pace(limit = 1 / 27) {
+  let time = 0, frames = 0, last
+  return (t, quality) => {
+    const gap = t - last
+    last = t
+    // A hidden tab or a loading pause says nothing about speed.
+    if (!(gap > 0 && gap < 0.25)) return
+    time += gap
+    frames++
+    if (time < 8) return
+    const slow = time / frames > limit
+    time = frames = 0
+    if (slow) return { high: 'medium', medium: 'low' }[quality]
+  }
 }
 
 

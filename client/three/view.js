@@ -4,7 +4,7 @@ import { clearance, library as isLibrary } from '../core/world.js'
 import {opening} from './opening.js'
 import { lobby, lobbyHour } from './lobby.js'
 import {cast} from '../core/story.js'
-import { grading, preference, presets } from './grading.js'
+import { chosen, grading, pace, preference, presets } from './grading.js'
 import { houseName } from '../core/houses.js'
 import { imagery } from '../geo/imagery.js'
 import { blocked } from '../geo/navigation.js'
@@ -186,6 +186,8 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
   renderer.shadowMap.type = T.PCFShadowMap
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(42, 1, 0.055, 390)
+  const slower = pace()
+  let picked = !!chosen()
   let quality = preference(),
     fov = 56,
     boom = 0,
@@ -337,6 +339,9 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
   const framed = []
   const arcade = arcadeStage(scene, (x, z) => approach(x, z, elevation) * unit, camera, () => { shake = 0.2 })
   function draw(state, t, look, keys) {
+    // Too slow for this computer: step down once, unless the player picked a setting.
+    const lower = !picked && slower(t, quality)
+    if (lower) grade.set((quality = lower))
     const dt = clamp(t - prev, 0, 0.08)
     prev = t
     const w = innerWidth,
@@ -735,6 +740,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
     preset: (q) => {
       if (Object.hasOwn(presets, q)) {
         quality = q
+        picked = true
         grade.set(q)
       }
     },
