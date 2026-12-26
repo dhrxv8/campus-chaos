@@ -98,6 +98,7 @@ async function stroke(page, p, number) {
     if (d.winner === p.seat || (target(p) !== 8 && !d.foul) || i >= 12) break
   }
   await page.locator('.pool input').fill(String(power))
+  assert.ok(await page.locator('.pool .note').isHidden(), 'the last reaction clears on aim')
   if (number === 1 || number === 2 || a.pocket >= 0) await photo(page, 'aim-' + number)
   await page.click('.pool .shoot')
   await page.waitForFunction((id) => window.tableView.play.id !== id || window.tableView.play.phase !== 'aim', p.id, { timeout: 7500 })

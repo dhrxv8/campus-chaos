@@ -33,11 +33,13 @@ export function create(kit) {
   const mine = () => me >= 0 && match?.phase === 'play' && play.phase === 'aim' && me === play.seat && locked !== play.id
   function change(data) {
     if (!mine()) return
+    panel.dismiss()
     Object.assign(aim, data)
     changed = true
   }
   function shoot() {
     if (!mine() || moving || (target(play) === 8 && aim.pocket < 0)) return
+    panel.dismiss()
     locked = play.id
     kit.act('shoot', { id: play.id, ...aim })
   }
@@ -48,7 +50,7 @@ export function create(kit) {
     nudge: (d) => change({ angle: aim.angle + d * 0.0015 }),
     spin: (side, follow) => change({ side, follow }),
     call: (pocket) => { change({ pocket }); sfx.tick() },
-    place: () => { if (mine() && play.hand) moving = !moving },
+    place: () => { if (mine() && play.hand) { panel.dismiss(); moving = !moving } },
   })
   function reset() {
     pointerId = null
@@ -93,7 +95,7 @@ export function create(kit) {
     if (!down) { held.delete(code); return }
     if (!mine()) return
     if (code === 'Space' || code === 'Enter') return shoot()
-    if (code === 'KeyB' && play.hand) moving = !moving
+    if (code === 'KeyB' && play.hand) { panel.dismiss(); moving = !moving }
     if (code === 'ArrowLeft' || code === 'ArrowRight') change({ angle: aim.angle + (code === 'ArrowLeft' ? -1 : 1) * 0.0015 })
     if (code === 'ArrowUp' || code === 'ArrowDown') change({ power: clamp(aim.power + (code === 'ArrowUp' ? 1 : -1) * 0.01, 0.04, 1) })
     if (code === 'KeyX') change({ side: 0, follow: 0 })

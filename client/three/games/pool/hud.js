@@ -149,6 +149,7 @@ export function hud(host, controls) {
     segment(line, screen(a + R * dx, b + R * dz), screen(a + length * dx, b + length * dz))
   }
   return {
+    dismiss() { until = 0; note.hidden = true },
     say(title, sub, end) {
       until = end
       text(note.firstChild, title); text(note.lastChild, sub)
