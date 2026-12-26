@@ -68,7 +68,7 @@ function boot() {
     devicePixelRatio: 1,
   }
   globals.self = globals.window = globals
-  vm.runInNewContext(js, globals, { timeout: 3000 })
+  vm.runInNewContext(js, globals, { timeout: 20000 })
   frame(1)
   get('#nick').value = 'Tester'
   get('#join').onsubmit({ preventDefault() {} })

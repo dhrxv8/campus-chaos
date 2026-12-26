@@ -15,9 +15,9 @@ const LEAD = 0.1
 
 export function create(kit) {
   const { root, sites, unit, height, camera, sfx } = kit, course = group(root)
-  // High over the Old Main lawn, facing its front steps.
+  // High over the Old Main lawn, facing its front steps, and above the crowns of the palms there.
   const spot = { x: sites.main.x, y: sites.main.y - 36 }
-  root.position.set(spot.x * unit, height(spot.x, spot.y) + 9, spot.y * unit)
+  root.position.set(spot.x * unit, height(spot.x, spot.y) + 11.7, spot.y * unit)
   root.rotation.y = Math.PI
   root.updateMatrixWorld(true)
   const panel = hud(kit.hud), fx = effects(root)
