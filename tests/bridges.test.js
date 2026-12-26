@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { deckHeight, deckAt, cameraReach, tracked } from '../client/three/places/bridges.js'
 import { blocked, elevation } from '../client/geo/navigation.js'
+import { spans } from '../client/geo/lake-bridges.js'
 import { drawDistrict } from '../client/geo/cartography.js'
 
 // Walk a character through points the way the renderer sees it: a new object for every snapshot.
@@ -118,4 +119,17 @@ test('Only the flat maps paint the two bridges', () => {
     return strokes
   }
   assert.ok(count(true) > count(false))
+})
+
+test('People and cars cross Tempe Town Lake on the road decks', () => {
+  for (const span of spans.filter((s) => s.road)) {
+    for (const [points, extra] of [[span.points, {}], [[...span.points].reverse(), { mode: 4 }]]) {
+      const path = walk(points, extra)
+      smooth(path, 0.2)
+      const wet = path.filter((p) => p.base < -6)
+      assert.ok(wet.length > 100, span.id + ' crosses water')
+      assert.ok(wet.every((p) => p.y > 0), span.id + ' stays on the deck')
+      for (const end of [path[0], path.at(-1)]) assert.ok(end.rise < 1.2, `${span.id} meets its bank, ${end.rise.toFixed(2)} at ${end.z}`)
+    }
+  }
 })

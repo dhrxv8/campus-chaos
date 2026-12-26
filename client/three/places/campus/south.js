@@ -110,19 +110,20 @@ const top = (ring) => Math.max(...ring.map((p) => elevation(...p)))
 // wing beside the pool with a deep roof over its south end, and a dark metal link on the north walk.
 function fitnessEast(k, rows) {
   const id = 552634953, ring = rows[id][0][1][0], g = top(ring)
-  const clay = 0xba7d68, peach = 0xd6936f, cream = 0xe0cc9f, grey = 0x716a67, dark = 0x37322f
+  const clay = 0x6a5b4e, peach = 0x76665a, cream = 0xc2a47c, grey = 0x716a67, dark = 0x37322f
   const lined = (every = 0.55) => ({ h: 0.035, out: 0.025, hex: 0x9a604d, every })
   // Gym box. Lines of shadow across the cladding, no windows except the two set in below.
   const box = [[947.5, 1369.6], [988.1, 1369.4], [988.3, 1373.1], [988.5, 1386.5], [986, 1396.5], [980.6, 1396.7], [947.5, 1396.7]]
-  const sides = volume(k, id, box, g, 4.7, 16.3, (e) => ({ mat: 'panel', hex: clay, louvres: { every: lined().every, h: 0.035, out: 0.03, gap: 0, hex: 0x9d6350 } }), { roof: 0xe9e6df, soffit: 0xd9c49c, level: 1 })
+  const sides = volume(k, id, box, g, 4.7, 16.3, (e) => ({ mat: 'panel', hex: clay, louvres: { every: 0.24, h: 0.09, out: 0.07, gap: 0, hex: 0x453b34 } }), { roof: 0xe9e6df, soffit: 0xd9c49c, level: 1 })
   const peak = { 0: [0.3, 1.5], 1: [1.5, 1.2], 2: [1.2, 0.3], 3: [0.3, 0.9], 4: [0.9, 0.3], 5: [0.3, 0.3], 6: [0.3, 0.3] }
   for (const e of sides) { const [a, b] = peak[e.i], flip = Math.hypot(e.a[0] - box[e.i][0], e.a[1] - box[e.i][1]) > 0.1; crest(k, e, e.y1, flip ? b : a, flip ? a : b, clay) }
   const N = sides[0], E = sides[3], S = sides[4]
   // Standing at the wall, u runs left to right, so the east corner of the north face is at u = 0.
   framed(k, N, 8.2 * M, g + 6 * M, 8.2, 8, { out: 0.9, cols: 6 })
-  // Woven slat window over McAllister Avenue: courses broken into five uneven columns.
-  const w = [0, 1.7, 3.9, 4.6, 5.2, 6.4, 7.8]
-  for (let c = 0; c < 6; c++) for (let r = 0; r < 22; r++) if ((r * 7 + c * 5) % 4) k.on(E, (4.6 + (w[c] + w[c + 1]) / 2) * M, g + (6.4 + r * 0.33) * M, 0.02, (w[c + 1] - w[c] - 0.06) * M, 0.17 * M, 0.05, (r * 3 + c) % 7 === 0 ? 0xd9b070 : 0x2f2a29)
+  // Street photos: the box is wrapped in dark bronze slats, with one large tan panel set in on McAllister.
+  const tanPanel = (e, u, y, w, h) => { k.face(e, u - (w * M) / 2, u + (w * M) / 2, y, y + h * M, 'panel', 0xc2a47c, 0.09); for (const s of [-1, 1]) { k.on(e, u + (s * w * M) / 2, y + (h * M) / 2, 0.08, 0.09, h * M, 0.16, 0x3b322c); k.on(e, u, y + ((1 + s) * h * M) / 2, 0.08, w * M, 0.09, 0.16, 0x3b322c, 'ftu') } }
+  tanPanel(E, E.l * 0.55, g + 6.4 * M, 8.4, 7)
+  tanPanel(N, N.l * 0.68, g + 6.2 * M, 9, 6.6)
   // South porch of the box: a dark hollow with louvres over a lit window.
   k.face(S, 0.3, S.l - 0.3, g + 5.2 * M, g + 15.4 * M, 'paint', 0x3a3433, 0.02)
   framed(k, S, S.l / 2, g + 5.4 * M, S.l / M - 1.4, 3, { cols: 4, rows: [0.7], out: 0.2 })
@@ -139,11 +140,13 @@ function fitnessEast(k, rows) {
   const roofRing = [[948.4, 1396.7], [980.6, 1396.7], [981.1, 1408.9], [975.9, 1432.5], [954.6, 1433.1], [954, 1427.8], [953, 1419.9], [952.6, 1396.7]].filter((p, i) => i)
   roofRing.push([952.6, 1396.7]); roofRing.pop()
   const body = [[952.6, 1396.7], [980.6, 1396.7], [981.1, 1408.9], [979.3, 1417], [977.2, 1417], [972.6, 1428.4], [955.4, 1428.8], [955.6, 1432.9], [954.6, 1433.1], [954, 1427.8], [953, 1419.9]]
-  const lid = volume(k, id, roofRing, g, 7.7, 10.4, () => ({ mat: 'panel', hex: peach }), { roof: 0xeceae4, soffit: cream, level: 1 })
+  const slim = { every: 0.24, h: 0.09, out: 0.07, gap: 0, hex: 0x453b34 }
+  const lid = volume(k, id, roofRing, g, 7.7, 10.4, () => ({ mat: 'panel', hex: peach, louvres: slim }), { roof: 0xeceae4, soffit: cream, level: 1 })
   const rise = { 0: [0.2, 0.2], 1: [0.2, 0.2], 2: [0.2, 1.3], 3: [1.3, 0.4], 4: [0.4, 0.3], 5: [0.3, 0.2], 6: [0.2, 0.2] }
   for (const e of lid) if (e.i && rise[e.i]) { const [a, b] = rise[e.i], p = roofRing[e.i], flip = Math.hypot(e.a[0] - p[0], e.a[1] - p[1]) > 0.1; crest(k, e, e.y1, flip ? b : a, flip ? a : b, peach) }
   const glass = { type: 'curtain', col: 1.5, frame: dark, spandrel: { h: 0.7, hex: 0xbdb7ac } }
-  const walls = volume(k, id, body, g, 0, 7.7, (e) => ({ 1: { mat: 'panel', hex: peach }, 2: { mat: 'panel', hex: peach }, 3: glass, 4: { mat: 'panel', hex: cream }, 5: glass }[e.i] || { mat: 'panel', hex: peach }), { sunk: true, plinth: 0xbdb7ac })
+  const walls = volume(k, id, body, g, 0, 7.7, (e) => ({ 1: { mat: 'panel', hex: peach, louvres: slim }, 2: { mat: 'panel', hex: peach, louvres: slim }, 3: glass, 4: { mat: 'panel', hex: cream }, 5: glass }[e.i] || { mat: 'panel', hex: peach, louvres: slim }), { sunk: true, plinth: 0xbdb7ac })
+  { const e = walls.filter((e) => e.i === 1 || e.i === 2).sort((a, b) => b.l - a.l)[0]; if (e && e.l > 6) tanPanel(e, e.l * 0.5, g + 1.6 * M, 6.5, 5) }
   for (const e of walls) {
     if (e.i === 3 || e.i === 5) slats(k, e, 0, e.l, g + 1.1 * M, g + 4.4 * M, 0.35, 0.22, 0.07, dark, 0.14)
     if (e.i === 5) for (let u = 0.1; u < e.l; u += 1.9) k.on(e, u, g + 2.7 * M, 0.22, 0.08, 3.6 * M, 0.2, dark)
@@ -437,7 +440,7 @@ function peWest(k, rows) {
 // Four storeys: a grey block arcade, red brick above with square blue windows under green lintels,
 // and curved steel balconies over Palm Walk and on the south front.
 function creativity(k, rows) {
-  const id = 28878239, ring = rows[id][0][1][0], g = top(ring), brick = 0xc07a5a, dark = 0xa35f47, block = 0xb9a596, green = 0x4f9187, pale = 0xcfd9d2, blue = 0x9fb4e0
+  const id = 28878239, ring = rows[id][0][1][0], g = top(ring), brick = 0xb27a66, dark = 0x9a6352, block = 0xa89e94, green = 0x4f9187, pale = 0xcfd9d2, blue = 0x9fb4e0
   const win = { w: 1.35, h: 1.4, sill: 1, in: 0.22, frame: 0x44505a, reveal: 0x8d5a45, tint: blue, bar: 0.05, hood: { h: 0.16, out: 0.08, wider: 0.35, hex: 0x7fb0a4 } }
   const floors = (bay, extra = {}) => [{ h: 3.75, type: 'open', mat: 'brick', hex: brick, bay, win, bands: { at: 'base', h: 0.85, out: 0.03, hex: dark }, ...extra }, { h: 3.6, type: 'open', mat: 'brick', hex: brick, bay, win, ...extra }, { h: 3.6, type: 'open', mat: 'brick', hex: brick, bay, win, bands: { at: 'base', h: 0.7, out: 0.03, hex: dark }, ...extra }, { mat: 'brick', hex: brick }]
   const arch = { h: 5, type: 'arcade', mat: 'block', hex: block, in: 3.4, lintel: 0.9, arch: true, col: { every: 5.8, w: 1.3, d: 1.1, hex: 0xa08f82 }, back: { col: 1.9, lines: [0.65], frame: green, tint: 0x9fb0b4, spandrel: { h: 1, hex: 0xa98a72 } }, soffit: 0x95867a }
@@ -472,6 +475,19 @@ function creativity(k, rows) {
     const f = (t) => [m - 3.9 + (7.8 * t) / 12, g + (14 + 2.4 * Math.sin((Math.PI * t) / 12)) * M], [a, p] = f(i), [b, q] = f(i + 1)
     panel(k, k.P(S, a, p, 0), k.P(S, b, q, 0), k.P(S, b, q, 2.9), k.P(S, a, p, 2.9), green, [0, 1, 0]); panel(k, k.P(S, a, p - 0.1, 0), k.P(S, b, q - 0.1, 0), k.P(S, b, q - 0.1, 2.9), k.P(S, a, p - 0.1, 2.9), 0x7fa39b, [0, -1, 0]); panel(k, k.P(S, a, p - 0.4, 2.9), k.P(S, b, q - 0.4, 2.9), k.P(S, b, q + 0.05, 2.9), k.P(S, a, p + 0.05, 2.9), green, [S.n[0], 0, S.n[1]])
   }
+  // North front on Orange Street: a grey block portal in a dark glass recess, four glass floors between
+  // its piers, a bowed balcony on top and a shallow arch over that (street photo, April 2025).
+  const N = w[2], n = N.l / 2, F = ahead(N, 1.7)
+  for (const s of [-1, 1]) bump(k, N, n + s * 2.75, 0.85, g - 0.3, g + 15.2 * M, 2.72, 'block', block)
+  for (const h of [4.6, 7.9, 11.1]) k.on(N, n, g + h * M, 0.75, 4.7, 1 * M, 1.5, 0xb3a79b, 'fbtu')
+  k.on(N, n, g + 14.1 * M, 0.8, 6.4, 1.3 * M, 1.66, block, 'frltu')
+  for (const [a, b] of [[0.3, 4.1], [5.1, 7.4], [8.4, 10.6], [11.6, 13.4]]) k.zone({ ...N, a: k.P(N, n - 2.35, 0, 0).filter((_, i) => i !== 1), l: 4.7 }, g + a * M, g + b * M, { type: 'curtain', col: 1.5, storey: 99, lines: [0.5], frame: 0x3c4a54, tint: 0x7fa3cf }, 0.9)
+  bow(ahead(N, 1.6), n, 3.5, 1.1, g + 15.2 * M, { face: 0.5 })
+  for (let i = 0; i < 12; i++) {
+    const f = (t) => [n - 3 + (6 * t) / 12, g + (17.5 + 1.1 * Math.sin((Math.PI * t) / 12)) * M], [a, p] = f(i), [b, q] = f(i + 1)
+    panel(k, k.P(N, a, p, 0), k.P(N, b, q, 0), k.P(N, b, q, 2), k.P(N, a, p, 2), 0xb9b4aa, [0, 1, 0]); panel(k, k.P(N, a, p - 0.14, 0), k.P(N, b, q - 0.14, 0), k.P(N, b, q - 0.14, 2), k.P(N, a, p - 0.14, 2), 0x8e8a82, [0, -1, 0]); panel(k, k.P(N, a, p - 0.42, 2), k.P(N, b, q - 0.42, 2), k.P(N, b, q + 0.05, 2), k.P(N, a, p + 0.05, 2), 0xb3a79b, [N.n[0], 0, N.n[1]])
+  }
+  for (const s of [-1, 1]) k.on(N, n + s * 2.6, g + 16.6 * M, 1.6, 0.35, 2.6 * M, 0.35, 0xb3a79b, 'frl')
   door(k, [id], 'CRTVC', { wide: 5, high: 2.2, frame: green, canopy: 0, sign: { fg: '#ffffff', bg: '#3f7a70', out: 0.2, lift: 0.3 } })
 }
 
@@ -485,17 +501,17 @@ function campusStore(k, rows) {
   for (const z of [1207.3]) volume(k, id, [[917.8, 1207.6], [921.4, 1207.6], [921.4, 1216.6], [917.8, 1216.6]], g, 0, 7.1, () => ({ mat: 'brick', hex: brick }), { rim: { h: 0.3, hex: 0xd6ccbe }, level: 1 })
   // Steel porch: slatted glass roof on grey posts, maroon wall beside the door.
   const N = low[12], y = g + 4.1 * M
-  for (let x = 922.4; x < 935; x += 0.62) k.box(x, y + 0.15, 1205.4, 0.5, 0.05, 7.6, 0xc9d6d8)
-  for (const z of [1201.8, 1205.4, 1209]) k.box(928.6, y, z, 13, 0.16, 0.12, 0x8d9295)
-  for (const x of [922.6, 928.6, 934.6]) { k.box(x, y - 0.02, 1205.4, 0.12, 0.2, 7.6, 0x8d9295); if (clear(x, 1202, 0.1)) k.post(x, 1202, elevation(x, 1202) - 0.05, y, 0.09, 0x8d9295, 8) }
-  k.entrance(N, N.l * 0.45, { name: 'SUN DEVIL CAMPUS STORE', wide: 6, high: 2.1, frame: 0xd9d5cc, canopy: 0, sign: { fg: '#ffd27a', bg: '#7c2338', out: 0.2, lift: 0.18 } })
+  for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) k.box(921.7 + i * 1.65, y + 0.15, 1203.2 + j * 1.86, 1.45, 0.05, 1.7, 0xeeebe4)
+  for (const z of [1202.3, 1205.9, 1209.4]) k.box(925.8, y, z, 10, 0.16, 0.12, 0x8d9295)
+  for (const x of [921, 925.8, 930.6]) { k.box(x, y - 0.02, 1205.4, 0.12, 0.2, 7.6, 0x8d9295); if (clear(x, 1202.4, 0.1)) k.post(x, 1202.4, elevation(x, 1202.4) - 0.05, y, 0.09, 0x8d9295, 8) }
+  k.entrance(N, N.l * 0.45, { name: 'SUN DEVIL CAMPUS STORE', wide: 6, high: 2.1, frame: 0xd9d5cc, canopy: 0, sign: { fg: '#e9e2d2', bg: '#5e2230', out: 0.2, lift: 0.18 } })
 }
 
 // ---- Bulldog Hall (Physical Education East) ---- brick hall with a pale fascia and an open porch.
 function peEast(k, rows) {
-  const id = 28878299, g = top(rows[id][0][1][0]), brick = 0xb47c62, cast = 0xcdbfae, dark = 0x4b4643
+  const id = 28878299, g = top(rows[id][0][1][0]), brick = 0xb0866c, cast = 0xcdbfae, dark = 0x4b4643
   const slit = { type: 'open', mat: 'brick', hex: brick, storey: 4.6, bay: 5.4, win: { w: 0.8, h: 3, sill: 0.8, in: 0.3, frame: dark, reveal: 0x8c5d4c, rows: [0.5] } }
-  volume(k, id, [[1014.2, 1204.5], [992.5, 1204.6], [992.5, 1210], [987.4, 1210], [987.8, 1254.7], [1014.8, 1254.4]], g, 0, 8.2, (e) => (faces(e) === 'N' && e.l > 8 ? [slit, { mat: 'brick', hex: brick }] : e.l > 8 && faces(e) !== 'W' ? [{ ...slit, bay: 7 }, { mat: 'brick', hex: brick }] : { mat: 'brick', hex: brick }), { sunk: true, roof: 0xf0eee8, rim: { h: 0.9, w: 0.35, out: 0.35, hex: cast } })
+  volume(k, id, [[1014.2, 1204.5], [992.5, 1204.6], [992.5, 1210], [987.4, 1210], [987.8, 1254.7], [1014.8, 1254.4]], g, 0, 8.2, (e) => (faces(e) === 'N' && e.l > 8 ? [slit, { mat: 'brick', hex: brick }] : e.l > 8 && faces(e) === 'E' ? [{ ...slit, bay: 9 }, { mat: 'brick', hex: brick }] : { mat: 'brick', hex: brick }), { sunk: true, roof: 0xf0eee8, rim: { h: 0.9, w: 0.35, out: 0.35, hex: cast } })
   volume(k, id, [[987.4, 1210], [987.4, 1207.5], [986, 1206.6], [968.1, 1206.7], [964.7, 1207.7], [964.7, 1221.4], [987.4, 1221.4]], g, 0, 8.2, (e) => (faces(e) === 'N' && e.l > 8 ? [slit, { mat: 'brick', hex: brick }] : { mat: 'brick', hex: brick }), { sunk: true, roof: 0xf0eee8, rim: { h: 0.9, w: 0.35, out: 0.35, hex: cast } })
   volume(k, id, [[962.8, 1218.4], [964.7, 1218.4], [964.7, 1221.4], [987.4, 1221.4], [987.8, 1254.8], [963, 1254.9]], g, 0, 4.6, (e) => (e.l > 8 ? { ...slit, win: { ...slit.win, w: 1.6, h: 1.4, sill: 1.8, cols: 2, rows: [] } } : { mat: 'brick', hex: brick }), { sunk: true, roof: 0xe9e5dc, rim: { h: 0.6, w: 0.35, out: 0.2, hex: cast } })
   // Porch: brick piers, a deep slab, and a stepped pale crown holding a louvre.
@@ -510,7 +526,7 @@ function peEast(k, rows) {
 // ---- Armstrong Hall ----
 // Two drums with walls that lean and flare at the foot between tall cream ribs, linked by low wings.
 function armstrong(k, rows) {
-  const id = 28878404, R = rows[id][0][1][0], g = top(R), tan = 0xd9b48c, brick = 0xcf9f74, pink = 0xd3aa92, cream = 0xeadfc8, dark = 0x3c3a39
+  const id = 28878404, R = rows[id][0][1][0], g = top(R), tan = 0xc3a48c, brick = 0xa88f7e, pink = 0x9f8b7e, cream = 0xd8cdbc, dark = 0x3c3a39
   const ribbon = (h, sill) => ({ type: 'open', mat: 'render', hex: tan, bay: 5.4, margin: 0.8, storey: 4.2, win: { w: 4.6, h, sill, in: 0.35, cols: 4, frame: dark, reveal: 0xb79674 } })
   const low = [{ h: 3.4, type: 'open', mat: 'brick', hex: brick, storey: 3.4, bay: 5.4, win: { w: 1.1, h: 2.3, sill: 0.5, in: 0.25, frame: dark, reveal: 0xa17d5d } }, { mat: 'render', hex: tan }]
   const tall = (e) => (e.l > 6 ? [{ h: 3.7, mat: 'brick', hex: brick }, ribbon(1.35, 1.9)] : [{ h: 3.7, mat: 'brick', hex: brick }, { mat: 'render', hex: tan }])
@@ -537,7 +553,7 @@ function armstrong(k, rows) {
       panel(k, V(back, y1 + 0.55, -w), V(back, y1 + 0.55, w), V(line[3][0], y1 + 0.55, w), V(line[3][0], y1 + 0.55, -w), cream, [0, 1, 0]); panel(k, V(back, y1, -w), V(back, y1, w), V(back, y1 + 0.55, w), V(back, y1 + 0.55, -w), cream, [-d[0], 0, -d[1]])
       for (let j = 0; j < 14; j++) { const y = g + 0.3 + (j * (y1 - g)) / 14, r = y < g + 2.4 * M ? foot + 0.62 - (0.52 * (y - g + 0.4)) / (2.4 * M + 0.4) : foot - 0.1; k.box(cx + d[0] * (r + 0.03) + t[0] * (j % 2 ? 0.05 : -0.05), y, cz + d[1] * (r + 0.03) + t[1] * (j % 2 ? 0.05 : -0.05), 0.13, 0.2, 0.05, 0xb9aa8f, a, 'frltu') }
       const m = (i * Math.PI) / 8, q = [Math.sin(m), Math.cos(m)], l = [q[1], -q[0]], U = (r, y, z) => [cx + q[0] * r + l[0] * z, y, cz + q[1] * r + l[1] * z] // pale joint halfway
-      for (let j = 1; j < prof.length; j++) panel(k, U(prof[j - 1][0] + 0.02, prof[j - 1][1], -0.05), U(prof[j - 1][0] + 0.02, prof[j - 1][1], 0.05), U(prof[j][0] + 0.02, prof[j][1], 0.05), U(prof[j][0] + 0.02, prof[j][1], -0.05), 0xe2cfb6, [q[0], 0.1, q[1]])
+      for (let j = 1; j < prof.length; j++) panel(k, U(prof[j - 1][0] + 0.02, prof[j - 1][1], -0.05), U(prof[j - 1][0] + 0.02, prof[j - 1][1], 0.05), U(prof[j][0] + 0.02, prof[j][1], 0.05), U(prof[j][0] + 0.02, prof[j][1], -0.05), 0xc9bcab, [q[0], 0.1, q[1]])
     }
     // Doors under a boxed window on the outer face of each drum; a dark service door on the north one.
     const e = { a: [cx - 4 * s, cz + (foot - 0.35) * s], t: [s, 0], n: [0, s], l: 8, base: g }, u = 4

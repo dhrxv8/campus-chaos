@@ -184,7 +184,7 @@ export class Campus extends Kit {
   }
   // Raise a surveyed building. zones(side, level) returns one zone or a list from the ground up;
   // each takes h (metres) or storeys, and exactly one may take neither and fills what is left.
-  tower(row, zones, { roof = 0xd9d3c8, parapet = {}, plant = { mat: 'panel', hex: 0xb9b5ac }, base, main, tiers, plinth = 0x9d9184, storey = 3.9, shafts = true } = {}) {
+  tower(row, zones, { roof = 0xd9d3c8, parapet = {}, plant = { mat: 'panel', hex: 0xb9b5ac }, base, main, tiers, plinth = 0x9d9184, storey = 3.9, shafts = true, small = 0.16 } = {}) {
     const [id, rings] = row, m = massing[geo.buildings.indexOf(row)], ground = rings.flat().map((p) => elevation(...p))
     const low = Math.min(...ground), high = base ?? Math.max(...ground), area = (r) => Math.abs(r.reduce((s, [x, y], i) => { const [u, v] = r[(i + 1) % r.length]; return s + x * v - u * y }, 0)) / 2
     main ??= m?.[0] ?? high + row[2]; tiers ??= m?.[1] ?? []
@@ -201,7 +201,7 @@ export class Campus extends Kit {
     this.cap(rings, main, roof)
     const levels = [main, ...new Set(tiers.map((t) => t[0]))]
     for (const [top, shape] of tiers) {
-      const from = levels[levels.indexOf(top) - 1], cover = area(shape[0]) / area(rings[0]), mech = (cover < 0.16 && (shafts || top - from < 8)) || (cover < 0.5 && top - from < 2)
+      const from = levels[levels.indexOf(top) - 1], cover = area(shape[0]) / area(rings[0]), mech = (cover < small && (shafts || top - from < 8)) || (cover < 0.5 && top - from < 2)
       for (const e of this.sides(shape)) if (mech) this.face(e, 0, e.l, from, top, plant.mat, plant.hex); else stack(e, from, top, top)
       this.cap(shape, top, mech ? plant.hex : roof)
     }

@@ -23,3 +23,5 @@ export const marks = {
   GLV25: 'ΚΚ KAZOO', GLV26: 'Κ DUE 11:59', GLV27: 'Φ THEATRE',
 }
 export const nameOf = (id, name) => names[id] || name
+// The coffee shop at the Memorial Union and at W. P. Carey. The name is invented; change it here.
+export const coffeeShop = { name: 'Bean There, Failed That', menu: ['Iced Regret', 'All-Nighter Latte', 'Group Project (4 shots)', '8 AM Espresso', 'Decaf (why)', 'Extra Credit Foam'] }

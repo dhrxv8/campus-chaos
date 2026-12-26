@@ -2,10 +2,11 @@ import {geo as g} from './tempe.js'
 import {Grid,contains,palmCourt} from './navigation.js'
 import {ground} from './landscape.js'
 import {plazas} from './plazas.js'
+import {raisedWays} from './lake-bridges.js'
 // One drawing pass serves both the draped terrain and the north-up maps.
 const shapes=new Grid(), all=[]
 // Modelled in client/three/places/bridges.js, so only the flat maps draw them.
-const raised=new Set([28740161,1123501297])
+const raised=new Set([28740161,1123501297,...raisedWays])
 const collect=(kind,rings,width=0,name='',above=false)=>{
  const feature={kind,rings,width,name,above}
  shapes.add(feature,rings[0],width/2+.5);all.push(feature)
@@ -18,8 +19,11 @@ for(const [,p,,name] of g.buildings)collect('house',p,0,name)
 for(const [p] of g.walls)collect('wall',[p],.2)
 // Real ground cover under the mapped paths and roads, from 2025 aerial photography.
 const cover=new Grid(),tones={1:'#7f9a55',2:'#7d6c52',3:'#ab9478',4:'#b9846a',5:'#a89d90',6:'#7a7672',7:'#3fa9c4'},layers=[]
-for(const [kind,rows] of ground)for(const rings of rows){
- const f={kind,rings,order:layers.length};layers.push(f);cover.add(f,rings[0],.5)
+// East of Palm Walk and south of Tyler Mall the trace reads reddish decomposed granite as brick. Street
+// photos from 2025 show planted granite there, so only the hand-measured brick stays.
+const granite=r=>r[0].every(([x,y])=>x>882&&y>1040)
+for(const [traced,rows] of ground)for(const rings of rows){
+ const kind=traced===4&&granite(rings)?3:traced,f={kind,rings,order:layers.length};layers.push(f);cover.add(f,rings[0],.5)
 }
 // Lawns that were dormant and brown on the photo day, so the trace read them as gravel: the round
 // lawn between the two Palo Verde domes. Placed from the domes, sized from the same photo.

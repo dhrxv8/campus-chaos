@@ -198,7 +198,7 @@ function square(k, rows) {
 // ---- Brickyard: red brick, stone-framed blue windows, a grey arcaded top floor under a deep cornice ----
 const yard = 157628480
 function brickyard(k, rows) {
-  const brick = 0x9b4c3f, stone = 0xb5a894, grey = 0xa49a8b, blue = 0x4f8fc4
+  const brick = 0xa56552, stone = 0xb9ac99, grey = 0xa49a8b, blue = 0x4f8fc4
   const win = { w: 3.4, h: 2.5, sill: 0.8, in: 0.35, cols: 3, rows: [0.7], frame: 0x3c4650, tint: blue, reveal: stone, hood: { h: 0.25, out: 0.08, hex: stone }, sillHex: stone }
   for (const r of rows[yard]) {
     k.tower(r, (e, level) => !level
@@ -211,7 +211,24 @@ function brickyard(k, rows) {
       k.on(e, e.l / 2, e.y1 + 0.02, 0.55, e.l + 1.1, 0.3, 1.1, grey); k.on(e, e.l / 2, e.y1 + 0.26, 0.62, e.l + 1.24, 0.2, 1.24, 0x958b7d)
       for (let i = 0, n = Math.round(e.l / 1.05); i < n; i++) k.on(e, ((i + 0.5) * e.l) / n, e.y1 - 0.22, 0.4, 0.14, 0.24, 0.8, 0x958b7d)
     }
-    k.lathe(466.3, 848, [[1.9, 17.4], [1.9, 19.3], [2.1, 19.4], [2.1, 19.6], [0, 19.6]], grey, 20)
+    // Corner of Mill and 7th: a round glass turret with pale rings and a pale cap, over a cut-away
+    // ground floor, and a metal canopy with a rail along both streets (street photos, November 2025).
+    const cx = 466.7, cz = 848.9, R = 2.5, base = 7.4, Q = 24, white = 0xe6e2d9, steel = 0xb9bdc0
+    const ring = (y0, y1, r, hex) => k.lathe(cx, cz, [[0, y0 + 0.001], [r, y0], [r, y1], [0, y1 + 0.001]], hex, Q)
+    for (let i = 0; i < Q; i++) {
+      const p = (t, r = R) => [cx + r * Math.cos((t * 2 * Math.PI) / Q), cz + r * Math.sin((t * 2 * Math.PI) / Q)], a = p(i + 1), b = p(i), l = Math.hypot(b[0] - a[0], b[1] - a[1]), t = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], mid = p(i + 0.5, 1), n = [mid[0] - cx, mid[1] - cz]
+      const e = { a, b, l, t, n }
+      for (let y = base; y < 17.3; y += 2.48) k.glazed(e, 0, l, y, Math.min(17.4, y + 2.48), 0, 0x4a86bd, i, y)
+      k.on(e, 0, (base + 17.4) / 2, 0.02, 0.07, 17.4 - base, 0.08, 0x5d6c78, 'frl')
+    }
+    for (const y of [base, base + 2.48, base + 4.96, base + 7.44]) ring(y - 0.12, y + 0.14, R + 0.06, white)
+    ring(17.4, 19.2, R + 0.02, white); ring(19.2, 19.45, R + 0.3, white); k.lathe(cx, cz, [[R + 0.3, 19.45], [R * 0.7, 20], [0, 20.2]], white, Q)
+    for (const e of k.edges) if (e.id === yard && e.level === 0 && e.l > 1 && (e.n[0] < -0.3 || e.n[1] > 0.3)) {
+      const y = e.y0 + 3.3
+      k.on(e, e.l / 2, y, 0.8, e.l + 0.7, 0.2, 1.6, 0xd8d2c6, 'fbrltu'); k.on(e, e.l / 2, y + 0.02, 1.62, e.l + 0.9, 0.34, 0.07, 0x5a6f93, 'frltu')
+      for (const h of [0.35, 0.5, 0.65]) k.on(e, e.l / 2, y + h, 1.5, e.l + 0.8, 0.035, 0.035, steel, 'fbtu')
+      for (let i = 0, q = Math.max(1, Math.round(e.l / 1.2)); i <= q; i++) k.on(e, (i * e.l) / q, y + 0.36, 1.5, 0.04, 0.62, 0.04, steel, 'fbrl')
+    }
   }
 }
 
