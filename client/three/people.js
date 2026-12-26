@@ -56,15 +56,17 @@ function geometry(raw, p) {
   }
   return g
 }
-// Mouth and nose touch-up in metres: how far the mouth sits back and the nose comes forward, per
+// Mouth and nose touch-up in metres: how far the mouth sits back, the nose comes forward and the lips rise, per
 // character, for a softer profile. Teeth and lips move together, so expressions still fit.
-const profile = [[.008, .004], [.014, .007], [.005, .001], [.007, .006], [.006, .003], [.008, .005], [0, 0]]
-function refine(g, eye, [back, nose]) {
+const profile = [[.008, .004], [.013, .008, .011], [.005, .001], [.007, .006], [.006, .003], [.008, .005], [0, 0]]
+function refine(g, eye, [back, nose, up = 0]) {
   const a = g.attributes.position
   for (let i = 0; i < a.count; i++) {
     const x = a.getX(i), y = a.getY(i) - eye[1], z = a.getZ(i)
     if (y > 0 || y < -0.2 || z < 0.1) continue
     const front = T.MathUtils.smoothstep(z, 0.1, 0.18)
+    const lips = front * Math.exp(-((x / 0.055) ** 2) - ((y + 0.105) / 0.03) ** 2)
+    if (up) a.setY(i, a.getY(i) + up * lips)
     a.setZ(i, z + front * (nose * Math.exp(-((x / 0.018) ** 2) - ((y + 0.06) / 0.014) ** 2) - back * Math.exp(-((x / 0.055) ** 2) - ((y + 0.105) / 0.032) ** 2)))
   }
 }
@@ -264,6 +266,7 @@ export function person(p) {
     if (tuft) tuft.visible = !distant
     far.visible = distant
     if (distant && tick++ % (away > 38 ? 4 : 2) && !lift) return
+    state.passenger = !!p.ride
     Object.assign(state, { speed: speed * 1.6, emote, mode: mode || 0, sitting, lift, look })
     move.update(t, state)
     busy.grip += ((hands ? 1 : 0) - busy.grip) * 0.2

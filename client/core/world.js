@@ -1,9 +1,9 @@
 import {mod} from './story.js'
 import {facilities} from '../geo/facilities.js'
-import {clamp,dist,rng} from './config.js'
+import {clamp,dist,rng,FLIGHT} from './config.js'
 import {geo} from '../geo/tempe.js'
 import {nameOf} from '../geo/names.js'
-import {blocked,safePoint,inShade,path} from '../geo/navigation.js'
+import {blocked,safePoint,inShade,path,roofAt} from '../geo/navigation.js'
 export {blocked,path,trees} from '../geo/navigation.js'
 const activities={"plaza":["Club recruitment season is all twelve months.",""],"mu":["The lunch line is a three-credit seminar.","food"],"hayden":["Four silent floors. One very loud bag of chips.","study"],"main":["A cap tossed here in May is still waiting to land.","study"],"palm":["The palms have perfect attendance.",""],"stadium":["The student section registers on local seismographs.","gym"],"lake":["Home to the undefeated duck rowing team.",""],"hill":["The A stands for Almost caught the bus.",""],"dorm":["Quiet hours begin approximately never.","rest"],"eng":["The vending machine accepts pull requests.","gig"],"gym":["The squat rack has a waitlist until graduation.","gym"],"mill":["The neon signs are powered by group chat drama.",""],"bar":["Every night is open mic. Even finals night.","dance"],"taco":["The salsa comes with a liability waiver.","food"],"loft":["The upstairs neighbor is training a bowling team.","party"],"cafe":["Espresso counts toward your lab requirement.","coffee"],"hall":["Seats in the back cost extra.","study"],"lab":["Somebody reserved Room B for a nap.","private"],"pizza":["The pizza is cut into irrational numbers.","food"],"gammage":["Even the ramps have a flair for the dramatic.",""],"stage":["A suspicious number of DJs major in accounting.",""]}
 // These pins would fall in closed courtyards, so they stand at the nearest open doorway.
@@ -51,7 +51,27 @@ export function hitsFurniture(p) {
 export const door = (z) => sites[z] || (library(z) ? sites.hayden : sites.loft)
 // Acceleration, lift-off, corner grip and braking rates in inverse seconds.
 // Indexed like SPEED. Longboards coast and cars take time to change direction.
-export const handling=[null,[4.5,3.9,8,9],[3.6,1.7,5.1,6],[3.2,2.5,7.1,8],[2.6,3.4,5.5,7.5],[1.87,2.1,3.75,6.2]]
+export const handling=[null,[4.5,3.9,8,9],[3.6,1.7,5.1,6],[3.2,2.5,7.1,8],[2.6,3.4,5.5,7.5],[1.87,2.1,3.75,6.2],[2.2,1.5,2.4,3],[1.1,.8,1.5,1.6],[2.5,2,4.2,6.6]]
+// How high a rider must be to pass over this spot, in tiles above the ground. Nothing flies off the map.
+export function clearance(p) {
+  if (!blocked(p)) return 0
+  if (p.x < 0.5 || p.y < 0.5 || p.x > geo.W - 0.5 || p.y > geo.H - 0.5) return Infinity
+  return roofAt(p.x, p.y) || 2.6
+}
+// Climbing and sinking. A roof holds you up like the ground does.
+function hover(p, input, dt) {
+  const f = FLIGHT[p.vehicle], floor = p.alt > 0 ? clearance(p) : 0, gas = p.gas ?? 1
+  let want = clamp(+input.up || 0, -1, 1) * f.climb
+  if (f.gas) {
+    // The leaf blower runs dry, then lets you down gently. It fills up again on the ground.
+    if (want > 0 && gas <= 0) want = -1.5
+    else if (!want && p.alt > 0) want = gas > 0 ? -0.25 : -1.5
+    p.gas = clamp(gas + (p.alt > floor + 0.02 || want > 0 ? -dt * (want > 0 ? 1 : 0.35) : dt * 3) / f.gas, 0, 1)
+  }
+  p.climb = (p.climb || 0) + (want - (p.climb || 0)) * (1 - Math.exp(-dt * 3.2))
+  p.alt = clamp((p.alt || 0) + p.climb * dt, floor, Math.max(f.top, floor))
+  if (p.alt === floor && p.climb < 0) p.climb = 0
+}
 export function move(p, input, dt) {
   // The server moves passengers and anyone holding part of a couch. Matches have no walking.
   if (p.ride || p.carrying || p.zone?.startsWith('game:')) return
@@ -71,16 +91,19 @@ export function move(p, input, dt) {
     const desired=Math.hypot(vx,vy)
     const nx=desired?vx/desired:0,ny=desired?vy/desired:0
     const forward=nx*p.vx+ny*p.vy
-    const slow=input.run||forward<0
+    const braking=input.run&&!FLIGHT[p.vehicle] // up high, that key means down
+    const slow=braking||forward<0
     const retain=Math.exp(-dt*(slow?brake:desired?grip:drag))
     const boost = p.vehicle === 1 && !p.task ? mod(p, 'scooterPull', 1) : 1
-    const drive=(input.run?0:desired)+(forward-(input.run?0:desired))*Math.exp(-dt*(slow?brake:throttle*boost))
+    const drive=(braking?0:desired)+(forward-(braking?0:desired))*Math.exp(-dt*(slow?brake:throttle*boost))
     vx=nx*drive+(p.vx-forward*nx)*retain
     vy=ny*drive+(p.vy-forward*ny)*retain
-    if((!desired||input.run)&&Math.hypot(vx,vy)<.04)vx=vy=0
+    if((!desired||braking)&&Math.hypot(vx,vy)<.04)vx=vy=0
   }
   p.vx = vx
   p.vy = vy
+  const flying = !!FLIGHT[p.vehicle] && !p.zone
+  if (flying) hover(p, input, dt)
   if (Math.abs(vx) > 0.25) p.face = Math.sign(vx)
   const d = door(p.zone)
   const steps=Math.max(1,Math.ceil(Math.max(Math.abs(vx),Math.abs(vy))*dt/.18)); for(let i=0;i<steps;i++)for (const a of ['x', 'y']) {
@@ -88,7 +111,7 @@ export function move(p, input, dt) {
       old = p[a]
     p[a] += p[v] * dt /steps
     if (p.zone) p[a] = clamp(p[a], d[a] - (a === 'x' ? 7 : 4.5), d[a] + (a === 'x' ? 7 : 4.5))
-    if (p.zone ? hitsFurniture(p) : blocked(p)) {
+    if (p.zone ? hitsFurniture(p) : flying && p.alt > 0 ? clearance(p) > p.alt : blocked(p)) {
       p[a] = old
       p[v] = 0
     }

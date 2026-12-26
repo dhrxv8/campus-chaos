@@ -5,6 +5,7 @@ export function controls(send, voice, menu, shove) {
   let touchX = 0,
     touchY = 0,
     held = false,
+    climbing = 0,
     lastButtons = []
   function axis(e) {
     const box = stick.getBoundingClientRect()
@@ -30,6 +31,8 @@ export function controls(send, voice, menu, shove) {
     b.onpointerdown = (e) => {
       e.preventDefault()
       b.setPointerCapture(e.pointerId)
+      if (b.dataset.touch === 'Space') climbing = 1
+      if (b.dataset.touch === 'Shove') climbing = -1
       switch (b.dataset.touch) {
         case 'V':
           if (voice.stream) voice.press(true)
@@ -51,6 +54,7 @@ export function controls(send, voice, menu, shove) {
       }
     }
     b.onlostpointercapture = () => {
+      climbing = 0
       if (b.dataset.touch === 'V') voice.press(false)
     }
   }
@@ -76,6 +80,7 @@ export function controls(send, voice, menu, shove) {
     return {
       x,
       y,
+      up: Number(keys.has('Space')) - Number(keys.has('ShiftLeft') || keys.has('ShiftRight')) + climbing + (pad ? (pad.buttons[7]?.value || 0) - (pad.buttons[6]?.value || 0) : 0),
       touchSprint: Math.hypot(touchX,touchY)>.92,
       run:
         keys.has('ShiftLeft') ||

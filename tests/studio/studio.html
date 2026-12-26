@@ -38,13 +38,14 @@ const at=(q.get('at')||'0,.15,.3,.45,.6,.75,.9').split(',').map(Number),act=q.ge
 const list=rows.length?rows:[act+':'+who+':'+turn];list.forEach((r,j)=>{const [a,l,turned]=r.split(':');at.forEach((s,i)=>{const o=make(M,{shirt:'#a4143c',hair:'#33241f'}),hold=new T.Group(),g=motion(o,{look:+l,seed:2});hold.add(o);add(hold,(i-(n-1)/2)*gap,-j*1.9,+(turned||0));if(mode){const v=vehicle(mode,0x9c1435);hold.add(v);o.position.set(...off);if(mode===2)o.rotation.y=1.17}
 const S={speed:speed||{walk:1.6,run:5.5,jog:2.32}[a]||(mode?6:0),mode,sitting:a==='sit',emote:a[0]==='e'?+a.slice(1):0,lift:0,look:+l,cheer:a==='cheer'},pre={...S,emote:0};let t=0;for(;t<1.5;t+=1/60)g.update(t,a==='jump'?{...S}:pre);for(let u=0;u<=s+1e-6;u+=1/60){if(a==='jump'){S.lift=u<.74?4.905*u*(.74-u):0;o.position.y=S.lift}g.update(t+u,S)}})})
 const h=+(q.get('h')||1),w=n*gap;cam.position.set(0,h+list.length*.55,Math.max(4.4,w*1.12+list.length*.5));cam.lookAt(0,.9-(list.length-1)*.05,-(list.length-1)*.8)}
+if(what==='prizes'){const back=q.get('turn')?Math.PI:0;(q.get('solo')?[[+q.get('solo'),0]]:[[8,-1.9],[7,2.2]]).forEach(([m,x])=>{const v=add(vehicle(m),x,0,.6+back),spots=m===6?[[0,0]]:[0,1,2,3].map(s=>[s%2?-.36:.36,(m===7?.2:-.1)-(s>1?(m===7?.92:.86):0)]);spots.forEach(([sx,sz],i)=>{const o=student({look:(i+m)%6,...cast[(i+m)%6].style,ride:i?'a':undefined}),a=.6+back;add(o,x+sx*Math.cos(a)+sz*Math.sin(a),-sx*Math.sin(a)+sz*Math.cos(a),a);people.push([o,{mode:m}]);if(!i){v.userData.flash?.(0,true);v.userData.flash?.(.6,true)}})});cam.position.set(0,2.2,q.get('solo')?5.4:8.6);cam.lookAt(0,1.1,0)}
 if(what==='vehicles'){[1,2,3,4,5].forEach((m,i)=>add(vehicle(m,m===5?0x9c1435:undefined),[-3.9,-2.7,-1.35,.8,3.7][i],0,.75));cam.position.set(0,2.1,9.5);cam.lookAt(0,.65,0)}
-if(what==='car'){add(vehicle(who||5,0x9c1435),0,0,.75+turn);cam.position.set(0,1.7,7);cam.lookAt(0,.75,0)}
+if(what==='car'){add(vehicle(who||5,who>5?undefined:0x9c1435),0,0,.75+turn);cam.position.set(0,1.7,7);cam.lookAt(0,.75,0)}
 const dir=new T.Vector3(+(q.get('sx')||30),+(q.get('sy')||38),+(q.get('sz')||40))
 window.scene=scene;window.people=people
 window.info=()=>{let tris=0,meshes=0;scene.traverse(o=>{if(o.isMesh&&o!==floor){meshes++;tris+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3*(o.isInstancedMesh?o.count:1)}});return{tris,meshes}}
 window.bench=n=>{if(sheet)return{};const gl=renderer.getContext(),px=new Uint8Array(4),a=[];for(let i=0;i<n;i++){const t=performance.now();shoot(3+i/60);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);a.push(performance.now()-t)}a.sort((x,y)=>x-y);return{ms:a[n>>1],p95:a[n*.95|0]}}
-window.shoot=t=>{sun.position.copy(dir);for(const[s]of people)s.userData.animate(t,speed,emote,0);grade.draw(dir,1,t);renderer.getContext().finish()}
+window.shoot=t=>{sun.position.copy(dir);for(const[s,p]of people)s.userData.animate(t,speed,emote,p.mode||0,false,p.mode===6?1:0);grade.draw(dir,1,t);renderer.getContext().finish()}
 for(let i=0;i<40;i++)shoot(i/30)
 const tick=ms=>{if(q.get('live')){shoot(ms/1000);requestAnimationFrame(tick)}}
 setTimeout(()=>{for(let i=0;i<20;i++)shoot(1.4+i/30);window.ready=true;requestAnimationFrame(tick)},+(q.get('wait')||600))

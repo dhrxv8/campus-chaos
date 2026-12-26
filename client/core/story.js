@@ -19,7 +19,7 @@ export const cast = [
   {
     name: 'The Frat Legend', role: 'Social chair', signature: 'Hype conductor',
     perk: '+2 extra party Vibes when you hype the floor.', mods: { partyHype: 8 },
-    style: { hat: 0, hair: 2, pack: 1, shoes: 1, extra: 1 },
+    style: { hat: 0, hair: 1, pack: 1, shoes: 1, extra: 1 },
     voices: ['Rocko', 'Reed'], pitch: .83, rate: 1.02,
     lines: [
       'I put the rizz in risk management.',

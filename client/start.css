@@ -29,7 +29,7 @@ body.three #signature{background:#2a0f1ea6;color:#fff8ea;font-size:15px;min-heig
 body.three #quip{color:#fff0c4;font-size:18px;margin:0;min-height:2.7em}
 body.three #lobby #join{left:auto;right:clamp(20px,4.6vw,80px);top:52%;bottom:auto;transform:translateY(-50%);width:min(35vw,392px);max-height:82vh;overflow:auto;display:flex;flex-direction:column;gap:0;padding:26px;background:#fff6e6;color:#4a1024;border:0;border-radius:28px;box-shadow:0 24px 60px #1c081466;backdrop-filter:none}
 body.three #lobby #join[hidden]{display:none}
-body.three #lobby #join h2{display:block;font:800 25px/1.15 inherit;font-family:inherit;letter-spacing:-.01em;margin:0 0 15px;color:#4a1024;text-transform:none}
+body.three #lobby #join h2{display:block;font-style:normal;font-weight:800;font-size:25px;line-height:1.15;letter-spacing:-.01em;margin:0 0 15px;color:#4a1024;text-transform:none}
 body.three #lobby #join h2::after{content:none}
 body.three #lobby #swatches{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 0 18px}
 body.three #lobby #swatches button{width:auto;height:auto;min-height:50px;padding:6px 12px;border-radius:16px;background:#f3e2c9;color:#5a1630;border:2px solid transparent;font-size:14px;font-weight:700;line-height:1.1;text-align:left;justify-content:flex-start;gap:8px}
@@ -81,3 +81,9 @@ body.three #lobby:not([hidden]) ~ :is(footer,#credit){text-shadow:0 1px 4px #000
  body.three #lobby #join :is(#startStory,#code){margin-top:3px}
 }
 @media(prefers-reduced-motion:reduce){body.three #lobby button{transition:none}}
+
+/* Who can join, on the cream card */
+body.three #campusPick label{border-color:#4a102433;background:#f3e2c6;color:#4a1024}
+body.three #campusPick small{color:#76505a}
+body.three #campusPick label:has(:checked){border-color:#d99a10;background:#ffdf8f}
+body.three #campusPick b,body.three #campusPick small{display:block}

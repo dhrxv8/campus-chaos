@@ -1,6 +1,6 @@
 import { propStage } from './props.js'
 import { rise } from '../core/carry.js'
-import { library as isLibrary } from '../core/world.js'
+import { clearance, library as isLibrary } from '../core/world.js'
 import {opening} from './opening.js'
 import { lobby, lobbyHour } from './lobby.js'
 import {cast} from '../core/story.js'
@@ -33,6 +33,11 @@ export function rotateInput(x, y, angle) {
   return { x: x * Math.cos(angle) + y * Math.sin(angle), y: y * Math.cos(angle) - x * Math.sin(angle) }
 }
 export function cameraDistance(p, angle, desired) {
+  if (p.alt > 0.5) {
+    // In the air only taller buildings are in the way.
+    for (let k = 0.3; k <= desired / unit; k += 0.3) if (clearance({ x: p.x + Math.sin(angle) * k, y: p.y + Math.cos(angle) * k }) > p.alt + 0.8) return Math.max(0.19, (k - 0.4) * unit)
+    return desired
+  }
   const d = door(p.zone)
   for (let k = 0.12; k <= desired / unit; k += 0.105) {
     const x = p.x + Math.sin(angle) * k,
@@ -128,8 +133,12 @@ function rig(p) {
   if (mode === 2) person.rotation.y = 1.17
   if (mode === 5) person.visible = false
   if (mode === 3) person.position.z = -0.216
-  person.position.y = [0, 0.23, 0.134, 0.07, -0.016, 0][mode]
-  if (p.ride) {
+  person.position.y = [0, 0.23, 0.134, 0.07, -0.016, 0, 0, 0, 0][mode]
+  if (mode > 6) {
+    // Driver on the left, then front right and the two seats behind.
+    const seat = p.ride ? p.seat || 1 : 0
+    person.position.set(seat % 2 ? -0.36 : 0.36, 0, (mode === 7 ? 0.2 : -0.1) - (seat > 1 ? (mode === 7 ? 0.92 : 0.86) : 0))
+  } else if (p.ride) {
     person.position.x = mode >= 4 ? 0.32 : 0
     person.position.z = mode >= 4 ? 0 : -0.587
   }
@@ -149,6 +158,7 @@ function key(p) {
     p.extra,
     p.vehicle,
     p.ride,
+    p.seat,
     p.kind,
   ].join(':')
 }
@@ -355,7 +365,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
     const height = (x, z, q) => {
       if (insideRoom) return 0
       const ground = approach(x, z, elevation)
-      return (q ? deckHeight(q, x, z, ground) : ground) * unit + rise(state?.props, x, z)
+      return (q ? deckHeight(q, x, z, ground) : ground) * unit + rise(state?.props, x, z) + (q?.alt || 0) * unit
     }
     const hour = playing?.hour ?? state?.hour ?? shot?.hour ?? lobbyHour,
       phase = ((hour - 6) * Math.PI) / 12
@@ -438,7 +448,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
       if (lastZone !== p.zone || focus.distanceTo(tmp) > 5) focus.copy(tmp)
       else focus.lerp(tmp, 1 - Math.exp(-dt * 23))
       lastZone = p.zone
-      zoom += (distance + (p.vehicle >= 4 ? 2.78 : p.carrying ? 2.1 : 0) - zoom) * (1 - Math.exp(-dt * 6.2))
+      zoom += (distance + ([, , , , 2.78, 2.78, 1.1, 7.4, 3.1][p.vehicle] ?? (p.carrying ? 2.1 : 0)) - zoom) * (1 - Math.exp(-dt * 6.2))
       const wanted = cameraDistance(p, yaw, zoom * Math.cos(pitch))
       const clearance = insideRoom ? wanted : cameraReach(focus, p.vehicle >= 4 ? 1.34 : 1.18, yaw, pitch, wanted)
       boom = boom
@@ -516,7 +526,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
           model.root.rotation.y = q === p ? yaw + Math.PI : 0
         }
         visited.add(q.id)
-        model.root.userData.flash?.(t)
+        model.root.userData.flash?.(t, q.vehicle === 7 || q.alt > 0.05)
         const { root, wrap, person, mode, halo } = model,
           speed = Math.hypot(q.vx, q.vy),
           flat = down(q, state.time)
@@ -554,7 +564,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
         const lift = age >= 0 && age < 0.74 ? 4.905 * age * (0.74 - age) : 0
         person.userData.talking = q.speaking
         straighten(person)
-        person.userData.animate(t + (q.look || 0) * 0.472, speed, q.emote, mode, q.seated != null, lift, couch ? (prop.up ? 'carry' : 'reach') : prop ? 'type' : '')
+        person.userData.animate(t + (q.look || 0) * 0.472, speed, q.emote, mode, q.seated != null, mode === 6 ? (q.alt || 0) * unit : lift, couch ? (prop.up ? 'carry' : 'reach') : prop ? 'type' : '')
         if (q.seated != null) root.rotation.y = q.sitSide === -1 ? Math.PI : 0
         if (!mode) {
           person.position.y = lift - (q.seated != null ? 0.34 : 0)
@@ -605,7 +615,8 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
           parking.set(v.id, m)
         }
         const m = parking.get(v.id)
-        m.position.set(v.x * unit, height(v.x, v.y, v), v.y * unit)
+        // An empty jetpack sits on the ground, not at shoulder height.
+        m.position.set(v.x * unit, height(v.x, v.y, v) - (v.mode === 6 ? 0.5 : 0), v.y * unit)
         m.rotation.y = v.angle || 0
         m.userData.flash?.(t)
         parked.add(v.id)
@@ -671,7 +682,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
     }
     contact.visible = !shot && !cinematic && !playing
     contact.position.copy(focus)
-    contact.position.y += 0.023
+    contact.position.y += 0.023 - (p?.alt || 0) * unit
     contact.scale.setScalar(p?.vehicle >= 4 ? 2.1 : 1)
     lightPools(brightness, t)
     if (!insideRoom) update(t, brightness, focus, state?.time)

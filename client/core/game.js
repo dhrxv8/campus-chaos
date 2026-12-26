@@ -128,7 +128,7 @@ export class Game {
     }
     if(a.t==='use')p.seated=null
     if (a.t === 'input')
-      p.input = { x: clamp(+a.x || 0, -1, 1), y: clamp(+a.y || 0, -1, 1), run: !!a.run }
+      p.input = { x: clamp(+a.x || 0, -1, 1), y: clamp(+a.y || 0, -1, 1), run: !!a.run, up: clamp(+a.up || 0, -1, 1) }
     if (a.t !== 'input') community(this, p, a)
     if (a.t === 'chat') chat(this, p, a)
     if (a.t === 'story' && !p.task) {
@@ -223,6 +223,7 @@ export class Game {
         ride,
         speaking,
         aura: q.npc ? undefined : Math.round(q.aura / 100) * 100,
+        alt: q.alt > 0 ? +q.alt.toFixed(2) : undefined, seat: q.seat,
         jumpAt:q.jumpAt,seated:q.seated,sitSide:q.sitSide,skin:q.skin,features:q.features,shoes:q.shoes,pack:q.pack,
         fellAt:q.fellAt,fellDir:q.fellDir,shoveAt:q.shoveAt,shoveDir:q.shoveDir,
         x: +q.x.toFixed(2),

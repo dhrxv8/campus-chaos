@@ -47,7 +47,7 @@ function flip(part) {
   return part
 }
 // Closed parts wind outwards by signed volume.
-function outward(part) {
+export function outward(part) {
   const c = [0, 0, 0]
   for (const p of part.p) for (let i = 0; i < 3; i++) c[i] += p[i] / part.p.length
   let v = 0
@@ -240,6 +240,11 @@ export function torus(R, r, n = 24, m = 8, squash = 1) {
 
 // Stroke letters on a 4 x 6 grid.
 const strokes = {
+  ' ': [],
+  F: [[[0, 0], [0, 6], [4, 6]], [[0, 3.1], [3.2, 3.1]]],
+  N: [[[0, 0], [0, 6], [4, 0], [4, 6]]],
+  P: [[[0, 0], [0, 6], [3, 6], [4, 5], [4, 3.8], [3, 2.8], [0, 2.8]]],
+  T: [[[0, 6], [4, 6]], [[2, 6], [2, 0]]],
   A: [[[0, 0], [0, 4.6], [1.2, 6], [2.8, 6], [4, 4.6], [4, 0]], [[0, 2.5], [4, 2.5]]],
   C: [[[4, 5], [3, 6], [1, 6], [0, 5], [0, 1], [1, 0], [3, 0], [4, 1]]],
   D: [[[0, 0], [0, 6], [2.8, 6], [4, 4.7], [4, 1.3], [2.8, 0], [0, 0]]],

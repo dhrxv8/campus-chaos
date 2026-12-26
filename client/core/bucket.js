@@ -5,7 +5,7 @@ import { sites } from './world.js'
 // drops. The same number is paid as aura, which can: aura is your reputation this week, the
 // level is everything you have ever done. Only the server's Game calls this.
 export const groups = ['Sights', 'Traditions', 'Campus life', 'Bad ideas', 'Friends', 'Real weather']
-const inTown = (p) => !p.zone, foot = (p) => !p.zone && !p.vehicle && !p.ride
+const inTown = (p) => !p.zone && !(p.alt > 2), foot = (p) => !p.zone && !p.vehicle && !p.ride
 const near = (p, id, r) => foot(p) && dist(p, cards.get(id) || sites[id]) < (r || 9)
 const between = (h, a, b) => (a < b ? h >= a && h < b : h >= a || h < b)
 // [id, group, name, how, points, place to point at, rules]
@@ -92,8 +92,9 @@ export const pointsFor = (l) => 25 * (l - 1) * (l + 2)
 export const total = (list) => list.done.reduce((n, id) => n + (byId.get(id)?.points || 0), 0)
 export const level = (p) => levelAt(total(p.list))
 // Vehicles that need a level, by their number in MODES, such as { 5: 4 }. Anything not listed
-// is open to everyone. Empty until the vehicles for it exist.
-export const vehicleLevels = {}
+// is open to everyone. The helicopter and the sports car
+// are the prizes for working through the list.
+export const vehicleLevels = { 7: 4, 8: 2 }
 export const canRide = (p, mode) => level(p) >= (vehicleLevels[mode] || 1)
 export const freshList = () => ({ done: [], n: {}, seen: [], rides: [] })
 // Saved lists come back through here, so an old or edited save can only hold real entries.

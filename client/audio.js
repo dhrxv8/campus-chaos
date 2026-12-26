@@ -136,8 +136,9 @@ export function motor(p) {
   const { output, wind, throttle, tone, hiss, rumble, whine } = drive
   const speed = Math.hypot(p.vx, p.vy),
     rate = Math.min(1, speed / (p.speed || 12))
-  const engine = mode === 5
-  const base = engine
+  const engine = mode === 5 || mode === 8, blower = mode === 6, chopper = mode === 7
+  const push = Math.min(1, Math.max(0, (p.climb || 0) / 3))
+  const base = blower ? (p.alt > 0 || push ? 176 + push * 92 + rate * 30 : 96) : chopper ? 26 + push * 6 + rate * 5 : engine
     ? 44 + rate * 84 - (rate > 0.54 ? 19 : 0)
     : mode === 4
       ? 72 + rate * 97
@@ -145,8 +146,8 @@ export function motor(p) {
   target(rumble.frequency, base)
   target(whine.frequency, base * (engine ? 2.017 : 1.502))
   target(tone.frequency, 140 + rate * 310)
-  target(throttle.gain, engine ? 0.033 + rate * 0.022 : mode === 4 || mode === 1 ? 0.018 * rate : 0)
+  target(throttle.gain, blower ? 0.03 + push * 0.02 : chopper ? 0.055 : engine ? 0.033 + rate * 0.022 : mode === 4 || mode === 1 ? 0.018 * rate : 0)
   target(hiss.frequency, (mode === 2 ? 910 : 420) + rate * 518)
-  target(wind.gain, rate * (mode === 2 ? 0.09 : 0.055))
+  target(wind.gain, blower ? 0.05 + push * 0.05 : chopper ? 0.05 + rate * 0.05 : rate * (mode === 2 ? 0.09 : 0.055))
   target(output.gain, 1)
 }

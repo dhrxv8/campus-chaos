@@ -1,8 +1,8 @@
 import { barred, swapCoffee } from './surprises.js'
 import { mod } from './story.js'
 import {safePoint} from '../geo/navigation.js'
-import { SPEED, MODES, clamp, dist } from './config.js'
-import { closest, move, sites, blocked } from './world.js'
+import { SPEED, MODES, FLIGHT, seats, LAWN, clamp, dist } from './config.js'
+import { closest, move, sites, blocked, clearance } from './world.js'
 import { leaveRoom } from './community.js'
 import { visible } from './social.js'
 import { report, canRide, vehicleLevels } from './bucket.js'
@@ -13,6 +13,12 @@ export const fleet=['plaza','plaza','plaza','plaza','plaza','mill','taco','loft'
  const {x,y}=offset?safePoint(p.x+offset[0],p.y+offset[1]):safePoint(p.x+Math.cos(a)*4.2,p.y+Math.sin(a)*4.2,true)
  return [1+i%5,x,y]
 })
+// Special rides: [mode, place, across, down].
+const specials=[[6,'lawn',2.6,2.2],[6,'plaza',-4.4,-2],[6,'gammage',5,4],[6,'mill',3,4],[7,'lawn',-5.5,7],[7,'stadium',6,6],[8,'plaza',6,-3.4],[8,'mill',-4,6],[8,'gammage',-6,6]]
+for(const [mode,id,dx,dy] of specials){
+ const at=id==='lawn'?LAWN:sites[id],{x,y}=safePoint(at.x+dx,at.y+dy,mode!==6)
+ fleet.push([mode,x,y])
+}
 export const garage = () =>
   fleet.map(([mode, x, y], i) => ({ mode, x, y, id: 'v' + i, angle: i===3||i===4?Math.PI/2:i*.82 }))
 export const options = {
@@ -33,13 +39,22 @@ export function curb(g, p) {
 export function drop(g, p) {
   if (p.ride) {
     const driver = g.players.get(p.ride)
-    if (driver) driver.passenger = null
-    p.ride = null
+    if (driver) {
+      driver.riders = (driver.riders || []).filter((id) => id !== p.id)
+      driver.passenger = driver.riders[0] || null
+    }
+    p.ride = p.seat = null
   } else if (p.passenger) {
-    const passenger = g.players.get(p.passenger)
-    if (passenger) drop(g, passenger)
+    for (const id of [...(p.riders || [])]) {
+      const passenger = g.players.get(id)
+      if (passenger) drop(g, passenger)
+    }
     p.passenger = null
+    p.riders = []
   }
+  // However a flight ends, everyone is put down on open ground.
+  if (p.alt > 0 && blocked(p)) Object.assign(p, safePoint(p.x, p.y))
+  p.alt = p.climb = 0
   if (p.rental) {
     g.parked.push({ ...p.rental, x: p.x, y: p.y, angle: Math.atan2(p.vx, p.vy) })
     p.rental = null
@@ -49,6 +64,7 @@ export function drop(g, p) {
 export function interact(g, p) {
   if (p.task?.i === 4) return g.tip(p, 'Finish the race or leave it with J.')
   if (p.ride || p.vehicle) {
+    if (p.alt > 0.6) return g.tip(p, clearance(p) > 0 ? 'You are on a roof. The stairs are locked, so fly down first.' : 'It is a long way down. Land first.')
     drop(g, p)
     return
   }
@@ -64,17 +80,20 @@ export function interact(g, p) {
     p.rental = ride
     p.vehicle = ride.mode
     p.speed = SPEED[p.vehicle]
-    return g.tip(p, MODES[p.vehicle] + ' • E to get off. R changes the radio.')
+    p.gas = 1
+    return g.tip(p, FLIGHT[p.vehicle] ? MODES[p.vehicle] + ' • Hold Space to go up, Shift to come down. E to get off on the ground.' : MODES[p.vehicle] + ' • E to get off. R changes the radio.')
   }
   const host = closest(
     p,
     [...g.players.values()].filter(
-      (q) => q.vehicle && !q.ride && !q.passenger && q.task?.i !== 4 && visible(p, q),
+      (q) => q.vehicle && !q.ride && !(q.alt > 0.6) && (q.riders?.length || 0) < seats(q.vehicle) - 1 && q.task?.i !== 4 && visible(p, q),
     ),
   )
   if (host && dist(p, host) < 1.75) {
     p.ride = host.id
-    host.passenger = p.id
+    host.riders = [...(host.riders || []), p.id]
+    host.passenger = host.riders[0]
+    p.seat = [1, 2, 3].find((n) => !host.riders.some((id) => id !== p.id && g.players.get(id)?.seat === n))
     p.vehicle = host.vehicle
     return g.tip(p, 'Riding with ' + host.name + ' • E to leave')
   }
@@ -200,7 +219,7 @@ export function chase(g, p, dt) {
   for (const a of p.chase) {
     const d = dist(a, p)
     move(a, { x: (p.x - a.x) / Math.max(d, 1), y: (p.y - a.y) / Math.max(d, 1) }, dt * 0.9)
-    if (dist(a, p) < 0.69) {
+    if (dist(a, p) < 0.69 && !(p.alt > 1)) {
       p.cash = Math.max(0, p.cash - 8)
       p.vibes = Math.max(0, p.vibes - 12)
       p.stars = 0
@@ -214,11 +233,12 @@ export function chase(g, p, dt) {
 export function traffic(g, p, dt) {
   if (p.ride) {
     const q = g.players.get(p.ride)
-    if (!q || !visible(p, q) || !q.vehicle || q.passenger !== p.id) drop(g, p)
-    else Object.assign(p, { x: q.x, y: q.y, vx: q.vx, vy: q.vy })
+    if (!q || !visible(p, q) || !q.vehicle || !q.riders?.includes(p.id)) drop(g, p)
+    else Object.assign(p, { x: q.x, y: q.y, vx: q.vx, vy: q.vy, alt: q.alt })
   } else if (
     p.vehicle &&
     p.task?.i !== 4 &&
+    !(p.alt > 0) &&
     Math.hypot(p.vx, p.vy) > 7.35 &&
     dist(p,sites.mill)>120 &&
     !(p.reckless > g.time)
@@ -230,7 +250,7 @@ export function traffic(g, p, dt) {
 }
 export function dodge(g, q, dt) {
   for (const p of g.players.values()) {
-    if (!p.vehicle || p.ride || dist(p, q) > 2.07 || Math.hypot(p.vx, p.vy) < 2) continue
+    if (!p.vehicle || p.ride || p.alt > 1.5 || dist(p, q) > 2.07 || Math.hypot(p.vx, p.vy) < 2) continue
     const side = p.vx * (q.y - p.y) - p.vy * (q.x - p.x) < 0 ? -1 : 1
     move(q, { x: -p.vy * side, y: p.vx * side, run: true }, dt * 1.45)
     return true

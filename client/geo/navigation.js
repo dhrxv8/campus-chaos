@@ -62,6 +62,14 @@ export function blocked({x,y}){
  for(const p of collision.at(x,y))if(contains(x,y,p))return true
  return false
 }
+const roofs=new Grid()
+for(const [,rings,h] of g.buildings)roofs.add([rings,h],rings.flat())
+// Height of the tallest building over this spot, with a little to spare for parapets.
+export function roofAt(x,y){
+ let top=0
+ for(const [rings,h] of roofs.at(x,y))if(h+.6>top&&contains(x,y,rings))top=h+.6
+ return top
+}
 export function safePoint(x,y,pathsOnly=false){
  for(let i=0;i<60;i++){
    for(let j=0;j<=i*6;j++){

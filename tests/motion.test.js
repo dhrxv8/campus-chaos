@@ -87,7 +87,7 @@ test('every activity is finite, stays above ground and changes smoothly', () => 
     now = 'run'; o.run({ speed: 5.5, look }, 1, each(0))
     now = 'stop'; o.run({ speed: 0, look }, 1, each(0))
     now = 'sit'; o.run({ speed: 0, sitting: true, look }, 3, each(0))
-    for (const mode of [1, 2, 3, 4, 5]) { now = 'mode ' + mode; o.run({ speed: 8, mode, look }, 2, each(0)) }
+    for (const mode of [1, 2, 3, 4, 5, 6, 7, 8]) { now = 'mode ' + mode; o.run({ speed: 8, mode, look }, 2, each(0)) }
     now = 'jump'
     for (let a = 0; a < 0.74; a += 1 / 60) o.run({ speed: 0, lift: 4.905 * a * (0.74 - a), look }, 1 / 60, each(-9))
     o.run({ speed: 0, look }, 1, each(0))

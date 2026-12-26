@@ -7,7 +7,7 @@ import {benches} from './geo/navigation.js'
 import { crewPanel, cue } from './crew-ui.js'
 import { crewSize } from './core/crew.js'
 import { bucketPanel, cards } from './bucket-ui.js'
-import { items, spotOf, levelAt } from './core/bucket.js'
+import { items, spotOf, levelAt, vehicleLevels } from './core/bucket.js'
 import { controls } from './controls.js'
 import { invite, communityMenu } from './social-ui.js'
 import { motor, music, beep, toggle, win, radio, shh } from './audio.js'
@@ -19,7 +19,7 @@ import { title, portrait } from './art/title.js'
 import { renderer, map } from './art/world.js'
 import { connect } from './network.js'
 import { closest, region, sites,places,mapSite } from './core/world.js'
-import { W, H, TICK, dist, MODES } from './core/config.js'
+import { W, H, TICK, dist, MODES, FLIGHT, seats } from './core/config.js'
 import { options, curb } from './core/streets.js'
 import { missions } from './core/missions.js'
 import { phone, spell } from './phone-ui.js'
@@ -711,7 +711,7 @@ window.addEventListener('keydown', (e) => {
   if (k === 'KeyE') send('use')
   if (k === 'Space') {
     e.preventDefault()
-    send('action')
+    if (!FLIGHT[state.me.vehicle] || state.me.ride) send('action')
   }
   if (k === 'KeyB') menu('map')
   if (k === 'KeyL') menu('bucket')
@@ -724,16 +724,16 @@ window.addEventListener('keydown', (e) => {
 setInterval(() => {
   if (!net) return
   if (!state || open() || state.me.match || games.open() || !$('#chatbox').hidden || down(state.me, state.time)) return send('input', { x: 0, y: 0 })
-  const { x, y, run,touchSprint } = axes(keys, scene3)
+  const { x, y, run, up, touchSprint } = axes(keys, scene3)
   sprinting = run||(!state.me.vehicle&&touchSprint)
-  const steer = state.me.vehicle >= 3 && !state.me.ride && Math.abs(y) > 0.4 && scene3
+  const steer = state.me.vehicle >= 3 && state.me.vehicle !== 6 && !state.me.ride && Math.abs(y) > 0.4 && scene3
   if(steer){
    const p=state.me
    const v=Math.min(1,Math.hypot(p.vx,p.vy)/(p.speed||1))
-   const turn=p.vehicle===3?2.26:p.vehicle===4?1.98:1.71
+   const turn=p.vehicle===3?2.26:p.vehicle===4?1.98:p.vehicle===7?1.5:1.71
    scene3.turn(-x*turn*(1-.38*v)/TICK,0)
   }
-  send('input', { ...(scene3?.input(steer ? 0 : x, y) || { x, y }), run:sprinting })
+  send('input', { ...(scene3?.input(steer ? 0 : x, y) || { x, y }), run:sprinting, ...(FLIGHT[state.me.vehicle] && { up }) })
 }, 1000 / TICK)
 setInterval(save, 2000)
 document.addEventListener('visibilitychange', () => {
@@ -818,14 +818,14 @@ function frame(ms) {
     const s = closest(p)
     const v = curb(state, p),
       act = options[sites[p.zone]?.job]
-    const passenger = state.players.find((a) => a.vehicle && !a.ride && dist(a, p) < 1.75)
+    const passenger = state.players.find((a) => a.vehicle && !a.ride && !(a.alt > 0.6) && state.players.filter((q) => q.ride === a.id).length < seats(a.vehicle) - 1 && dist(a, p) < 1.75)
     const seat=closest(p,benches)
     $('#hint').innerHTML = state.team?'':p.seated!=null?'<kbd>F</kbd> Stand up':!p.zone&&!p.task&&!p.vehicle&&seat&&dist(p,seat)<1.62?'<kbd>F</kbd> Sit on bench':p.zone
       ? '<kbd>E</kbd> Exit ' + region(p) + (act ? ' · <kbd>Space</kbd> ' + act : '') + shoveHint(state)
       : p.vehicle
-        ? MODES[p.vehicle] + ' · <kbd>E</kbd> Leave · <kbd>R</kbd> Radio · <kbd>Shift</kbd> Brake'
+        ? FLIGHT[p.vehicle] && !p.ride ? MODES[p.vehicle] + ' · <kbd>Space</kbd> Up · <kbd>Shift</kbd> Down' + (p.alt > 0.6 ? '' : ' · <kbd>E</kbd> Leave') : MODES[p.vehicle] + ' · <kbd>E</kbd> Leave · <kbd>R</kbd> Radio · <kbd>Shift</kbd> Brake'
         : v
-          ? '<kbd>E</kbd> Ride ' + MODES[v.mode]
+          ? (vehicleLevels[v.mode] || 1) > levelAt(state.bucket?.points || 0) ? MODES[v.mode] + ' unlocks at level ' + vehicleLevels[v.mode] + ' · <kbd>L</kbd> Bucket list' : '<kbd>E</kbd> Ride ' + MODES[v.mode]
           : passenger
             ? '<kbd>E</kbd> Ride with ' + escape(passenger.name)
             : npcHint(state) ? npcHint(state)

@@ -15,8 +15,11 @@ export const W = geo.W,
   SPAWN = { x: geo.spawn[0], y: geo.spawn[1] },
   // The walk in front of Old Main, where free roam begins.
   LAWN = { x: 802.2, y: 1002.6 }
-export const MODES = ['On foot', 'Scooter', 'Longboard', 'Bike', 'Golf cart', 'Delivery car']
-export const SPEED = [1, 9, 7.4, 8.5, 11, 17]
+export const MODES = ['On foot', 'Scooter', 'Longboard', 'Bike', 'Golf cart', 'Delivery car', 'Leaf-blower jetpack', 'Helicopter', 'Sports car']
+export const SPEED = [1, 9, 7.4, 8.5, 11, 17, 5.2, 13, 21]
+// How many people fit, and which rides leave the ground: ceiling and climbing speed in tiles.
+export const seats = (mode) => (mode === 7 || mode === 8 ? 4 : mode === 6 ? 1 : 2)
+export const FLIGHT = { 6: { top: 13, climb: 2.6, gas: 9 }, 7: { top: 46, climb: 5.2 } }
 export const EMOTES = emotes.map((e) => e.name) // EMOTES[i - 1]
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 export const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)

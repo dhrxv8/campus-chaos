@@ -36,6 +36,7 @@ const studio = {
   msign: 'what=motion&rows=e7:0:0.9,e7:1:0.2,e7:2:0.2&at=.3,.6,.9,1.2,1.5', msign2: 'what=motion&rows=e7:3:0.2,e7:4:0.2,e7:5:0.4&at=.3,.6,.9,1.2,1.5', ...Object.fromEntries([1, 2, 3, 4, 5].map(m => ['mride' + m, `what=motion&act=r${m}&rows=r${m}:0:0.7,r${m}:0:1.57&at=.3,.6,.9&gap=2.1`])),
   arm4: 'what=one&look=4&emote=7&zoomarm=1',
    arm4: 'what=one&look=4&emote=7&arm=1', t4walk: 'what=motion&file=p4&rows=walk:4:0.5,walk:4:1.57&at=0,.15,.3,.45,.6,.75,.9,1.05', t4idle: 'what=motion&file=p4&rows=idle:4:0.25,e7:4:0.25,e4:4:0.25&at=.3,.7,1.1,1.5,1.9,2.4', back4: 'what=one&look=4&turn=2.6',
+  jet: 'what=prizes&solo=6', jetback: 'what=prizes&solo=6&turn=1', prizes: 'what=prizes', prizesback: 'what=prizes&turn=1',
   model: 'what=model', modelface: 'what=model&zoom=1', npc: 'what=npc', crowd: 'what=crowd&speed=2', vehicles: 'what=vehicles', car: 'what=car', carback: 'what=car&turn=2.6', cart: 'what=car&look=4', scooter: 'what=car&look=1', board: 'what=car&look=2', bike: 'what=car&look=3',
   ...Object.fromEntries([0, 1, 2, 3, 4, 5, 6].flatMap(i => [['one' + i, 'what=one&look=' + i], ['face' + i, 'what=face&look=' + i], ['front' + i, 'what=face&front=1&look=' + i], ['side' + i, 'what=face&turn=1.1&look=' + i], ['sig' + i, 'what=one&emote=7&look=' + i]])),
 }
@@ -51,9 +52,23 @@ const game = {
   play: async p => { await p.click('#walk'); await p.waitForTimeout(5000) },
   run: async p => { await p.click('#bypass'); await p.locator('#nick').fill('Alex'); await p.click('#play'); await p.waitForTimeout(3500); await p.keyboard.down('Shift'); await p.keyboard.down('w'); await p.waitForTimeout(1800) },
 }
-const panel = tap => async p => { await game.play(p); await (tap ? p.tap('.emotes') : p.keyboard.press('g')); await p.waitForTimeout(400) }
+const panel = tap => async p => { await game.play(p); await (tap ? p.tap('.emotes') : p.keyboard.press('y')); await p.waitForTimeout(400) }
 game.emotepanel = panel(false)
 game.phoneemotes = panel(true)
+// Start beside a ride, with enough of the bucket list done to be let on board.
+const pilot = (mode, act) => async p => {
+  const { garage } = await import('../../client/core/streets.js'), { items } = await import('../../client/core/bucket.js')
+  const v = garage().find(v => v.mode === mode)
+  await p.evaluate(done => localStorage.setItem('cc:solo', JSON.stringify({ cash: 75, gpa: 3.2, list: { done, n: {}, seen: [], rides: [] } })), items.map(a => a.id))
+  await p.route('**/core/config.js', async r => { const res = await r.fetch(); await r.fulfill({ response: res, body: (await res.text()).replace(/LAWN = \{[^}]*\}/, `LAWN = {x:${v.x + .3},y:${v.y + .3}}`) }) })
+  await p.reload(); await p.locator('body.three').waitFor({ state: 'attached' })
+  await p.click('#walk'); await p.waitForTimeout(3500); await p.keyboard.press('e'); await p.waitForTimeout(500)
+  await act(p)
+}
+const lift = seconds => async p => { await p.keyboard.down(' '); await p.waitForTimeout(seconds * 1000); await p.keyboard.up(' '); await p.keyboard.down('w'); await p.waitForTimeout(1600) }
+game.jetfly = pilot(6, lift(2.4))
+game.chopper = pilot(7, lift(5))
+game.sportcar = pilot(8, async p => { await p.keyboard.down('w'); await p.waitForTimeout(1500) })
 game.phoneplay = game.play
 game.phoneselect = game.select
 const wanted = names.length ? names : ['cast', 'castback', 'castrun', 'signature', 'npc', 'vehicles', 'car', 'cart', 'face0', 'face2', 'face4', 'title', 'select', 'tour1', 'tour2', 'tour5', 'tour10', 'play', 'run']

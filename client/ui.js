@@ -62,7 +62,8 @@ export function hud(p, rank = '') {
   speed.hidden = !p.vehicle
   if (p.vehicle)
     speed.innerHTML =
-      String(Math.round(Math.hypot(p.vx, p.vy) * 1.6 * 3.6)).padStart(2, '0') + ' <small>KM/H</small>'
+      String(Math.round(Math.hypot(p.vx, p.vy) * 1.6 * 3.6)).padStart(2, '0') + ' <small>KM/H</small>' +
+      (p.alt > 0.1 ? ' ' + Math.round(p.alt * 1.6) + ' <small>M UP</small>' : '') + (p.vehicle === 6 && !p.ride ? ' ' + Math.round((p.gas ?? 1) * 100) + '<small>% GAS</small>' : '')
   const q = $('#quest'),
     m = p.task
   q.hidden = !m

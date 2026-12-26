@@ -28,7 +28,7 @@ function animateSnapshot(latest, old, received, me) {
   const mix = (q) => {
     const prev = old?.get(q.id)
     if (!prev || prev.zone !== q.zone || dist(prev, q) > 3) return q
-    const mixed = { ...q, x: prev.x + (q.x - prev.x) * f, y: prev.y + (q.y - prev.y) * f }
+    const mixed = { ...q, x: prev.x + (q.x - prev.x) * f, y: prev.y + (q.y - prev.y) * f, ...(q.alt && { alt: (prev.alt || 0) + (q.alt - (prev.alt || 0)) * f }) }
     if (q.hands) {
       const turn = q.angle - prev.angle
       mixed.angle = prev.angle + Math.atan2(Math.sin(turn), Math.cos(turn)) * f

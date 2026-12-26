@@ -10,6 +10,7 @@ const fields = [
   'hair',
   'guide',
   'ride',
+  'seat',
   'kind',
   'heading',
   'line','lineAt','lineTo',

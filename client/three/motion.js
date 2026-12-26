@@ -119,6 +119,9 @@ export const rides = {
   2: { ground: 0.006, heading: -1.17 },
   3: { grip: [0.235, 1.082, 0.606], saddle: [0.91, -0.075], crank: [0.26, 0.216, 0.17], pedal: 0.116 },
   4: { seat: [0.885, -0.13], wheel: [0, 1.168, 0.427, 0.159, 0.623], floor: 0.4, feet: 0.33, recline: -0.12 },
+  6: { grip: [0.25, 1.06, 0.34] },
+  7: { seat: [0.92, 0.02], wheel: [0, 1.17, 0.36, 0.05, 0.4], floor: 0.68, feet: 0.4, recline: -0.08 },
+  8: { seat: [0.53, 0], wheel: [0, 0.86, 0.4, 0.17, 0.42], floor: 0.34, feet: 0.5, recline: -0.2 },
   5: { seat: [0.56, -0.34], wheel: [0, 1.03, 0.2, 0.17, 0.42], floor: 0.24, feet: 0.4, recline: -0.26 },
 }
 
@@ -344,6 +347,16 @@ export function motion(root, options = {}) {
         step(k, k * r.pedal, c[0] + cos(a) * c[2] + 0.012 - 0.0, c[1] + sin(a) * c[2] - rest[TOE[1] * 3 + 2], 0, max(0.02, tip), 0.05)
         gripBar(k, r.grip, 0.5)
       }
+    } else if (mode === 6) {
+      // Hanging from two leaf blowers: legs trail and kick, back arched, trying to look in control.
+      const up = min(1, (state.lift || 0) / 0.5), go = min(1, speed / 7), w = sin(rolling * 2.3)
+      set(Q, HIPS, 0.1 * up + 0.34 * go * up, 0, 0.05 * w * up + tilt); set(Q, SPINE, 0.04, 0, -0.04 * w * up); set(Q, CHEST, 0.04, 0, 0); set(Q, NECK, -0.16 * go * up, 0.1 * sin(t * 0.7 + seed), 0); set(Q, HEAD, -0.12 * go * up, 0, 0)
+      for (const k of both) {
+        const kick = sin(t * 5.3 + k * 1.5)
+        set(Q, HIP[k], up * (-0.32 + 0.16 * kick + 0.2 * go), 0, k * 0.07 * up); set(Q, KNEE[k], up * (0.7 - 0.22 * kick), 0, 0); set(Q, ANKLE[k], up * 0.45, 0, 0)
+      }
+      forward()
+      for (const k of both) gripBar(k, r.grip, 0.2)
     } else {
       const drive = !state.passenger
       steer += ((state.steer ?? clamp(lean * 4, -0.7, 0.7)) + 0.05 * sin(t * 1.3) * min(1, speed) - steer) * (1 - exp(-dt * 8))
