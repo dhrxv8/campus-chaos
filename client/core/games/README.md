@@ -7,6 +7,7 @@ A game is two files plus one line in `client/core/games/index.js` and one in `cl
 Default export: `id, title, blurb, how, tint, seats: [min, max], even?, options?: [{ key, label, values: [labels] }]` and
 
 - `begin(m)`: set `m.play` (public, plain JSON). `m.memo` is private scratch space.
+- `watch(m, id, a)` (optional): the same from someone watching. `id` is theirs, checked by the match. They have no seat, so never let it end a turn.
 - `act(m, seat, a)`: one player's input. `a.type` plus their numbers. Trust nothing: check turn, phase, type, `Number.isFinite`, clamp.
 - `tick(m, dt)`: 20 times a second.
 - `bot(m, seat, dt)`: called each tick for every bot or absent seat.

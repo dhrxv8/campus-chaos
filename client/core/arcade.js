@@ -254,8 +254,9 @@ export function matchAction(g, p, a) {
     m.againAt ??= +(g.time + TURNOVER).toFixed(2)
     return
   }
-  if (a.op === 'act' && m.phase === 'play' && i >= 0) {
+  if (a.op === 'act' && m.phase === 'play') {
     m.now = g.time
+    if (i < 0) return games[m.game].watch?.(m, p.id, a)
     Object.assign(m.seats[i], { idle: 0, away: false })
     games[m.game].act(m, i, a)
   }

@@ -1,7 +1,7 @@
 # Campus check, building by building
 
 Each named building in the map against recent photos. Street photos were only looked at. Positions and roofs were
-compared with the public-domain aerial photo of June 2025. 330 buildings: 25 matching, 2 needing work, 303 still to check.
+compared with the public-domain aerial photo of June 2025. 330 buildings: 63 matching, 22 needing work, 245 still to check.
 
 ## 1 Rural Road and Greek Village
 
@@ -25,7 +25,7 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 25 mat
 | Greek Leadership Village D | matching | Nov 2025 | Chapter names are fictional on purpose |
 | Interdisciplinary Science and Technology Building (ISTB) 4 | matching | Apr 2013 |  |
 | Nine20 Tempe | to check |  |  |
-| Rural Road Parking Structure | to check |  |  |
+| Rural Road Parking Structure | matching | Oct 2025 |  |
 | The Wedge | to check |  |  |
 | Tyler Street Parking Structure | to check |  |  |
 | Vertex Apartments | to check |  |  |
@@ -35,40 +35,40 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 25 mat
 
 | Building | State | Newest street photo | Left or not confirmed |
 | --- | --- | --- | --- |
-| 922 Place | to check |  |  |
+| 922 Place | matching | Apr 2022 | North and east sides |
 | Acacia Hall | matching | Nov 2025 on Apache, Apr 2013 inside | Courtyards seen only from the air |
 | Acourtia Hall | matching | Nov 2025 on Apache, Apr 2013 inside | Courtyards seen only from the air |
-| Agave Hall | to check |  |  |
+| Agave Hall | matching | Nov 2025 on Apache, Apr 2013 inside | Garden sides |
 | Array | to check |  |  |
 | Arroyo Hall | matching | Nov 2025 on Apache, Apr 2013 inside | Courtyards seen only from the air |
 | Ascent on Spence | to check |  |  |
 | CVS Pharmacy | to check |  |  |
-| Central Plant South | to check |  |  |
-| Cereus Hall | to check |  |  |
+| Central Plant South | matching | Nov 2025 | Only the north side seen |
+| Cereus Hall | matching | undated, blurry | No sharp photo |
 | Chuparosa Hall | matching | Nov 2025 on Apache, Apr 2013 inside | Courtyards seen only from the air |
 | Cortez Palms Apartments | to check |  |  |
-| Cottonwood Hall | to check |  |  |
+| Cottonwood Hall | needs work | Apr 2013 | Same walls as its neighbours, own window pattern not checked |
 | Filibertos | to check |  |  |
-| Grounds Maintenance Facility | to check |  |  |
+| Grounds Maintenance Facility | matching | Nov 2025 | Behind a wall, only the roof and wall tops seen |
 | Hawaiian Bros Island Grill | to check |  |  |
 | Honors Hall | matching | Nov 2025 on Apache, Apr 2013 inside | Courtyards seen only from the air |
 | Jerry's Liquors | to check |  |  |
 | Jojoba Hall | matching | Nov 2025 on Apache, Apr 2013 inside | Courtyards seen only from the air |
-| Juniper Hall | to check |  |  |
+| Juniper Hall | matching | undated, blurry | No sharp photo |
 | Kenneth Place Townhomes | to check |  |  |
-| Material Services | to check |  |  |
+| Material Services | matching | Nov 2025 | Seen from across its car park |
 | McDonald's | to check |  |  |
 | Mohave Hall | matching | Nov 2025 on Apache, Apr 2013 inside | Courtyards seen only from the air |
 | Moxy Phoenix Tempe | to check |  |  |
 | Nexa Apartments | to check |  |  |
 | Pete's Fish and Chips | to check |  |  |
 | Potbelly | to check |  |  |
-| Rosewood Hall | to check |  |  |
+| Rosewood Hall | needs work | Apr 2013 | Same walls as its neighbours, own window pattern not checked |
 | Safeway | to check |  |  |
-| Sage Hall | to check |  |  |
+| Sage Hall | needs work | Apr 2013 | Same walls as its neighbours, own window pattern not checked |
 | Someburros | to check |  |  |
-| Sonora Annex | to check |  |  |
-| Sonora Center | to check |  |  |
+| Sonora Annex | matching | Jun 2024, aerial Jun 2025 | Garden wall on the west side, window positions |
+| Sonora Center | matching | Jun 2024, aerial Jun 2025 | Garden wall on the west side, window positions |
 | Spence Garden Community Penthouse | to check |  |  |
 | Spence Garden Community | to check |  |  |
 | Staples | to check |  |  |
@@ -76,25 +76,25 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 25 mat
 | Taco Bell | to check |  |  |
 | Thai Basil | to check |  |  |
 | ThaiTini | to check |  |  |
-| The Carmin | to check |  |  |
+| The Carmin | needs work | undated, blurry | No sharp photo of any side |
 | The District on Apache | to check |  |  |
-| The Marshall | to check |  |  |
+| The Marshall | needs work | undated, under construction | Finished front not seen in any photo yet |
 | University Gardens | to check |  |  |
-| University Services | to check |  |  |
+| University Services | matching | Feb 2019 | Only the north side seen |
 | University Valley Apartments | to check |  |  |
-| Vista del Sol B | to check |  |  |
-| Vista del Sol C | to check |  |  |
-| Vista del Sol Community Center | to check |  |  |
-| Vista del Sol D | to check |  |  |
-| Vista del Sol E | to check |  |  |
-| Vista del Sol F | to check |  |  |
-| Vista del Sol G | to check |  |  |
-| Vista del Sol H | to check |  |  |
-| Vista del Sol I | to check |  |  |
-| Vista del Sol J | to check |  |  |
-| Vista del Sol K | to check |  |  |
+| Vista del Sol B | needs work | undated, blurry | Same style as the north blocks, not yet compared one by one |
+| Vista del Sol C | needs work | undated, blurry | Same style as the north blocks, not yet compared one by one |
+| Vista del Sol Community Center | needs work | undated, blurry | Same style as the north blocks, not yet compared one by one |
+| Vista del Sol D | needs work | undated, blurry | Same style as the north blocks, not yet compared one by one |
+| Vista del Sol E | needs work | undated, blurry | Same style as the north blocks, not yet compared one by one |
+| Vista del Sol F | needs work | undated, blurry | Same style as the north blocks, not yet compared one by one |
+| Vista del Sol G | needs work | undated, blurry | Same style as the north blocks, not yet compared one by one |
+| Vista del Sol H | needs work | undated, blurry | Same style as the north blocks, not yet compared one by one |
+| Vista del Sol I | matching | undated, blurry | Which set-back parts are red or olive |
+| Vista del Sol J | matching | Jun 2024 | Courtyard sides |
+| Vista del Sol K | matching | undated, blurry | Courtyard sides |
 | Voodoo Doughnut | to check |  |  |
-| Willow Hall | to check |  |  |
+| Willow Hall | needs work | Apr 2013 | Same walls as its neighbours, own window pattern not checked |
 | Zero Waste Office | to check |  |  |
 
 ## 3 Fitness complex, Armstrong and Orange Street east
@@ -103,7 +103,7 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 25 mat
 | --- | --- | --- | --- |
 | Armstrong Hall | matching | undated, blurry | East side has no sharp photo |
 | Creativity Commons | matching | Apr 2025 | East side seen only from the air |
-| Engineering Annex | to check |  |  |
+| Engineering Annex | needs work | aerial Jun 2025 | No street photo shows it |
 | Engineering Center A-Wing | to check |  |  |
 | Engineering Center B-Wing | to check |  |  |
 | Engineering Center C-Wing | to check |  |  |
@@ -114,7 +114,7 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 25 mat
 | Engineering Research Center | to check |  |  |
 | Institute of Religion - The Church of Jesus Christ of Latter-day Saints | matching | Apr 2013 | No newer sharp photo |
 | Interdisciplinary Science and Technology Building (ISTB) 1 | to check |  |  |
-| Noble Science and Engineering Library | to check |  |  |
+| Noble Science and Engineering Library | matching | Apr 2025 |  |
 | Physical Education East | needs work | undated, blurry | No sharp photo of any side |
 | Psychology Building | matching | undated, blurry | Stair towers |
 | Ross-Blakley Hall | matching | Apr 2013 | No newer sharp photo |
@@ -137,32 +137,32 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 25 mat
 | Chevron | to check |  |  |
 | Den Mart | to check |  |  |
 | Flower Child | to check |  |  |
-| Goldwater Center | to check |  |  |
+| Goldwater Center | matching | Mar 2017 and Apr 2025 | West side |
 | Houston TX Hot Chicken | to check |  |  |
 | Interdisciplinary Science and Technology Building (ISTB) 2 | to check |  |  |
-| Interdisciplinary Science and Technology Building (ISTB) 5 | to check |  |  |
-| Manzanita Hall | to check |  |  |
+| Interdisciplinary Science and Technology Building (ISTB) 5 | matching | Apr 2025 | Real door not found |
+| Manzanita Hall | matching | Oct 2025 | North side |
 | McAlister's Deli | to check |  |  |
-| Northern Chiller Plant | to check |  |  |
+| Northern Chiller Plant | matching | Feb 2019 |  |
 | Novus Parking Structure | to check |  |  |
-| Palo Verde East | to check |  |  |
-| Performing & Media Arts | to check |  |  |
+| Palo Verde East | matching | Apr 2013 | North side |
+| Performing & Media Arts | matching | Nov 2025 | Only the west side seen |
 | Physical Science B Wing | to check |  |  |
 | Physical Science C Wing | to check |  |  |
 | Physical Science D Wing | to check |  |  |
 | Physical Science E Wing | to check |  |  |
-| Physical Science F Wing | to check |  |  |
+| Physical Science F Wing | matching | Apr 2025 |  |
 | Physical Science G Wing | to check |  |  |
 | Physical Science H Wing | to check |  |  |
 | Psychology North | to check |  |  |
 | Raising Cane's | to check |  |  |
 | San Pablo Hall | to check |  |  |
-| San Pablo Residence Hall | to check |  |  |
+| San Pablo Residence Hall | matching | Apr 2013 | North and west sides |
 | The Bodhi | to check |  |  |
 | The Piedmont | to check |  |  |
 | Tooker House C | to check |  |  |
-| Tooker House Dining | to check |  |  |
-| University Center A | to check |  |  |
+| Tooker House Dining | matching | Apr 2025 | East side only |
+| University Center A | matching | Mar 2018 | Only the west side seen |
 | University Center B | to check |  |  |
 | University Center C | to check |  |  |
 | Urban Systems Engineering | to check |  |  |
@@ -190,23 +190,23 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 25 mat
 | Marina Heights Building #5 | to check |  |  |
 | Mira Tempe | to check |  |  |
 | Mountain America Stadium | to check |  |  |
-| Mullett Arena | to check |  |  |
+| Mullett Arena | matching | Oct 2022 | Only the south side seen in a photo |
 | Norte Town Lake Apartments | to check |  |  |
 | North Italia | to check |  |  |
-| North Locker | to check |  |  |
+| North Locker | needs work | aerial Jun 2025 | No street photo shows it |
 | North Shore | to check |  |  |
 | Packard South Parking Structure | to check |  |  |
 | RPF | to check |  |  |
 | Starbucks | to check |  |  |
-| Sun Devil Sports Performance | to check |  |  |
+| Sun Devil Sports Performance | needs work | aerial Jun 2025 | Walls hidden behind hedges |
 | Ten01 | to check |  |  |
 | The Watermark Tempe | to check |  |  |
 | U-Haul | to check |  |  |
 | Vela Apartments Parking | to check |  |  |
-| Verde Dickey Dome | to check |  |  |
-| Weatherup Center | to check |  |  |
-| Women's Gymnastics Training Facility | to check |  |  |
-| Wrestling Training Facility | to check |  |  |
+| Verde Dickey Dome | matching | Nov 2025 |  |
+| Weatherup Center | matching | undated, builder | Only the south side seen in a photo |
+| Women's Gymnastics Training Facility | matching | Feb 2019 | East and north sides |
+| Wrestling Training Facility | matching | Feb 2019 | East and north sides |
 
 ## 6 W. P. Carey, Memorial Union and Hayden Library
 
@@ -215,8 +215,8 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 25 mat
 | AJ Matthews Center | to check |  |  |
 | ASU Police Department | to check |  |  |
 | Apache Parking Structure | to check |  |  |
-| Business Administration C Wing | to check |  |  |
-| Business Administration | to check |  |  |
+| Business Administration C Wing | matching | undated, blurry | Rooftop details |
+| Business Administration | matching | undated, blurry | Hedge island and gate house west of the stairs |
 | Central Plant | to check |  |  |
 | Community Christian Church | to check |  |  |
 | Danforth Chapel | to check |  |  |
@@ -233,10 +233,10 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 25 mat
 | Life Sciences E-Wing | to check |  |  |
 | Matthews Hall | to check |  |  |
 | McClintock Hall | to check |  |  |
-| McCord Hall | to check |  |  |
+| McCord Hall | matching | Mar 2017, aerial Jun 2025 | Exact place of each window; court side |
 | Memorial Union | to check |  |  |
 | Moeur Building | to check |  |  |
-| Murdock Lecture Hall | to check |  |  |
+| Murdock Lecture Hall | needs work | aerial Jun 2025 | Decks corrected, new picture not checked yet |
 | Old Main | to check |  |  |
 | Physical Education West | to check |  |  |
 | Piper Writers House | to check |  |  |
@@ -245,7 +245,7 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 25 mat
 | Student Pavilion | to check |  |  |
 | Student Services Building | to check |  |  |
 | West Hall | to check |  |  |
-| Wilson Hall | to check |  |  |
+| Wilson Hall | matching | architect and ASU photos, 2024 or later | Brick block under the west wing |
 
 ## 7 Old Main, Palm Walk north and engineering west
 
@@ -260,22 +260,22 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 25 mat
 | Cowden Family Resources | to check |  |  |
 | Durham Hall | to check |  |  |
 | First United Methodist | to check |  |  |
-| Fulton Center Parking Structure | to check |  |  |
-| Fulton Center | to check |  |  |
+| Fulton Center Parking Structure | needs work | aerial Jun 2025 | Walls and roof edge corrected, new picture not checked yet |
+| Fulton Center | needs work | aerial Jun 2025 | Walls and roof edge corrected, new picture not checked yet |
 | Harrington-Birchett House | to check |  |  |
 | Interdisciplinary Science and Technology Building (ISTB) 10 | to check |  |  |
 | Lyceum Theatre | to check |  |  |
 | Mary College | to check |  |  |
 | Mona Plummer Aquatic Center | to check |  |  |
-| Palo Verde West | to check |  |  |
+| Palo Verde West | matching | Apr 2013 | North side |
 | Postino Annex | to check |  |  |
-| Stadium Parking Structure | to check |  |  |
+| Stadium Parking Structure | matching | Apr 2013 |  |
 | Student Health Services Building | to check |  |  |
 | Studios 5c | to check |  |  |
 | Tattooed Planet | to check |  |  |
 | The Chuckbox | to check |  |  |
-| Tooker House A | to check |  |  |
-| Tooker House B | to check |  |  |
+| Tooker House A | matching | Feb 2019 | South front from published photos only |
+| Tooker House B | matching | Feb 2019 | South front from published photos only |
 | University Club | to check |  |  |
 | University House Tempe | to check |  |  |
 | University Towers Parking Structure | to check |  |  |

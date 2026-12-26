@@ -232,8 +232,8 @@ export function courtyards(root) {
   }
   // Clipped hedges: two rows of overlapping leafy clumps, level on top.
   for (const [a, b, c, d] of hedges)
-    for (let z = b + 0.3; z < d; z += 0.42)
-      for (const x of [a + 0.28, c - 0.28]) plant(hedge, x, elevation(x, z) + 0.34, z, 0.42, 0.44 + rand() * 0.05, 0.44, rand() * 6, [0x5c8a3c, 0x528036, 0x679644][Math.floor(rand() * 3)])
+    for (let u = 0.3; u < Math.max(c - a, d - b); u += 0.42)
+      for (const v of [0.28, Math.min(c - a, d - b) - 0.28]) { const [x, z] = c - a > d - b ? [a + u, b + v] : [a + v, b + u]; plant(hedge, x, elevation(x, z) + 0.34, z, 0.42, 0.44 + rand() * 0.05, 0.44, rand() * 6, [0x5c8a3c, 0x528036, 0x679644][Math.floor(rand() * 3)]) }
   for (const bin of chunks.values())
     for (const [g, items] of bin) {
       const o = new T.InstancedMesh(

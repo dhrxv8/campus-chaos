@@ -50,9 +50,9 @@ export const css = `
 #arcade :is(#arcade-panel,#arcade-invite) .hot{background:#ffc02e;color:#4a0d22;box-shadow:0 4px 0 #d98a16}
 #arcade #arcade-panel .x{width:40px;min-height:40px;padding:0;background:#7d1532;color:#fff6e2;box-shadow:none}#arcade #arcade-panel .opt .on{background:#7d1532;color:#fff6e2}
 #arcade .cards article,#arcade .seats li,#arcade .places li{background:#fffbf2;border:2px solid #f0dcbc;border-radius:18px}#arcade .cards .art{margin:0 -14px 12px}
-#arcade .places .won{background:#ffe7ac;border-color:#ffc02e}#arcade .places em,#arcade .verdict h2{color:#9c2342}
+#arcade .places li b,#arcade .seats li b{color:#3b2140}#arcade .places .won{background:#ffe7ac;border-color:#ffc02e}#arcade .places em,#arcade .verdict h2{color:#9c2342}
 #arcade-seats>div,#arcade-seats .x{background:#351327e0}#arcade-cheers button{background:#351327c4}
 @media(max-width:760px){#arcade .cards{grid-template-columns:1fr}#arcade .cards article{display:grid;grid-template-columns:96px 1fr;column-gap:12px;padding:0 12px 12px 0}#arcade .cards .art{grid-row:1/4;margin:0;height:100%}#arcade .cards h3{margin-top:10px}#arcade-panel.lobby{left:50%;top:auto;bottom:calc(64px + env(safe-area-inset-bottom));transform:translateX(-50%);max-height:58dvh}#arcade-seats b{flex:none;max-width:58px}#arcade-seats small{display:none}#arcade-seats{gap:4px}#arcade-seats>div{padding-right:8px}#arcade-cheers button{width:38px;min-height:38px}#arcade-panel.done{max-height:56dvh}}
-@media(max-width:1000px){#arcade-panel.done{bottom:calc(64px + env(safe-area-inset-bottom));max-height:62dvh}}
+@media(max-width:1000px){#arcade-panel.done{bottom:calc(82px + env(safe-area-inset-bottom));max-height:62dvh}}
 @media(prefers-reduced-motion:reduce){#arcade-float span,#arcade-panel.done{animation-duration:.01s}}
 `

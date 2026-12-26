@@ -9,7 +9,8 @@ import * as golf from './games/golf.js'
 import * as pong from './games/pong.js'
 import * as mogoff from './games/mogoff.js'
 import * as pool from './games/pool.js'
-const stages = { golf, pong, mogoff, pool }
+import * as hoops from './games/hoops.js'
+const stages = { golf, pong, mogoff, pool, hoops }
 
 export function arcadeStage(scene, height, camera, kick) {
   let game, id, seen, wired = {}, offset = null, shake = 0

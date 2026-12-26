@@ -4,6 +4,8 @@ import { deckHeight, deckAt, cameraReach, tracked } from '../client/three/places
 import { blocked, elevation } from '../client/geo/navigation.js'
 import { spans } from '../client/geo/lake-bridges.js'
 import { drawDistrict } from '../client/geo/cartography.js'
+import * as T from 'three'
+import { build } from '../client/three/places/lake-bridges.js'
 
 // Walk a character through points the way the renderer sees it: a new object for every snapshot.
 let serial = 0
@@ -132,4 +134,27 @@ test('People and cars cross Tempe Town Lake on the road decks', () => {
       for (const end of [path[0], path.at(-1)]) assert.ok(end.rise < 1.2, `${span.id} meets its bank, ${end.rise.toFixed(2)} at ${end.z}`)
     }
   }
+})
+
+test('No bridge face is drawn twice in the same place, which showed as dark squares on the road', () => {
+  const paint = new Proxy({}, { get: () => () => paint }), old = globalThis.document
+  globalThis.document = { createElement: () => ({ getContext: () => paint }) }
+  const root = new T.Group()
+  build(root, { elevation, m: { brick: {} } })
+  globalThis.document = old
+  const faces = new Set()
+  let twice = 0
+  for (const { geometry } of root.children) {
+    const p = geometry.attributes.position
+    // Every face is four corners in a row. Pads and lamps are far smaller than a road face.
+    for (let i = 0; i + 3 < p.count; i += 4) {
+      const c = [0, 1, 2, 3].map((k) => [p.getX(i + k), p.getY(i + k), p.getZ(i + k)])
+      if (Math.hypot(c[0][0] - c[2][0], c[0][2] - c[2][2]) < 2) continue
+      const key = c.map((q) => q.map((v) => v.toFixed(3)).join()).sort().join('|')
+      if (faces.has(key)) twice++
+      faces.add(key)
+    }
+  }
+  assert.ok(faces.size > 1000)
+  assert.equal(twice, 0)
 })

@@ -13,6 +13,8 @@ export function build(root, { elevation }) {
       c.fillStyle = '#7f95b044'
       for (let k = 1; k < 6; k++) c.fillRect(i * 64 + 3, j * 128 + 3 + k * 20, 58, 1)
     }
+    // The long pale gap between two rows of panels, seen from above on every canopy.
+    c.fillStyle = '#a7a59f'; c.fillRect(0, 0, 26, 256)
   })
   panels.wrapS = panels.wrapT = T.RepeatWrapping
   const solar = new T.MeshStandardMaterial({ map: panels, roughness: 0.28, metalness: 0.35, side: T.DoubleSide })
@@ -24,7 +26,7 @@ export function build(root, { elevation }) {
     const cell = cells.get(key), points = ring.map(([a, b]) => new T.Vector2(a, b))
     const y = Math.max(...ring.map(([a, b]) => elevation(a, b))) + height
     for (const tri of T.ShapeUtils.triangulateShape(points, [])) for (const i of tri) {
-      cell.pos[sun].push(points[i].x, y, points[i].y); cell.uv[sun].push(points[i].x / 2.5, points[i].y / 2.5)
+      cell.pos[sun].push(points[i].x, y, points[i].y); cell.uv[sun].push(points[i].x / 3, points[i].y / 3)
     }
     // Fascia, then columns set in from the edge on a 5.5 unit grid.
     ring.forEach(([a, b], i) => {

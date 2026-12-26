@@ -17,8 +17,17 @@ export const additions = [
   [900000012,[[[723.3,1425.4],[735.7,1425.4],[735.7,1431.8],[723.3,1431.8]]],4.1,"Hayden Hall","",false],
   [900000013,[[[680.3,1416.8],[685.5,1416.8],[685.5,1420.6],[680.3,1420.6]]],3.9,"Hayden Hall West","",false],
   [900000014,[[[715.8,1416.8],[721.8,1416.8],[721.8,1420.6],[715.8,1420.6]]],3.9,"Hayden Hall East","",false],
-  [900000015,[[[696.5,1420.9],[706.5,1420.9],[706.5,1425.4],[696.5,1425.4]]],2,"Hayden Hall","",false]
+  [900000015,[[[696.5,1420.9],[706.5,1420.9],[706.5,1425.4],[696.5,1425.4]]],2,"Hayden Hall","",false],
+  // West side of the pool court in the apartments at Apache and Terrace.
+  [900000016,[[[1458.8,1395],[1465.2,1395],[1465.2,1421],[1458.8,1421]]],7.5,"","",false],
+  [900000017,[[[893.2,837.5],[919.4,837.5],[919.4,841.2],[893.2,841.2]]],3.1,"Tooker House Service Block","",false],
+  // Mirrored bay on the west side of ISTB 5, and the closed corner of the F wing entrance.
+  [900000018,[[[967.63,1029.4],[966.9,1031.5],[966.4,1032.5],[966.2,1034],[966.5,1035.7],[967.6,1037.5]]],3.3,"","",false],
+  [900000019,[[[959,1027.6],[960.4,1031.2],[964.6,1027.6]]],3.4,"","",false]
 ]
+// Outlines that the June 2025 aerial corrects: the curved tower beside the lake is a smooth lens.
+const lens = [[519.5,304.1],[517.5,302.7],[519.1,297.5],[522.8,290.9],[527.5,286.2],[535,281.1],[542.5,277.3],[550,275],[557.5,274.5],[565,275],[566.4,277.8],[565,283.4],[561.3,289.1],[556.6,294.2],[550.9,298.4],[544.4,301.7],[536.9,304.5],[528.4,305.8]]
+geo.buildings.find((b) => b[0] === 504282771)[1] = [lens]
 geo.buildings.push(...additions)
 // Collision keeps the same small margin as the mapped buildings.
 const pad = 0.27
@@ -33,8 +42,27 @@ for (const [, rings] of additions) {
   })
   geo.solids.push([grown, ...rings.slice(1)])
 }
+// Buildings that stood in the 2020 laser survey and are bare ground in the June 2025 aerial. Each row keeps
+// its place in the list, so later indexes do not move, but it has no size, no name and no wall to walk into.
+export const cleared = [544915196, 944936777, 958942922, 1230202206, 765916577, 1077132294, 938428713, 938173592, 938427692, 938427695]
+for (const id of cleared) {
+  const row = geo.buildings.find((b) => b[0] === id); if (!row) continue
+  const [x, z] = row[1][0][0], n = row[1][0].length
+  const at = geo.solids.findIndex(([r]) => r.length <= n * 2 + 2 && r.some(([a, b]) => Math.hypot(a - x, b - z) < 0.4))
+  if (at >= 0) geo.solids.splice(at, 1)
+  row[1] = [[[x, z], [x + 0.01, z], [x, z + 0.01]]]; row[3] = ''
+}
+// The mapped outline of Fulton Center is the edge of its floating roof. People can walk under it, up to the walls.
+export const fultonWalls = [[796,912],[796,936.4],[762.4,936.4],[762.4,926.6],[754.2,926.6],[754.2,912]]
+for (const [x, z, ring] of [[752.3, 938.6, fultonWalls], [519.45, 300.7, lens]]) {
+  const at = geo.solids.findIndex(([r]) => r.some(([a, b]) => Math.hypot(a - x, b - z) < 0.3))
+  if (at < 0) throw Error('Mapped wall not found near ' + x)
+  geo.solids[at] = [ring]
+}
 // Low walls and monuments that a player must walk around: [x0, z0, x1, z1].
 export const furniture = [
+  // Steel plate fence of the Barrett garden on Rural Road.
+  [1234.3, 1408.5, 1234.7, 1424],
   // West court of Hayden Library: parapets all round and beside the steps, open at the south gate.
   [719, 1150.8, 724.4, 1151.5], [730.6, 1150.8, 736.2, 1151.5], [724.4, 1150.2, 730.6, 1152],
   [719, 1150.8, 719.7, 1170.4], [735.5, 1150.8, 736.2, 1170.4], [719, 1169.6, 725.6, 1170.4], [729.3, 1169.6, 736.2, 1170.4],
@@ -66,7 +94,9 @@ for (const [a, b, c, d] of furniture) geo.solids.push([[[a, b], [c, b], [c, d], 
 // Barrett's gateway on Rural Road is an open passage through Juniper Hall, four storeys high.
 // The 2025 aerial shows it as a separate roof. The joined wall is split into the two sides.
 export const gateway = { z0: 1360.9, z1: 1368.6, x0: 1225.9, x1: 1235.05, posts: [[1234, 1363.5], [1234, 1366], [1230.5, 1363.5], [1230.5, 1366], [1227, 1363.5], [1227, 1366]] }
-export const hedges = [[1240.9, 1316.5, 1241.9, 1357.5], [1240.9, 1376, 1241.9, 1404]]
+export const hedges = [[1240.9, 1316.5, 1241.9, 1357.5], [1240.9, 1376, 1241.9, 1404],
+  // Vista del Sol, along the Apache Boulevard walk
+  [1062.5, 1457.6, 1073.8, 1458.6], [1094.5, 1457.6, 1106, 1458.6], [1010, 1457.6, 1020, 1458.6]]
 {
   const at = geo.solids.findIndex(([r]) => r.length > 40 && r.some(([x, y]) => Math.hypot(x - 1235.2, y - 1359.6) < 0.3) && r.some(([x, y]) => Math.hypot(x - 1235.1, y - 1378.3) < 0.3))
   const cut = (ring, z, side) => ring.flatMap((p, i) => {

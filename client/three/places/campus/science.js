@@ -102,7 +102,13 @@ function noble(k, rows) {
       k.zone(part(e, 24, c), y0, y0 + 4.6 * M, { type: 'arcade', mat: 'brick', hex: brick, in: 5, lintel: 0.05, col: { every: 8, w: 0.9 }, soffit: 0xb5aa9a, back: { type: 'solid', mat: 'brick', hex: shade } })
       plain(e, 24, c, y0 + 4.6 * M, y2)
       k.zone(e, y2, y3, { ...slot, count: 6, margin: 4, win: { ...slot.win, w: 2.2, cols: 1 } })
-    } else if (f === 'S' && l > 14) { plain(e, 0, l, y0, y2); k.zone(e, y2, y3, { ...slot, count: Math.round(l / 7.9), margin: 0 }) }
+    } else if (f === 'S' && l > 14) {
+      // Street photo April 2025: a blank brick bay, then long deep windows on all three floors.
+      if (e.mid[1] < 1102) { plain(e, 0, l, y0, y2); plain(e, l - 8, l, y2); k.zone(part(e, 0, l - 8), y2, y3, { ...slot, count: 1, margin: 0 }); continue }
+      const m = 15; plain(e, 0, m)
+      const s = part(e, m, l), n = Math.max(1, Math.round((l - m) / 7.6))
+      for (const [a, t, h, sill] of [[y0, y0 + 4.2 * M, 2.7, 0.5], [y0 + 4.2 * M, y0 + 8.2 * M, 1.5, 1.6], [y0 + 8.2 * M, y3, 1.4, 1.5]]) k.zone(s, a, t, { ...slot, count: n, margin: 0, win: { ...slot.win, h, sill, in: 0.6 } })
+    }
     else plain(e, 0, l)
   }
   rim(k, b, 1, 'brick', brick)
@@ -113,7 +119,8 @@ function noble(k, rows) {
   const back = part(n, 25.5, 50.2); back.a = [back.a[0] - back.n[0] * 5 * M, back.a[1] - back.n[1] * 5 * M]
   k.entrance(back, 12.4 * M, { wide: 5.5, high: 1.8, frame: dark, canopy: 0, lamps: false })
   // The mapped door on the south plaza.
-  door(k, [id], 'lab', { wide: 4.6, frame: dark, canopy: 0x5a4a42, sign: { fg: '#f3e9da', bg: '#4a3a33' } })
+  const d = place('lab'), at = k.facing([id], d.x, d.y)
+  if (at) k.entrance(at[0], at[1] - 1.7, { name: nameOf('lab'), wide: 2.4, high: 1.6, frame: dark, canopy: 0, lamps: false, sign: { w: 3, h: 0.36, fg: '#f3e9da', bg: '#4a3a33' } })
 }
 
 // ---- Engineering Center G: precast panels with tall slits over an open glass ground floor ----
@@ -156,7 +163,15 @@ function engineeringLabs(k, rows) {
       const [top, shape] = roofs(row)[0]
       for (const e of vol(k, id, row[1], 5.38, { ...style, parapet: flush }).edges) if (e.i === 9) k.zone(e, e.y0, e.y1, { mat: 'brick', hex: brick })
       const a = vol(k, id, shape, top, style)
-      for (const e of a.edges) k.zone(e, e.y0, e.y1, wall(e)[0])
+      // Street photos April 2025: unbroken window bands over wine-red panels, deep ribbed concrete ledges
+      // over each floor, and plain brick at both ends.
+      for (const e of a.edges) {
+        if (joined(e) || e.l < 12 || /E|W/.test(faces(e))) { k.zone(e, e.y0, e.y1, { mat: 'brick', hex: brick }); continue }
+        k.zone(e, e.y0, e.y1, { type: 'curtain', rows: 3, col: 1.9, frame: 0xd8d6cf, mw: 0.09, out: 0.1, tint: 0x8a7c64, spandrel: { h: 0.85, hex: 0x8d5a55 }, lines: [0.72] })
+        for (let j = 1; j <= 3; j++) { const y = e.y0 + ((e.y1 - e.y0) * j) / 3, n = Math.round(e.l / 0.95)
+          k.on(e, e.l / 2, y - 0.02, 0.45, e.l, 0.16, 0.9, 0xb7afa3, 'frltu'); k.on(e, e.l / 2, y - 0.1, 0.86, e.l, 0.34, 0.1, 0xb7afa3, 'frltu')
+          for (let i = 1; i < n; i++) k.on(e, (i * e.l) / n, y - 0.17, 0.45, 0.12, 0.16, 0.8, 0xa59d92, 'frlu') }
+      }
       rim(k, a, 0.4, 'brick', brick, 0.05); continue
     }
     const b = k.tower(row, (e, level) => level ? [{ mat: 'panel', hex: 0xd5d0c6 }] : wall(e), style)
@@ -242,21 +257,21 @@ function goldwater(k, rows) {
   const b = k.tower(row, () => none, { tiers: [], roof: 0xe9e9e6, parapet: { h: 0.7, w: 0.4, out: 0.06, hex: 0xe6dcd0 } })
   const y0 = b.high, y1 = b.main, f = (y1 - y0) / 7
   const ribbon = { type: 'open', mat: 'panel', hex: white, storey: 99, count: 2, margin: 0.5, win: { w: 6.9, h: 1.75, sill: 1.5, in: 0.12, cols: 5, frame: 0xc3cacf, tint: 0xa9bccb } }
-  // The long east side: rows of grey fields between brick, each field with deep square windows.
-  const field = (e, j, m0, m1, wins) => k.zone(part(e, m0, m1), y0 + j * f + 0.85 * M, y0 + (j + 1) * f, { type: 'open', mat: 'panel', hex: grey, storey: 99, count: wins, margin: 0, win: { w: 1.35, h: 2.15, sill: 0.45, in: 0.8, frame: dark, reveal: 0xc9c9c5, tint: 0x8d979f } })
+  // The long east side: white panel strips the full height of the wall, standing clear of the brick between them,
+  // so the wall reads as almost all white from McAllister (street photos April 2013 and April 2025).
+  const field = (e, m0, m1, wins) => {
+    const s = part(e, m0, m1), out = 0.7 * M
+    for (let j = 0; j < 7; j++) k.zone(s, y0 + j * f, y0 + (j + 1) * f, { type: 'open', mat: 'panel', hex: white, storey: 99, count: wins, margin: 0, win: { w: 1.25, h: 1.9, sill: 1.1, in: 0.6, frame: dark, reveal: 0xd9d9d6, tint: 0x8d979f } }, out)
+    k.face(right(s, s.l, 0, out), 0, out, y0, y1, 'panel', white); k.face(left(s, 0, 0, out), 0, out, y0, y1, 'panel', white)
+    k.on(s, s.l / 2, y1 + 0.03, out / 2, s.l, 0.06, out, white, 'fu')
+  }
   const east = (e) => {
     const l = e.l / M, n = Math.round(l / 13), w = l / n
-    for (let j = 0; j < 7; j++) {
-      const a = y0 + j * f
-      k.face(e, 0, e.l, a, a + 0.85 * M, 'brick', brick)
-      for (let i = 0; i < n; i++) {
-        const o = i * w
-        k.zone(part(e, o, o + 1), a + 0.85 * M, a + f, { mat: 'brick', hex: brick })
-        field(e, j, o + 1, o + 6, 2)
-        k.zone(part(e, o + 6, o + 8), a + 0.85 * M, a + f, { type: 'open', mat: 'brick', hex: brick, storey: 99, count: 1, margin: 0, win: { w: 0.9, h: 0.95, sill: 1.15, in: 0.08, frame: dark } })
-        field(e, j, o + 8, o + 11.4, 2)
-        k.zone(part(e, o + 11.4, o + w), a + 0.85 * M, a + f, { mat: 'brick', hex: brick })
-      }
+    for (let i = 0; i < n; i++) {
+      const o = i * w
+      for (const [a, c] of [[0, 1], [6, 8], [11.4, w]]) k.zone(part(e, o + a, o + c), y0, y1, { mat: 'brick', hex: brick })
+      for (let j = 0; j < 7; j++) k.hole(e, (o + 6.55) * M, (o + 7.45) * M, y0 + j * f + 2 * M, y0 + j * f + 2.95 * M, 0.02, { in: 0.02, frame: dark })
+      field(e, o + 1, o + 6, 2); field(e, o + 8, o + 11.4, 2)
     }
   }
   // White upright strips holding one small window per floor, on the plain brick west side.
@@ -276,6 +291,10 @@ function goldwater(k, rows) {
   for (const e of b.edges) {
     const F = faces(e), l = e.l / M, z = e.mid[1]
     if (F === 'E' && l > 20) east(e)
+    else if (F === 'N' && l < 10 && e.mid[0] > 1010) {
+      k.zone(e, y0, y1, { mat: 'brick', hex: brick })
+      for (let j = 0; j < 7; j++) strip(k, e, l - 1.7, 2, y0 + j * f + 0.5 * M, y0 + (j + 1) * f - 0.5 * M, 1, { mat: 'panel', hex: white, h: 1.8, sill: 0.6, frame: dark, glass: 0.55, out: 0.12 })
+    }
     else if (F === 'W' && l > 20) {
       if (z > 1028) { loggia(e, l - 6.6, l, [2, 4, 6]); west(part(e, 0, l - 6.6), [6.5, 14.5, 16.3, 23.5, 25.3]); k.face(e, (l - 5.6) * M, (l - 1.2) * M, y0 + 0.2, y0 + 3 * M, 'tile', 0xb8b4ad, 0.03) } else west(e, [8, 9.8, 17, 18.8, 27, 28.8, 35])
     } else if ((F === 'S' || F === 'N') && l > 12) {
@@ -451,13 +470,24 @@ function istb5(k, rows) {
   }
   for (const e of b.edges) {
     const l = e.l / M, F = faces(e)
+    if (e.n[0] < -0.9 && Math.abs(e.mid[0] - 967.7) < 0.3 && l > 12) {
+      // Street photo April 2025: a mirrored glass wall bows out of grey render with scored diagonals.
+      const grey = 0xb9b5b0, top = y0 + 5.2 * M, pts = [[1.05, 0], [1.7, 0.2], [2.4, 0.42], [3.2, 0.72], [4.2, 1.2], [5.2, 1.42], [6.3, 1.4], [7.4, 1.1], [8.4, 0.6], [9.2, 0]]
+      k.zone(e, y0, y1, { mat: 'stucco', hex: grey }); k.zone(e, y1, wing ? wing[0] : y1, { mat: 'stucco', hex: grey }, 0.02)
+      for (let j = 0; j < 3; j++) for (let i = 0; i < 4; i++) { const u = 1.2 + i * 2.1 + (j % 2) * 0.5, y = top + 0.75 + j * 1.75; if (y > (wing ? wing[0] : y1) - 0.6) continue; k.on(e, u, y, 0.03, 0.42, 0.42, 0.06, 0xe8e6e1, 'frltu'); k.pane(e, u, y, 0.07, 0.32, 0.32, 'glass') }
+      for (const [a, c] of [[0, 3.6], [3.2, 7], [6.2, 9.4]]) k.bar(e, a, top + 0.1, c, y1 + 0.6, 0.03, 0.03, 0.02, 0x98948f, 'f')
+      const P = pts.map(([u, w]) => { const q = k.P(e, u, 0, w); return [q[0], q[2]] })
+      for (const g of k.sides([P])) { if (g.i === P.length - 1 || g.l > 4) continue; k.zone(g, y0 - 0.1, top, { type: 'curtain', col: 9, lines: [0.67], frame: 0xb8bcc0, tint: 0xc4d2de, storey: 99 }); k.on(g, g.l / 2, top + 0.05, 0, g.l + 0.05, 0.12, 0.14, 0xc9ccce) }
+      k.cap([P], top + 0.05, 0xc9c6c0)
+      k.sign(e, 0.55, y0 + 1.7, 0.05, 0.85, 0.24, 'ISTB 5', '#3a3330', '#cfc9c0')
+      continue
+    }
     if ([31, 32, 30, 29, 28].includes(e.i) && l > 8) front(e)
     else if (F === 'W' || e.i === 18 || e.i === 23 || e.i === 20 || e.i === 25) k.zone(e, y0, wing[0], { type: 'curtain', col: 1.5, rows: 3, frame: 0xb7a595, tint: 0xb9c6cf, out: 0.05 })
     else if (l > 4) k.zone(e, y0, y1, { type: 'open', mat: 'stucco', hex: mauve, rows: 2, bay: 3.6, win: { w: 2.3, h: 2.3, sill: 1, in: 0.4, cols: 3, rows: [0.4], frame: dark, reveal: 0xa67f6b } })
     else k.zone(e, y0, y1, { mat: 'stucco', hex: mauve })
   }
   if (wing) { for (const e of k.sides([wing[1][0]])) { k.face(e, 0, e.l, y1, wing[0], 'stucco', mauve, -0.02); k.on(e, e.l / 2, wing[0] + 0.05, -0.05, e.l, 0.2, 0.2, 0xd5b6a2) } k.cap(wing[1], wing[0], 0xd8d2c6) }
-  door(k, [id], 'ISTB5', { wide: 3.4, frame: dark, canopy: white, name: 'ISTB 5', sign: { w: 1.6, h: 0.34 } })
 }
 
 // Pseudo-random number that is always the same for the same two numbers.
@@ -577,8 +607,8 @@ function biodesign(k, rows) {
 }
 // ---- Biodesign C: three copper-clad blocks parted by dark glass, raised on leaning columns ----
 function biodesignC(k, rows) {
-  const id = 561567562, row = rows[id][0], top = 19.72, brick = 0xc0694a, dark = 0x2e2d30
-  const copper = [0x7a5748, 0x6e4e42, 0x856050, 0x644a42, 0x75605a, 0x685652, 0x7e655a, 0x8a5f4a]
+  const id = 561567562, row = rows[id][0], top = 19.72, brick = 0xa86a54, dark = 0x2e2d30
+  const copper = [0x65564f, 0x5a4c47, 0x6e5e56, 0x524742, 0x625a57, 0x575050, 0x6a605b, 0x73604f]
   const b = vol(k, id, row[1], top, { roof: 0xe6e2da, parapet: { h: 0.3, w: 0.25, out: 0.02, hex: 0x5f4a42 } })
   const y0 = b.high, g = y0 + 6.7 * M, f = (top - g) / 4.4
   const skin = (e, m0, m1, seed, [b0, b1] = [0, 0]) => {
@@ -679,6 +709,14 @@ function footbridge(k, [x0, z0], [x1, z1], y, wide, brick) {
   k.on(e, l / 2, y - 0.13, 0, l, 0.24, wide - 0.05, 0xcdb89f, 'tu')
 }
 
+// South entrance of F: a wedge of brick over the doors, closed on its east side. Its plan is from the lidar.
+function entry(k, y0, brick) {
+  const ring = [[950.3, 1027.5], [954.3, 1031.4], [960.6, 1031.4], [964.9, 1027.4]], lo = y0 + 3.5 * M, hi = y0 + 5.4 * M
+  for (const e of k.sides([ring])) if (e.n[1] > -0.8) { k.face(e, 0, e.l, lo, hi, 'brick', brick); k.on(e, e.l / 2, hi + 0.05, -0.05, e.l + 0.1, 0.12, 0.3, 0xd9d4cc, 'fbtu') }
+  k.cap([ring], hi, 0xeeeae2)
+  const q = (x, z) => [x, lo, z]; k.quad('paint', ...ring.map(([x, z]) => q(x, z)), 0xd8d3ca); k.quad('paint', ...ring.map(([x, z]) => q(x, z)).reverse(), 0xd8d3ca)
+  for (const e of k.sides([[[959, 1027.6], [960.4, 1031.2], [964.6, 1027.6]]])) k.face(e, 0, e.l, y0 - 0.2, lo, 'brick', brick)
+}
 // ---- Bateman Physical Sciences, wings B to H: tan brick, ribbon windows over pebble panels ----
 function bateman(k, rows) {
   const brick = 0xb8825f, pale = 0xc99f7c, pebble = 0xc9b99f, dark = 0x3a3430, white = 0xe9ecee
@@ -720,7 +758,9 @@ function bateman(k, rows) {
     for (const e of b.edges) {
       const l = e.l / M, d = faces(e), stairTower = [5, 6, 7, 8, 24, 25, 26, 23].includes(e.i)
       if (e.i === 29) {
-        k.zone(e, y0, y0 + f, { type: 'open', mat: 'brick', hex: brick, storey: 99, bay: 6.4, win: { w: 3, h: 2.6, sill: 0.1, in: 1, cols: 2, frame: dark, reveal: 0xa8724e } })
+k.zone(part(e, 0, 18.5), y0, y0 + f, { type: 'arcade', mat: 'brick', hex: brick, in: 0.75, lintel: 0.7, col: { every: 4.6, w: 1.2 }, soffit: 0xa8724e, back: { type: 'solid', mat: 'brick', hex: brick } })
+        k.zone(part(e, 18.5, 33), y0, y0 + f, { type: 'curtain', col: 1.7, lines: [0.66], frame: dark, tint: 0x4d5356, storey: 99 }); solid(part(e, 33, l), y0, y0 + f)
+        entry(k, y0, brick)
         k.zone(e, y0 + f, top, { type: 'open', mat: 'brick', hex: brick, rows: 5, bay: 4.5, margin: 0.4, win: { w: 3.3, h: 1.9, sill: 1.15, in: 0.75, cols: 2, frame: dark, reveal: 0xa8724e, tint: 0x8a949c } })
       } else if (d === 'W' && l > 15) k.zone(e, y0, top, { type: 'open', mat: 'brick', hex: brick, rows: 6, count: 1, margin: 0, skip: (i, j) => j === 0, win: { w: l - 3, h: 1.5, sill: 1.4, in: 0.8, cols: 8, frame: dark, reveal: 0xa8724e } })
       else if ([2, 21, 22, 27].includes(e.i)) k.zone(e, y0, top, { type: 'open', mat: 'brick', hex: brick, rows: 6, count: 1, margin: 0, skip: (i, j) => j === 0, win: { w: Math.max(1, l - 0.7), h: 1.6, sill: 1.5, in: 0.4, cols: Math.max(3, Math.round(l * 2.2)), bar: 0.09, frame: 0x2b2624, tint: 0x4d4a48, reveal: 0xa8724e } })
@@ -962,12 +1002,12 @@ export const buildings = [
   { ids: [28866501], name: 'Schwada', match: 'matched', refs: ['https://tours.asu.edu/tempe/schwada-building', 'https://commons.wikimedia.org/wiki/File:ASU_Schwada_Building.jpg'], build: schwada },
   { ids: [28866562], name: 'ISTB 1', match: 'matched', refs: ['https://tours.asu.edu/tempe/interdisciplinary-science-technology-1', 'https://commons.wikimedia.org/wiki/File:ASU_Main_-_ISTB1_SEC_-_2009-01-30.jpg'], build: istb1 },
   { ids: [28866736], name: 'ISTB 2', match: 'matched', refs: ['https://tours.asu.edu/tempe/interdisciplinary-science-technology-2', 'https://commons.wikimedia.org/wiki/File:ASU_Main_-_ISTB2_-_2009-03-25.jpg'], build: istb2 },
-  { ids: [30407117], name: 'ISTB 5', match: 'matched', refs: ['https://tours.asu.edu/tempe/interdisciplinary-science-technology-5', 'https://commons.wikimedia.org/wiki/File:Arizona_State_University,_Tempe_Main_Campus,_Tempe,_AZ_-_panoramio_(107).jpg'], build: istb5 },
+  { ids: [30407117, 900000018], name: 'ISTB 5', match: 'matched', refs: ['https://tours.asu.edu/tempe/interdisciplinary-science-technology-5', 'https://commons.wikimedia.org/wiki/File:Arizona_State_University,_Tempe_Main_Campus,_Tempe,_AZ_-_panoramio_(107).jpg'], build: istb5 },
   { ids: [221569489], name: 'ISTB 4', match: 'matched', refs: ['https://tours.asu.edu/tempe/interdisciplinary-science-technology-4', 'https://commons.wikimedia.org/wiki/File:Arizona_State_University,_Bio_Science_Center,_Tempe,_AZ_-_panoramio_(5).jpg', 'https://commons.wikimedia.org/wiki/File:Arizona_State_University,_Bio_Science_Center,_Tempe,_AZ_-_panoramio_(10).jpg'], build: istb4 },
   { ids: [30407331, 30407279], name: 'Biodesign A and B', match: 'matched', refs: ['https://commons.wikimedia.org/wiki/File:Arizona_State_University,_Bio_Science_Center,_Tempe,_AZ_-_panoramio_(13).jpg', 'https://commons.wikimedia.org/wiki/File:Arizona_State_University,_Bio_Science_Center,_Tempe,_AZ_-_panoramio.jpg'], build: biodesign },
   { ids: [561567562], name: 'Biodesign C', match: 'matched', refs: ['https://tours.asu.edu/tempe/biodesign-institute-bldg-c', 'https://news.asu.edu/20200529-biodesign-c-shines-copper-awards'], build: biodesignC },
   { ids: [1123501296], name: 'Walton Center', match: 'matched', refs: ['https://tours.asu.edu/tempe/walton-center-planetary-health', 'https://www.burohappold.com/projects/arizona-state-university-the-rob-and-melani-walton-center-for-planetary-health/'], build: walton },
-  { ids: [30406767, 30406805, 30406865, 30407023, 30407018, 30407045, 30406793], name: 'Bateman Physical Sciences', match: 'matched', refs: ['https://tours.asu.edu/tempe/bateman-physical-sciences-center', 'https://commons.wikimedia.org/wiki/Category:Bateman_Physical_Sciences_Center'], build: bateman },
+  { ids: [30406767, 30406805, 30406865, 30407023, 30407018, 30407045, 30406793, 900000019], name: 'Bateman Physical Sciences', match: 'matched', refs: ['https://tours.asu.edu/tempe/bateman-physical-sciences-center', 'https://commons.wikimedia.org/wiki/Category:Bateman_Physical_Sciences_Center'], build: bateman },
   { ids: [29216715], name: 'Psychology', match: 'matched', refs: ['https://tours.asu.edu/tempe/psychology-building'], build: psychology },
   { ids: [28866724], name: 'Psychology North', match: 'matched', refs: ['https://tours.asu.edu/tempe/psychology-north'], build: psychologyNorth },
   { ids: [60505, 29215974, 29215993, 1498101157, 1498101158], name: 'Life Sciences', match: 'matched', refs: ['https://commons.wikimedia.org/wiki/File:ASU_Life_Sciences_Building_1.jpg', 'https://commons.wikimedia.org/wiki/File:Arizona_State_University,_Tempe_Main_Campus,_Tempe,_AZ_-_panoramio_(73).jpg'], build: lifeSciences },

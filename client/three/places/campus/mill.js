@@ -26,7 +26,7 @@ function awning(k, e, u0, u1, y, hex, out = 0.85, drop = 0.5, lip = 0.12) {
   q(P(u0, y - drop, 0.03), P(u0, y - drop, out), P(u0, y, 0.03), P(u0, y, 0.03), 0.8); q(P(u1, y - drop, out), P(u1, y - drop, 0.03), P(u1, y, 0.03), P(u1, y, 0.03), 0.8)
 }
 // Hipped standing-seam roof over a rectangle. gable: ends that stay upright.
-function hip(k, x0, z0, x1, z1, y, h, hex, gable = '') {
+export function hip(k, x0, z0, x1, z1, y, h, hex, gable = '') {
   const long = x1 - x0 > z1 - z0, half = Math.min(x1 - x0, z1 - z0) / 2, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, s = 1 / M / 1.6
   const A = long ? [x0 + (gable.includes('W') ? 0 : half), y + h, cz] : [cx, y + h, z0 + (gable.includes('N') ? 0 : half)], B = long ? [x1 - (gable.includes('E') ? 0 : half), y + h, cz] : [cx, y + h, z1 - (gable.includes('S') ? 0 : half)]
   const q = (a, b, c, d) => { const l = Math.hypot(b[0] - a[0], b[2] - a[2]); k.quad('wall ribbed', a, b, c, d, hex, [0, 0, l * s, 1]) }

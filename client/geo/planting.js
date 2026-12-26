@@ -1,9 +1,10 @@
 // Corrections to the surveyed trees, read by hand from public-domain USDA NAIP 2025 photography.
 // The lidar trace cannot tell a date palm from a small tree, and it reads roof edges as tall trunks.
-import { canopy as surveyed } from './landscape.js'
+import { canopy as measured } from './landscape.js'
+import { wide, more } from './crowns.js'
 const row = (xs, zs, h, r) => xs.flatMap((x) => zs.map((z) => [x, z, h, r, 1, 'date']))
 const at = (list, h, r, type) => list.map(([x, z]) => [x, z, h, r, 1, type])
-const planted = [
+export const planted = [
   // Lawn between Hassayampa and Barrett: date palms on all four sides.
   ...at([[1092.2, 1366], [1096.5, 1366], [1101, 1366], [1104.8, 1366], [1109.8, 1366], [1113.3, 1365.6]], 6.4, 1.85, 'date'),
   ...at([[1088.5, 1369.4], [1088.5, 1372.9], [1088.4, 1376.9], [1088.5, 1380.6], [1088.4, 1385.1], [1088.5, 1388.6]], 6.4, 1.85, 'date'),
@@ -33,6 +34,8 @@ const planted = [
   ...[[1257.8, 1104.5], [1257.8, 1113], [1257.8, 1120.5]].map(([x, z]) => [x, z, 3.2, 1.6, 0]),
   ...[[1092.4, 1158.6], [1086, 1158.4], [1092.6, 1170.6], [1083, 1173.8], [1092.4, 1175], [1086.5, 1180.6], [1046, 1149.6], [1077, 1149.4]].map(([x, z]) => [x, z, 3.4, 1.9, 0, 'fine']),
   [667.6, 1247, 7.6, 1.8, 1, 'date'],
+  // Grey mesquites in front of the Apache garage.
+  [769.6, 1354.2, 5.2, 3, 0, 'fine'], [775.2, 1355.4, 4.6, 2.2, 0, 'fine'], [787.6, 1354.6, 5, 2.8, 0, 'fine'], [794.2, 1355, 4.4, 2.2, 0, 'fine'], [808, 1355, 4, 1.9, 0, 'fine'],
 ]
 // Groves of shade trees where the survey guessed palms: [x0, z0, x1, z1, fine-leaved].
 const groves = [
@@ -45,11 +48,13 @@ const groves = [
   [607, 1300, 645, 1338], [602, 1262, 618, 1270], [624, 1292, 629, 1298], [636, 1280, 642, 1288], // Gammage park
 ]
 // Open lawn and paving, where the survey guessed trees that the photo does not show.
-const open = [[857, 883, 885, 918], [911, 1044.5, 929, 1057]]
+export const open = [[857, 883, 885, 918], [911, 1044.5, 929, 1057]]
 const inside = ([a, b, c, d], x, z) => x > a && x < c && z > b && z < d
 // Rows of date palms along the malls. The palms mapped by College Avenue are fan palms in a garden,
 // so they are listed above instead.
 export const inMall = (t) => t.row && t.x > 700
+// Crowns at their real width, and the trees between them that the first survey missed.
+const surveyed = [...measured.map(([x, z, h, r, kind], i) => (wide[i] ? [x, z, h, wide[i] / 10, 0] : [x, z, h, r, kind])), ...more.map(([x, z, h, r]) => [x / 10, z / 10, h / 10, r / 10, 0])]
 export const canopy = [
   ...surveyed.filter(([x, z]) => !open.some((b) => inside(b, x, z)) && !planted.some((p) => Math.abs(p[0] - x) < 2.3 && Math.abs(p[1] - z) < 2.3)).map(([x, z, h, r, kind]) => {
     const g = kind < 2 && groves.find((b) => inside(b, x, z))

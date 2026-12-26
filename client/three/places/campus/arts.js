@@ -1,6 +1,7 @@
 // Memorial Union, Coor, languages, design and arts, University Club, Fulton Center, garages.
 import { Group } from 'three'
 import { elevation } from '../../../geo/navigation.js'
+import { fultonWalls } from '../../../geo/additions.js'
 import { find, nameOf, place, clear } from '../halls-kit.js'
 import { Campus, M, faces } from './kit.js'
 const ground = (ring) => Math.max(...ring.map((p) => elevation(...p)))
@@ -9,14 +10,14 @@ const rect = (x0, z0, x1, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]
 const part = (k, id, ring, base, top, zones, o = {}) => k.tower([id, [ring], 0, ''], zones, { base, main: base + top * M, tiers: [], ...o })
 const door = (k, ids, id, o = {}) => { const s = place(id), f = s && k.facing(ids, s.x, s.y); return f && k.entrance(...f, { name: nameOf(id), ...o }) }
 // Pitched roof over a plan rectangle, ridge along x or z, with masonry gables. Heights in units.
-function gable(k, x0, z0, x1, z1, axis, y, rise, { tile, wall, mat = 'brick', over = 0.3, trim, parapet }) {
+export function gable(k, x0, z0, x1, z1, axis, y, rise, { tile, wall, mat = 'brick', over = 0.3, trim, parapet }) {
   const alongX = axis === 'x', c = alongX ? (z0 + z1) / 2 : (x0 + x1) / 2, a0 = alongX ? x0 : z0, a1 = alongX ? x1 : z1, h = (alongX ? z1 - z0 : x1 - x0) / 2, l = a1 - a0
   const P = (a, s, up, out = 0) => (alongX ? [a, y + up, c + s * (h + out)] : [c + s * (h + out), y + up, a]), drop = -over * rise / h, run = Math.hypot(h, rise)
   const mid = (a, up) => (alongX ? [a, y + up, c] : [c, y + up, a])
   for (const s of [-1, 1]) {
     const flip = alongX ? s < 0 : s > 0, A = a0 - (parapet ? 0 : over), B = a1 + (parapet ? 0 : over), e = [P(A, s, drop, over), P(B, s, drop, over), mid(B, rise), mid(A, rise)]
     const q = flip ? [e[1], e[0], e[3], e[2]] : e
-    k.quad('wall ribbed', ...q, tile, [0, 0, l, run]); k.quad('paint', q[1], q[0], q[3], q[2], 0x6a4a3c)
+    k.quad('wall ribbed', ...q, tile, [0, 0, l, run]); k.quad('paint', ...[q[1], q[0], q[3], q[2]].map(([x, h, z]) => [x, h - 0.12, z]), 0x6a4a3c)
   }
   for (const [a, s] of [[a0, -1], [a1, 1]]) {
     const turn = alongX ? -s : s, left = P(a, -turn, 0), right = P(a, turn, 0), top = mid(a, rise), low = mid(a, 0)
@@ -323,27 +324,29 @@ function coor(k, rows) {
 // ---- Fulton Center: brick grid, sheer glass to the south, and a wide floating roof ----
 function fulton(k, rows) {
   const id = 18100432, ring = rows[id][0][1][0], base = ground(ring), brick = 0xd08662, frame = 0x4f7672, sea = 0xa5d2cc, metal = 0xc9c8c3, top = 26.2
-  const plan = [[798, 910], [798, 938.8], [762.4, 938.8], [762.4, 926.6], [752.2, 926.6], [752.2, 910]], sq = { w: 2.5, h: 2.2, sill: 0.95, in: 0.3, cols: 2, rows: [0.68], frame, tint: sea, reveal: 0xa9654a }
+  const plan = fultonWalls, sq = { w: 2.5, h: 2.2, sill: 0.95, in: 0.3, cols: 2, rows: [0.68], frame, tint: sea, reveal: 0xa9654a }
   part(k, id, plan, base, top, (e) => {
     const notch = (e.mid[0] < 770 && e.mid[1] > 926) && faces(e) !== 'S' || (faces(e) === 'S' && e.l < 20)
     if (notch) return [{ h: 4.4, type: 'curtain', col: 1.5, frame, tint: sea }, { type: 'curtain', col: 1.5, storey: 4.1, frame, tint: sea, spandrel: { h: 1, hex: 0xa9b7b3 } }]
     if (faces(e) === 'S') return [{ h: 4.4, type: 'arcade', mat: 'brick', hex: brick, in: 2, col: { every: 8, w: 1.4 }, back: { col: 1.6, frame, tint: sea } }, { type: 'curtain', col: 1.6, storey: 3.6, lines: [0.33], frame: 0x55707e, tint: 0x9fc4da, mw: 0.05, out: 0.06 }]
     return [{ h: 4.4, type: 'open', mat: 'brick', hex: brick, bay: 4.4, storey: 4.4, win: { ...sq, w: 2.6, h: 3.7, sill: 0.1, in: 0.9 } }, { h: 17.6, type: 'open', mat: 'brick', hex: brick, bay: 4.4, storey: 4.4, win: sq, bands: { h: 0.12, out: 0.05, hex: 0xb06a4c, first: 1 } }, { type: 'curtain', col: 1.5, frame, tint: sea, lines: [0.4] }]
   }, { roof: 0xdedbd4, parapet: { h: 0.4, hex: metal } })
-  // Roof plate, held above the top storey and reaching far past the walls.
-  const y = base + (top + 0.6) * M, o = 2.1, X = [752.2 - o, 798 + o], Z = [910 - o * 1.2, 938.8 + o * 1.2]
-  const plate = (x0, z0, x1, z1) => { k.box((x0 + x1) / 2, y + 0.3, (z0 + z1) / 2, x1 - x0, 0.6, z1 - z0, metal); }
+  // Roof plate, held above the top storey and reaching far past the walls. Its edge is the mapped outline.
+  const y = base + (top + 0.6) * M, X = [752.2, 797.9], Z = [909.7, 938.6]
+  const plate = (x0, z0, x1, z1) => { k.box((x0 + x1) / 2, y + 0.3, (z0 + z1) / 2, x1 - x0, 0.6, z1 - z0, metal) }
+  // Seven square openings let the sun through the north overhang.
+  const holes = [757.5, 763.3, 769.1, 774.8, 780.5, 786.2, 791.9], s0 = 0.75
+  plate(X[0], Z[0], X[1], 910); plate(X[0], 911.5, X[1], 927.5)
+  for (let i = 0; i <= holes.length; i++) plate(i ? holes[i - 1] + s0 : X[0], 910, i < holes.length ? holes[i] - s0 : X[1], 911.5)
   // Four strips leave the opening over the corner court.
-  plate(X[0], Z[0], X[1], 927.5); plate(761.4, 927.5, X[1], Z[1]); plate(X[0], 927.5, 754.6, Z[1]); plate(754.6, 936.8, 761.4, Z[1])
-  k.box((X[0] + X[1]) / 2, y + 0.62, 918, X[1] - X[0] - 5, 0.3, 12, 0xe4e1da)
-  // Square daylight panels in the north overhang.
-  for (let i = 0; i < 9; i++) k.box(757 + i * 4.6, y - 0.008, Z[0] + 1.35, 1.7, 0.01, 1.3, 0xbfe0f2, 0, 'u')
+  plate(760.5, 927.5, X[1], Z[1]); plate(X[0], 927.5, 755.4, Z[1]); plate(755.4, 935.5, 760.5, Z[1])
+  k.box(774.8, y + 0.66, 920, 32.4, 0.16, 8.4, 0xe4e1da); k.box(777.8, y + 0.66, 927.4, 26, 0.16, 6.4, 0xe4e1da)
   // Free glass wing that carries the south wall past the court.
-  const S = { a: [755.4, 938.8], t: [1, 0], n: [0, 1], l: 7 }, B = { a: [762.4, 938.76], t: [-1, 0], n: [0, -1], l: 7 }
+  const S = { a: [755.4, 936.4], t: [1, 0], n: [0, 1], l: 7 }, B = { a: [762.4, 936.36], t: [-1, 0], n: [0, -1], l: 7 }
   for (const e of [S, B]) k.zone(e, base + 7 * M, y, { type: 'curtain', col: 1.6, storey: 3.6, lines: [0.33], frame: 0x55707e, tint: 0x9fc4da, mw: 0.05, out: 0.06 })
-  k.post(754.4, 938, elevation(754.4, 938) - 0.2, y, 0.2, 0x8f9a9c, 12)
-  // Penthouse from the survey.
-  for (const [x0, z0, x1, z1] of [[772, 921, 780, 928], [784, 920, 789, 928]]) k.box((x0 + x1) / 2, y + 1.4, (z0 + z1) / 2, x1 - x0, 1.8, z1 - z0, 0xb9b8b2)
+  k.post(754.4, 935.8, elevation(754.4, 935.8) - 0.2, y, 0.2, 0x8f9a9c, 12)
+  // Rooftop rooms, from the June 2025 aerial.
+  for (const [x0, z0, x1, z1, h] of [[771.7, 920.4, 777.4, 926.3, 2.2], [777.4, 920.4, 787.7, 926.3, 1.5]]) k.box((x0 + x1) / 2, y + 0.6 + h / 2, (z0 + z1) / 2, x1 - x0, h, z1 - z0, 0xd9d5cc)
   door(k, [id], 'FULTN', { wide: 6, high: 2.4, frame, canopy: metal, sign: { fg: '#f6efe2', bg: '#6d3b2a' } })
 }
 
@@ -519,8 +522,11 @@ function murdock(k, rows) {
   }
   const guard = (x0, z0, x1, z1, y) => { for (const [cx, cz, w, d] of [[(x0 + x1) / 2, z0 + 0.09, x1 - x0, 0.18], [(x0 + x1) / 2, z1 - 0.09, x1 - x0, 0.18], [x0 + 0.09, (z0 + z1) / 2, 0.18, z1 - z0]]) { k.box(cx, y + 0.28, cz, w, 0.56, d, conc); k.box(cx, y + 0.63, cz, w, 0.09, d, rail) } }
   const deck = 4.1 * M, top = 9 * M
-  for (const [x0, z0, x1, z1] of [[840, 1179.8, 846.6, 1186.9], [840, 1164.3, 846.6, 1171.2]]) { slab(x0, z0, x1, z1, base + deck - 0.6, 0.6); guard(x0, z0, x1, z1, base + deck); slab(x0 - 0.4, z0 - 0.4, x1, z1 + 0.4, base + top, 0.62); for (const x of [x0 + 1, x1 - 0.8]) for (const z of [z0 + 1, z1 - 1]) k.box(x, base + top / 2 - 0.2, z, 0.4, top + 0.4, 0.4, conc) }
+  for (const [x0, z0, x1, z1] of [[840, 1180.4, 846.6, 1183.7], [840, 1168.2, 846.6, 1171.3]]) { slab(x0, z0, x1, z1, base + deck - 0.6, 0.6); guard(x0, z0, x1, z1, base + deck); slab(x0 - 0.4, z0 - 0.4, x1, z1 + 0.4, base + top, 0.62); for (const x of [x0 + 1, x1 - 0.8]) for (const z of [z0 + 1, z1 - 1]) k.box(x, base + top / 2 - 0.2, z, 0.4, top + 0.4, 0.4, conc) }
   slab(843, 1171.2, 846.6, 1179.8, base + deck - 0.6, 0.6); guard(843, 1171.2, 846.6, 1179.8, base + deck); slab(843, 1171.2, 846.6, 1179.8, base + top, 0.62)
+  // Open concrete frame over the south-west court, beside the deck.
+  for (const [x, z, w, d] of [[843.4, 1187.2, 6.8, 0.3], [840.15, 1185.5, 0.3, 3.6]]) k.box(x, base + top + 0.31, z, w, 0.62, d, conc)
+  for (const [x, z] of [[840.4, 1187], [846.2, 1187]]) k.box(x, base + top / 2, z, 0.5, top, 0.5, conc)
   door(k, [id], 'hall', { name: 'MURDOCK HALL', wide: 3.4, high: 2.1, canopy: conc, frame: rail, sign: { fg: '#3c3a38', bg: '#d2c6b4' } })
   // Ground-floor walls behind the decks, and a straight flight up from the west walk.
   part(k, id, rect(843.4, 1166, 846.6, 1185), base, 3, (e) => faces(e) === 'W' ? [{ type: 'open', mat: 'concrete', hex: 0xb9ab98, bay: 5, storey: 3, win: { w: 1.9, h: 2.3, sill: 0.05, in: 0.3, frame: rail, cols: 2 } }] : [{ mat: 'concrete', hex: 0xb9ab98 }], { roof: conc, parapet: { h: 0.02, hex: conc } })
@@ -638,7 +644,7 @@ function stauffer(k, rows) {
 
 // ---- Wilson Hall as rebuilt in 2024: tall brick panels over a glazed base, with a glass hall between the wings ----
 function wilson(k, rows) {
-  const id = 1484828002, base = ground(rows[id][0][1][0]), brick = 0xc98560, screen = 0xb9b2a4, dark = 0x34322f, wood = 0xb98a5c, gold = 0xd2a24c
+  const id = 1484828002, base = ground(rows[id][0][1][0]), brick = 0xbd7c58, screen = 0x857a6c, dark = 0x2c2a28, wood = 0x9b8468, gold = 0xd2a24c
   const body = [[651.4, 1198.8], [657.2, 1169.4], [680, 1173.2], [680, 1170.2], [715, 1170.2], [715, 1188], [681, 1187.8], [674.2, 1186.6], [671, 1203]], out = float(k, id, body, base, 8.8, 21.4, () => [{ mat: 'paint', hex: dark }], { roof: 0xe3dfd8, soffit: wood, parapet: { h: 0.35, w: 0.5, out: 0.3, hex: 0x3f3b38 } })
   const y0 = base + 8.8 * M, y1 = base + 21.4 * M, h = (y1 - y0) / 3
   for (const e of out) {
@@ -667,12 +673,12 @@ function wilson(k, rows) {
   }
   const low = [[654, 1196.4], [659, 1172], [682, 1175.4], [682, 1172.4], [712.6, 1172.4], [712.6, 1188.2], [680, 1185.4], [671.8, 1184.6], [669, 1200]]
   part(k, id, low, base, 8.8, () => [{ h: 4.8, type: 'curtain', col: 1.6, lines: [0.6], frame: dark, tint: 0xb9c6ca }, { h: 0.7, mat: 'paint', hex: dark }, { type: 'curtain', col: 1.4, frame: dark, tint: 0xa9bac2 }], { roof: 0xd9d3c8 })
-  for (const [x, z] of [[652.6, 1197.6], [658, 1170.6], [669.9, 1201.4], [681, 1171.2], [713.8, 1171.4], [713.8, 1187]]) k.post(x, z, elevation(x, z) - 0.2, base + 8.8 * M, 0.3, 0xcac3b7, 16)
+  for (const [x, z] of [[652.6, 1197.6], [658, 1170.6], [669.9, 1201.4], [681, 1171.2], [713.8, 1171.4], [713.8, 1187]]) k.post(x, z, elevation(x, z) - 0.2, base + 8.8 * M, 0.36, 0x6f4a38, 4)
   // Brick teaching block: smooth walls cut by full-height slits, each with one cheek folded inwards.
   for (const e of part(k, id, [[682.6, 1187.6], [711.2, 1187.6], [711.2, 1196.8], [686.2, 1196.8]], base, 6.2, () => [{ mat: 'brick', hex: brick }], { roof: 0xcfc6ba, parapet: { h: 0.3, hex: dark } }).edges) {
     if (e.n[0] < -0.5 || e.n[1] < -0.5) continue
     const n = Math.max(1, Math.round(e.l / 2.7)), w = e.l / n, top = base + 6 * M
-    for (let i = 0; i < n; i++) { const u = (i + 0.5 + (i % 2 ? -0.16 : 0.16)) * w, y = base + 0.05; k.on(e, u, (y + top) / 2, 0.015, 0.86, top - y, 0.03, dark, 'f'); k.glazed(e, u - 0.36, u + 0.12, y, top, 0.04, 0x7f939d, i); k.quad('paint', k.P(e, u + 0.12, y, 0.045), k.P(e, u + 0.42, y, 0.16), k.P(e, u + 0.3, top, 0.1), k.P(e, u + 0.12, top, 0.045), 0x9a5f45, [0, 0, 1, 1]) }
+    for (let i = 0; i < n; i++) { const u = (i + 0.5 + (i % 2 ? -0.16 : 0.16)) * w, y = base + 0.05; k.on(e, u, (y + top) / 2, 0.015, 1.05, top - y, 0.03, dark, 'f'); k.glazed(e, u - 0.36, u + 0.12, y, top, 0.04, 0x7f939d, i); k.quad('paint', k.P(e, u + 0.12, y, 0.045), k.P(e, u + 0.42, y, 0.16), k.P(e, u + 0.3, top, 0.1), k.P(e, u + 0.12, top, 0.045), 0x9a5f45, [0, 0, 1, 1]) }
   }
   // Outside stair climbing the slanted flank of the brick block to the terrace.
   const t = k.edges.find((e) => e.id === id && e.n[0] < -0.7 && Math.abs(e.mid[0] - 684.4) < 1.2)
@@ -759,7 +765,7 @@ function center(k, rows) {
 }
 
 // ---- Campus garages: open decks with real depth, so daylight shows between the floors ----
-function decks(k, id, ring, base, floors, storey, { hex, mat = 'concrete', rail = 1.15, col = 7, colHex = hex, skin }) {
+export function decks(k, id, ring, base, floors, storey, { hex, mat = 'concrete', rail = 1.15, col = 7, colHex = hex, skin }) {
   const s = storey * M, deep = 5, out = k.sides([ring])
   for (const e of out) {
     const n = Math.max(1, Math.round(e.l / (col * M)))
@@ -775,7 +781,7 @@ function decks(k, id, ring, base, floors, storey, { hex, mat = 'concrete', rail 
   k.cap([ring], base + floors * s, 0xb9b2a7); return out
 }
 // Rows of tilted solar panels on a steel frame above the top deck.
-function solar(k, x0, z0, x1, z1, y, h, steel, rowsN, axis = 'x', truss) {
+export function solar(k, x0, z0, x1, z1, y, h, steel, rowsN, axis = 'x', truss) {
   const alongX = axis === 'x', L = alongX ? z1 - z0 : x1 - x0, d = L / rowsN, mid = (x0 + x1) / 2, mz = (z0 + z1) / 2
   for (let i = 0; i < rowsN; i++) { const a = (alongX ? z0 : x0) + i * d, b = a + d * 0.82, t = y + h, r = 0.55, P = (s, o) => alongX ? [s ? x1 : x0, t + (o === a ? r : 0), o] : [o, t + (o === a ? r : 0), s ? z1 : z0]
     const q = alongX ? [P(0, b), P(1, b), P(1, a), P(0, a)] : [P(1, a), P(1, b), P(0, b), P(0, a)]

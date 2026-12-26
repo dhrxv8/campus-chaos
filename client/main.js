@@ -268,7 +268,8 @@ function receive(m) {
   if (m.t === 'quip') heard(m)
   if (m.t === 'say') bubbles.set(m.id, { text: m.text, end: performance.now() / 1000 + 4 })
   if (m.t === 'cue') cue(m.sound)
-  if (m.t === 'news' && !lesson) toast('Campus Announcements · ' + m.text)
+  // Held back during a mini game, where it would cover the shot. It stays in the news list.
+  if (m.t === 'news' && !lesson && !state?.me.match) toast('Campus Announcements · ' + m.text)
   if (['arrive', 'bucket', 'weather'].includes(m.t)) cards.add(m)
   if (m.t === 'trivia') toast(m.title + '  /  ' + m.text)
   if (m.t === 'hosted') {

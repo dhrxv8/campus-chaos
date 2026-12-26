@@ -2,7 +2,7 @@
 // Avenue, Scottsdale Road, the black freight trusses and the light rail deck on V-shaped piers.
 import { spans } from '../../geo/lake-bridges.js'
 import { Kit, frame, nearOnly } from './town-kit.js'
-const cream = 0xc9bfae, pale = 0xd8d0c2, shade = 0xaca18f, asphalt = 0x6b6764, iron = 0x37332f, dark = 0x2a2826, tube = 0x9fa6ab, white = 0xf1efe8, gold = 0xd8a838, stone = 0x9b9182, below = 0x8d939b // undersides catch warm light from the ground, so they are painted cooler
+const cream = 0xc9bfae, pale = 0xd8d0c2, shade = 0xaca18f, asphalt = 0x6b6764, iron = 0x37332f, dark = 0x2a2826, tube = 0x9fa6ab, white = 0xf1efe8, gold = 0xd8a838, stone = 0x9b9182, below = 0x74809a // undersides catch warm light from the ground, so they are painted cooler
 function walker({ points, level }) {
   const at = [0]
   for (let i = 1; i < points.length; i++) at.push(at[i - 1] + Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]))
@@ -24,8 +24,9 @@ export function build(root, { elevation, m }) {
     const run = (q, from, to, step, section, hex, under = 1) => {
       let last = null
       for (let i = 0, n = Math.max(1, Math.round((to - from) / step)); i <= n; i++) {
-        const p = w.place(from + ((to - from) * i) / n), row = section(p).map(([d, y]) => on(p, d, p.y + y))
-        if (last) for (let j = 0; j < row.length; j++) quad(q, last[j], row[j], row[(j + 1) % row.length], last[(j + 1) % row.length], row.length > 2 && j < under ? below : hex)
+        const p = w.place(from + ((to - from) * i) / n), cut = section(p), row = cut.map(([d, y]) => on(p, d, p.y + y))
+        // A flat strip is one face looking up. A second one looking down in the same place would lie in its own shadow.
+        if (last) for (let j = 0; j < row.length; j++) if (cut.length > 2 || cut[j][0] > cut[1 - j][0]) quad(q, last[j], row[j], row[(j + 1) % row.length], last[(j + 1) % row.length], row.length > 2 && j < under ? below : hex)
         last = row
       }
     }

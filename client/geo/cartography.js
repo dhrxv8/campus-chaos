@@ -1,5 +1,5 @@
 import {geo as g} from './tempe.js'
-import {Grid,contains,palmCourt} from './navigation.js'
+import {Grid,within,palmCourt} from './navigation.js'
 import {ground} from './landscape.js'
 import {plazas} from './plazas.js'
 import {raisedWays} from './lake-bridges.js'
@@ -59,11 +59,11 @@ function drawCover(c,x,y,w,h){
  }
 }
 // Topmost surveyed ground class at a point, 0 for open gravel, and whether a road or path is close.
-export function coverAt(x,y){let kind=0,order=-1;for(const f of cover.at(x,y))if(f.order>order&&contains(x,y,f.rings)){kind=f.kind;order=f.order}return kind}
+export function coverAt(x,y){let kind=0,order=-1;for(const f of cover.at(x,y))if(f.order>order&&within(x,y,f)){kind=f.kind;order=f.order}return kind}
 export function onPath(x,y,r=0){
  if(x>778&&x<827&&y>957&&y<1026){const k=coverAt(x,y);if([[r,0],[-r,0],[0,r],[0,-r]].every(([a,b])=>coverAt(x+a,y+b)===k)&&k<3&&k)return false}
  for(const f of shapes.at(x,y)){
-  if(!f.width){if(f.kind!=='park'&&contains(x,y,f.rings))return true;continue}
+  if(!f.width){if(f.kind!=='park'&&within(x,y,f))return true;continue}
   const p=f.rings[0],reach=f.width/2+r
   for(let i=1;i<p.length;i++){
    const [a,b]=p[i-1],dx=p[i][0]-a,dy=p[i][1]-b,t=Math.max(0,Math.min(1,((x-a)*dx+(y-b)*dy)/(dx*dx+dy*dy||1)))

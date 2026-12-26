@@ -18,6 +18,19 @@ export class Grid{
   }
   at(x,y){return this.cells.get(key(x,y))||empty}
 }
+// The same test for outlines with thousands of corners: only the edges that cross this height are looked at.
+export function within(x,y,f){
+ if(!f.bands){
+  f.bands=new Map()
+  for(const ring of f.rings)for(let i=0,j=ring.length-1;i<ring.length;j=i++){
+   const a=ring[i],b=ring[j]
+   if(a[1]!==b[1])for(let k=Math.floor(Math.min(a[1],b[1]));k<=Math.max(a[1],b[1]);k++){let l=f.bands.get(k);if(!l)f.bands.set(k,l=[]);l.push(a[0],a[1],b[0],b[1])}
+  }
+ }
+ const l=f.bands.get(Math.floor(y));let inside=false
+ if(l)for(let i=0;i<l.length;i+=4){const v=l[i+1],w=l[i+3];if(v>y!==w>y&&x<(l[i+2]-l[i])*(y-v)/(w-v)+l[i])inside=!inside}
+ return inside
+}
 export function contains(x,y,contours){
   let inside=false
   for(const ring of contours){

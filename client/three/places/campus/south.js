@@ -335,9 +335,12 @@ function mccord(k, rows) {
     const y0 = g + from * M, H0 = to - from, n = Math.max(1, Math.floor(e.l / M / 1.2)), b = e.l / M / n, cols = []
     for (let i = 0; i < n; i++) {
       const r = chance(e.a[0] + e.a[1] * 1.7 + i, seed), q = chance(e.a[1] + i * 3.1, seed + 2), u = (i + 0.5) * b
-      if (r < 0.58) { const tall = 3.8 + q * 2.4, v = []; for (let y = 0.8 + ((q * 7) % 1) * 2.2; y + 1.4 < H0; y += tall + 1.6 + r * 4) v.push([y, Math.min(H0 - 0.5, y + (r < 0.38 ? tall : 2.1))]); cols.push({ u, w: 0.6, v })
-        // A pale metal fin stands beside each slot, as in the photos. It is what shows from along the wall.
-        for (const [c, d] of v) k.on(e, (u + 0.36) * M, y0 + ((c + d) / 2) * M, 0.12, 0.05, (d - c) * M, 0.26, i % 3 ? 0xcfc9c2 : 0x5a5350, 'frltu') }
+      // Tall dark slots of 4 to 9 m, now and then with a small square one near the ground (photo, March 2017).
+      if (r < 0.52) { const tall = 4 + q * 5, v = []; let y = 0.8 + ((q * 7) % 1) * 3
+        if (((q * 13) % 1) < 0.35) { v.push([0.7, 1.9]); y = 3.4 + ((q * 7) % 1) * 2 }
+        for (; y + 1.6 < H0; y += tall + 1.4 + r * 3) v.push([y, Math.min(H0 - 0.5, y + tall)]); cols.push({ u, w: 0.56, v })
+        // The pale metal lining of each slot only shows from along the wall.
+        for (const [c, d] of v) k.on(e, (u + 0.32) * M, y0 + ((c + d) / 2) * M, 0.05, 0.035, (d - c) * M, 0.1, i % 4 ? 0x5a5350 : 0xb9b4ad, 'frltu') }
       else if (r > 0.66) for (const o of [-0.45, -0.15, 0.15, 0.45]) { const y = q * H0 * 0.45, h = H0 * (0.35 + q * 0.2); k.on(e, (u + o) * M, y0 + (y + h / 2) * M, 0.03, 0.09, h * M, 0.09, 0x9a5a42, 'frltu') }
     }
     pierce(k, e, y0, g + to * M, 'brick', brick, cols, slotGlass)
