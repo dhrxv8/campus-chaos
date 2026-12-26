@@ -1,5 +1,6 @@
 // Neighbours on the campus edge: Union towers, the Graduate hotel, police, Newman Center, Institute.
 import { M } from './kit.js'
+import { volume } from './south.js'
 import { elevation } from '../../../geo/navigation.js'
 const side = (e) => Math.abs(e.n[0]) > Math.abs(e.n[1]) ? (e.n[0] > 0 ? 'E' : 'W') : e.n[1] > 0 ? 'S' : 'N'
 const each = (ids, rows, fn) => { for (const id of ids) for (const row of rows[id] || []) fn(row, id) }
@@ -86,23 +87,51 @@ function newmanCenter(k, rows) {
   }
 }
 
-// Institute of Religion: grey-green metal hipped roofs over brick, read from the aerial and lidar.
+// Institute of Religion. Aerial of June 2025: a long hipped roof in blue-grey metal, lower hipped
+// pavilions at both ends and flat white wings. Street photo of 2013: brown block in fine bands, deep
+// flat eaves and tall dark windows between block piers.
 const institute = 221569491
 function religion(k, rows) {
-  each([institute], rows, (row) => k.tower(row, (e) => e.l < 2.4 ? [{ mat: 'brick', hex: 0xb9694c }] : [{ h: 1.1, mat: 'stone', hex: 0xd9ceb8 }, { type: 'open', mat: 'brick', hex: 0xb9694c, bay: 3.8, storey: 4.2, win: { w: 1.6, h: 2.3, sill: 0.7, in: 0.3, cols: 2, rows: [0.72], frame: 0xe9e4d8, sillHex: 0xe2d8c4 }, bands: { at: 'top', h: 0.45, out: 0.2, hex: 0xe2d8c4 } }],
-    { roof: 0x8fa39f, storey: 4.2, parapet: { h: 0.2, w: 0.3, out: 0.45, hex: 0x7f9590 }, plant: { mat: 'ribbed', hex: 0x8fa39f } }))
-  const y = Math.max(...k.edges.map((e) => e.y1)) - 0.6, slope = (x0, z0, x1, z1, h) => {
-    const d = Math.min(x1 - x0, z1 - z0) / 2, a = [x0 + d, y + h, (z0 + z1) / 2], b = [x1 - d, y + h, (z0 + z1) / 2], c = [[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]], roof = 0x8ba09b
-    k.quad('paint', c[3], c[2], b, a, roof); k.quad('paint', c[1], c[0], a, b, roof); k.quad('paint', c[2], c[1], b, b, 0x7e948f); k.quad('paint', c[0], c[3], a, a, 0x7e948f)
+  const id = institute, g = Math.max(...rows[id][0][1][0].map((p) => elevation(...p))), block = 0x9a8470, dark = 0x7d6a5a, metal = 0x8d9aa3, pale = 0xd8d2c6, bronze = 0x3a3430
+  const bands = { every: 0.62, h: 0.05, out: 0.02, gap: 0, hex: 0x6f5e50 }
+  const wall = { mat: 'splitblock', hex: block, louvres: bands }
+  const rect = (x0, z0, x1, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]
+  const bay = { type: 'open', mat: 'splitblock', hex: block, bay: 2.7, storey: 7.2, margin: 0.5, win: { w: 1.9, h: 5.6, sill: 0.5, in: 0.7, cols: 2, rows: [0.3, 0.72], frame: bronze, reveal: dark, tint: 0x9aa4a8 } }
+  const low = { type: 'open', mat: 'splitblock', hex: block, bay: 4.4, storey: 7, margin: 0.8, win: { w: 1.6, h: 3.4, sill: 1, in: 0.4, cols: 2, rows: [0.7], frame: bronze, reveal: dark } }
+  // Flat wings north and south, each with a tall porch in the middle.
+  for (const [r, h] of [[rect(1048, 1152.4, 1078, 1159.4), 7.6], [rect(1046.4, 1171, 1077.7, 1178.6), 7.6], [rect(1059.7, 1150.5, 1065.9, 1153), 8.4], [rect(1060.2, 1178, 1065.8, 1180.8), 8.4]])
+    for (const e of volume(k, id, r, g, 0, h, (e) => (e.l > 20 ? low : wall), { sunk: true, roof: 0xf0eee8, rim: { h: 0.5, w: 0.3, out: 0.18, hex: pale } })) { if (e.l > 20) k.on(e, e.l / 2, g + 1.1 * M, 0.05, e.l, 0.2, 0.12, dark) }
+  // Hipped halls. The eave is a broad flat metal edge.
+  const hall = (x0, z0, x1, z1, h, rise, out, side) => {
+    volume(k, id, rect(x0, z0, x1, z1), g, 0, h, side, { sunk: true, roof: metal })
+    const y = g + h * M, X0 = x0 - out, Z0 = z0 - out, X1 = x1 + out, Z1 = z1 + out, d = (Z1 - Z0) / 2, m = (Z0 + Z1) / 2, r = rise * M
+    k.box((X0 + X1) / 2, y + 0.11, m, X1 - X0, 0.26, Z1 - Z0, 0xc9c6bd)
+    const c = [[X0, y + 0.25, Z0], [X1, y + 0.25, Z0], [X1, y + 0.25, Z1], [X0, y + 0.25, Z1]], A = [X0 + d, y + r, m], B = [X1 - d, y + r, m]
+    const [p, q] = A[0] <= B[0] ? [A, B] : [[(X0 + X1) / 2, y + r, m], [(X0 + X1) / 2, y + r, m]]
+    k.quad('paint', c[3], c[2], q, p, 0x97a4ad); k.quad('paint', c[1], c[0], p, q, 0x85929b); k.quad('paint', c[2], c[1], q, q, 0xa3b0b8); k.quad('paint', c[0], c[3], p, p, 0x85929b)
+    // Standing seams.
+    for (let x = X0 + 0.8; x < X1; x += 0.8) { const t = Math.min(1, Math.min(x - X0, X1 - x) / d); for (const s of [-1, 1]) { const a = [x, y + 0.27, m + s * d], b = [x, y + 0.27 + (r - 0.25) * t, m + s * d * (1 - t)], w = 0.03; const v = [[a[0] - w, a[1] + 0.02, a[2]], [a[0] + w, a[1] + 0.02, a[2]], [b[0] + w, b[1] + 0.02, b[2]], [b[0] - w, b[1] + 0.02, b[2]]]; s > 0 ? k.quad('paint', ...v, 0x7f8c95) : k.quad('paint', v[1], v[0], v[3], v[2], 0x7f8c95) } }
   }
-  slope(1047.5, 1159.6, 1078.6, 1177.6, 2.6)
+  hall(1047.4, 1159.6, 1079.6, 1172, 9.6, 3.6, 0.7, (e) => (e.l < 20 ? wall : { ...wall, louvres: bands }))
+  hall(1079.6, 1160.8, 1087.4, 1170.8, 7, 2.5, 0.95, (e) => (side(e) === 'W' ? wall : bay))
+  hall(1037.7, 1160.8, 1047.4, 1170.8, 7, 2.5, 0.95, (e) => (side(e) === 'E' ? wall : bay))
 }
 
-// Garage beside it: buff concrete decks with cut corners, seen in the aerial with open ramps.
+// Garage beside it. Pale concrete decks between brown block piers at the corners, a block lift tower
+// on the south walk and steel stairs in the cut corners.
 const garage = 221569492
 function terrace(k, rows) {
-  each([garage], rows, (row) => k.tower(row, (e) => [{ type: 'open', mat: 'concrete', hex: 0xcdbfa6, bay: 8, storey: 3.2, margin: 0.4, win: { w: 7.2, h: 1.5, sill: 1.15, in: 1.4, bar: 0.02, frame: 0x55504a, tint: 0x24221f, reveal: 0x8d8372 } }],
-    { roof: 0xc9bea6, storey: 3.2, parapet: { h: 1, w: 0.25, hex: 0xcdbfa6 }, plant: { mat: 'brick', hex: 0xb9694c } }))
+  const block = 0x94796a, cast = 0xc6b9a6
+  each([garage], rows, (row) => k.tower(row, (e) => e.l < 6 ? [{ mat: 'splitblock', hex: block }] : [{ type: 'open', mat: 'concrete', hex: cast, bay: 8, storey: 3.2, margin: 0.4, win: { w: 7.6, h: 1.75, sill: 1.05, in: 1.4, bar: 0.02, frame: 0x55504a, tint: 0x24221f, reveal: 0x8d8372 }, bands: { at: 'base', h: 0.12, out: 0.04, hex: 0xa3917f } }],
+    { roof: 0xc2bdb4, storey: 3.2, parapet: { h: 1, w: 0.25, hex: cast }, plant: { mat: 'splitblock', hex: block } }))
+  for (const e of k.edges) if (e.id === garage && !e.level && e.l > 20) for (const u of [2.1, e.l - 2.1]) { k.on(e, u, (e.y0 + e.y1) / 2 + 0.3, 0.06, 4.2, e.y1 - e.y0 + 1.2, 0.5, block, 'frltu'); for (let y = e.y0 + 0.5; y < e.y1 + 0.8; y += 0.55) k.on(e, u, y, 0.32, 4.2, 0.05, 0.03, 0x7a6256, 'f') }
+  // Flights of steel stairs in the notched corners.
+  const g = Math.max(...rows[garage][0][1][0].map((p) => elevation(...p))), steel = 0x6f6a66
+  for (const [x, z] of [[1087.2, 1140.6], [1036.6, 1140.6]]) for (let j = 0; j < 3; j++) {
+    const y = g + j * 3.2 * M
+    for (let i = 0; i < 9; i++) k.box(x - 1.5 + i * 0.34, y + 0.1 + (i * 3.2 * M) / 9, z + (j % 2 ? 0.7 : -0.7), 0.34, 0.08, 1.1, steel)
+    k.box(x + 1.6, y + 3.2 * M, z, 0.9, 0.1, 2.8, steel); for (const s of [-1, 1]) k.box(x + s * 1.9, y + 1.6 * M, z + 1.3, 0.1, 3.2 * M, 0.1, steel)
+  }
 }
 
 // Apartment slab at Veterans Way: grey panels and a curved green-glass end with a pool deck on top.

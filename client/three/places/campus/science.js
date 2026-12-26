@@ -578,8 +578,8 @@ function biodesign(k, rows) {
 // ---- Biodesign C: three copper-clad blocks parted by dark glass, raised on leaning columns ----
 function biodesignC(k, rows) {
   const id = 561567562, row = rows[id][0], top = 19.72, brick = 0xc0694a, dark = 0x2e2d30
-  const copper = [0xb9764f, 0xa96a48, 0xc48762, 0x9c6a55, 0xa98a80, 0x8f7470, 0xb58c78, 0xc27c50]
-  const b = vol(k, id, row[1], top, { roof: 0xe6e2da, parapet: { h: 0.3, w: 0.25, out: 0.02, hex: 0x8a6a5c } })
+  const copper = [0x7a5748, 0x6e4e42, 0x856050, 0x644a42, 0x75605a, 0x685652, 0x7e655a, 0x8a5f4a]
+  const b = vol(k, id, row[1], top, { roof: 0xe6e2da, parapet: { h: 0.3, w: 0.25, out: 0.02, hex: 0x5f4a42 } })
   const y0 = b.high, g = y0 + 6.7 * M, f = (top - g) / 4.4
   const skin = (e, m0, m1, seed, [b0, b1] = [0, 0]) => {
     const l = m1 - m0, n = Math.max(1, Math.round(l / 1.45)), w = l / n, r = 9
@@ -591,12 +591,12 @@ function biodesignC(k, rows) {
       if (p < 0.24 || (j > 0 && at + c * w > b0 && at < b1)) { i++; continue }
       const u0 = (m0 + i * w + 0.25) * M, u1 = (m0 + (i + c) * w - 0.35) * M, a = g + (j + 0.32) * f
       k.hole(e, u0, u1, a, a + f * 0.72, 0.04, { in: 0.01, cols: c, frame: dark, tint: 0x8c9aa0 })
-      k.on(e, u1 + 0.03, a + f * 0.36, 0.16, 0.05, f * 0.78, 0.3, 0x8f5b43, 'frltu'); k.on(e, (u0 + u1) / 2, a + f * 0.74, 0.12, u1 - u0, 0.05, 0.2, dark, 'ftu')
+      k.on(e, u1 + 0.03, a + f * 0.36, 0.16, 0.05, f * 0.78, 0.3, 0x5e4238, 'frltu'); k.on(e, (u0 + u1) / 2, a + f * 0.74, 0.12, u1 - u0, 0.05, 0.2, dark, 'ftu')
       i += c + (pick(j, i + seed) > 0.4 ? 1 : 0)
     }
   }
   // Two-storey window with steel fins in the north fronts.
-  const big = (e, m0, m1) => { const s = part(e, m0, m1), a = g + 1.25 * f, t = g + 3.1 * f; k.zone(s, a, t, { type: 'curtain', rows: 2, col: 1.6, frame: 0x9aa0a4, tint: 0xa0b0b8 }, 0.06); screen(k, s, 0, m1 - m0, a, t, 0.35, { fins: 1.6, fin: 0.5, t: 0.1, hex: 0xb7bcbf }); for (const y of [a, t]) k.on(s, s.l / 2, y, 0.16, s.l + 0.2, 0.12, 0.35, 0x9c6348) }
+  const big = (e, m0, m1) => { const s = part(e, m0, m1), a = g + 1.25 * f, t = g + 3.1 * f; k.zone(s, a, t, { type: 'curtain', rows: 2, col: 1.6, frame: 0x9aa0a4, tint: 0xa0b0b8 }, 0.06); screen(k, s, 0, m1 - m0, a, t, 0.35, { fins: 1.6, fin: 0.5, t: 0.1, hex: 0xb7bcbf }); for (const y of [a, t]) k.on(s, s.l / 2, y, 0.16, s.l + 0.2, 0.12, 0.35, 0x6e4e42) }
   const slot = (e, m0, m1) => k.zone(part(e, m0, m1), y0, top - 0.4, { type: 'curtain', rows: 6, col: 1.2, frame: dark, tint: 0x56656a }, 0.03)
   const open = (e, m0, m1) => k.zone(part(e, m0, m1), y0, g, { type: 'arcade', mat: 'panel', hex: 0xb9bbbd, in: 4.5, lintel: 0.12, col: { every: 6.6, w: 0.95, hex: 0xe5e2dc }, soffit: 0xa9adb0, back: { col: 1.8, lines: [0.45, 0.75], frame: 0x8a9094, tint: 0x9db4b8 } })
   const base = (e, m0, m1, glass) => { block(k, e, m0, m1, y0 - 0.1, g - 1.1 * M, 0, 0.9, 'brick', brick); k.zone(part(e, m0, m1), g - 1.1 * M, g, { type: 'curtain', col: 1.6, frame: dark, tint: 0x7e8c90, storey: 99 }); if (glass) k.zone(part(e, m0 + 3, m1 - 3), y0 + 0.4, g - 2.6 * M, { type: 'curtain', col: 1.6, frame: dark, tint: 0x7e8c90, storey: 99 }, 0.9 * M + 0.03) }
@@ -782,7 +782,7 @@ function bateman(k, rows) {
 
 // ---- Psychology: brick between heavy concrete bands, splayed concrete window frames, open stairs ----
 function psychology(k, rows) {
-  const id = 29216715, row = rows[id][0], brick = 0xc88257, cast = 0xc4bdb0, dark = 0x34302e, top = 9.48
+  const id = 29216715, row = rows[id][0], brick = 0xb0805f, cast = 0xb9b0a2, dark = 0x34302e, top = 9.48
   const b = vol(k, id, row[1], top, { tiers: roofs(row, (t) => t[0] > 10), roof: 0xe2dccf, parapet: { h: 0.5, w: 0.5, out: 0.12, hex: cast }, plant: { mat: 'panel', hex: 0xd0cdc6 } }), y0 = b.high
   const g = y0 + 3.4 * M, a = g + 0.9 * M, c = a + 3 * M, d = c + 0.9 * M
   for (const e of b.edges) {
@@ -792,11 +792,11 @@ function psychology(k, rows) {
       for (const [p, q] of [[0, 1.1], [l - 1.1, l]]) k.zone(part(e, p, q), y0, top, { mat: 'brick', hex: brick })
       const s = part(e, 1.1, l - 1.1)
       for (const [p, q] of [[y0, g + 0.2], [d - 0.6, top]]) {
-        k.zone(s, p, q - 0.55, { type: 'arcade', in: 3, lintel: 0.02, hex: cast, col: { every: 99, w: 0.05 }, soffit: 0xa89a86, back: { mat: 'brick', hex: 0xc27c50, type: 'solid' } })
+        k.zone(s, p, q - 0.55, { type: 'arcade', in: 3, lintel: 0.02, hex: cast, col: { every: 99, w: 0.05 }, soffit: 0xa89a86, back: { mat: 'brick', hex: 0xa87756, type: 'solid' } })
         k.face(s, 0, s.l, q - 0.55, q, 'concrete', cast, 0.05); k.on(s, s.l / 2, q - 0.28, 0, s.l, 0.55, 0.1, cast, 'tu')
         for (let u = 0.4; u < s.l; u += 0.75) k.on(s, u, q - 0.68, -0.9, 0.12, 0.26, 1.8, 0xb7a88f, 'frlu')
       }
-      k.zone(s, g + 0.2, d - 1.15, { type: 'arcade', in: 3, lintel: 0.02, hex: cast, col: { every: 99, w: 0.05 }, soffit: 0xa89a86, back: { mat: 'brick', hex: 0xc27c50, type: 'solid' } })
+      k.zone(s, g + 0.2, d - 1.15, { type: 'arcade', in: 3, lintel: 0.02, hex: cast, col: { every: 99, w: 0.05 }, soffit: 0xa89a86, back: { mat: 'brick', hex: 0xa87756, type: 'solid' } })
       k.face(s, 0, s.l, d - 1.15, d - 0.6, 'concrete', cast, 0.05)
       for (const y of [g + 0.2, d - 0.6]) for (const h of [0.25, 0.5]) k.on(s, s.l / 2, y + h, -0.05, s.l, 0.04, 0.04, 0x4c4a48, 'fbtu')
       k.bar(s, 0.2, g + 0.2, s.l - 0.2, d - 0.6, -0.8, 0.3, 1.1, cast, 'fbtu')

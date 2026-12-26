@@ -54,6 +54,30 @@ export const plazas=[
  [1,[[811.4,1023.96],[803.4,1023.96],[803.4,1020.35],[803.91,1020.2],[804.39,1019.99],[804.85,1019.73],[805.29,1019.42],[805.68,1019.07],[806.04,1018.68],[806.35,1018.25],[806.61,1017.79],[806.83,1017.3],[806.99,1016.8],[811.4,1016.8]]],
  [1,[[813.3,1003.22],[820.4,1003.22],[820.4,1014],[813.3,1014]]],
  [1,[[813.3,1015.6],[820,1015.6],[820,1022.8],[813.3,1022.8]]]
+ // Greek Village, June 2025 aerial and November 2025 street photos: planted strips outside the walls.
+,[2,[[1257.2,1137.5],[1260.6,1137.5],[1260.6,1199.8],[1257.2,1199.8]]],
+ [2,[[1303.9,1136.8],[1346,1182.4],[1348,1180.6],[1305.9,1135]]],
+ [2,[[1256.6,1101],[1260,1101],[1259.8,1127],[1256.6,1127]]],
+ // Institute of Religion: lawns framed by hedges, and planted ground in front of the east pavilion.
+ [2,[[1080.6,1151.6],[1093.5,1151.6],[1093.5,1160.2],[1080.6,1160.2]]],
+ [1,[[1082,1152.6],[1091.6,1152.6],[1091.6,1156.6],[1082,1156.6]]],
+ [2,[[1088.4,1161.6],[1093.5,1161.6],[1093.5,1171.8],[1088.4,1171.8]]],
+ [2,[[1080.6,1173.2],[1093.5,1173.2],[1093.5,1181.4],[1080.6,1181.4]]],
+ [1,[[1083,1174.6],[1091.8,1174.6],[1091.8,1179.2],[1083,1179.2]]],
+ [2,[[1034.4,1174.6],[1044.8,1174.6],[1044.8,1181.4],[1034.4,1181.4]]],
+ [1,[[1034.6,1175.4],[1043,1175.4],[1043,1179.4],[1034.6,1179.4]]],
+ [2,[[1046,1179],[1059.6,1179],[1059.6,1182.4],[1046,1182.4]]],
+ [2,[[1066.4,1179],[1080,1179],[1080,1182.4],[1066.4,1182.4]]],
+ // Sun Devil Fitness fields: one lawn with a rounded west end, cut by a strip of four sand courts.
+ [1,[[883.4,1271],[889,1269.2],[948,1269],[1018,1268.4],[1019.4,1300],[1019.4,1352],[1016,1357.6],[1000,1359],[960,1357.6],[947,1356.4],[944,1355.2],[918,1355.6],[908,1354],[896,1349.4],[888,1345],[884,1339.6],[883.6,1333],[886,1322],[886.4,1310],[885,1298],[883,1286]]],
+ ...[[949,1271.8,954.4,1279.6],[948,1281.6,955.4,1296],[948,1298.6,955.4,1327.4],[948.4,1329.6,955.6,1344.6]].map(([a,b,c,d])=>[3,[[a,b],[c,b],[c,d],[a,d]]]),
+ // Armstrong and Ross-Blakley: walk between the halls, its round court, and the wide concrete drive off McAllister.
+ [5,[[1043,1255.6],[1055,1257.8],[1078,1257.8],[1091.4,1257],[1095.4,1250],[1097.4,1251.4],[1094.6,1262.6],[1087.6,1269.6],[1081,1276.6],[1078,1274.6],[1083.6,1265],[1084.6,1261.4],[1078,1260.4],[1070,1261],[1069.6,1264],[1066,1266.6],[1060,1266.4],[1055.6,1263.6],[1054,1260.6],[1043,1259]]],
+ // Concrete court under the shade roof of the campus store.
+ [5,[[908,1200.6],[934,1200.6],[941,1206],[941,1209.6],[911,1209.8],[908,1207]]],
+ // Fitness complex pool court.
+ [5,[[896,1396.4],[951.6,1396.4],[953,1420],[953.6,1426],[919,1426],[902,1425],[901.6,1418],[896,1412]]],
+ [5,[[906,1406.8],[943.6,1406.8],[947.4,1409.6],[947.4,1418.8],[944.6,1421.6],[906,1421.6]]]
 ]
 // The lawn area where the 2010s lidar saw trees that the 2025 photo no longer has, and the palm rows.
 export const cleared=[[791.7,957,813.4,1024],[785,957,820.3,1001]]
@@ -83,7 +107,24 @@ export const walkPalms=walkBeds.flatMap(([a,b,c,d])=>[1.1,6.9].map(k=>[(a+c)/2+M
 export const millTrees=[...[592,599,615,621,647,654,661,672.7,680,686,714,722,732.5,743.7,755.5,762.5,791,798,808.5,815,823,834,841,876,882].map((z,i)=>[445.1+(i%3)*.15,z,4.7+(i%4)*.35,2.05+(i%3)*.22,0]),
  ...[628,643,651,659.5,667,674,682,716,727.7,738,745,753,762,792.5,799,808,817,826,836].map((z,i)=>[459.1+(i%3)*.15,z,4.6+(i%4)*.35,1.95+(i%3)*.2,0]),
  ...[[443.4,589.8],[442.6,592.4],[439.4,590.2],[436.4,592],[434.6,589.6],[441.2,587]].map(([x,z],i)=>[x,z,6.4+(i%3)*.4,1.8,1,'date'])]
+// Greek Village street walls: [path, gates]. Along Rural Road the wall is already in the survey.
+const terraceWall=[[1303.4,1137.4],[1316.4,1151.4],[1331.4,1167.8],[1345.4,1183]]
+export const villageWalls=[[[[1260.9,1149.2],[1260.9,1199.9]],true],[terraceWall,true]]
+// Low walls that people walk around: [path, thickness, height, colour, cap colour].
+const bench=[.42,.28,0xded8cc,0xebe6dc]
+const tan=[.5,.55,0xb0a595,0xc0b6a6],white=[.4,.5,0xe6e0d4,0xf0ebe0]
+export const gardenWalls=[
+ // Institute of Religion: planter walls along McAllister, open at the two paths.
+ [[[1081.2,1151.4],[1093.7,1151.4],[1093.7,1160]],...tan],[[[1093.7,1161.8],[1093.7,1171.6]],...tan],[[[1093.7,1173.4],[1093.7,1181.6],[1082,1181.6]],...tan],
+ // Biodesign: the long white wall beside the walk.
+ [[[1109.8,1130],[1109.8,1146]],...white],[[[1109.8,1149],[1109.8,1165]],...white],
+ // Hassayampa: long pale benches under the mesquites, in line with the walk (street photo, 2013).
+ ...[[1080.6,1359.6],[1084,1360.4],[1080.2,1362],[1084.4,1362.6]].map(([x,z])=>[[[x,z],[x+2.6,z]],...bench]),
+]
+const strip=(path,w)=>path.slice(1).map((b,i)=>{const a=path[i],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,x=-(b[1]-a[1])/l*w/2,z=(b[0]-a[0])/l*w/2;return[[a[0]+x,a[1]+z],[b[0]+x,b[1]+z],[b[0]-x,b[1]-z],[a[0]-x,a[1]-z]]})
 const square=(x,z,w,d=w)=>[[x-w,z-d],[x+w,z-d],[x+w,z+d],[x-w,z+d]]
 const arc=([a,b])=>{const n=14,at=i=>a+(b-a)*i/n,ids=[...Array(n+1).keys()];return[...ids.map(i=>around(at(i),gammage.outer)),...ids.reverse().map(i=>around(at(i),gammage.inner))]}
 // Outlines that people cannot walk through: beds, poles, lantern posts and the brick planter.
-export const obstacles=[...walkBeds.map(([a,b,c,d])=>square((a+c)/2,(b+d)/2,(c-a)/2,(d-b)/2)),...planters.map(([a,b,c,d])=>square((a+c)/2,(b+d)/2,(c-a)/2,(d-b)/2)),...gammage.beds.map(arc),...gammage.poles.map(k=>square(...around(k,26.9),.12)),...lanterns.map(([x,z])=>square(x,z,.16)),square(802.2,959.35,4.24,2.09)]
+// Pool of the fitness complex, and its field lights: people walk around them.
+export const pool=[905.8,1406.6,947.6,1421.8],masts=[[951.4,1297.4],[951.6,1328.6],[1019.6,1303.4],[1019.6,1322.6],[1019.4,1350],[983.4,1359.6]]
+export const obstacles=[square((pool[0]+pool[2])/2,(pool[1]+pool[3])/2,(pool[2]-pool[0])/2,(pool[3]-pool[1])/2),...masts.map(([x,z])=>square(x,z,.25)),...strip(terraceWall,.5),...gardenWalls.flatMap(([p,w])=>strip(p,w+.2)),...walkBeds.map(([a,b,c,d])=>square((a+c)/2,(b+d)/2,(c-a)/2,(d-b)/2)),...planters.map(([a,b,c,d])=>square((a+c)/2,(b+d)/2,(c-a)/2,(d-b)/2)),...gammage.beds.map(arc),...gammage.poles.map(k=>square(...around(k,26.9),.12)),...lanterns.map(([x,z])=>square(x,z,.16)),square(802.2,959.35,4.24,2.09)]

@@ -12,7 +12,7 @@ import { gateway } from '../../geo/additions.js'
 export const owns = [30407982, 30407994, 30407997, 30408001, 30408013, 12347002, 256986544, 256986545, 256986546, 256986547, 338921486, 338921487, 338921488, 4799951]
 
 function hassayampa(root, m) {
-  const k = new Campus('Hassayampa', m), sand = 0xbfa47c, dark = 0x85746b, umber = 0x62524a, steel = 0xc9cdcf, iron = 0x3a3b3e
+  const k = new Campus('Hassayampa', m), sand = 0xc4b7a2, dark = 0x9a8d80, umber = 0xa8957f, steel = 0xc9cdcf, iron = 0x3a3b3e
   // Courtyard sides by outline index. Green, red, violet and yellow courts are all in the
   // architect's photos; which court has which colour is only certain for green and red.
   const courts = {
@@ -30,17 +30,17 @@ function hassayampa(root, m) {
       const hue = court(e) && !level ? c?.[1] ?? 0xbfa87c : sand
       if (e.l < 4) return [{ h: 3.7, mat: 'block', hex: dark }, { mat: 'block', hex: e.n[1] < -0.8 && hue === sand ? umber : hue }]
       if (level) return [{ ...high, hex: hue }]
-      if (id === 30408013 && e.n[1] < -0.8) return [low, { ...high, hex: 0x4c484c, win: { ...strip, tint: 0xa9c6ee } }]
+      if (id === 30408013 && e.n[1] < -0.8) return [low, { ...high, hex: 0x9c8a78, win: { ...strip, tint: 0xa9c6ee } }]
       return [id === 12347002 ? { ...low, type: 'curtain', col: 1.6, lines: [0.7], frame: 0x4b4d50 } : low, { ...high, hex: hue }]
-    }, { roof: 0xeceae4, storey: 3.4, plant: { mat: 'ribbed', hex: 0xe6e8e8 }, parapet: { h: 0.35, w: 0.35, out: 0.06, hex: 0xd6d8d8 } })
+    }, { ...(id === 12347002 && { small: 0.05, tiers: massing[geo.buildings.indexOf(row)][1].filter((t) => t[0] !== 13.1) }), roof: 0xeceae4, storey: 3.4, plant: { mat: 'ribbed', hex: 0xe6e8e8 }, parapet: { h: 0.35, w: 0.35, out: 0.06, hex: 0xd6d8d8 } })
     for (const e of k.edges) if (e.id === id && e.l > 4 && !court(e)) {
       const { m: a, n, b: w } = k.bays(e, high), y = e.y0 + (e.level ? 0 : 3.7 * M)
       // Charcoal panels in runs of two or three bays, thin raised tan strips in the rest.
       for (let i = 0; i <= n; i++) {
         const u0 = i ? a + (i - 0.5) * w + 0.6 * M : 0, u1 = i < n ? a + (i + 0.5) * w - 0.6 * M : e.l, grey = Math.sin(i * 0.95 + e.a[0] * 0.13 + e.a[1] * 0.07) > (e.n[1] < -0.8 ? -0.75 : 0.35)
-        if (id === 30408013 && e.n[1] < -0.8) k.face(e, u0, u1, y, e.y1, 'block', i % 3 ? 0x4c484c : 0x59545a, 0.03)
+        if (id === 30408013 && e.n[1] < -0.8) k.face(e, u0, u1, y, e.y1, 'block', i % 3 ? 0x8d7c6c : 0x9c8a78, 0.03)
         else if (grey) k.face(e, u0, u1, y, e.y1, 'block', umber, 0.03)
-        else if (u1 - u0 > 1) k.face(e, u0 + (u1 - u0) * 0.66, u1 - 0.04, y, e.y1, 'block', 0xab9069, 0.05)
+        else if (u1 - u0 > 1) k.face(e, u0 + (u1 - u0) * 0.66, u1 - 0.04, y, e.y1, 'block', 0xd0c5b3, 0.05)
       }
     }
   }
@@ -83,7 +83,7 @@ function barrett(root, m) {
   const drum = (e) => e.id === HON && e.i >= 7 && e.i <= 16 && !e.level, curve = (e) => e.id === HON && e.i >= 17 && e.i <= 46 && !e.level
   // Published photos: warm grey block laid in shifting tones, windows that step sideways from floor to
   // floor beside a darker vertical strip, blank end towers with inlaid patches, tall ground-floor windows.
-  const wall = 0xb5a998, mauve = 0x7b6456, light = 0xa99a86, stone = 0x9ba4b1
+  const wall = 0xc3bab0, mauve = 0x7b6456, light = 0xa99a86, stone = 0x9ba4b1
   const room = { w: 1.55, h: 1.75, sill: 0.85, in: 0.22, cols: 2, frame: 0xd9d4ca, bar: 0.07, reveal: 0x857465 }
   const rooms = { type: 'open', mat: 'block', hex: wall, bay: 3.6, storey: 3.25, shift: (i, j) => (j % 2 ? 0.13 : -0.13), win: room, }
   // Seen from Rural Road: three pale storeys, then brown ones; each storey has its own raised pier strips.
@@ -106,6 +106,7 @@ function barrett(root, m) {
     if (curve(e)) return [{ h: 3.6, type: 'curtain', col: 1.2, lines: [0.75], frame: iron }, { type: 'open', mat: 'block', hex: light, bay: 1.6, margin: 0, storey: 3.4, win: { w: 0.8, h: 2.4, sill: 0.5, in: 0.3, frame: iron, reveal: 0xa58e7b } }]
     if (striped(e)) return [e.l < 3 ? { mat: 'block', hex: mauve } : brown]
     if (e.l < 8.5) return [{ mat: 'block', hex: Math.abs(e.n[1]) > 0.8 ? stone : wall }]
+    if (e.n[1] > 0.8) return [{ ...rooms, hex: 0xc9c2b9 }]
     return [{ ...rooms, h: pale(row[0] ? { y0: 0, y1: row[2] } : e) * 3.25, hex: wall }, { ...rooms, hex: mauve }]
   }, { ...(id === 338921486 && { main: juniper }), roof: 0xe9e4dc, storey: 3.25, plant: { mat: 'block', hex: 0xd0bda6 }, parapet: { h: 0.4, w: 0.3, out: 0.03, hex: 0xb9aa98 } })
   for (const e of k.edges) {
@@ -118,7 +119,7 @@ function barrett(root, m) {
     }
     if (drum(e)) { k.pane(e, e.l / 2, e.base + 2.6, 0.03, Math.min(0.34, e.l * 0.5), 3, e.i % 2 ? 'lobby' : 'glass'); continue }
     if (e.y1 - e.y0 < 3) continue
-    const y = e.y0, low = pale({ y0: 0, y1: heights.get(e.id) }), rest = Math.max(1, Math.round((e.y1 - y - low * 3.25 * M) / (3.25 * M))), top = (e.y1 - y - low * 3.25 * M) / rest, rows = low + rest, at = (j) => (j <= low ? y + j * 3.25 * M : y + low * 3.25 * M + (j - low) * top)
+    const y = e.y0, south = e.n[1] > 0.8, low = south ? Math.max(1, Math.round((e.y1 - y) / (3.25 * M))) : pale({ y0: 0, y1: heights.get(e.id) }), rest = south ? 0 : Math.max(1, Math.round((e.y1 - y - low * 3.25 * M) / (3.25 * M))), top = rest && (e.y1 - y - low * 3.25 * M) / rest, rows = low + rest, at = (j) => (j <= low ? y + j * 3.25 * M : y + low * 3.25 * M + (j - low) * top)
     if (striped(e)) { stripes(e, e.y0); continue }
     if (e.l < 8.5) { // inlaid patches on the blank ends
       if (e.l > 3) for (let j = 0; j < rows; j++) { const u = e.l * (0.12 + 0.5 * ((j * 7 + e.i * 3) % 5) / 5), w = Math.min(1.5, e.l * 0.3); k.face(e, u, u + w, at(j) + 0.2, at(j + 1), 'block', j % 2 ? mauve : 0x8d7a68, 0.02) }
