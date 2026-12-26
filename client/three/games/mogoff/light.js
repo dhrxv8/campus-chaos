@@ -8,7 +8,9 @@ float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
 float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*noise(p);p=p*2.03+17.3;a*=.5;}return v;}
 `
+// The clamp also drops invalid pixels, which would show up as black dots.
 export const finish = `
+gl_FragColor=clamp(gl_FragColor,0.,64.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 `
@@ -73,6 +75,12 @@ export function stageLight() {
   }
   const shader = (o) => {
     const { uniforms: own, ...rest } = o
+    // Low draws straight to the screen, where layers of added light cannot pass white. Dim each one there.
+    if (o.blending === T.AdditiveBlending) rest.fragmentShader = rest.fragmentShader.replace(finish, `
+#ifdef TONE_MAPPING
+gl_FragColor.rgb*=.36;
+#endif
+${finish}`)
     const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, ...rest, uniforms: { ...uniforms, ...own } })
     made.push(m)
     return m

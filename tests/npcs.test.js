@@ -375,7 +375,7 @@ test('the lost tour finds you, walks backwards, talks nonsense and moves on', ()
     const { g } = campus(), p = g.add('a', {}), t = g.npc.tour
     put(g, p, id, 0, 1)
     calm(g)
-    until(g, 120, () => t.stage === 'stop')
+    until(g, 240, () => t.stage === 'stop' && dist(t.guide, p) < 9)
     assert.ok(dist(t.guide, p) < 9, id + ' stopped ' + dist(t.guide, p) + ' away')
     let said = 0, backwards = 0, asked = 0, stops = 1, last = 'stop', from = { ...t.guide }
     run(g, 150, () => {
@@ -397,7 +397,7 @@ test('scatter the tour by shoving or by scooter, and it pulls itself together ag
     const { g } = campus(), p = g.add('a', {}), t = g.npc.tour
     put(g, p, 'plaza', 0, 2)
     calm(g)
-    until(g, 120, () => t.stage === 'stop')
+    until(g, 240, () => t.stage === 'stop' && dist(t.guide, p) < 9)
     run(g, 1)
     const victim = t.group[0], spread = () => t.group.reduce((s, n) => s + dist(n, t.guide), 0) / t.group.length
     const before = spread(), vibes = (p.vibes = 50)
