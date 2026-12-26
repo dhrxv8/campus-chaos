@@ -323,7 +323,7 @@ function coor(k, rows) {
 
 // ---- Fulton Center: brick grid, sheer glass to the south, and a wide floating roof ----
 function fulton(k, rows) {
-  const id = 18100432, ring = rows[id][0][1][0], base = ground(ring), brick = 0xd08662, frame = 0x4f7672, sea = 0xa5d2cc, metal = 0xc9c8c3, top = 26.2
+  const id = 18100432, ring = rows[id][0][1][0], base = ground(ring), brick = 0xd08662, frame = 0x4f7672, sea = 0xa5d2cc, metal = 0xc9c8c3, top = 25.4
   const plan = fultonWalls, sq = { w: 2.5, h: 2.2, sill: 0.95, in: 0.3, cols: 2, rows: [0.68], frame, tint: sea, reveal: 0xa9654a }
   part(k, id, plan, base, top, (e) => {
     const notch = (e.mid[0] < 770 && e.mid[1] > 926) && faces(e) !== 'S' || (faces(e) === 'S' && e.l < 20)
@@ -803,10 +803,25 @@ function garages(k, rows) {
     solar(k, 574, 1037, 590, 1097, b + 10.4 * M, 2.2, 0x9da0a0, 12) }
   { // Packard Drive South: grey steel behind woven mesh, a red stair tower and a raw concrete one.
     const id = 28740179, b = ground(R(id)), grey = 0xa7a8a6, ring = rect(1085.2, 661.5, 1131.4, 737); decks(k, id, ring, b, 5, 3.4, { hex: grey, mat: 0, rail: 0.5, colHex: 0x7b8387 })
-    for (const e of k.edges.filter((e) => e.id === id)) { const n = Math.round(e.l / 5); for (let i = 0; i <= n; i++) k.on(e, (i * e.l) / n, b + 9 * M, 0.4, 0.22, 18 * M, 0.22, 0x737c80); for (let j = 1; j <= 5; j++) { k.on(e, e.l / 2, b + j * 3.4 * M, 0.4, e.l, 0.14, 0.14, 0x737c80); for (let q = 1; q < 9; q++) k.on(e, e.l / 2, b + (j - 1 + q / 9) * 3.4 * M, 0.38, e.l, 0.05, 0.02, 0x9b958c, 'fb') } }
+    for (const e of k.edges.filter((e) => e.id === id)) { const n = Math.round(e.l / 5); for (let i = 0; i <= n; i++) k.on(e, (i * e.l) / n, b + 9 * M, 0.4, 0.22, 18 * M, 0.22, 0x737c80); for (let j = 1; j <= 5; j++) { k.on(e, e.l / 2, b + j * 3.4 * M, 0.4, e.l, 0.14, 0.14, 0x737c80); 
+      // Louvred grey panels fill each floor, with a dark joint between them; the way in is open on the south side.
+      const lo = b + (j - 1) * 3.4 * M + (j === 1 ? 0.1 : 0.35), hi = b + j * 3.4 * M - 0.12, open = faces(e) === 'S' && j === 1
+      for (const [p, q] of open ? [[0, 1110.2 - 1085.2], [1125.5 - 1085.2, e.l]] : [[0, e.l]]) { k.face(e, p, q, lo, hi, 'ribbed', j === 1 ? 0x8f8e8b : 0xaeadaa, 0.36); for (let y = lo + 0.2; y < hi; y += 0.21) k.on(e, (p + q) / 2, y, 0.365, q - p, 0.035, 0.01, 0x77777a, 'f'); for (let u = p + 1.05; u < q; u += 1.05) k.on(e, u, (lo + hi) / 2, 0.37, 0.05, hi - lo, 0.02, 0x4e5254, 'f') } } }
     solar(k, 1086, 662, 1131, 735, b + 17 * M, 1.7, 0x7b8387, 5, 'z')
     part(k, id, rect(1090.6, 736.2, 1095, 741), b, 23.4, () => [{ mat: 'panel', hex: 0xb9614c }], { roof: 0xb9614c, parapet: { h: 0.05, hex: 0xb9614c } })
     part(k, id, rect(1086.4, 736.6, 1090.7, 740.8), b, 20, () => [{ type: 'open', mat: 'concrete', hex: 0xb7b3ab, count: 2, storey: 3.6, win: { w: 0.9, h: 1.3, sill: 1.2, in: 0.4, frame: 0x55565a, tint: 0x6d7478 }, skip: (i, j) => (i * 3 + j) % 3 === 1 }], { roof: 0xb7b3ab, parapet: { h: 0.3, hex: 0xb7b3ab } }) }
+  { // Tyler Street, photo of October 2025: cream decks, brick below and toward the south end, a white steel frame
+    // holding 24 rows of panels over the whole roof, and open stairs outside the walls.
+    const id = 29736099, b = ground(R(id)), cream = 0xe8dfd0, brick = 0xb0654a, white = 0xe9e7e2
+    for (const e of decks(k, id, R(id), b, 3, 2.95, { hex: cream })) {
+      if (e.l < 8) continue
+      k.face(e, 0, e.l, b - 0.4, b + 0.75, 'brick', brick, 0.02)
+      if (faces(e) !== 'W') continue
+      const u = (z) => (z - e.a[1]) * e.t[1], [p, q] = [u(1038.6), u(1050.6)].map((v) => Math.min(e.l, Math.max(0, v))).sort((x, y) => x - y)
+      for (let j = 1; j <= 3; j++) k.face(e, p, q, b + j * 2.95 * M - 0.25, b + (j * 2.95 + 1) * M, 'brick', brick, 0.03)
+    }
+    solar(k, 1109.6, 1011, 1162.8, 1050.6, b + 8.85 * M, 2.5, white, 24, 'x', true)
+    for (const [x0, z0, x1, z1] of [[1112.6, 1007.6, 1117.6, 1010.9], [1113, 1050.7, 1117.8, 1053.6], [1141.6, 1050.5, 1146, 1053.6]]) part(k, id, rect(x0, z0, x1, z1), b, 11.4, () => [{ type: 'open', mat: 'concrete', hex: cream, count: 1, storey: 2.95, win: { w: 1.9, h: 1.5, sill: 1.1, in: 0.5, frame: 0x6a645c, tint: 0x4d4843 } }], { roof: cream, parapet: { h: 0.2, hex: cream } }) }
   { // Mill Avenue: rust blade screens north and south, a bare concrete frame east, brick at the corners.
     const id = 1327767000, b = ground(R(id)), conc = 0xc3bdb3, tan = 0xc79a78, rust = [0x9c5a40, 0x864a35, 0xb06a4b], ring = R(id), top = 18.6
     for (const e of decks(k, id, ring, b, 6, 3.1, { hex: conc, col: 5 })) {
@@ -848,5 +863,5 @@ export const buildings = [
   { ids: [1123220741], name: 'University Gateway', match: 'approximate', refs: ['https://news.asu.edu/20250114-university-news-new-facilities-focus-enhancing-university-experience'], build: gateway },
   { ids: [30406737], name: 'Piper Writers House', match: 'matched', refs: ["https://commons.wikimedia.org/wiki/Category:Virginia_G._Piper_Writers_House"], build: piper },
   { ids: [30421471, 257009013], name: 'University Center', match: 'matched', refs: ['https://commons.wikimedia.org/wiki/Category:University_Center_(Arizona_State_University)'], build: center },
-  { ids: [30407351, 28822327, 28740179, 30420080, 1327767000], name: 'Campus garages', match: 'matched', refs: ['https://azbigmedia.com/real-estate/mccarthy-completes-mill-avenue-parking-structure-for-asu/', 'https://commons.wikimedia.org/wiki/Category:Parking_garages_at_Arizona_State_University_Tempe_campus'], build: garages },
+  { ids: [30407351, 28822327, 28740179, 29736099, 30420080, 1327767000], name: 'Campus garages', match: 'matched', refs: ['https://azbigmedia.com/real-estate/mccarthy-completes-mill-avenue-parking-structure-for-asu/', 'https://commons.wikimedia.org/wiki/Category:Parking_garages_at_Arizona_State_University_Tempe_campus'], build: garages },
 ]

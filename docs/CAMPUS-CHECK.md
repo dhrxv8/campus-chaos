@@ -1,7 +1,7 @@
 # Campus check, building by building
 
 Each named building in the map against recent photos. Street photos were only looked at. Positions and roofs were
-compared with the public-domain aerial photo of June 2025. 330 buildings: 63 matching, 22 needing work, 245 still to check.
+compared with the public-domain aerial photo of June 2025. 330 buildings: 74 matching, 23 needing work, 233 still to check.
 
 ## 1 Rural Road and Greek Village
 
@@ -13,7 +13,7 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 63 mat
 | Campus Children's Center | to check |  |  |
 | Canvas | to check |  |  |
 | Choice Auto Repair | to check |  |  |
-| Combined Heat & Power Facility | to check |  |  |
+| Combined Heat & Power Facility | matching | Oct 2025 | East side not seen |
 | Devereux Golf Office | to check |  |  |
 | Dutch Bros. Coffee | to check |  |  |
 | Elias-Rodriguez House | to check |  |  |
@@ -27,7 +27,7 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 63 mat
 | Nine20 Tempe | to check |  |  |
 | Rural Road Parking Structure | matching | Oct 2025 |  |
 | The Wedge | to check |  |  |
-| Tyler Street Parking Structure | to check |  |  |
+| Tyler Street Parking Structure | matching | Oct 2025 | West side |
 | Vertex Apartments | to check |  |  |
 | Verve Tempe | to check |  |  |
 
@@ -110,10 +110,10 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 63 mat
 | Engineering Center D-Wing | to check |  |  |
 | Engineering Center E-Wing | to check |  |  |
 | Engineering Center F-Wing | to check |  |  |
-| Engineering Center G-Wing | to check |  |  |
-| Engineering Research Center | to check |  |  |
+| Engineering Center G-Wing | matching | Mar 2017 | North side |
+| Engineering Research Center | matching | Apr 2025 | East side |
 | Institute of Religion - The Church of Jesus Christ of Latter-day Saints | matching | Apr 2013 | No newer sharp photo |
-| Interdisciplinary Science and Technology Building (ISTB) 1 | to check |  |  |
+| Interdisciplinary Science and Technology Building (ISTB) 1 | needs work | Apr 2025 | Only the south-east corner checked |
 | Noble Science and Engineering Library | matching | Apr 2025 |  |
 | Physical Education East | needs work | undated, blurry | No sharp photo of any side |
 | Psychology Building | matching | undated, blurry | Stair towers |
@@ -124,7 +124,7 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 63 mat
 | The Crêpe Club | to check |  |  |
 | University Lutheran Church | to check |  |  |
 | Villas @ Vista Del Sol | to check |  |  |
-| Wexler Hall | to check |  |  |
+| Wexler Hall | matching | Mar 2017 | North side |
 
 ## 4 Science and engineering, east of Palm Walk
 
@@ -139,7 +139,7 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 63 mat
 | Flower Child | to check |  |  |
 | Goldwater Center | matching | Mar 2017 and Apr 2025 | West side |
 | Houston TX Hot Chicken | to check |  |  |
-| Interdisciplinary Science and Technology Building (ISTB) 2 | to check |  |  |
+| Interdisciplinary Science and Technology Building (ISTB) 2 | matching | Oct 2025 | West end assumed to mirror the east |
 | Interdisciplinary Science and Technology Building (ISTB) 5 | matching | Apr 2025 | Real door not found |
 | Manzanita Hall | matching | Oct 2025 | North side |
 | McAlister's Deli | to check |  |  |
@@ -154,7 +154,7 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 63 mat
 | Physical Science F Wing | matching | Apr 2025 |  |
 | Physical Science G Wing | to check |  |  |
 | Physical Science H Wing | to check |  |  |
-| Psychology North | to check |  |  |
+| Psychology North | matching | Mar 2017 | North stair placed from the air |
 | Raising Cane's | to check |  |  |
 | San Pablo Hall | to check |  |  |
 | San Pablo Residence Hall | matching | Apr 2013 | North and west sides |
@@ -167,8 +167,8 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 63 mat
 | University Center C | to check |  |  |
 | Urban Systems Engineering | to check |  |  |
 | Vero | to check |  |  |
-| Walton Center for Planetary Health | to check |  |  |
-| Wexler Hall | to check |  |  |
+| Walton Center for Planetary Health | matching | Oct and Nov 2025 | Railway side not seen from the street |
+| Wexler Hall | matching | Mar 2017 | North side |
 
 ## 5 Stadium district and Tooker
 
@@ -179,7 +179,7 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 63 mat
 | Aloft Tempe | to check |  |  |
 | Aura Watermark | to check |  |  |
 | BBTS | to check |  |  |
-| Desert Financial Arena | to check |  |  |
+| Desert Financial Arena | matching | Apr 2025 east, Apr 2013 south | South steps and planter walls missing |
 | Golf Performance Center | to check |  |  |
 | Holiday Inn Express & Suites Phoenix-Tempe | to check |  |  |
 | Hundred Mile Brewing Company | to check |  |  |
@@ -195,7 +195,7 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 63 mat
 | North Italia | to check |  |  |
 | North Locker | needs work | aerial Jun 2025 | No street photo shows it |
 | North Shore | to check |  |  |
-| Packard South Parking Structure | to check |  |  |
+| Packard South Parking Structure | matching | Mar 2018 | South side |
 | RPF | to check |  |  |
 | Starbucks | to check |  |  |
 | Sun Devil Sports Performance | needs work | aerial Jun 2025 | Walls hidden behind hedges |

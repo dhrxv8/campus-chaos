@@ -452,8 +452,9 @@ function creativity(k, rows) {
     : e.i === 8 || e.i === 2 ? { type: 'curtain', col: 1.6, storey: 4.2, frame: 0x44606a, spandrel: { h: 0.9, hex: 0x7f948f } }
     : e.i === 5 ? [arch, ...floors(3.3, { skip: (i, j, n) => Math.abs(i - (n - 1) / 2) < 1.1 })] : e.i === 11 ? [arch, ...floors(3.3)] : [{ h: 5, mat: 'block', hex: block }, ...floors(3)]), { sunk: true, roof: 0xcdb99f, rim: { h: 2.2, hex: brick, w: 0.35 } })
   for (const e of w) { k.on(e, e.l / 2, g + 19.25 * M, 0, e.l + 0.2, 0.1, 0.4, 0xb98468, 'fbrltu'); if (e.l > 5 && e.i !== 8 && e.i !== 2) k.on(e, e.l / 2, g + 16.9 * M, 0.02, e.l, 0.5, 0.05, dark, 'ftu') }
-  volume(k, id, [[887, 1227.2], [905, 1227.2], [905, 1236], [887, 1236]], g, 17, 23.3, () => ({ mat: 'panel', hex: 0xc9b9a6 }), { level: 1, roof: 0xb9b3a8 })
-  volume(k, id, [[890, 1229.3], [901.9, 1229.3], [901.9, 1233.5], [890, 1233.5]], g, 23.3, 25, () => ({ mat: 'panel', hex: 0xb9b5ac }), { level: 1 })
+  k.cap([shape], g + 19 * M, 0xcdb99f)
+  volume(k, id, [[882.6, 1224.6], [907.6, 1224.6], [907.6, 1237], [882.6, 1237]], g, 17, 23.1, () => ({ mat: 'panel', hex: 0xc9b9a6 }), { level: 1, roof: 0xb9b3a8 })
+  volume(k, id, [[888, 1228], [901.9, 1228], [901.9, 1234], [888, 1234]], g, 23.1, 24.9, () => ({ mat: 'panel', hex: 0xb9b5ac }), { level: 1 })
   // Balcony whose edge is a shallow arc, wide floors tapering back to the wall at both ends.
   const bow = (e, u, half, depth, y, { rail = true, face = 0.42 } = {}) => {
     const N = 14, at = (t) => [u - half + (2 * half * t) / N, depth * Math.sin((Math.PI * t) / N) ** 0.8]
@@ -578,6 +579,7 @@ function rossBlakley(k, rows) {
   const strip = { h: 3.9, type: 'open', mat: 'render', hex: wall, bay: 12, win: { w: 9.5, h: 1.05, sill: 1.6, in: 0.6, cols: 5, frame: dark, reveal: 0xa58e82, tint: glass } }
   const long = (e) => [{ h: 4.6, type: 'open', mat: 'render', hex: wall, storey: 4.6, bay: 9, win: { w: 3.4, h: 2.6, sill: 0.4, in: 0.7, cols: 3, frame: dark, reveal: 0xa58e82, tint: glass } }, sq(3, 0), strip, sq(4, 1), { mat: 'render', hex: wall }]
   const S = volume(k, id, slab, g, 0, 19.4, (e) => (e.l > 20 ? long(e) : { mat: 'render', hex: wall }), { sunk: true, roof: 0xe9e5dc })
+  k.cap([slab], g + 21.75 * M, 0xe9e5dc) // the roof is level with the walls in the laser survey
   for (const e of S) {
     if (e.l < 6) continue
     if (e.l > 20) { k.face(e, 0, e.l, e.y1, g + 21.8 * M, 'render', wall); k.on(e, e.l / 2, g + 21.8 * M, -0.12, e.l, 0.1, 0.3, joint, 'fbtu'); for (const h of [4.7, 12.4, 19.3]) k.on(e, e.l / 2, g + h * M, 0.01, e.l, 0.03, 0.02, joint, 'f'); continue }

@@ -82,6 +82,11 @@ export const furniture = [
   [611.8, 990.3, 612.8, 991.3], [615.6, 990.3, 616.6, 991.3], [611.8, 1000.8, 612.8, 1001.8], [615.6, 1000.8, 616.6, 1001.8],
 ]
 for (const [a, b, c, d] of furniture) geo.solids.push([[[a, b], [c, b], [c, d], [a, d]]])
+// The concrete fins that carry the covered walk around Desert Financial Arena, 24 in all.
+for (let i = 0; i < 24; i++) {
+  const t = ((i * 4 + 2) * Math.PI) / 48, c = Math.cos(t), n = Math.sin(t), at = (d, k) => [975.93 + (35.3 + d) * c - n * k, 768.845 + (29.395 + d) * n + c * k]
+  geo.solids.push([[at(0.6, -0.28), at(3.1, -0.28), at(3.1, 0.28), at(0.6, 0.28)]])
+}
 // The design bridge is one floor up, so people walk under it. OSM joins it to the halls on both
 // sides, so that joined wall is split into the two halls.
 {

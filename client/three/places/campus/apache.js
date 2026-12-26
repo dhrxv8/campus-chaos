@@ -82,34 +82,40 @@ function carmin(k, rows) {
   }
 }
 
-// Sonora Center and its annex. Street photo, June 2024: one storey of dusty pink block, small white framed
-// windows and wide eaves. The roofs follow the June 2025 aerial: gabled wings of pale grey tile around two
-// courts, joined by two eight-sided pavilions with a white skylight box on top.
+// Sonora Center and its annex. Street photo, June 2024: dusty pink block, small white framed windows and wide
+// eaves under pale grey tile. Its wings step up from one floor in the west to five in the east around an eight-sided
+// hall with a white skylight box. Lines from the June 2025 aerial, ridge heights from the laser survey.
 const sonora = [30408176, 958965010]
-const wings = { // ends of each ridge and the width across it
-  30408176: [[1165.5, 1594.1, 1194, 1594.1, 6.6, 1198.0], [1166.8, 1595.6, 1166.8, 1609, 11], [1166.5, 1606.5, 1174.5, 1613.6, 7.2], [1194, 1593.6, 1194, 1610.5, 7.6], [1193.8, 1607.5, 1203.4, 1618.4, 9.2], [1203.4, 1615.5, 1203.4, 1638, 7.6], [1199.5, 1642, 1184, 1657.6, 8.4], [1187.4, 1661.3, 1164.6, 1661.3, 7.4], [1166.4, 1661.3, 1153.5, 1648, 9.6], [1153.5, 1650.4, 1153.5, 1639, 7.4], [1153.7, 1640.8, 1164.8, 1626, 6.6]],
-  958965010: [[1138, 1585.6, 1160, 1585.6, 6]],
+const wings = { // ends of each ridge, the width across it and its height
+  30408176: [[1166.8, 1596, 1166.8, 1610, 10.7, 5.9], [1167.6, 1611.9, 1173, 1617.2, 8, 5.3], [1173.4, 1598.3, 1196, 1598.3, 7.2, 8.5], [1193.4, 1597, 1193.4, 1612, 7.6, 8.5], [1193.4, 1613.6, 1193.4, 1618, 7.6, 10.3],
+    [1194.3, 1619.9, 1197.4, 1623.2, 7.4, 10.3], [1199, 1624.8, 1202.2, 1628.1, 7.4, 12.05], [1203.2, 1629.6, 1203.2, 1648.8, 7.2, 12.05], [1195.4, 1659.8, 1192.6, 1662.6, 7.3, 12.05], [1190.9, 1664.3, 1184.6, 1670.6, 7.3, 10.3], [1183.4, 1672, 1183.4, 1680.8, 7.1, 10.3],
+    [1181, 1678.2, 1176.2, 1678.2, 7.5, 10.3], [1174, 1678.2, 1168, 1678.2, 7.5, 8.5], [1165.8, 1677.5, 1164.2, 1675.9, 7.9, 8.5], [1162.6, 1674.3, 1154.5, 1666.2, 7.9, 6.75], [1153.4, 1664.6, 1153.4, 1661.2, 7.3, 6.75], [1153.4, 1658.8, 1153.4, 1654, 7.3, 4.9], [1154.3, 1652.1, 1163.4, 1642.4, 7.4, 4.8]],
+  958965010: [[1139, 1585.6, 1148.8, 1585.6, 6, 6.1], [1151.2, 1585.4, 1158.6, 1585.4, 5, 5]],
 }
-const pavilions = [[1174.2, 1613, 4.6], [1200, 1641.5, 5.7]]
 function sonoraCenter(k, rows) {
   const wall = 0xd6bcaa, tile = 0x9e968b, trim = 0xe6dfd4, flat = [0, 0, 1, 1]
   each(sonora, rows, (row, id) => {
-    const eave = Math.max(...row[1][0].map((p) => elevation(...p))) + 2.25
-    k.tower(row, (e) => [{ bare: true, ...(e.l < 2.2 ? { mat: 'block', hex: wall } : { type: 'open', mat: 'block', hex: wall, bay: 4.2, rows: 1, margin: 0.8, win: { w: 1.5, h: 1.4, sill: 1.05, in: 0.12, cols: 2, rows: [0.5], frame: 0xf0ece4, reveal: trim } }) }], { main: eave, tiers: [], roof: tile, plinth: 0xa59080 })
-    wings[id].forEach(([ax, az, bx, bz, w], i) => {
-      const l = Math.hypot(bx - ax, bz - az), t = [(bx - ax) / l, (bz - az) / l], D = w / 2 + 0.5, y = eave - 0.12 + (i % 4) * 0.012, rise = D * 0.4
-      const P = (u, h, v) => [ax + t[0] * u - t[1] * v, y + h, az + t[1] * u + t[0] * v], a = -0.5, b = l + 0.5
+    const base = Math.max(...row[1][0].map((p) => elevation(...p)))
+    wings[id].forEach(([ax, az, bx, bz, w, ridge], i) => {
+      const l = Math.hypot(bx - ax, bz - az), t = [(bx - ax) / l, (bz - az) / l], D = w / 2 + 0.4, rise = D * 0.38, y = ridge - rise + (i % 4) * 0.012, a = -1.3, b = l + 1.3
+      const P = (u, h, v) => [ax + t[0] * u - t[1] * v, y + h, az + t[1] * u + t[0] * v], q = (u, v) => { const p = P(u, 0, v); return [p[0], p[2]] }, rowsN = Math.max(1, Math.round((y - base - 0.4) / 1.77))
+      k.tower([id, [[q(a, -w / 2), q(b, -w / 2), q(b, w / 2), q(a, w / 2)]], ...row.slice(2)], (e) => [{ bare: true, ...(e.l < 2.2 ? { mat: 'block', hex: wall } : { type: 'open', mat: 'block', hex: wall, bay: 4.2, rows: rowsN, margin: 0.8, win: { w: 1.5, h: 1.3, sill: 1, in: 0.12, cols: 2, rows: [0.5], frame: 0xf0ece4, reveal: trim } }) }], { main: y, tiers: [], roof: tile, plinth: 0xa59080 })
       k.quad('paint', P(a, 0, D), P(b, 0, D), P(b, rise, 0), P(a, rise, 0), tile, flat); k.quad('paint', P(b, 0, -D), P(a, 0, -D), P(a, rise, 0), P(b, rise, 0), tile, flat, 0.95)
       for (const v of [D, -D]) { const s = Math.sign(v), q = [P(a, -0.17, v), P(b, -0.17, v), P(b, 0, v), P(a, 0, v)]; k.quad('paint', ...(s > 0 ? q : q.reverse()), trim, flat) }
       k.quad('paint', P(a, -0.17, -D), P(b, -0.17, -D), P(b, -0.17, D), P(a, -0.17, D), trim, flat, 0.8)
       k.quad('paint', P(a, 0, -D), P(a, 0, D), P(a, rise, 0), P(a, rise, 0), wall, flat); k.quad('paint', P(b, 0, D), P(b, 0, -D), P(b, rise, 0), P(b, rise, 0), wall, flat)
-      // Courses of tile read as fine lines down the slope, and the small white vents along the ridge.
-      for (let u = 4; u < l - 2; u += 8) k.box(...P(u, rise + 0.1, 0), 0.7, 0.5, 0.55, 0xf1eee8, Math.atan2(-t[1], t[0]))
+      // The small white vents along the ridge.
+      for (let u = 2; u < l; u += 8) k.box(...P(u, rise + 0.1, 0), 0.7, 0.5, 0.55, 0xf1eee8, Math.atan2(-t[1], t[0]))
     })
-    if (id === sonora[0]) for (const [x, z, r] of pavilions) {
-      k.lathe(x, z, [[r, eave - 0.3], [r, eave + 0.1], [1.7, eave + 2.3]], tile, 8, Math.PI / 8)
-      k.box(x, eave + 2.6, z, 2.7, 1.5, 2.7, 0xefece6, Math.PI / 5); k.lathe(x, z, [[1.9, eave + 3.35], [0, eave + 4.1]], 0x7f8b90, 4, Math.PI / 5)
-    }
+    if (id !== sonora[0]) return
+    const [x, z, r, eave] = [1198.8, 1655.1, 6.3, 13], ring = Array.from({ length: 8 }, (_, i) => { const a = ((i + 0.5) * Math.PI) / 4; return [x + (r - 0.3) * Math.cos(a), z + (r - 0.3) * Math.sin(a)] })
+    k.tower([id, [ring], ...row.slice(2)], () => [{ bare: true, type: 'open', mat: 'block', hex: wall, bay: 2.6, rows: 6, margin: 0.5, win: { w: 1.4, h: 1.3, sill: 1, in: 0.12, cols: 2, rows: [0.5], frame: 0xf0ece4, reveal: trim } }], { main: eave, tiers: [], roof: tile, plinth: 0xa59080 })
+    k.lathe(x, z, [[r + 0.3, eave - 0.15], [r + 0.3, eave + 0.05], [2, eave + 2.4]], tile, 8, Math.PI / 8)
+    k.box(x, eave + 3.4, z, 3.4, 2.4, 3.4, 0xefece6, Math.PI / 4); k.lathe(x, z, [[2.4, eave + 4.6], [0, eave + 5.2]], 0x7f8b90, 4, 0)
+    // White skylight on the small pavilion at the west gate, and the low roofed walk that closes the court.
+    k.box(1174, 6.6, 1619.4, 2.6, 1.5, 2.6, 0xefece6); k.lathe(1174, 1619.4, [[1.9, 7.35], [0, 8]], 0x7f8b90, 4, Math.PI / 4)
+    k.box(1164.1, 3.6, 1634.8, 1.9, 0.24, 12, tile); k.box(1166, 3.6, 1626.8, 1.9, 0.24, 5.6, tile, -0.7)
+    for (let i = 0; i < 6; i++) k.box(1163.4, (base + 3.6) / 2, 1629.6 + i * 2.2, 0.35, 3.6 - base, 0.35, wall)
   })
 }
 export const buildings = [

@@ -16,6 +16,7 @@ function walker({ points, level }) {
 }
 export function build(root, { elevation, m }) {
   const k = new Kit(root, m, 'Lake bridges'), fine = new Kit(root, m, 'Lake bridge detail')
+  const flat = new Kit(root, m, 'Lake bridge roads') // takes shadows and casts none, or low sun stripes it
   const quad = (q, a, b, c, d, hex) => q.quad('roof', a, b, c, d, hex)
   const floor = Math.max(elevation(360, 155), elevation(240, 150)) // lake bed
   for (const span of spans) {
@@ -39,16 +40,16 @@ export function build(root, { elevation, m }) {
       quad(q, ...hi, hex); quad(q, ...lo, hex)
     }
     if (span.road) {
-      beam(k, 0, w.length, 0, H * 2, -0.38, -0.04, cream)
-      run(k, 0, w.length, 2, () => [[-H + 1.1, 0], [H - 1.1, 0]], asphalt)
+      beam(k, 0, w.length, 0, H * 2, -0.38, -0.3, cream)
+      run(flat, 0, w.length, 2, () => [[-H + 1.1, 0], [H - 1.1, 0]], asphalt)
       for (const s of [-1, 1]) {
         beam(k, 0, w.length, s * (H - 0.65), 0.9, -0.05, 0.09, pale)
         beam(k, 0, w.length, s * (H + 0.02), 0.34, -0.42, 0.2, pale); beam(k, 0, w.length, s * H, 0.22, 0.6, 0.72, pale)
-        run(k, 0, w.length, 3, () => [[s * (H - 1.35), 0.012], [s * (H - 1.42), 0.012]], white)
+        run(flat, 0, w.length, 3, () => [[s * (H - 1.35), 0.012], [s * (H - 1.42), 0.012]], white)
         for (let u = 0.25; u < w.length; u += 0.5) { const p = w.place(u); fine.box('solid', frame(...on(p, s * H, p.y + 0.2), p.t[1], -p.t[0]), 0, 0, 0, 0.2, 0.4, 0.14, pale, { back: true }) }
       }
       const lanes = span.id === 'scottsdale' ? [-3.9, 0, 3.9] : [0]
-      for (const d of lanes) for (let u = 1; u < w.length - 3; u += d || lanes.length === 1 ? 7.5 : 2) run(k, u, u + (d || lanes.length === 1 ? 1.9 : 2), 2, () => [[d - 0.05, 0.012], [d + 0.05, 0.012]], d || lanes.length === 1 ? white : gold)
+      for (const d of lanes) for (let u = 1; u < w.length - 3; u += d || lanes.length === 1 ? 7.5 : 2) run(flat, u, u + (d || lanes.length === 1 ? 1.9 : 2), 2, () => [[d - 0.05, 0.012], [d + 0.05, 0.012]], d || lanes.length === 1 ? white : gold)
     }
     if (span.kind === 'arch') {
       const spring = floor + 1.1, piers = span.piers
@@ -134,6 +135,7 @@ export function build(root, { elevation, m }) {
     }
   }
   k.flush()
+  flat.flush([])
   const near = nearOnly(fine.flush(), 240)
   return (t, day, x, z) => near(x, z)
 }

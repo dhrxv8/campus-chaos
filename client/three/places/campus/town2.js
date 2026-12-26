@@ -1,5 +1,6 @@
 // More university buildings and high-rises on the edge: ISTB 10, lecture hall, power plant, towers.
 import { M } from './kit.js'
+import { solar } from './arts.js'
 import { elevation } from '../../../geo/navigation.js'
 const wiki = 'https://commons.wikimedia.org/wiki/File:'
 const each = (ids, rows, fn) => { for (const id of ids) for (const row of rows[id] || []) fn(row, id) }
@@ -54,16 +55,30 @@ function lectureHall(k, rows) {
 // dark recessed foot.
 const power = 591451205
 function powerPlant(k, rows) {
-  const silver = 0xc6c4c4
-  each([power], rows, (row) => k.tower(row, (e, level) => level ? [{ mat: 'ribbed', hex: 0xdcdcda }] : [{ h: 2.2, mat: 'concrete', hex: 0x6f6a66 }, { mat: 'panel', hex: silver }], { roof: 0xd6d3cc, parapet: { h: 2, w: 0.1, out: -0.2, hex: 0xe2e2df }, plant: { mat: 'ribbed', hex: 0xb5b7b8 } }))
-  for (const e of k.edges) if (e.id === power && !e.level && e.l > 4) {
-    const n = Math.round(e.l / 1.5), b = e.l / n, y0 = e.y0 + 2.2 * M, y1 = e.y1
-    for (let i = 0; i < n; i++) { // each panel is creased from corner to corner, so the wall ripples
-      const u = i * b, m = 0.55 + 0.3 * Math.sin(i * 1.3), P = (x, y, w) => k.P(e, u + x * b, y, w), t = y0 + (y1 - y0) * m
-      k.quad('paint', P(0, y0, 0.06), P(0.5, y0, 0.32), P(0.5, t, 0.1), P(0, t, 0.06), silver, undefined, 0.86); k.quad('paint', P(0.5, y0, 0.32), P(1, y0, 0.06), P(1, t, 0.06), P(0.5, t, 0.1), silver, undefined, 1.04)
-      k.quad('paint', P(0, t, 0.06), P(0.5, t, 0.1), P(0.5, y1, 0.36), P(0, y1, 0.06), silver, undefined, 0.92); k.quad('paint', P(0.5, t, 0.1), P(1, t, 0.06), P(1, y1, 0.06), P(0.5, y1, 0.36), silver)
+  const silver = 0xe2e1de, stone = 0x8f867b
+  // Photos of October 2025 and March 2017: the white metal box stands out over block walls, deepest on the west side.
+  each([power], rows, (row) => k.tower(row, () => [{ type: 'none' }], { main: 6.8, tiers: [], roof: 0xd9cbb4, parapet: { h: 0.02, w: 0.1, out: 0, hex: silver } }))
+  for (const e of k.edges.filter((e) => e.id === power && !e.level && e.l > 4)) {
+    const lo = e.y0, y0 = lo + 5.4 * M, y1 = 11.4, west = e.n[0] < -0.9, south = e.n[1] > 0.9
+    k.zone(e, lo, y0, { type: 'arcade', mat: 'block', hex: stone, in: west ? 7.5 : south ? 2 : 0.4, lintel: 0.05, col: { every: 99, w: 0.01 }, soffit: 0x8c8780, back: { type: 'open', mat: 'block', hex: stone, storey: 99, bay: 11, win: { w: 2, h: 0.5, sill: 1.6, in: 0.1, frame: 0x6d7072, tint: 0x9fb0b0 } } })
+    // Each panel is creased from corner to corner, so the wall ripples.
+    k.face(e, 0, e.l, y0, y1, 'panel', silver, 0); k.on(e, e.l / 2, (6.8 + y1) / 2, -0.25, e.l, y1 - 6.8, 0.3, 0xcfcac0, 'bt')
+    const n = Math.round(e.l / 1.5), b = e.l / n
+    for (let i = 0; i < n; i++) {
+      const u = i * b, m = 0.5 + 0.35 * Math.sin(i * 1.3), P = (x, y, w) => k.P(e, u + x * b, y, w), t = y0 + (y1 - y0) * m, d = 0.05 + 0.2 * Math.abs(Math.sin(i * 0.9 + 0.4))
+      k.quad('paint', P(0, y0, 0.03), P(0.6, t, d), P(0.75, y1, 0.03), P(0, y1, 0.03), silver, undefined, 1.03); k.quad('paint', P(0, y0, 0.03), P(1, y0, 0.03), P(0.6, t, d), P(0.6, t, d), silver, undefined, 0.94)
+      k.quad('paint', P(1, y0, 0.03), P(1, y1, 0.03), P(0.75, y1, 0.03), P(0.6, t, d), silver, undefined, 0.88)
     }
+    // Louvred screen above the walls: along the west half on Lemon Street, and round the machinery.
+    if (south) { k.face(e, 0.2, e.l * 0.62, y1, y1 + 0.95, 'ribbed', 0xa9a9a7, -0.05); for (let u = 0.2; u < e.l * 0.62; u += 1.5) k.on(e, u, y1 + 0.5, -0.05, 0.07, 1, 0.07, silver, 'frlt') }
   }
+  // Cooling towers and pipework inside the walls, at the measured heights.
+  const roof = 8.3; k.box(1122.5, 7.55, 1291.3, 19, 1.5, 28, 0xc9bfa0)
+  for (const [x, z, w, d, h, fans] of [[1118.5, 1280, 3, 4.4, 12, 1], [1124, 1280, 5.5, 4.4, 12, 2], [1123.7, 1291, 13.6, 4.2, 12.6, 5], [1123.7, 1301, 13.6, 4.2, 12.9, 5]]) {
+    k.box(x, (roof + h) / 2, z, w, h - roof, d, 0xaeb1b1)
+    for (let i = 0; i < fans; i++) k.post(x + ((i + 0.5) / fans - 0.5) * w, z, h, h + 0.45, 1, 0x6f7678, 12)
+  }
+  for (const [x, z, w, d, h] of [[1141, 1285, 3.4, 5, 9.2], [1141.5, 1293, 2.2, 6, 9.8], [1134.8, 1288, 1.4, 14, 9.6], [1146, 1298, 2, 5, 9]]) k.box(x, (roof + h) / 2, z, w, h - roof, d, 0xbdbfbd)
 }
 
 // University Towers. Photos: pinkish-tan stucco, eight floors, with rounded balcony stacks at the
@@ -124,8 +139,8 @@ function highRise(k, rows) {
 }
 
 // Concrete decks on the surveyed outline. Novus Place follows a published photo: raised corner towers
-// and tan pierced-metal panels hung between the columns. The other two still have no usable photo.
-const novus = 909831582, decks = [65015456, novus, 29736099], vistaDeck = 256992837
+// and tan pierced-metal panels hung between the columns. Apache still has no usable photo.
+const novus = 909831582, apache = 65015456, vistaDeck = 256992837
 function garages(k, rows, ids) {
   const deck = { type: 'open', mat: 'concrete', hex: 0xc6b8a0, bay: 8, storey: 3.1, margin: 0.4, win: { w: 7.3, h: 1.45, sill: 1.15, in: 1.3, bar: 0.02, frame: 0x55504a, tint: 0x24221f, reveal: 0x8d8372 } }
   each(ids, rows, (row) => k.tower(row, () => [row[0] === novus ? { ...deck, hex: 0xbdb8ae } : deck], { roof: 0xbfb5a2, storey: 3.1, parapet: { h: 1, w: 0.25, hex: row[0] === novus ? 0xbdb8ae : 0xc6b8a0 }, plant: { mat: 'brick', hex: 0xb0694f } }))
@@ -151,6 +166,8 @@ function vistaGarage(k, rows) {
       }
     }
   }
+  // Solar rows over the top deck, left open above the ramp. Aerial of June 2025, height from the laser survey.
+  for (const [x0, z0, x1, z1, n] of [[1080.4, 1587.4, 1097, 1595.3, 4], [1077, 1595.3, 1122.9, 1603.5, 4], [1077, 1603.5, 1088, 1624.5, 11], [1097.6, 1603.5, 1122.9, 1624.5, 11], [1077, 1624.5, 1122.9, 1661.5, 19]]) solar(k, x0, z0, x1, z1, 9.3, 1.95, 0xb9bcbc, n)
 }
 
 // First United Methodist. Photo from University Drive: a fluted wall of tall pale panels with a dark
@@ -181,7 +198,7 @@ export const buildings = [
   { ids: [mash], name: 'Mill Avenue residence hall', match: 'approximate', refs: ['https://disrupt.asu.edu/2024-25/creativity-and-connection', 'https://cfo.asu.edu/mill-ave-housing'], build: millHall },
   { ids: [oliv, atmos, canopy, uhouse], name: 'Student high-rises', match: 'approximate', refs: ['https://www.pac-clad.com/case-study/oliv-apartments/'], build: highRise },
   { ids: [novus], name: 'Novus Place garage', match: 'matched', refs: ['https://cfo.asu.edu/novus-parking-structure'], build: (k, rows) => garages(k, rows, [novus]) },
-  { ids: [decks[0], decks[2]], name: 'Apache and Tyler garages', match: 'approximate', refs: [], build: (k, rows) => garages(k, rows, [decks[0], decks[2]]) },
+  { ids: [apache], name: 'Apache garage', match: 'approximate', refs: [], build: (k, rows) => garages(k, rows, [apache]) },
   { ids: [vistaDeck], name: 'Vista del Sol garage', match: 'matched', refs: ['https://commons.wikimedia.org/wiki/Category:Parking_garages_at_Arizona_State_University_Tempe_campus'], build: vistaGarage },
   { ids: [methodist], name: 'First United Methodist', match: 'approximate', refs: ['https://shipoffools.com/mystery-worshipper/first-united-methodist-tempe-arizona-usa/'], build: church },
 ]

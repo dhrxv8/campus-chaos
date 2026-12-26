@@ -185,6 +185,7 @@ function chillerPlant(k, rows) {
   each([chiller], rows, (row) => {
     const b = Math.max(...row[1][0].map((p) => elevation(...p)))
     k.tower(row, () => ({ mat: 'block', hex: block }), { main: b + 4.7 * M, tiers: [], roof: 0x77736d, parapet: { h: 0.1, hex: 0x4c4a48 } })
+    k.cap([row[1][0]], b + 6.7 * M, 0x77736d)
     for (const e of k.edges.filter((q) => q.id === chiller)) {
       const y0 = b + 4.75 * M, y1 = b + 14.6 * M, n = 32, h = (y1 - y0) / n
       k.on(e, e.l / 2, y0 - 0.06, 0.16, e.l + 0.3, 0.16, 0.34, 0x4c4a48, 'frltub')

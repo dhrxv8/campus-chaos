@@ -53,6 +53,8 @@ export const css = `
 #arcade .places li b,#arcade .seats li b{color:#3b2140}#arcade .places .won{background:#ffe7ac;border-color:#ffc02e}#arcade .places em,#arcade .verdict h2{color:#9c2342}
 #arcade-seats>div,#arcade-seats .x{background:#351327e0}#arcade-cheers button{background:#351327c4}
 @media(max-width:760px){#arcade .cards{grid-template-columns:1fr}#arcade .cards article{display:grid;grid-template-columns:96px 1fr;column-gap:12px;padding:0 12px 12px 0}#arcade .cards .art{grid-row:1/4;margin:0;height:100%}#arcade .cards h3{margin-top:10px}#arcade-panel.lobby{left:50%;top:auto;bottom:calc(64px + env(safe-area-inset-bottom));transform:translateX(-50%);max-height:58dvh}#arcade-seats b{flex:none;max-width:58px}#arcade-seats small{display:none}#arcade-seats{gap:4px}#arcade-seats>div{padding-right:8px}#arcade-cheers button{width:38px;min-height:38px}#arcade-panel.done{max-height:56dvh}}
-@media(max-width:1000px){#arcade-panel.done{bottom:calc(82px + env(safe-area-inset-bottom));max-height:62dvh}}
+@media(max-width:1360px){#arcade-panel.done{bottom:calc(82px + env(safe-area-inset-bottom));max-height:62dvh}}
+@media(max-width:760px) and (orientation:portrait){#arcade:has(#arcade-panel.done) #arcade-cheers{flex-direction:row;top:150px;right:50%;transform:translateX(50%)}}
+@media(max-width:760px) and (max-height:760px) and (orientation:portrait){#arcade:has(#arcade-panel.done) #arcade-cheers{top:108px}}
 @media(prefers-reduced-motion:reduce){#arcade-float span,#arcade-panel.done{animation-duration:.01s}}
 `
