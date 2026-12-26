@@ -20,7 +20,8 @@ try {
     args: [
       '--use-fake-device-for-media-stream',
       '--use-fake-ui-for-media-stream',
-      '--enable-unsafe-swiftshader',
+      // Software rendering is too slow for the timed walk, so use the GPU on a Mac.
+      ...(process.platform === 'darwin' ? ['--use-angle=metal', '--ignore-gpu-blocklist'] : ['--enable-unsafe-swiftshader']),
     ],
   })
   const errors = []
@@ -31,7 +32,7 @@ try {
       if (msg.type() === 'error' && msg.text().includes('Shader')) errors.push(msg.text())
     })
     await page.goto(link)
-    await page.locator('body.three').waitFor()
+    await page.locator('body.three').waitFor({ state: 'attached' })
     if (!link.includes('?room=')) await page.click('#bypass')
     await page.locator('#nick').fill(name)
     await page.click('#play')
