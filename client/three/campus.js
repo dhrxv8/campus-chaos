@@ -60,24 +60,3 @@ export function buildCampus(scene){
   bake(train)
   return { root, train, update, glass: m.glass }
 }
-export function interior(scene) {
-  const r = group(scene)
-  r.scale.setScalar(unit)
-  box(r, 0, -0.067, 0, 16, 0.1, 11, 0xad7656)
-  for (let i = 0; i < 4; i++) {
-    const wall = group(r)
-    wall.rotation.y = (i * Math.PI) / 2
-    const w = i % 2 ? 11 : 16,
-      d = i % 2 ? 8 : 5.5
-    box(wall, 0, 2, -d, w, 0.001 + 4, 0.107, 0xd6a47b)
-    box(wall, 0, 0.451, -d + 0.076, w, 0.9, 0.084, maroon)
-    for (let j = -1; j <= 1; j++) {
-      box(wall, j * 3, 2.3, -d + 0.072, 2.335, 1.427, 0.102, metal)
-      box(wall, j * 3, 2.3, -d + 0.135, 2.172, 1.282, 0.055, glass)
-      box(wall, j * 3, 0.43, -d + 0.538, 1.871, 0.551, 0.56, metal)
-    }
-  }
-  for (let j = -2; j <= 2; j++) box(r, j * 2, 3.7, 0, 0.12, 0.021, 5.64, j % 2 ? gold : 0xb94573)
-  bake(r)
-  return r
-}

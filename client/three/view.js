@@ -13,13 +13,15 @@ import { skyDome } from './sky.js'
 import { weatherStage } from './weather.js'
 import { arcadeStage } from './arcade.js'
 import { readingRoom } from './reading-room.js'
+import { roomStage, sunWindow, hush, SUN } from './rooms.js'
+import { reach } from '../core/rooms.js'
 import { approach } from './architecture.js'
 import { deckHeight, cameraReach } from './places/bridges.js'
 import { lights } from './district.js'
 import { sites, door } from '../core/world.js'
 import { dist, clamp, EMOTES } from '../core/config.js'
 import { group, unit, release, texture } from './geometry.js'
-import { buildCampus, interior, elevation } from './campus.js'
+import { buildCampus, elevation } from './campus.js'
 import { student, vehicle } from './actors.js'
 import { lens as sight } from './people.js'
 import { cat } from './cat.js'
@@ -38,13 +40,13 @@ export function cameraDistance(p, angle, desired) {
     for (let k = 0.3; k <= desired / unit; k += 0.3) if (clearance({ x: p.x + Math.sin(angle) * k, y: p.y + Math.cos(angle) * k }) > p.alt + 0.8) return Math.max(0.19, (k - 0.4) * unit)
     return desired
   }
-  const d = door(p.zone)
+  const d = door(p.zone), [rw, rd] = reach(p.zone)
   for (let k = 0.12; k <= desired / unit; k += 0.105) {
     const x = p.x + Math.sin(angle) * k,
       y = p.y + Math.cos(angle) * k
     if (
       p.zone
-        ? Math.abs(x - d.x) > 7.7 || Math.abs(y - d.y) > 5.2 || (isLibrary(p.zone) && y - d.y > 4.69)
+        ? Math.abs(x - d.x) > rw + 0.7 || Math.abs(y - d.y) > rd + 0.7 || (isLibrary(p.zone) && y - d.y > 4.69)
         : blocked({ x, y })
     )
       return Math.max(0.19, (k - 0.14) * unit)
@@ -210,7 +212,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
   let shot = null,
     reading
   const { root: campus, update } = buildCampus(scene),
-    commonRoom = interior(scene)
+    rooms = roomStage(scene)
   const partyLight = new T.PointLight(0xc723ff, 0, 15)
   scene.add(partyLight)
   const hearing = ring(0x81ffbf, 1, 0.008),
@@ -363,10 +365,9 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
       zone = p ? p.zone : shot?.zone,
       playing = arcade.sync(state),
       insideRoom = !!zone && !playing,
-      library = isLibrary(zone),
-      party = insideRoom && (zone.startsWith('party:') || zone === 'bar')
-    if (library && !reading) reading = readingRoom(scene)
-    const room = library ? reading : commonRoom
+      library = isLibrary(zone)
+    if (library && !reading) (reading = readingRoom(scene)).add(sunWindow(1 / unit))
+    const indoors = rooms.show(insideRoom && !library ? zone : null), room = library ? reading : indoors?.root, mood = indoors?.mood ?? (insideRoom && library ? hush : undefined), party = !!mood?.party
     const height = (x, z, q) => {
       if (insideRoom) return 0
       const ground = approach(x, z, elevation)
@@ -377,7 +378,6 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
     const brightness = clamp(Math.sin(phase) * 4 + 0.46, 0, 1),
       warm = clamp(1 - Math.abs(Math.sin(phase)) * 1.82, 0, 1)
     campus.visible = !insideRoom
-    commonRoom.visible = insideRoom && !library
     if (reading) reading.visible = library
     const cinematic = !p && !shot && intro >= 0 && intro !== null
     start.root.visible = !p && !shot && !cinematic
@@ -395,8 +395,13 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
       partyLight.position.copy(room.position)
       partyLight.position.y = 2.94
     }
-    partyLight.intensity = party ? 59 + 9 * Math.sin(t * 9) : 0
-    partyLight.color.setHSL((t * 0.095) % 1, 1, 0.59)
+    partyLight.intensity = mood ? mood.lamp[1] * (party ? 1 + 0.12 * Math.sin(t * 9) : 1) : 0
+    if (mood) {
+      partyLight.position.add(tmp.set(mood.lamp[2], mood.lamp[3] - 2.94, mood.lamp[4]))
+      if (party) partyLight.color.setHSL((t * 0.06) % 1, 0.75, 0.62)
+      else partyLight.color.set(mood.lamp[0])
+      indoors?.frame(t, brightness)
+    }
     camera.aspect = w / h
     const desiredFov = p
       ? cameraSettings.fov + Math.min(12, Math.hypot(p.vx, p.vy) * 1.38)
@@ -450,6 +455,8 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
       )
       const myHeight = height(p.x, p.y, p)
       tmp.set(unit * p.x, myHeight, unit * p.y)
+      // Every room is built to be seen from its door, looking north.
+      if (p.zone && lastZone !== p.zone && !playing) yaw = 0
       if (lastZone !== p.zone || focus.distanceTo(tmp) > 5) focus.copy(tmp)
       else focus.lerp(tmp, 1 - Math.exp(-dt * 23))
       lastZone = p.zone
@@ -713,12 +720,14 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
     const high = Math.sin(phase)
     const lightDir = tmp.set(Math.cos(phase) * 54, high * (high > 0 ? 38 : 48), -32 + 63 * Math.max(0, high) ** 1.6)
     un.sun.value.copy(lightDir)
-    ambient.intensity = insideRoom ? 1.93 : 0.55 + brightness * 0.73
-    fill.intensity = insideRoom ? 0.81 : 0.36
+    if (mood) lightDir.copy(SUN)
+    ambient.intensity = mood ? mood.ambient : insideRoom ? 1.93 : 0.55 + brightness * 0.73
+    fill.intensity = mood ? mood.fill : insideRoom ? 0.81 : 0.36
     fill.color.set(insideRoom ? 0xffeacc : 0xffedce)
     ambient.color.set(0x808acf).lerp(new T.Color(0xb6d8ff), brightness)
-    ambient.groundColor.set(insideRoom ? 0xb39390 : 0xb68a66)
-    sun.intensity = insideRoom ? 0.5 : 0.27 + brightness * 3.48
+    if (mood) ambient.color.set(mood.sky)
+    ambient.groundColor.set(mood ? mood.ground : insideRoom ? 0xb39390 : 0xb68a66)
+    sun.intensity = mood ? mood.key * (0.12 + 0.88 * brightness) : insideRoom ? 0.5 : 0.27 + brightness * 3.48
     sun.color.set(0xffe3bd).lerp(new T.Color(0xffa368), warm)
     sun.target.position.copy(focus)
     sun.position.copy(focus).add(lightDir)
@@ -729,7 +738,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
     scene.fog.color.set(0x1b2035).lerp(haze, brightness)
 
     streamTiles(!insideRoom && !playing && !!(p || shot) && !document.querySelector?.('#big'), campus)
-    grade.draw(lightDir, brightness, t)
+    grade.draw(lightDir, brightness, mood)
   }
   return {
     draw,

@@ -48,7 +48,7 @@ export const css = `
 #arcade-invite{border-radius:22px}#arcade-panel h2{color:#7d1532;font-weight:800}
 #arcade :is(#arcade-panel,#arcade-invite) button{background:#f3e2c9;color:#5a1630;border-radius:999px;font-weight:700;box-shadow:0 3px 0 #dcc3a2}
 #arcade :is(#arcade-panel,#arcade-invite) .hot{background:#ffc02e;color:#4a0d22;box-shadow:0 4px 0 #d98a16}
-#arcade #arcade-panel .x{background:#7d1532;color:#fff6e2;box-shadow:none}#arcade #arcade-panel .opt .on{background:#7d1532;color:#fff6e2}
+#arcade #arcade-panel .x{width:40px;min-height:40px;padding:0;background:#7d1532;color:#fff6e2;box-shadow:none}#arcade #arcade-panel .opt .on{background:#7d1532;color:#fff6e2}
 #arcade .cards article,#arcade .seats li,#arcade .places li{background:#fffbf2;border:2px solid #f0dcbc;border-radius:18px}#arcade .cards .art{margin:0 -14px 12px}
 #arcade .places .won{background:#ffe7ac;border-color:#ffc02e}#arcade .places em,#arcade .verdict h2{color:#9c2342}
 #arcade-seats>div,#arcade-seats .x{background:#351327e0}#arcade-cheers button{background:#351327c4}

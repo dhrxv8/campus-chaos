@@ -7,6 +7,7 @@
 import { characters, byId, moods, crowdLines, dodged, roomLines, gags } from './npc-cast.js'
 import { dist, rng } from './config.js'
 import { sites, buildings, crowd, move, closest, blocked, path, door, hitsFurniture, students } from './world.js'
+import { reach } from './rooms.js'
 import { dodge } from './streets.js'
 import { mod } from './story.js'
 import { down } from './falls.js'
@@ -568,8 +569,8 @@ function ambush(g, p) {
   const audience = () => [...g.players.values()].filter((q) => q.zone === p.zone && dist(q, p) < 11)
   if (audience().some((q) => !rested(g, q, 'show'))) return
   if (p.zone) {
-    const d = door(p.zone), side = p.x > d.x ? -1 : 1
-    relocate(g, n, { x: d.x + side * 6, y: d.y + 3.7 })
+    const d = door(p.zone), side = p.x > d.x ? -1 : 1, [w, h] = reach(p.zone)
+    relocate(g, n, { x: d.x + side * (w - 1), y: d.y + h - 0.8 })
     n.zone = p.zone
   } else if (n.zone || dist(n, p) > 14 || !clear(n, p)) {
     // He can slide out from behind anything, but never vanishes in front of someone.

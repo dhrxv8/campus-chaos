@@ -69,7 +69,44 @@ const lift = seconds => async p => { await p.keyboard.down(' '); await p.waitFor
 game.jetfly = pilot(6, lift(2.4))
 game.chopper = pilot(7, lift(5))
 game.sportcar = pilot(8, async p => { const hold = async (keys, ms) => { for (const k of keys) await p.keyboard.down(k); await p.waitForTimeout(ms); for (const k of keys) await p.keyboard.up(k) }; await hold(['s'], 1300); await hold(['w', 'd'], 900); await p.keyboard.down('w'); await p.waitForTimeout(2200) })
+// Every scene in one visit: node tests/studio/shoot.js <label> audit, with STOPS=a,b to pick some.
+// The page's own solo game is reached through window.solo and moved by hand.
+const rooms = ['hall', 'cafe', 'gym', 'bar', 'hayden', 'lab', 'mu', 'dorm', 'pizza', 'taco', 'stadium', 'eng', 'main']
+const stops = {
+  ...Object.fromEntries(rooms.map(z => ['room-' + z, [z => { const s = solo.sites[z]; Object.assign(solo.p, { zone: z, x: s.x, y: s.y + 1.5 }) }, z]])),
+  'room-party': [() => Object.assign(solo.p, { zone: 'party:x', x: solo.sites.loft.x, y: solo.sites.loft.y + 1.5 })],
+  ...Object.fromEntries([0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => ['mission' + i, [i => solo.g.action(solo.p, { t: 'start', i }), i, 1800]])),
+  night: [() => { solo.g.time += 600 * 14 / 24 }], dusk: [() => { solo.g.time += 600 * 11 / 24 }], noon: [() => { solo.g.time += 600 * 5 / 24 }],
+  rain: [() => { solo.g.weather = { f: 61, cloud: 1, rain: 2, storm: false, dust: false, fog: false, wind: 12, text: 'Rain', at: 0 }; solo.g.time += 600 * 6 / 24 }, 0, 9000],
+  storm: [() => { solo.g.weather = { f: 88, cloud: 1, rain: 3, storm: true, dust: false, fog: false, wind: 40, text: 'Thunderstorm', at: 0 }; solo.g.time += 600 * 1 / 24 }, 0, 9000],
+  dust: [() => { solo.g.weather = { f: 104, cloud: .5, rain: 0, storm: false, dust: true, fog: false, wind: 45, text: 'Dust', at: 0 } }, 0, 9000],
+  ...Object.fromEntries(['golf', 'pong', 'mogoff'].map(k => ['game-' + k, [k => { solo.g.action(solo.p, { t: 'match', op: 'create', game: k }); setTimeout(() => solo.g.action(solo.p, { t: 'match', op: 'start' }), 400) }, k, 6000]])),
+  phone: ['key', 't'], missions: ['key', 'j'], social: ['key', 'c'], menu: ['key', 'Escape'], map: ['click', '#tools [data-do=map]'], bucket: ['click', '#tools [data-do=bucket]'], games: ['click', '#tools [data-do=games]'],
+}
+const pauses = {}
+game.audit = async p => {
+  await p.route('**/network.js', async r => { const res = await r.fetch(); await r.fulfill({ response: res, body: (await res.text()).replace("p = g.add('solo', profile)", "p = g.add('solo', profile); import('/core/world.js').then(w => globalThis.solo = { g, p, sites: w.sites })") }) })
+  await p.reload(); await p.locator('body.three').waitFor({ state: 'attached' }); await p.click('#walk'); await p.waitForFunction('window.solo'); await p.waitForTimeout(3500)
+  const picked = process.env.STOPS?.split(',')
+  for (const [name, [what, arg, pause = 1300]] of Object.entries(stops)) {
+    if (picked && !picked.some(k => name.startsWith(k))) continue
+    try {
+      // Back to the lawn in the morning with nothing open.
+      await p.evaluate(() => { const { g, p } = solo; if (p.match) g.action(p, { t: 'match', op: 'leave' }); if (p.task) g.action(p, { t: 'leaveTask' }); Object.assign(p, { x: 802.2, y: 1002.6, zone: '', vx: 0, vy: 0, heat: 0 }); solo.t0 ??= g.time; g.time = solo.t0; g.weather = null; document.querySelector('dialog')?.close?.() })
+      await p.waitForTimeout(250)
+      // The longest single frame while the scene appears: a pause a player would feel.
+      await p.evaluate(() => { let last = performance.now(); solo.pause = 0; if (!solo.watch) { solo.watch = true; const f = t => { solo.pause = Math.max(solo.pause, t - last); last = t; requestAnimationFrame(f) }; requestAnimationFrame(f) } })
+      if (what === 'key') await p.keyboard.press(arg); else if (what === 'click') await p.click(arg); else await p.evaluate(what, arg)
+      await p.waitForTimeout(pause)
+      pauses[name] = Math.round(await p.evaluate(() => solo.pause))
+      await p.screenshot({ path: `${out}/${p.viewportSize().width < 500 ? 'phone-' : ''}${name}.png` })
+      if (typeof what === 'string') await p.keyboard.press('Escape')
+    } catch (e) { console.log(name, String(e).slice(0, 160)) }
+  }
+  console.log('longest frame, ms', JSON.stringify(pauses))
+}
 game.phoneplay = game.play
+game.phoneaudit = game.audit
 game.phoneselect = game.select
 const wanted = names.length ? names : ['cast', 'castback', 'castrun', 'signature', 'npc', 'vehicles', 'car', 'cart', 'face0', 'face2', 'face4', 'title', 'select', 'tour1', 'tour2', 'tour5', 'tour10', 'play', 'run']
 const log = {}
