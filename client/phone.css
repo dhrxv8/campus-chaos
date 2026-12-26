@@ -157,7 +157,7 @@
 #campusPick label:has(:checked){border-color:var(--gold);background:#ffc33726}
 #campusPick label:has(:focus-visible){outline:3px solid #ffda64;outline-offset:2px}
 /* The longer campus button would otherwise run under the centred hint. */
-@media(min-width:761px) and (max-width:1560px){.three #hint{translate:0 -52px}}
+@media(min-width:761px) and (max-width:1800px){.three #hint{translate:0 -52px}}
 @media(max-width:760px),(max-height:520px){
  #phone{right:50%;bottom:6px;width:min(346px,96vw);height:min(680px,calc(100dvh - 12px));translate:50% 0}
  .phone-up #touch{visibility:hidden}
