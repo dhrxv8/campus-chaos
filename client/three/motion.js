@@ -275,9 +275,10 @@ export function motion(root, options = {}) {
     for (const k of [1, -1]) { swing(Q, SHOULDER[k], 0, 0, k * s.arms * u); twist(Q, ELBOW[k], s.elbow * u * (moving ? 0.6 : 1), 0, 0) }
   }
 
+  let gait // walking to running takes a moment, however hard someone pushes off
   function walk(t, dt, speed, s) {
     const w = clips[s.walk], r = clips[s.run], fast = clips.run1
-    const jog = smooth(v, 1.85 * tall, 2.75 * tall), flat = smooth(v, 3.6 * tall, 6.2 * tall), step = min(1, v / (0.75 * tall)) * (jog < 1 ? s.short + (1 - s.short) * jog : 1)
+    const want = smooth(v, 1.85 * tall, 2.75 * tall), jog = gait = gait === undefined ? want : gait + clamp(want - gait, -dt * 7, dt * 7), flat = smooth(v, 3.6 * tall, 6.2 * tall), step = min(1, v / (0.75 * tall)) * (jog < 1 ? s.short + (1 - s.short) * jog : 1)
     const length = (w.stride + (r.stride + (fast.stride - r.stride) * flat - w.stride) * jog) * leg * max(step, 0.12)
     phase = (phase + (air ? 0.25 : 1) * dt * speed / length) % 1
     if (step < 1) idle(t)
