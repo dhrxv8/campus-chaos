@@ -1,24 +1,9 @@
 import {SPAWN} from '../client/core/config.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { unpack } from '../client/core/wire.js'
+import { socket } from './socket.js'
 import { Hub } from '../server/hub.js'
-export function socket(hub, data = {}) {
-  const cache = {},
-    msgs = [],
-    ws = {
-      msgs,
-      send: (s) => {
-        const m = JSON.parse(s)
-        msgs.push(m.t === 'state' ? unpack(m, cache) : m)
-      },
-      bufferedAmount: 0,
-      readyState: 1,
-      close: () => hub.leave(ws),
-    }
-  hub.message(ws, { t: 'join', name: 'Guest', ...data }, String(hub.sessions.size))
-  return ws
-}
+
 test('cap, invitations, interest, chat, disconnect cleanup', () => {
   const h = new Hub(),
     a = socket(h, { name: 'sHiT' }),

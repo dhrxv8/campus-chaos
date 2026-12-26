@@ -1,5 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { Hub } from '../server/hub.js'
+import { socket } from './socket.js'
 import pong from '../client/core/games/pong.js'
 import { rng } from '../client/core/config.js'
 import { TABLE, CUP, BALL, rack, spot, solve, launch, team, sway } from '../client/core/games/pong/table.js'
@@ -288,8 +290,7 @@ test('pong: a silent player never stalls or ends the match for the other', () =>
   assert.ok(turns >= 3)
   assert.ok(m.play.stage !== 'over' || m.play.winner === 0)
 })
-test('pong: two players and a watcher see one match through the real hub, and a silent player hands over', async () => {
-  const { Hub } = await import('../server/hub.js'), { socket } = await import('./network.test.js')
+test('pong: two players and a watcher see one match through the real hub, and a silent player hands over', () => {
   const hub = new Hub(), all = ['Ann', 'Bob', 'Cy'].map((name, i) => socket(hub, { name, guest: 'abc'[i].repeat(20) })), [ann, bob, cy] = all
   const last = (ws) => ws.msgs.findLast((x) => x.t === 'state'), say = (ws, op, data = {}) => hub.message(ws, { t: 'match', op, ...data })
   say(ann, 'create', { game: 'pong' })

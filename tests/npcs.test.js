@@ -1,4 +1,4 @@
-import test from 'node:test'
+import test, { beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { Game } from '../client/core/game.js'
 import { characters, crowdLines, dodged, roomLines, gags } from '../client/core/npc-cast.js'
@@ -10,6 +10,11 @@ import { pack, unpack } from '../client/core/wire.js'
 import { FALL, down } from '../client/core/falls.js'
 import { findWay } from '../client/core/lost-tour.js'
 import { clear, unseenBy } from '../client/core/npcs.js'
+
+// Game seeds the crowd and its integer choices before the first tick.
+beforeEach((t) => {
+  t.mock.method(Math, 'random', rng(7))
+})
 
 const campus = () => {
   const out = [], g = new Game((p, m) => out.push(m))

@@ -2,7 +2,7 @@ import { rested, startle } from '../client/core/surprise-timer.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Hub } from '../server/hub.js'
-import { socket } from './network.test.js'
+import { socket } from './socket.js'
 const welcome = (ws) => ws.msgs.findLast((m) => m.t === 'welcome')
 const guest = (n) => 'guest-1234567890' + n
 test('a private campus is never matched, needs its code, and shares a crew', () => {

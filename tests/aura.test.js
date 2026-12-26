@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { Hub } from '../server/hub.js'
 import { Game } from '../client/core/game.js'
 import { aura, tier } from '../client/core/aura.js'
-import { socket } from './network.test.js'
+import { socket } from './socket.js'
 const solo = () => { const sent = [], g = new Game((p, m) => sent.push(m)), p = g.add('a', { look: 0 }); g.tick(0); return { g, p, sent } }
 test('repeating one trick fades out, another reason still pays, losses never shrink', () => {
   const { g, p, sent } = solo()

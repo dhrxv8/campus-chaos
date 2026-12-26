@@ -4,7 +4,7 @@ import game from '../client/core/games/mogoff.js'
 import { chart, wide, bpm, GOOD } from '../client/core/games/mogoff/chart.js'
 import { Hub } from '../server/hub.js'
 import { rng } from '../client/core/config.js'
-import { socket } from './network.test.js'
+import { socket } from './socket.js'
 
 function match({ bots = [false, true], seed = 5 } = {}) {
   const m = {

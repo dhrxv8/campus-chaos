@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Hub } from '../server/hub.js'
 import { games } from '../client/core/arcade.js'
-import { socket } from './network.test.js'
+import { socket } from './socket.js'
 const last = (ws) => ws.msgs.findLast((m) => m.t === 'state')
 const run = (hub, seconds, until) => { for (let i = 0; i < seconds * 20; i++) { hub.tick(); if (until?.()) return true } return !until }
 const say = (hub, ws, op, data = {}) => hub.message(ws, { t: 'match', op, ...data })
