@@ -1,7 +1,7 @@
 # Campus check, building by building
 
 Each named building in the map against recent photos. Street photos were only looked at. Positions and roofs were
-compared with the public-domain aerial photo of June 2025. 330 buildings: 86 matching, 23 needing work, 221 still to check.
+compared with the public-domain aerial photo of June 2025. 330 buildings: 89 matching, 27 needing work, 214 still to check.
 
 ## 1 Rural Road and Greek Village
 
@@ -77,7 +77,7 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 86 mat
 | Thai Basil | to check |  |  |
 | ThaiTini | to check |  |  |
 | The Carmin | needs work | undated, blurry | No sharp photo of any side |
-| The District on Apache | to check |  |  |
+| The District on Apache | matching | Nov 2025 | Only the Apache side seen |
 | The Marshall | needs work | undated, under construction | Finished front not seen in any photo yet |
 | University Gardens | to check |  |  |
 | University Services | matching | Feb 2019 | Only the north side seen |
@@ -130,7 +130,7 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 86 mat
 
 | Building | State | Newest street photo | Left or not confirmed |
 | --- | --- | --- | --- |
-| 777 Tower at Novus | to check |  |  |
+| 777 Tower at Novus | needs work | undated, blurry | North side compared; other sides follow it |
 | Arizona National Guard Recruiting | to check |  |  |
 | Bindaas Indian Street Food Cafe | to check |  |  |
 | Blanco | to check |  |  |
@@ -159,14 +159,14 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 86 mat
 | San Pablo Hall | needs work | undated, blurry | No sharp photo |
 | San Pablo Residence Hall | matching | Apr 2013 | North and west sides |
 | The Bodhi | to check |  |  |
-| The Piedmont | to check |  |  |
+| The Piedmont | needs work | undated, blurry | South-west corner compared; other sides follow it |
 | Tooker House C | to check |  |  |
 | Tooker House Dining | matching | Apr 2025 | East side only |
 | University Center A | matching | Mar 2018 | Only the west side seen |
 | University Center B | matching | Jul 2018 | North side hidden by solar roofs |
 | University Center C | matching | Jul 2018 | North side hidden by solar roofs |
 | Urban Systems Engineering | to check |  |  |
-| Vero | to check |  |  |
+| Vero | needs work | undated, blurry | Seen from a distance only |
 | Walton Center for Planetary Health | matching | Oct and Nov 2025 | Railway side not seen from the street |
 | Wexler Hall | matching | Mar 2017 | North side |
 
@@ -361,15 +361,15 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 86 mat
 | T-Mobile | to check |  |  |
 | TCR Photo Imaging Center | to check |  |  |
 | Tempe Camera Repair Inc | to check |  |  |
-| Tempe City Hall | to check |  |  |
+| Tempe City Hall | matching | Nov 2025 | Fenced building work beside it is not in the map |
 | Tempe Community Council | to check |  |  |
 | Tempe Fire Station 6 | to check |  |  |
-| Tempe Mission Palms | to check |  |  |
+| Tempe Mission Palms | matching | Jan 2021 | Only the 5th Street side seen; other sides from the aerial |
 | Tempe Police Department | to check |  |  |
 | Tempe Towne Centre | to check |  |  |
 | The Lodge Sasquatch Kitchen | to check |  |  |
 | The Silver Fox Gallery Tempe | to check |  |  |
-| The Westin Tempe | to check |  |  |
+| The Westin Tempe | needs work | undated, blurry | West end and south side compared; north and east sides not seen |
 | US Airways | to check |  |  |
 | Union Tempe North Tower | to check |  |  |
 | Union Tempe South Tower | to check |  |  |

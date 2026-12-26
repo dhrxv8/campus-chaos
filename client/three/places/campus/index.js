@@ -13,7 +13,8 @@ import { buildings as more } from './town2.js'
 import { buildings as apache } from './apache.js'
 import { buildings as athletics } from './athletics.js'
 import { buildings as mill } from './mill.js'
-export const buildings = [...courts, ...edges, ...town, ...more, ...mill, ...apache, ...athletics, ...south, ...science, ...arts, ...dorms]
+import { buildings as flats } from './flats.js'
+export const buildings = [...courts, ...edges, ...town, ...more, ...mill, ...flats, ...apache, ...athletics, ...south, ...science, ...arts, ...dorms]
 // OSM building ids drawn here. blocks() skips them.
 export const owns = buildings.flatMap((b) => b.ids)
 export const looks = []

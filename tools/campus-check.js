@@ -62,7 +62,12 @@ const checked = [
   ['Northern Chiller Plant', 'matching', 'Feb 2019', ''],
   ['Central Plant South', 'matching', 'Nov 2025', 'Only the north side seen'],
   ['Engineering Annex', 'needs work', 'aerial Jun 2025', 'No street photo shows it'],
+  ['District on Apache', 'matching', 'Nov 2025', 'Only the Apache side seen'], ['777 Tower at Novus', 'needs work', 'undated, blurry', 'North side compared; other sides follow it'],
+  ['Piedmont', 'needs work', 'undated, blurry', 'South-west corner compared; other sides follow it'], ['Vero', 'needs work', 'undated, blurry', 'Seen from a distance only'],
   ['The Marshall', 'needs work', 'undated, under construction', 'Finished front not seen in any photo yet'],
+  ['Mission Palms', 'matching', 'Jan 2021', 'Only the 5th Street side seen; other sides from the aerial'],
+  ['Westin Tempe', 'needs work', 'undated, blurry', 'West end and south side compared; north and east sides not seen'],
+  ['Tempe City Hall', 'matching', 'Nov 2025', 'Fenced building work beside it is not in the map'],
 ]
 const zones = [
   ['1 Rural Road and Greek Village', (x, z) => x > 1100 && z > 1000 && z < 1300], ['2 Barrett, Hassayampa and Adelphi', (x, z) => x > 1015 && z >= 1300],

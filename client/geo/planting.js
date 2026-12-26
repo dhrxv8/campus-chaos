@@ -27,6 +27,9 @@ export const planted = [
   ...at([[913.0, 1045.8], [913.0, 1049.6], [916.3, 1045.8], [916.3, 1049.6], [916.3, 1053.4], [919.7, 1046.2], [919.9, 1050.0], [919.7, 1053.7], [922.7, 1046.6], [923.0, 1051.8], [924.3, 1055.8], [928.1, 1055.1], [909.3, 1056.2]], 6.6, 1.8, 'date'),
   // Two short rows of fan palms north of the Fulton Center block.
   ...at([[659.2, 1240.5], [659.2, 1244.5], [659, 1249], [659.2, 1251.5], [663.2, 1238], [676.3, 1240], [676.5, 1243], [676.5, 1249], [676.6, 1252]], 8.6, 1.5, 'fan'),
+  // Mission Palms: double rows of fan palms along the drive, and a line behind the 5th Street walk (aerial June 2025).
+  ...at([511.2, 513.6, 526.9, 529.4].flatMap((x, i) => [670.8, 674.2, 677.6, 681].map((z, j) => [x + (j % 2) * 0.5, z + (i % 2) * 1.5])), 10.6, 1.35, 'fan'),
+  ...at([491, 494.6, 498.4, 502, 505.8, 509.4, 513, 516.4, 525.4, 529, 532.8, 536.6, 540.2, 544, 547.8, 551.6].map((x, i) => [x, 687.6 + (i % 2) * 1.8]), 9.6, 1.4, 'fan'),
   // Greek Village: small dark trees along the wall on Rural Road, date palms and trees on Terrace Road.
   ...[1141, 1150, 1158.5, 1166, 1174, 1182, 1190.5, 1198].map((z, i) => [1258.8 - (i % 2) * 0.5, z, 3.1 + (i % 3) * 0.3, 1.5 + (i % 2) * 0.25, 0]),
   ...Array.from({ length: 12 }, (_, i) => { const t = (i + 0.4) / 12, x = 1305 + t * 41, z = 1136 + t * 44.6; return i % 2 ? [x, z, 3, 1.45, 0] : [x, z, 6.6, 1.8, 1, 'date'] }),
@@ -48,7 +51,7 @@ const groves = [
   [607, 1300, 645, 1338], [602, 1262, 618, 1270], [624, 1292, 629, 1298], [636, 1280, 642, 1288], // Gammage park
 ]
 // Open lawn and paving, where the survey guessed trees that the photo does not show.
-export const open = [[857, 883, 885, 918], [911, 1044.5, 929, 1057]]
+export const open = [[857, 883, 885, 918], [911, 1044.5, 929, 1057], [509.5, 667, 531, 692], [489, 684.5, 553, 692]]
 const inside = ([a, b, c, d], x, z) => x > a && x < c && z > b && z < d
 // Rows of date palms along the malls. The palms mapped by College Avenue are fan palms in a garden,
 // so they are listed above instead.
