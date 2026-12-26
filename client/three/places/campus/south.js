@@ -499,9 +499,11 @@ function creativity(k, rows) {
 function campusStore(k, rows) {
   const id = 28878276, ring = rows[id][0][1][0], g = top(ring), brick = 0xb57a5c, maroon = 0x8c4a4a, dark = 0x54504c
   const low = volume(k, id, ring, g, 0, 4.2, (e) => (e.i === 12 ? { type: 'curtain', col: 1.6, lines: [0.68], frame: 0xd9d5cc, spandrel: { h: 0.4, hex: brick } } : e.l > 12 ? { type: 'open', mat: 'brick', hex: brick, storey: 4.2, bay: 8, win: { w: 3, h: 1.6, sill: 1.5, in: 0.25, cols: 3, frame: dark, reveal: 0x8b6250 }, skip: (i) => e.i === 17 && i % 2 } : { mat: 'brick', hex: brick }), { sunk: true, roof: 0xe9e5dc, rim: { h: 0.35, hex: 0xd6ccbe } })
-  const core = [[917, 1216.6], [937.4, 1216.6], [937.4, 1249], [928, 1254], [917, 1254]]
-  volume(k, id, core, g, 4.2, 6.6, () => ({ mat: 'panel', hex: 0xcdbfae }), { roof: 0xf0eee8, level: 1, rim: { h: 0.3, hex: 0xe2ddd3 } })
-  for (const [x0, x1, z0, z1] of [[917, 911.3, 1223.5, 1247], [937.4, 943.4, 1222.4, 1239]]) { panel(k, [x0, g + 6 * M, z0], [x0, g + 6 * M, z1], [x1, g + 4.4 * M, z1], [x1, g + 4.4 * M, z0], maroon, [0, 1, 0]); for (let z = z0; z <= z1; z += 0.9) panel(k, [x0, g + 6 * M + 0.06, z], [x0, g + 6 * M + 0.06, z + 0.07], [x1, g + 4.4 * M + 0.06, z + 0.07], [x1, g + 4.4 * M + 0.06, z], 0x733a3c, [0, 1, 0]); for (const z of [z0, z1]) panel(k, [x0, g + 4.2 * M, z], [x0, g + 6 * M, z], [x1, g + 4.4 * M, z], [x1, g + 4.2 * M, z], maroon, [0, 0, z === z0 ? -1 : 1]) }
+  const core = [[917, 1216.6], [937.4, 1216.6], [937.4, 1244.6], [917, 1244.6]]
+  // Heights from the laser survey: low sides, taller brick ends, the hall in the middle.
+  for (const r of [[[911.5, 1244.7], [940.6, 1244.7], [940.6, 1252.2], [928.3, 1254.9], [928.3, 1260.4], [911.6, 1260.5]], [[914.6, 1210], [936.8, 1210], [936.8, 1216.5], [914.6, 1216.5]]]) volume(k, id, r, g, 4.2, 5.1, () => ({ mat: 'brick', hex: brick }), { roof: 0xe9e5dc, level: 1, rim: { h: 0.3, hex: 0xd6ccbe } })
+  volume(k, id, core, g, 4.2, 6.1, () => ({ mat: 'panel', hex: 0xcdbfae }), { roof: 0xf0eee8, level: 1, rim: { h: 0.3, hex: 0xe2ddd3 } })
+  for (const [x0, x1, z0, z1] of [[917, 911.3, 1223.5, 1247], [937.4, 943.4, 1222.4, 1239]]) { panel(k, [x0, g + 5.6 * M, z0], [x0, g + 5.6 * M, z1], [x1, g + 4.4 * M, z1], [x1, g + 4.4 * M, z0], maroon, [0, 1, 0]); for (let z = z0; z <= z1; z += 0.9) panel(k, [x0, g + 5.6 * M + 0.06, z], [x0, g + 5.6 * M + 0.06, z + 0.07], [x1, g + 4.4 * M + 0.06, z + 0.07], [x1, g + 4.4 * M + 0.06, z], 0x733a3c, [0, 1, 0]); for (const z of [z0, z1]) panel(k, [x0, g + 4.2 * M, z], [x0, g + 5.6 * M, z], [x1, g + 4.4 * M, z], [x1, g + 4.2 * M, z], maroon, [0, 0, z === z0 ? -1 : 1]) }
   for (const z of [1207.3]) volume(k, id, [[917.8, 1207.6], [921.4, 1207.6], [921.4, 1216.6], [917.8, 1216.6]], g, 0, 7.1, () => ({ mat: 'brick', hex: brick }), { rim: { h: 0.3, hex: 0xd6ccbe }, level: 1 })
   // Steel porch: slatted glass roof on grey posts, maroon wall beside the door.
   const N = low[12], y = g + 4.1 * M

@@ -2,6 +2,7 @@
 // butte. geo/boulders.js says where each one stands, which is a seeded guess.
 import * as T from 'three'
 import { rng } from '../../core/config.js'
+import { elevation } from '../../geo/navigation.js'
 import { butte, hillside, stretch } from '../../geo/boulders.js'
 
 const CELLS = 4
@@ -38,7 +39,29 @@ function scrub(seed, leaves) {
   g.normalizeNormals()
   return g
 }
+// The A, measured in the June 2025 aerial: gold on top, bare white concrete on the sides, laid along the slope.
+// Rows of [x, z, X, Z, width].
+const strokes = [[686.3, 526.5, 681.35, 533.35, 0.95], [687.35, 526.9, 690.05, 536.2, 0.95], [684, 531.5, 688.7, 532.65, 0.7], [680.05, 533.6, 682.35, 534.2, 1.35], [688.7, 536.05, 691.3, 536.75, 1.35], [685.6, 526.3, 688.35, 527.05, 1.05]]
+function letter() {
+  const p = [], c = [], gold = [0.85, 0.48, 0.03], white = [0.86, 0.84, 0.78]
+  const quad = (a, b, d, e, hue) => { for (const q of [a, b, d, a, d, e]) { p.push(...q); c.push(...hue) } }
+  strokes.forEach(([x, z, X, Z, w], k) => {
+    const l = Math.hypot(X - x, Z - z), n = Math.ceil(l / 0.6), u = (X - x) / l, v = (Z - z) / l, rise = 0.5 + k * 0.004
+    const at = (i, s, h) => { const a = x + u * l * i / n - v * w * s, b = z + v * l * i / n + u * w * s; return [a, elevation(a, b) + h, b] }
+    for (let i = 0; i < n; i++) {
+      quad(at(i, -0.5, rise), at(i, 0.5, rise), at(i + 1, 0.5, rise), at(i + 1, -0.5, rise), gold)
+      for (const s of [-0.5, 0.5]) quad(at(i, s, rise), at(i, s, -0.4), at(i + 1, s, -0.4), at(i + 1, s, rise), white)
+    }
+    for (const i of [0, n]) quad(at(i, -0.5, rise), at(i, -0.5, -0.4), at(i, 0.5, -0.4), at(i, 0.5, rise), white)
+  })
+  const g = new T.BufferGeometry()
+  g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.computeVertexNormals()
+  const o = new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: T.DoubleSide }))
+  o.name = 'The A'; o.castShadow = o.receiveShadow = true
+  return o
+}
 export function build(root) {
+  root.add(letter())
   const rock = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), leaf = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: T.DoubleSide })
   const kinds = [
     { g: boulder(3), m: rock, tones: [0x8a5a43, 0x9b6a4e, 0x7a4d3c, 0xa67a5c] },

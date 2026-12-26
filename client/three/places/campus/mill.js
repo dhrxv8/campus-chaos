@@ -43,6 +43,8 @@ function laird(k) {
     ? [{ h: 4.4, type: 'open', mat: 'brick', hex: brick, count: 4, rows: 1, win: { w: 3.6, h: 3.2, sill: 0.4, in: 0.4, cols: 4, rows: [0.72], frame: 0x24292b, tint: 0x8d979c } },
       { type: 'open', mat: 'brick', hex: brick, count: 4, rows: 2, storey: 4, win: { w: 3.8, h: 2.5, sill: 0.9, in: 0.35, cols: 4, rows: [0.6], frame: 0x24333a } }]
     : [{ mat: 'brick', hex: brick }], { roof: 0xe9e6dd, parapet: { h: 0.55, w: 0.5, out: 0.25, hex: 0x3c4a4a } })
+  // The hall's upper wall carries on behind the corner porches (laser survey).
+  block(k, corner, box(468.2, z + 1.6, 474, 721.9), 8.16, () => [{ mat: 'brick', hex: brick }], { roof: 0xe9e6dd, parapet: { h: 0.55, w: 0.5, out: 0.25, hex: 0x3c4a4a } })
   const n = on(hall, 'N'), m = k.bays(n, { count: 4 })
   for (const i of [0, 3]) { const c = m.m + (i + 0.5) * m.b, r = 1.9 * M, h = (n.y1 - n.y0 - 4.4 * M) / 2, y = n.y0 + 4.4 * M + h + 3.4 * M; arch(k, n, c - r, c + r, y, brick, 'brick', { rise: 0.3, ring: 0x3c4a4a }) }
   k.sign(n, n.l * 0.55, n.y1 - 0.42, 0.06, 6.2, 0.62, 'VARSITY TAVERN', '#f4efe4', '#4a352c')
@@ -78,7 +80,7 @@ function laird(k) {
   k.lathe(...T, [[1.45, 7.55], [0.95, 8.3], [0.5, 9.2], [0.06, 10.2], [0.05, 10.7], [0, 10.7]], [tan, 0xa5814f, tan, dark, dark], 8, 0.39)
   k.sign(W, 5, deck + 1.65, 0.02, 2.6, 0.34, 'PIANO BAR', '#ffd98c', '#241f22')
   // The old picture house next door: plain stucco and a lit marquee.
-  const v = block(k, corner, box(463.6, 722.6, 486.3, 731.7), 5.17, (e) => faces(e) === 'W' ? [{ h: 4, type: 'open', mat: 'stucco', hex: 0xd2ab80, count: 3, rows: 1, win: { w: 2.6, h: 3, sill: 0.2, in: 0.8, cols: 2, rows: [0.75], frame: 0x4a2b26 } }, { mat: 'stucco', hex: 0xd2ab80 }] : [{ mat: 'stucco', hex: 0xcfae8a }], { roof: 0xeeebe4, parapet: { h: 0.5, w: 0.4, out: 0.1, hex: 0xe6cda8 } })
+  const v = block(k, corner, box(463.6, 722.6, 486.3, 731.7), 4.45, (e) => faces(e) === 'W' ? [{ h: 4, type: 'open', mat: 'stucco', hex: 0xd2ab80, count: 3, rows: 1, win: { w: 2.6, h: 3, sill: 0.2, in: 0.8, cols: 2, rows: [0.75], frame: 0x4a2b26 } }, { mat: 'stucco', hex: 0xd2ab80 }] : [{ mat: 'stucco', hex: 0xcfae8a }], { roof: 0xeeebe4, parapet: { h: 0.5, w: 0.4, out: 0.1, hex: 0xe6cda8 } })
   const w = on(v, 'W'), y = w.y0 + 2.75
   k.on(w, w.l / 2, y, 0.95, 5.2, 0.85, 1.9, 0x7a2430); k.on(w, w.l / 2, y + 0.47, 0.95, 5.4, 0.1, 2.05, 0xf2d9a0); k.on(w, w.l / 2, y - 0.47, 0.95, 5.4, 0.1, 2.05, 0xf2d9a0)
   k.sign(w, w.l / 2, y, 1.92, 4.9, 0.66, 'NOW SHOWING: FINALS WEEK', '#2b2422', '#fbf3df')

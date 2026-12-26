@@ -5,6 +5,7 @@ import * as data from '../../geo/streets-data.js'
 import { texture } from '../geometry.js'
 import { Batch, templates, signal, canopy, mast, bike, LAMP } from './street-kit.js'
 import { cars } from './street-cars.js'
+import { bays } from '../../geo/bays.js'
 // OSM building ids whose walls and roof this file draws itself. blocks() skips them.
 export const owns = []
 // [name pattern, facade style, wall colour, roof colour?, shop?] tried before finishes.js.
@@ -71,7 +72,20 @@ export function build(root, { geo, elevation }) {
   for (const s of data.plates) cell(s[0], s[1]).plates.push(s)
   for (const [ring, name, covers, tram] of data.platforms) { const p = polyline(ring); cell(...p[0]).platforms.push([p, name, covers, tram]) }
   for (const [kind, text] of Object.entries(data.arrows)) for (const [x, z, a] of unpack(text)) cell(x, z).arrows.push([kind, x, z, a])
-  for (const c of unpack(data.cars)) cell(c[0], c[1]).cars.push(c)
+  // A car near painted bays stands in the closest free one. Parked cars have no collision, so nothing else moves.
+  const free = new Map(), near = (x, z) => Math.floor(x / 4) * 5000 + Math.floor(z / 4)
+  for (const [x, z, deg, n, step] of bays) for (let i = 0; i < n; i++) {
+    const a = deg * Math.PI / 180, c = Math.cos(a), d = Math.sin(a), X = x + c * step * (i + .5) - d * 1.6, Z = z + d * step * (i + .5) + c * 1.6, k = near(X, Z)
+    if (!free.has(k)) free.set(k, [])
+    free.get(k).push({ x: X, z: Z, yaw: Math.atan2(-d, c), used: false })
+  }
+  for (const car of unpack(data.cars)) {
+    let best = null, reach = 2.2
+    for (const dx of [-4, 0, 4]) for (const dz of [-4, 0, 4]) for (const b of free.get(near(car[0] + dx, car[1] + dz)) ?? []) { const l = Math.hypot(b.x - car[0], b.z - car[1]); if (l < reach) { reach = l; best = b } }
+    if (best?.used) continue
+    if (best) { best.used = true; car[2] = best.yaw + (Math.cos(best.yaw - car[2]) < 0 ? Math.PI : 0); car[0] = best.x; car[1] = best.z }
+    cell(car[0], car[1]).cars.push(car)
+  }
   // Cut every line into short steps so that it follows the terrain and lands in its own cell.
   function steps(row, max, fn, on = 0, off = 0) {
     const p = polyline(row); let run = 0
@@ -87,6 +101,14 @@ export function build(root, { geo, elevation }) {
   }
   for (const row of data.kerbs) steps(row, 2, (s, first, last) => cell(s[0], s[1]).kerbs.push([...s, first, last]))
   for (const row of data.wires) steps(row, 12, (s) => cell(s[0], s[1]).wires.push(s))
+  // Parking bays, where the aerial photo shows them.
+  for (const [x, z, deg, n, step] of bays) {
+    const a = deg * Math.PI / 180, c = Math.cos(a), d = Math.sin(a)
+    for (let i = 0; i <= n; i++) {
+      const X = x + c * step * i, Z = z + d * step * i
+      for (const f of [0, 1.6]) cell(X - d * f, Z + c * f).marks.push([X - d * f, Z + c * f, X - d * (f + 1.6), Z + c * (f + 1.6), .09, 0xd9d6cc, .026])
+    }
+  }
   for (const [kind, rows] of Object.entries(data.marks)) for (const row of rows) {
     const [w, on, off, hex] = paints[kind], add = (s, width = w, tint = hex, lift = .026) => cell(s[0], s[1]).marks.push([...s, width, tint, lift])
     if (kind === 'lines' || kind === 'ladder') {

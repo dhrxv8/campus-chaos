@@ -148,7 +148,7 @@ function barrett(root, m) {
   {
     const { z0, z1, x0, x1, posts } = gateway, id = 338921486, g = elevation(x1, (z0 + z1) / 2), H = 13.7, open = 9.6, high = g + H * M, lilac = 0xe2dfea
     const top = (juniper - g) / M, glassy = { h: H - open, type: 'curtain', col: 2.4, lines: [0.18], frame: 0xd8d6de, tint: 0xb9d3dc }
-    for (const e of volume(k, id, [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], g, open, top, (e) => (Math.abs(e.n[0]) > 0.9 ? [glassy, brown] : [{ mat: 'block', hex: mauve }]), { roof: 0xe9e4dc, soffit: 0x9d938c, rim: { h: 0.4, w: 0.3, out: 0.03, hex: 0xb9aa98 }, storey: 3.25 })) {
+    for (const e of volume(k, id, [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], g, open, top, (e) => (Math.abs(e.n[0]) > 0.9 ? [glassy, brown] : [{ mat: 'block', hex: mauve }]), { roof: 0xe9e4dc, soffit: 0xcbbda9, rim: { h: 0.4, w: 0.3, out: 0.03, hex: 0xb9aa98 }, storey: 3.25 })) {
       if (Math.abs(e.n[0]) < 0.9) continue
       if (e.n[0] > 0) stripes(e, high)
       for (const u of [0.22, e.l - 0.22]) k.on(e, u, (g - 0.3 + high) / 2, 0.22, 0.44, high - g + 0.3, 0.6, lilac)
@@ -157,9 +157,9 @@ function barrett(root, m) {
     for (const [x, z] of posts) k.post(x, z, elevation(x, z) - 0.2, g + open * M, 0.17, 0xa9a6b0, 14)
     const y = g + open * M, side = (z, n) => ({ a: n > 0 ? [x0, z] : [x1, z], t: [n, 0], n: [0, n], l: x1 - x0 })
     const north = side(z0, 1), south = side(z1, -1)
-    k.face(north, 0, north.l, g - 0.3, y, 'block', mauve, 0.03); k.face(south, 0, south.l, g - 0.3, y, 'block', mauve, 0.03)
-    k.quad('paint', k.P(north, 0.6, g - 0.3, 0.06), k.P(north, north.l - 1.2, g - 0.3, 0.06), k.P(north, north.l - 1.2, g + 1.4, 0.06), k.P(north, 0.6, g + 4.2, 0.06), 0xa8322a, [0, 0, 1, 1])
-    for (let i = 0; i < 4; i++) k.glazed(south, 1 + i * 1.9, 2.75 + i * 1.9, g + 0.1, g + 2.6, 0.06, 0xb9d3dc, i, 2)
+    k.face(north, 0, north.l, g - 0.3, y, 'block', 0xc4b09a, 0.16); k.face(south, 0, south.l, g - 0.3, y, 'block', 0xc4b09a, 0.16)
+    k.quad('paint', k.P(north, 0.6, g - 0.3, 0.19), k.P(north, north.l - 1.2, g - 0.3, 0.19), k.P(north, north.l - 1.2, g + 1.4, 0.19), k.P(north, 0.6, g + 4.2, 0.19), 0xa8322a, [0, 0, 1, 1])
+    for (let i = 0; i < 4; i++) k.glazed(south, 1 + i * 1.9, 2.75 + i * 1.9, g + 0.1, g + 2.6, 0.19, 0xb9d3dc, i, 2)
   }
   // Garden pavilion at the south end of Juniper Hall: block walls, a two-storey glass corner, a steel canopy
   // and a fence of upright steel plates. Street photo April 2013, outline and height from the survey.

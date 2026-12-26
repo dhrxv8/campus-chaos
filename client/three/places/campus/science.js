@@ -153,9 +153,9 @@ function engineeringG(k, rows) {
 }
 // ---- Engineering Center A to F: long low brick laboratories joined side by side ----
 function engineeringLabs(k, rows) {
-  const brick = 0xd1a071, white = 0xeeeae0, spandrel = 0xc98d6c
+  const white = 0xeeeae0, spandrel = 0xc98d6c
   for (const id of [29216420, 29216480, 29216547, 29216548, 29216549, 29216555]) {
-    const row = rows[id][0], A = id === 29216420
+    const row = rows[id][0], A = id === 29216420, brick = A ? 0xd1a071 : 0xc27b5a
     const wall = (e) => joined(e) || e.l < 3 ? [{ mat: 'brick', hex: brick }] : [{ type: 'open', mat: 'brick', hex: brick, storey: A ? 3.6 : 9, rows: A ? undefined : 1, bay: 4.2, win: { w: 3.3, h: A ? 2.2 : 2.4, sill: 0.8, in: 0.14, cols: 2, rows: [0.78], frame: white, bar: 0.09, reveal: white, panel: { h: 0.2, hex: spandrel }, tint: 0xc9c9ae } }]
     const style = { roof: 0xf0ede6, parapet: { h: 0.7, w: 0.35, out: 0.04, hex: white }, plant: { mat: 'panel', hex: 0xc9c5bc } }
     if (A) {
@@ -174,7 +174,14 @@ function engineeringLabs(k, rows) {
       }
       rim(k, a, 0.4, 'brick', brick, 0.05); continue
     }
-    const b = k.tower(row, (e, level) => level ? [{ mat: 'panel', hex: 0xd5d0c6 }] : wall(e), style)
+    // Street photo March 2017: B, D and F turn a blank brick wall on a concrete foot to Palm Walk.
+    const blank = (e) => faces(e) === 'W' && e.mid[0] < 883
+    const b = k.tower(row, (e, level) => level ? [{ mat: 'panel', hex: 0xd5d0c6 }] : blank(e) ? [{ h: 1, mat: 'concrete', hex: 0xb9b0a3 }, { mat: 'brick', hex: brick }] : wall(e), style)
+    // C and E stand back behind a low covered walk.
+    for (const e of b.edges) if (!e.level && faces(e) === 'W' && !blank(e) && !joined(e) && e.l > 8) {
+      k.on(e, e.l / 2, b.high + 1.72, 0.85, e.l - 0.2, 0.16, 1.7, white); k.on(e, e.l / 2, b.high + 1.6, 1.62, e.l - 0.2, 0.3, 0.08, 0x9a5b41)
+      for (let i = 0; i <= 4; i++) k.on(e, 0.3 + (i * (e.l - 0.6)) / 4, b.high + 0.8, 1.55, 0.12, 1.6, 0.12, 0x6d4a3a, 'fbrl')
+    }
     rim(k, b, 0.4, 'brick', brick, 0.05)
   }
   for (const s of ['eng', 'ECB', 'ECC', 'ECD', 'ECF']) door(k, [29216420, 29216480, 29216547, 29216548, 29216549, 29216555], s, { wide: 3.6, frame: 0x5a5a58, canopy: 0xd8d3c8, sign: { fg: '#4a3a30', bg: '#e4dccd' } })
@@ -318,7 +325,7 @@ function goldwater(k, rows) {
 }
 // ---- Schwada: peach brick boxes under white concrete roof beams with a coral edge ----
 function schwada(k, rows) {
-  const id = 28866501, row = rows[id][0], brick = 0xe6ad82, band = 0xc07a55, white = 0xf2efe8, coral = 0xd9785a, stone = 0xbdb09c, dark = 0x322f2e
+  const id = 28866501, row = rows[id][0], brick = 0xd8936c, band = 0xb06a48, white = 0xf2efe8, coral = 0xd9785a, stone = 0xbdb09c, dark = 0x322f2e
   const [top, shape] = roofs(row)[0], opt = { base: 1.35, plinth: 0xc7bfb2, roof: 0xefeae0 }
   const box = (e, y0, y1) => { k.zone(e, y0, y1, { mat: 'brick', hex: brick }); k.on(e, e.l / 2, y0 + (y1 - y0) * 0.45, 0.012, e.l, 0.22, 0.03, band, 'ftu'); k.on(e, e.l / 2, y1 - 0.35, 0.012, e.l, 0.26, 0.03, band, 'ftu') }
   for (const e of vol(k, id, row[1], 4.98, { ...opt, parapet: flush }).edges) if ([18, 19, 20, 21, 22, 0].includes(e.i)) { box(e, 1.35, 4.98); k.on(e, e.l / 2, 5.05, 0, e.l + 0.1, 0.2, 0.3, white) }
@@ -775,6 +782,7 @@ function bateman(k, rows) {
     if (id === 30407018) for (const e of vol(k, id, row[1], 2.58, { roof, parapet: flush }).edges) if (e.i >= 5 && e.i <= 7) solid(e, e.y0, 2.58)
     for (const e of b.edges) {
       const l = e.l / M, f = faces(e)
+      if (f === 'W' && id !== 30407045 && e.mid[0] < 890 && e.mid[1] > 982.2 && e.mid[1] < 1010.1) continue // drawn as one front below
       // Neighbours can be lower, so a shared wall is still drawn, plain, to its full height.
       if (covered(e) || (id === 30407045 && (e.i === 0 || e.i === 9))) { solid(e, b.high, top); continue }
       if (l > 9 && f !== 'E') ribbons(e, b.high, top)
@@ -783,6 +791,38 @@ function bateman(k, rows) {
         solid(e, b.high, top); const m = id === 30407018 ? l - 7.5 : l - 3.4, w = id === 30407018 ? 4.6 : 2
         block(k, e, m, m + w, b.high + 3 * M, top + 0.35, 0, 0.45, 'ribbed', 0x55524f); k.hole(e, (m + 0.35) * M, (m + 1.05) * M, b.high + 3.8 * M, top - 0.3, 0.45 * M + 0.02, { in: 0.02, frame: 0x2c2b2b, rows: [0.33, 0.66] })
       } else solid(e, b.high, top)
+    }
+  }
+  // The Palm Walk front of D and C. Street photo March 2017: brown posts every four or five panes, three
+  // rows of white-framed windows between pebble panels, a brick foot, and a stair bay with a brown stripe.
+  {
+    const g = 1.15, top = 8.6, x = 888.95, post = 0x8a5a41
+    for (const e of k.sides([[[x, 982.2], [889.6, 982.2], [889.6, 1010], [x, 1010]]])) {
+      if (faces(e) !== 'W') { k.zone(e, g, top, { mat: 'brick', hex: brick }); continue }
+      const at = (z) => (e.t[1] > 0 ? z - 982.2 : 1010 - z) / M, span = (z0, z1) => part(e, Math.min(at(z0), at(z1)), Math.max(at(z0), at(z1)))
+      k.zone(span(982.2, 983.5), g, top, { mat: 'aggregate', hex: pebble }); k.zone(span(983.5, 985.1), g, top, { mat: 'panel', hex: 0x6d4a3a }, -0.15); k.zone(span(985.1, 988.55), g, top, { mat: 'aggregate', hex: pebble })
+      const bays = [988.55, 992.1, 994.9, 997.7, 1000.5, 1003.3, 1006.1, 1010]
+      for (let i = 0; i < 7; i++) {
+        const s = span(bays[i], bays[i + 1]), l = s.l / M
+        k.zone(s, g, g + 1.6 * M, { mat: 'brick', hex: brick })
+        k.zone(s, g + 1.6 * M, g + 11.05 * M, { type: 'open', mat: 'aggregate', hex: pebble, rows: 3, count: 1, margin: 0, win: { w: l - 0.4, h: 1.6, sill: 1.15, in: 0.12, cols: Math.round(l / 1.1), frame: 0xe4e2dc, tint: 0x59606a } })
+        k.zone(s, g + 11.05 * M, top, { mat: 'brick', hex: brick }); const u = at(bays[i]) * M; k.on(e, u, (g + top) / 2, 0.1, 0.17, top - g, 0.24, post, 'frl')
+      }
+      k.on(e, e.l / 2, top + 0.09, 0.05, e.l + 0.1, 0.18, 0.5, 0xb9785a)
+    }
+    k.cap([[[x, 982.2], [889.9, 982.2], [889.9, 1010], [x, 1010]]], top + 0.01, roof)
+    // White plant boxes on the lawn (laser survey 2020-21, aerial June 2025).
+    for (const [z, d] of [[990.1, 6], [996.45, 3.1], [1001.5, 4.2]]) { k.box(885.95, 2.2, z, 3.1, 2.15, d, 0xe9ebe8); k.box(885.95, 1.2, z, 3.2, 0.16, d + 0.1, 0x8d9294); k.box(885.95, 3.33, z, 1.6, 0.14, d * 0.6, 0xb9bfc0) }
+    // Brick stair shaft with a tall open slot, and the rusty screen round the plant behind it.
+    const shaft = [[888.7, 978.3], [893.4, 978.3], [893.4, 982.2], [888.7, 982.2]]
+    for (const e of k.sides([shaft])) {
+      const W = faces(e) === 'W', s = W ? (e.t[1] > 0 ? [1.9, 3.5] : [e.l - 3.5, e.l - 1.9]) : null
+      k.zone(e, g, 11.25, { mat: 'brick', hex: brick }); if (W) { k.face(e, s[0], s[1], g + 2.4, 8.9, 'brick', 0x6b4636, 0.012); k.on(e, (s[0] + s[1]) / 2, 8.95, 0.05, 1.7, 0.1, 0.12, brick) }
+    }
+    k.cap([shaft], 11.25, roof)
+    for (const e of k.sides([[[889.8, 982.6], [896.6, 982.6], [896.6, 987.6], [889.8, 987.6]]])) {
+      for (const y of [8.75, 9.45, 10.15]) k.on(e, e.l / 2, y, 0, e.l, 0.07, 0.07, 0x6f4a38); for (let i = 0; i <= 4; i++) k.on(e, (i * e.l) / 4, 9.45, 0, 0.07, 1.5, 0.07, 0x6f4a38)
+      for (const i of [0, 1, 2, 3]) k.face(e, (i * e.l) / 4, ((i + 1) * e.l) / 4, 8.8, 10.12, 'ribbed', i === 2 ? 0x5a4236 : 0xa58b7a, -0.02)
     }
   }
   // F: six storeys of deep windows in a brick grid, with turned stair towers at both sides.

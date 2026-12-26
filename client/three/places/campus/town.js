@@ -96,10 +96,10 @@ function religion(k, rows) {
   const bands = { every: 0.62, h: 0.05, out: 0.02, gap: 0, hex: 0x6f5e50 }
   const wall = { mat: 'splitblock', hex: block, louvres: bands }
   const rect = (x0, z0, x1, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]
-  const bay = { type: 'open', mat: 'splitblock', hex: block, bay: 2.7, storey: 7.2, margin: 0.5, win: { w: 1.9, h: 5.6, sill: 0.5, in: 0.7, cols: 2, rows: [0.3, 0.72], frame: bronze, reveal: dark, tint: 0x9aa4a8 } }
+  const bay = { type: 'open', mat: 'splitblock', hex: block, bay: 2.7, storey: 5.9, margin: 0.5, win: { w: 1.9, h: 4.6, sill: 0.5, in: 0.7, cols: 2, rows: [0.3, 0.72], frame: bronze, reveal: dark, tint: 0x9aa4a8 } }
   const low = { type: 'open', mat: 'splitblock', hex: block, bay: 4.4, storey: 7, margin: 0.8, win: { w: 1.6, h: 3.4, sill: 1, in: 0.4, cols: 2, rows: [0.7], frame: bronze, reveal: dark } }
   // Flat wings north and south, each with a tall porch in the middle.
-  for (const [r, h] of [[rect(1048, 1152.4, 1078, 1159.4), 7.6], [rect(1046.4, 1171, 1077.7, 1178.6), 7.6], [rect(1059.7, 1150.5, 1065.9, 1153), 8.4], [rect(1060.2, 1178, 1065.8, 1180.8), 8.4]])
+  for (const [r, h] of [[rect(1048, 1152.4, 1078, 1159.4), 8.8], [rect(1046.4, 1171, 1077.7, 1178.6), 8.8], [rect(1059.7, 1150.5, 1065.9, 1153), 9.4], [rect(1060.2, 1178, 1065.8, 1180.8), 9.4]])
     for (const e of volume(k, id, r, g, 0, h, (e) => (e.l > 20 ? low : wall), { sunk: true, roof: 0xf0eee8, rim: { h: 0.5, w: 0.3, out: 0.18, hex: pale } })) { if (e.l > 20) k.on(e, e.l / 2, g + 1.1 * M, 0.05, e.l, 0.2, 0.12, dark) }
   // Hipped halls. The eave is a broad flat metal edge.
   const hall = (x0, z0, x1, z1, h, rise, out, side) => {
@@ -112,9 +112,9 @@ function religion(k, rows) {
     // Standing seams.
     for (let x = X0 + 0.8; x < X1; x += 0.8) { const t = Math.min(1, Math.min(x - X0, X1 - x) / d); for (const s of [-1, 1]) { const a = [x, y + 0.27, m + s * d], b = [x, y + 0.27 + (r - 0.25) * t, m + s * d * (1 - t)], w = 0.03; const v = [[a[0] - w, a[1] + 0.02, a[2]], [a[0] + w, a[1] + 0.02, a[2]], [b[0] + w, b[1] + 0.02, b[2]], [b[0] - w, b[1] + 0.02, b[2]]]; s > 0 ? k.quad('paint', ...v, 0x7f8c95) : k.quad('paint', v[1], v[0], v[3], v[2], 0x7f8c95) } }
   }
-  hall(1047.4, 1159.6, 1079.6, 1172, 9.6, 3.6, 0.7, (e) => (e.l < 20 ? wall : { ...wall, louvres: bands }))
-  hall(1079.6, 1160.8, 1087.4, 1170.8, 7, 2.5, 0.95, (e) => (side(e) === 'W' ? wall : bay))
-  hall(1037.7, 1160.8, 1047.4, 1170.8, 7, 2.5, 0.95, (e) => (side(e) === 'E' ? wall : bay))
+  hall(1047.4, 1159.6, 1079.6, 1172, 10.7, 3.2, 0.7, (e) => (e.l < 20 ? wall : { ...wall, louvres: bands }))
+  hall(1079.6, 1160.8, 1087.4, 1170.8, 5.9, 2.3, 0.95, (e) => (side(e) === 'W' ? wall : bay))
+  hall(1037.7, 1160.8, 1047.4, 1170.8, 5.9, 2.3, 0.95, (e) => (side(e) === 'E' ? wall : bay))
 }
 
 // Garage beside it. Pale concrete decks between brown block piers at the corners, a block lift tower

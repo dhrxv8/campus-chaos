@@ -177,6 +177,45 @@ function universityCenterA(k, rows) {
   for (const [x, z, w, d] of [[1484, 847, 13, 3], [1500.5, 866, 3.5, 18], [1490, 888, 15, 6.4], [1477, 871.5, 2.6, 8]]) { k.box(x, top + 0.45, z, w, 0.9, d, 0xe2d6c4); k.box(x, top + 0.91, z, w - 0.8, 0.02, d - 0.8, 0x8f8a83) }
 }
 
+// University Center B and C. Street photo July 2018: a mirrored pair of three-storey brick offices with long
+// recessed window bands, a shaded ground floor between brick piers, blank stair towers with the house
+// number, and round brick drums over curved glass where the two meet.
+const centers = [30421471, 257009013]
+function universityCenters(k, rows) {
+  const brick = 0xb5694b, joint = 0x96543c, frame = 0x3b3431
+  each(centers, rows, (row, id) => {
+    const first = id === centers[0]
+    k.tower(row, (e) => e.l < 6 ? [{ mat: 'brick', hex: brick }] : [
+      { h: 3.4, type: 'arcade', in: 2.2, lintel: 0.05, mat: 'brick', hex: brick, soffit: 0x8f6a58, col: { every: 7.8, w: 1.1, d: 0.9, hex: brick }, back: { type: 'curtain', col: 1.7, rows: 1, frame, tint: 0x4f5a60 } },
+      { h: 7.4, type: 'open', mat: 'brick', hex: brick, bay: 7.8, rows: 2, margin: 0.4, win: { w: 6.8, h: 1.75, sill: 1.9, in: 0.9, cols: 5, frame, tint: 0x6d7c86, reveal: 0x9c5a41 } },
+      { mat: 'brick', hex: brick }], { main: Math.max(...row[1][0].map((p) => elevation(...p))) + 12.4 * M, tiers: [], roof: 0xf1e9dc, parapet: { h: 0.12, w: 0.35, hex: joint } })
+    const own = k.edges.filter((e) => e.id === id && !e.level), top = own[0].y1, y0 = own[0].y0
+    for (const e of own) for (const h of [3.5, 7.2]) k.on(e, e.l / 2, y0 + h * M, 0.012, e.l, 0.05, 0.02, joint, 'f')
+    // Curved glass stair in the gap, brick above it.
+    const [x, z] = first ? [1567.4, 874.6] : [1573.9, 874.6], ring = Array.from({ length: 14 }, (_, i) => [x + 2.7 * Math.cos((i * Math.PI) / 7), z + 2.7 * Math.sin((i * Math.PI) / 7)])
+    for (const e of k.sides([ring])) { k.zone(e, y0, y0 + 9.6 * M, { type: 'curtain', col: 1.2, rows: 7, frame: 0xd9dcd6, tint: 0x9db0a8 }); k.zone(e, y0 + 9.6 * M, top + 0.2, { mat: 'brick', hex: brick }) }
+    k.cap([ring], top + 0.2, 0xf1e9dc)
+    // House number on the tower toward University Drive.
+    const [tx, tz] = first ? [1540.9, 866.6] : [1602.2, 866.4], t = own.filter((e) => e.l > 2.5 && e.l < 6 && e.n[1] > 0).sort((p, q) => Math.hypot(p.mid[0] - tx, p.mid[1] - tz) - Math.hypot(q.mid[0] - tx, q.mid[1] - tz))[0]
+    if (t) k.sign(t, t.l / 2, top - 1, 0.03, 1.9, 0.7, first ? '1130' : '1150', '#e9e2d6', '#b5694b')
+  })
+}
+
+// San Pablo Hall, the low classroom block beside the dorm. Street photo, undated and soft: tan block, five
+// tall slots in the west wall and a deep dark doorway in the south one.
+const sanPablo = 30420472
+function sanPabloHall(k, rows) {
+  const tan = 0xc9a982, dark = 0x33302d
+  each([sanPablo], rows, (row) => {
+    k.tower(row, () => [{ mat: 'splitblock', hex: tan }], { main: 4.45, tiers: [], roof: 0xd9dad8, parapet: { h: 0.06, w: 0.3, hex: 0xb5956f } })
+    for (const e of k.edges.filter((q) => q.id === sanPablo)) {
+      if (e.n[0] < -0.7) for (let i = 0; i < 5; i++) { const u = e.l * 0.42 + i * 0.75; k.hole(e, u, u + 0.32, e.y0 + 0.3, e.y0 + 1.65, 0.02, { in: 0.02, cols: 1, frame: dark, tint: 0x3f474b }) }
+      if (e.n[1] > 0.9 && e.l > 5) { const u = e.l * 0.72; k.face(e, u, u + 1.7, e.y0, e.y0 + 1.75, 'paint', 0x4a3c31, 0.02); k.hole(e, u + 0.3, u + 1.4, e.y0, e.y0 + 1.45, 0.03, { in: 0.02, cols: 2, frame: dark, tint: 0x4b5357 }) }
+      if (e.l > 5) k.on(e, e.l * 0.3, e.y0 + 2.2, 0.08, 0.3, 0.16, 0.16, 0x4a4038)
+    }
+  })
+}
+
 // Northern Chiller Plant beside Tooker. Street photo February 2019: tan block with tall dark windows, and
 // above it a high screen of long metal planks in copper, rust, silver and charcoal.
 const chiller = 945073158
@@ -276,6 +315,8 @@ export const buildings = [
   { ids: [rural, stadium], name: 'Rural Road and Stadium garages', match: 'matched', refs: [], build: openDecks },
   { ids: [services], name: 'University Services', match: 'matched', refs: [], build: universityServices },
   { ids: [centerA], name: 'University Center A', match: 'matched', refs: [], build: universityCenterA },
+  { ids: centers, name: 'University Center B and C', match: 'matched', refs: [], build: universityCenters },
+  { ids: [sanPablo], name: 'San Pablo Hall', match: 'approximate', refs: [], build: sanPabloHall },
   { ids: [mullett], name: 'Mullett Arena', match: 'matched', refs: ['https://commons.wikimedia.org/wiki/File:Mullett_Arena_South_Entrance.jpg'], build: arena },
   { ids: [dome], name: 'Verde Dickey Dome', match: 'matched', refs: ['https://yeadondomes.com/?p=469'], build: bubble },
   { ids: [weatherup], name: 'Weatherup Center', match: 'matched', refs: ['https://www.mortenson.com/projects/arizona-state-university-weatherup-center'], build: courts },

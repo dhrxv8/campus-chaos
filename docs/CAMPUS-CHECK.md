@@ -1,7 +1,7 @@
 # Campus check, building by building
 
 Each named building in the map against recent photos. Street photos were only looked at. Positions and roofs were
-compared with the public-domain aerial photo of June 2025. 330 buildings: 74 matching, 23 needing work, 233 still to check.
+compared with the public-domain aerial photo of June 2025. 330 buildings: 86 matching, 23 needing work, 221 still to check.
 
 ## 1 Rural Road and Greek Village
 
@@ -82,14 +82,14 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 74 mat
 | University Gardens | to check |  |  |
 | University Services | matching | Feb 2019 | Only the north side seen |
 | University Valley Apartments | to check |  |  |
-| Vista del Sol B | needs work | undated, blurry | Same style as the north blocks, not yet compared one by one |
-| Vista del Sol C | needs work | undated, blurry | Same style as the north blocks, not yet compared one by one |
-| Vista del Sol Community Center | needs work | undated, blurry | Same style as the north blocks, not yet compared one by one |
-| Vista del Sol D | needs work | undated, blurry | Same style as the north blocks, not yet compared one by one |
-| Vista del Sol E | needs work | undated, blurry | Same style as the north blocks, not yet compared one by one |
-| Vista del Sol F | needs work | undated, blurry | Same style as the north blocks, not yet compared one by one |
-| Vista del Sol G | needs work | undated, blurry | Same style as the north blocks, not yet compared one by one |
-| Vista del Sol H | needs work | undated, blurry | Same style as the north blocks, not yet compared one by one |
+| Vista del Sol B | needs work | Apr 2013 on McAllister | Same style as its neighbours, own walls not seen |
+| Vista del Sol C | needs work | Apr 2013 on McAllister | Same style as its neighbours, own walls not seen |
+| Vista del Sol Community Center | needs work | Apr 2013 on McAllister | Same style as its neighbours, own walls not seen |
+| Vista del Sol D | matching | Apr 2013 on McAllister | Courtyard sides and end walls |
+| Vista del Sol E | matching | Apr 2013 on McAllister | Courtyard sides and end walls |
+| Vista del Sol F | needs work | Apr 2013 on McAllister | Same style as its neighbours, own walls not seen |
+| Vista del Sol G | matching | Apr 2013 on McAllister | Courtyard sides and end walls |
+| Vista del Sol H | needs work | Apr 2013 on McAllister | Same style as its neighbours, own walls not seen |
 | Vista del Sol I | matching | undated, blurry | Which set-back parts are red or olive |
 | Vista del Sol J | matching | Jun 2024 | Courtyard sides |
 | Vista del Sol K | matching | undated, blurry | Courtyard sides |
@@ -104,12 +104,12 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 74 mat
 | Armstrong Hall | matching | undated, blurry | East side has no sharp photo |
 | Creativity Commons | matching | Apr 2025 | East side seen only from the air |
 | Engineering Annex | needs work | aerial Jun 2025 | No street photo shows it |
-| Engineering Center A-Wing | to check |  |  |
-| Engineering Center B-Wing | to check |  |  |
-| Engineering Center C-Wing | to check |  |  |
-| Engineering Center D-Wing | to check |  |  |
-| Engineering Center E-Wing | to check |  |  |
-| Engineering Center F-Wing | to check |  |  |
+| Engineering Center A-Wing | matching | Apr 2025 | North court |
+| Engineering Center B-Wing | matching | Mar 2017 | East end not seen from the street |
+| Engineering Center C-Wing | needs work | Mar 2017 | Only the edge of the covered walk seen |
+| Engineering Center D-Wing | matching | Mar 2017 | East end not seen from the street |
+| Engineering Center E-Wing | needs work | Mar 2017 | Only the edge of the covered walk seen |
+| Engineering Center F-Wing | matching | Mar 2017 | East end not seen from the street |
 | Engineering Center G-Wing | matching | Mar 2017 | North side |
 | Engineering Research Center | matching | Apr 2025 | East side |
 | Institute of Religion - The Church of Jesus Christ of Latter-day Saints | matching | Apr 2013 | No newer sharp photo |
@@ -118,7 +118,7 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 74 mat
 | Physical Education East | needs work | undated, blurry | No sharp photo of any side |
 | Psychology Building | matching | undated, blurry | Stair towers |
 | Ross-Blakley Hall | matching | Apr 2013 | No newer sharp photo |
-| Schwada Classroom Office Building | needs work | undated, blurry | No sharp photo of any side |
+| Schwada Classroom Office Building | needs work | undated, blurry | Brick colour corrected, no sharp photo of any side |
 | Sun Devil Campus Stores - Tempe Campus | matching | Apr 2025 | East side |
 | Sun Devil Fitness Complex | matching | Apr 2013, aerial Jun 2025 | West and south fronts |
 | The Crêpe Club | to check |  |  |
@@ -148,23 +148,23 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 74 mat
 | Palo Verde East | matching | Apr 2013 | North side |
 | Performing & Media Arts | matching | Nov 2025 | Only the west side seen |
 | Physical Science B Wing | to check |  |  |
-| Physical Science C Wing | to check |  |  |
-| Physical Science D Wing | to check |  |  |
-| Physical Science E Wing | to check |  |  |
+| Physical Science C Wing | matching | Mar 2017 | White plant boxes placed from the air |
+| Physical Science D Wing | matching | Mar 2017 | White plant boxes placed from the air |
+| Physical Science E Wing | matching | Mar 2017 | White plant boxes placed from the air |
 | Physical Science F Wing | matching | Apr 2025 |  |
 | Physical Science G Wing | to check |  |  |
 | Physical Science H Wing | to check |  |  |
 | Psychology North | matching | Mar 2017 | North stair placed from the air |
 | Raising Cane's | to check |  |  |
-| San Pablo Hall | to check |  |  |
+| San Pablo Hall | needs work | undated, blurry | No sharp photo |
 | San Pablo Residence Hall | matching | Apr 2013 | North and west sides |
 | The Bodhi | to check |  |  |
 | The Piedmont | to check |  |  |
 | Tooker House C | to check |  |  |
 | Tooker House Dining | matching | Apr 2025 | East side only |
 | University Center A | matching | Mar 2018 | Only the west side seen |
-| University Center B | to check |  |  |
-| University Center C | to check |  |  |
+| University Center B | matching | Jul 2018 | North side hidden by solar roofs |
+| University Center C | matching | Jul 2018 | North side hidden by solar roofs |
 | Urban Systems Engineering | to check |  |  |
 | Vero | to check |  |  |
 | Walton Center for Planetary Health | matching | Oct and Nov 2025 | Railway side not seen from the street |

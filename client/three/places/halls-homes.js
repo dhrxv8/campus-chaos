@@ -23,8 +23,16 @@ function vista(root, m) {
   for (const id of vistas) for (const row of find(id)) {
     const R = row[1][0], n = R.length, turn = (i) => { const [a, b, c] = [R[(i + n - 1) % n], R[i % n], R[(i + 1) % n]]; return (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]) }
     const sum = R.reduce((t, p, i) => t + p[0] * R[(i + 1) % n][1] - p[1] * R[(i + 1) % n][0], 0)
-    for (let i = 0; i < n; i++) { const p = turn(i) * sum > 0, q = turn(i + 1) * sum > 0; if (p && q) front.add(id + ':' + i); else if (!p && !q) { const hue = (i * 7 + id) % 10 < 3 && id !== 256986550 ? olive : rust; for (const j of [i, i + 1, i + n - 1]) back.set(id + ':' + (j % n), hue) } }
+    for (let i = 0; i < n; i++) { const p = turn(i) * sum > 0, q = turn(i + 1) * sum > 0; if (p && q) front.add(id + ':' + i); else if (!p && !q) { const hue = (i * 7 + id) % 10 < 3 && id === 256986549 ? olive : rust; for (const j of [i, i + 1, i + n - 1]) back.set(id + ':' + (j % n), hue) } }
   }
+  // Street photo April 2013, McAllister Avenue: south of the first blocks everything set back or raised
+  // is rust red with small windows, and the pale volumes carry one tall group of paired windows.
+  const south = (id) => vistas.includes(id) && ![256986549, 256986550, 256986553].includes(id)
+  // A raised part that carries straight on up from a pale volume stays pale.
+  const flush = (id, e) => find(id).some(([, [R]]) => R.some((a, i) => {
+    const b = R[(i + 1) % R.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]), t = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], d = [e.mid[0] - a[0], e.mid[1] - a[1]], u = d[0] * t[0] + d[1] * t[1]
+    return l > 2.6 && !back.has(id + ':' + i) && Math.abs(t[0] * e.t[0] + t[1] * e.t[1]) > 0.97 && u > -0.5 && u < l + 0.5 && Math.abs(d[0] * t[1] - d[1] * t[0]) < 1.1
+  }))
   const balconied = (e) => !e.level && !e.ring && e.id !== 256986553 && front.has(e.id + ':' + e.i) && e.l > 6 && e.l < 9.5 && !(e.id === 256986550 && e.n[0] > 0.9)
   // Projecting volumes take one colour each, chosen by position so that a volume stays whole.
   // No coping where the wall carries straight on into the taller part above it.
@@ -34,12 +42,13 @@ function vista(root, m) {
     const tall = id === 256986553 || id === 256986550
     const flat = id === villas // the Villas are only white panels and olive bays
     const key = id + ':' + e.i, low = !tall || (id === 256986550 && e.mid[0] < 1061.9)
-    const hex = flat ? (q < 4 && e.l < 16 ? olive : 0xe9e2d6) : level ? white : low && back.has(key) && !front.has(key) ? back.get(key) : !low && back.has(key) ? taupe : white
+    const hex = flat ? (q < 4 && e.l < 16 ? olive : 0xe9e2d6) : level ? (south(id) && !flush(id, e) ? rust : white) : low && back.has(key) && !front.has(key) ? back.get(key) : !low && back.has(key) ? taupe : white
     e.id = id
     if (!flat && (balconied({ ...e, level, id }) || (key === '256986553:5' || key === '256986553:13') && !level)) return [{ type: 'none' }]
     // Published photos: smooth render in cream and tan volumes, slate inner bays, paired windows in
     // shallow recesses, and a glazed ground floor under a wide white canopy on the two tall blocks.
     const rooms = { type: 'open', mat: 'stucco', hex: !low && e.l < 5 ? slate : hex, bay: 3.9, storey: 3.2, margin: 0.8, win: { w: 1.9, h: 1.6, sill: 0.85, in: 0.2, cols: 2, frame: 0x4d4a47, reveal: 0xd9cbb2 } }
+    if (hex === rust && south(id)) return [{ ...rooms, bare: true, bay: 3, margin: 0.4, win: { w: 1.25, h: 1.2, sill: 1, in: 0.12, cols: 2, frame: 0xd8d2c4, reveal: 0x8a3f2b } }]
     if (tall && e.n[1] < -0.9 && e.mid[1] < 1466 && (id === 256986553 || e.mid[0] > 1062)) {
       // Apache Boulevard ends: towerFront() draws the wide one, the stepped corners are plain render.
       if (e.l > 10) return level ? [{ type: 'none' }] : [{ h: 4.6, type: 'none' }, { type: 'none' }]
@@ -55,7 +64,7 @@ function vista(root, m) {
   for (const id of [...vistas, villas]) for (const row of find(id)) k.tower(row, volume(id), { roof: 0xeeebe4, storey: 3.2, parapet: { h: 0.6, w: 0.3, out: 0.06, hex: 0xf4efe4 } })
   for (const e of [...k.edges]) {
     if (e.level || e.ring) continue
-    if (balconied(e)) { balconies(k, e, white, taupe); continue }
+    if (balconied(e)) { (south(e.id) ? pairs : balconies)(k, e, white, taupe); continue }
     if (e.id === 256986553 && (e.i === 5 || e.i === 13)) { wingEnd(k, e, white); continue }
     if (vistas.includes(e.id)) continue
     // Balconies with bar railings on the medium-width fronts.
@@ -98,6 +107,19 @@ function vista(root, m) {
     k.post(x, z, y, y + 2.1, 0.05, steel, 5); k.lathe(x, z, [[1.55, y + 2.02], [1.55, y + 2.1], [0, y + 2.5]], 0xd07a35, 4, Math.PI / 4)
   }
   return k.build(root)
+}
+// Pale volume with a darker foot and one tall group of paired windows, three floors high.
+function pairs(k, e, white, taupe) {
+  const H = e.y1 - e.y0, L = e.l, a = L * 0.26, b = L * 0.76, m = (a + b) / 2, at = (f) => e.y0 + H * f, split = at(0.41), top = at(0.83), d = 0.16, dark = 0x4f4d45
+  const wall = (u, v, y0, y1) => { if (y0 < split) k.face(e, u, v, y0, Math.min(split, y1), 'stucco', taupe); if (y1 > split) k.face(e, u, v, Math.max(split, y0), y1, 'stucco', white) }
+  wall(0, a, e.y0, e.y1); wall(b, L, e.y0, e.y1); wall(a, b, top, e.y1); wall(a, b, e.y0, at(0.05))
+  k.face(e, a, b, at(0.05), top, 'paint', 0x74705f, -d)
+  for (const u of [a, b]) k.on(e, u, (at(0.05) + top) / 2, -d / 2, 0.02, top - at(0.05), d, white, 'lr')
+  k.on(e, m, at(0.05), -d / 2, b - a, 0.02, d, taupe, 't'); k.on(e, m, top, -d / 2, b - a, 0.02, d, white, 'b')
+  for (const [lo, hi] of [[0.08, 0.25], [0.39, 0.555], [0.67, 0.82]]) for (const [u, v] of [[a + 0.12, m - 0.12], [m + 0.12, b - 0.12]]) k.hole(e, u, v, at(lo), at(hi), -d + 0.02, { in: 0.02, cols: 3, frame: dark, tint: 0x8d979c })
+  k.on(e, m, (at(0.05) + top) / 2, -0.02, 0.13, top - at(0.05), 0.2, 0xb9ac98, 'frl')
+  for (const f of [0.262, 0.567]) k.on(e, (a + b) / 2 - L * 0.03, at(f), 0.1, (b - a) * 1.25, 0.04, 0.22, 0xc9a86a)
+  for (const u of [L * 0.07, L * 0.93]) k.on(e, u, split - 0.12, 0.09, 0.22, 0.14, 0.18, 0x3a3835)
 }
 // White volume with one column of deep balconies behind yellow rails, on a taupe ground floor.
 function balconies(k, e, white, taupe) {
