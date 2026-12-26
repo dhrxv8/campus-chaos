@@ -41,8 +41,8 @@ function build(s, fine) {
   }
   // The skin at a place along the car. cut is the wheel whose arch opens here.
   const skin = (z, v, cut, k = 1) => {
-    const lo = floor(z), hi = deck(z), mid = (lo + hi) / 2
-    let y = lerp(mid, lo + (hi - lo) * rise(v), k)
+    const lo = floor(z), hi = deck(z)
+    let y = lo + (hi - lo) * rise(v)
     if (cut !== undefined) y = Math.max(y, Math.min(R + Math.sqrt(Math.max(0, arch * arch - (z - cut) ** 2)), hi - 0.05))
     return [W * plan(z) * side(v) * k, y, z]
   }
@@ -56,8 +56,8 @@ function build(s, fine) {
   plain(s.axles[1] + arch, lerp(L, s.axles[1] + arch, 0.75), 1)
   for (const d of [...nose].reverse()) stations.push([L - d])
   const rows = stations.sort((p, q) => p[0] - q[0] || (q[1] === undefined) - (p[1] === undefined)).map(([z, cut]) => across.map((v) => skin(z, v, cut)))
-  // Rounded bumpers close both ends.
-  const cap = (z, out) => (fine ? [[0.9, 0.022], [0.55, 0.045], [0.001, 0.05]] : [[0.6, 0.04], [0.001, 0.045]]).map(([k, d]) => across.map((v) => { const p = skin(z, v, undefined, k); p[2] += out * d; return p }))
+  // Both ends close in a gently bowed face.
+  const cap = (z, out) => (fine ? [[0.93, 0.025], [0.8, 0.045], [0.5, 0.062], [0, 0.07]] : [[0.75, 0.045], [0, 0.065]]).map(([k, d]) => across.map((v) => { const p = skin(z, v, undefined, k); p[2] += out * d * (1 - 0.35 * v ** 6); return p }))
   const all = [...cap(-L, -1).reverse(), ...rows, ...cap(L, 1)]
   for (let i = 1; i < all.length; i++) for (let j = 1; j < across.length; j++) {
     const [p, q, r, t] = [all[i - 1][j - 1], all[i][j - 1], all[i][j], all[i - 1][j]], low = across[j] <= (fine ? 0.12 : 0.14)
@@ -66,9 +66,12 @@ function build(s, fine) {
     quad(q, p, t, r, hex, e); quad(flip(p), flip(q), flip(r), flip(t), hex, e)
   }
   // Something flat that follows the skin: lamps, trim and the gaps round the doors.
-  const patch = (z0, z1, v0, v1, hex, n = 3, m = 2, lift = 0.007, e = 0) => {
+  // Without a number of steps it bends exactly where the skin does.
+  const patch = (z0, z1, v0, v1, hex, n = 3, m = 0, lift = 0.007, e = 0) => {
+    const bends = m ? Array.from({ length: m + 1 }, (_, j) => lerp(v0, v1, j / m)) : [v0, ...across.filter((v) => v > v0 && v < v1), v1]
+    m = bends.length - 1
     const at = (i, j) => {
-      const z = lerp(z0, z1, i / n), v = lerp(v0, v1, j / m), p = skin(z, v), q = skin(z + 0.01, v), r = skin(z, v + 0.01)
+      const z = lerp(z0, z1, i / n), v = bends[j], p = skin(z, v), q = skin(z + 0.01, v), r = skin(z, v + 0.01)
       const u = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], w = [r[0] - p[0], r[1] - p[1], r[2] - p[2]]
       const o = [w[1] * u[2] - w[2] * u[1], w[2] * u[0] - w[0] * u[2], w[0] * u[1] - w[1] * u[0]], l = Math.hypot(...o) || 1, k = o[0] < 0 ? -lift / l : lift / l
       return p.map((x, a) => x + o[a] * k)
@@ -79,12 +82,11 @@ function build(s, fine) {
     }
   }
   const c = s.cabin, n = fine ? 5 : 2
-  patch(L - 0.34, L, 0.6, 0.76, 0xf1f6fa, n, fine ? 2 : 1, 0.008, GLASS)
-  patch(-L, -L + 0.3, 0.58, 0.78, 0xb3141c, n, fine ? 2 : 1, 0.008, GLASS)
+  patch(L - 0.34, L, 0.6, 0.76, 0xf1f6fa, n, 0, 0.008, GLASS)
+  patch(-L, -L + 0.3, 0.58, 0.78, 0xb3141c, n, 0, 0.008, GLASS)
   if (fine) {
-    patch(L - 0.3, L - 0.02, 0.585, 0.602, black, 5, 1, 0.009)
     patch(L - 0.22, L - 0.02, 0.24, 0.32, 0xe9e2c8, 3, 1)
-    const seam = (z, lo = 0.13, hi = 0.8) => patch(z - 0.006, z + 0.006, lo, hi, 0x0c0d0f, 1, 9, 0.004)
+    const seam = (z, lo = 0.13, hi = 0.8) => patch(z - 0.007, z + 0.007, lo, hi, 0x0c0d0f, 1, 0, 0.005)
     const front = c.front[0] - 0.16
     for (const z of [front, c.post[0]]) seam(z)
     if (!s.bed || c.back[0] < -0.3) seam(Math.max(c.back[0] + 0.12, s.axles[0] + arch + 0.08))
@@ -94,9 +96,9 @@ function build(s, fine) {
   // Grille, number plates and lower bumpers.
   const face = (z, y, w, h, d, hex) => b.box(0, y * M, z * M, w * M, h * M, d * M, hex, 0)
   const chin = (floor(L) + deck(L)) / 2
-  face(L + 0.02, chin - 0.03, W * 0.92, 0.13, 0.08, black)
-  face(-L - 0.03, (floor(-L) + deck(-L)) / 2 + 0.03, 0.34, 0.13, 0.05, 0xe4e0d2)
-  if (fine) { face(L + 0.055, chin - 0.03, 0.32, 0.085, 0.02, 0xe4e0d2); for (const k of [-1, 0, 1]) face(L + 0.045, chin - 0.03 + k * 0.035, W * 0.86, 0.008, 0.04, 0x55595e) }
+  face(L + 0.035, chin - 0.03, W * 0.92, 0.13, 0.08, black)
+  face(-L - 0.052, (floor(-L) + deck(-L)) / 2 + 0.03, 0.34, 0.13, 0.05, 0xe4e0d2)
+  if (fine) { face(L + 0.072, chin - 0.03, 0.32, 0.085, 0.02, 0xe4e0d2); for (const k of [-1, 0, 1]) face(L + 0.06, chin - 0.03 + k * 0.035, W * 0.86, 0.008, 0.04, 0x55595e) }
 
   // Glasshouse: rings of points at a few heights, one half from windscreen to backlight and then mirrored.
   const [zf, tf] = c.front, [zr, tr] = c.rear, [hb, ht] = c.half
@@ -121,7 +123,7 @@ function build(s, fine) {
     if (fine) for (const k of [0.33, 0.66]) b.box(0, (top + 0.008) * M, lerp(z0, z1, k) * M, w * 1.96 * M, 0.01 * M, 0.02 * M, 0x34373b, 0)
   }
   // Under the car and inside the arches it is dark.
-  b.box(0, 0.3 * M, 0, W * 1.5 * M, 0.14 * M, (L - 0.3) * 2 * M, 0x0a0b0c, 0)
+  b.box(0, 0.3 * M, 0, W * 1.5 * M, 0.14 * M, (s.axles[1] - s.axles[0] + 0.5) * M, 0x0a0b0c, 0)
   for (const a of s.axles) {
     b.box(0, 0.52 * M, a * M, W * 1.36 * M, 0.5 * M, arch * 1.96 * M, 0x08090a, 0)
     for (const m of [-1, 1]) {
@@ -134,7 +136,7 @@ function build(s, fine) {
         const t = (i / 5) * Math.PI * 2 + 0.3, dir = [Math.cos(t), Math.sin(t)], w = 0.045, far = R * 0.71, near = 0.05, out = x(0.236)
         const at = (r, k) => [out, y + (dir[1] * r + dir[0] * k) * M, z + (dir[0] * r - dir[1] * k) * M]
         const f = [at(near, -w * 0.7), at(far, -w), at(far, w), at(near, w * 0.7)]
-        b.quad(...(m > 0 ? f : [...f].reverse()), alloy, 0)
+        b.quad(...(m < 0 ? f : [...f].reverse()), alloy, 0)
       }
       rod(0.226, 0.244, 0.062, 0.05, chrome, 12, true)
     }

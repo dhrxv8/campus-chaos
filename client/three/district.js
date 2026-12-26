@@ -1,3 +1,4 @@
+import {water,flow} from './water.js'
 import * as T from 'three'
 import {geo} from '../geo/tempe.js'
 import {elevation,benches,walkLamps,contains} from '../geo/navigation.js'
@@ -139,8 +140,7 @@ export function furnishing(root){
 export function lake(root){
  const [,rings]=geo.land.find(([k,,n])=>k==='water'&&n==='Tempe Town Lake')
  const points=rings[0].map(([x,y])=>new T.Vector2(x,-y))
- const mat=new T.MeshStandardMaterial({color:0x448298,roughness:.24,metalness:.22,side:T.DoubleSide})
- const water=mesh(root,new T.ShapeGeometry(new T.Shape(points)),mat,0,elevation(sites.lake.cx,sites.lake.cy)+.18,0)
- water.rotation.x=-Math.PI/2;water.name='Lake surface'
- return t=>{water.position.y=elevation(sites.lake.cx,sites.lake.cy)+.18+.03*Math.sin(t)}
+ const surface=mesh(root,new T.ShapeGeometry(new T.Shape(points)),water(),0,elevation(sites.lake.cx,sites.lake.cy)+.18,0)
+ surface.rotation.x=-Math.PI/2;surface.name='Lake surface'
+ return t=>{flow(t);surface.position.y=elevation(sites.lake.cx,sites.lake.cy)+.18+.03*Math.sin(t)}
 }

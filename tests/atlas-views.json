@@ -363,5 +363,11 @@
 {"id":"cmp-gam","name":"Gammage from the north-east lawn","eye":[33.416688,-111.937469,1.7],"aim":[33.416414,-111.937829,5.2],"fov":74,"clear":true},
 {"id":"cmp-coor2","name":"Coor Hall from the mall","eye":[33.418794,-111.936532,1.7],"aim":[33.41927,-111.93691,8],"fov":62,"clear":true},
 {"id":"cmp-mainair","name":"Old Main from the air","eye":[33.421059,-111.934381,24],"aim":[33.420554,-111.933951,6],"fov":50,"clear":true},
-{"id":"cmp-far","name":"Farmer north side","eye":[33.418404,-111.936962,1.7],"aim":[33.418246,-111.937168,6],"fov":66,"clear":true}
+{"id":"cmp-far","name":"Farmer north side","eye":[33.418404,-111.936962,1.7],"aim":[33.418246,-111.937168,6],"fov":66,"clear":true},
+{"id":"gp-lake","name":"Town Lake from the south shore","eye":[33.4320549,-111.9404026,2.6],"aim":[33.4326896,-111.9393704,1],"fov":60},
+{"id":"gp-lake-dusk","name":"Town Lake at sunset","eye":[33.4320549,-111.9404026,2.6],"aim":[33.4325454,-111.9414348,1],"fov":60,"hour":17.4},
+{"id":"gp-lake-night","name":"Town Lake at night","eye":[33.4320549,-111.9404026,2.6],"aim":[33.4326896,-111.9393704,1],"fov":60,"hour":21},
+{"id":"gp-car-saloon","name":"Parked saloon","eye":[33.4249476,-111.9280559,1.5],"aim":[33.4249059,-111.9280195,0.6],"fov":52},
+{"id":"gp-car-suv","name":"Parked suv","eye":[33.4247099,-111.9280105,1.5],"aim":[33.4247527,-111.9279759,0.6],"fov":52},
+{"id":"gp-car-pickup","name":"Parked pickup","eye":[33.4247927,-111.9257951,1.5],"aim":[33.4247617,-111.9258443,0.6],"fov":52}
 ]

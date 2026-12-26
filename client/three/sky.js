@@ -205,10 +205,9 @@ function noise() {
   return noiseMap
 }
 
-const vertexShader = `varying vec3 ray;void main(){ray=position;gl_Position=(projectionMatrix*modelViewMatrix*vec4(position,1.0)).xyww;}`
-const pars = `varying vec3 ray;
-uniform vec4 sunMass;uniform vec3 key,moon,bounce;uniform float glow;
-${airPars}${scatter}${veilPars}
+// The sky for anything that mirrors it. Needs airPars, which every hazy material already has.
+const light = `uniform vec4 sunMass;uniform vec3 key,moon,bounce;uniform float glow;
+${scatter}${veilPars}
 vec3 evening(vec3 col,vec3 v){
   if(glow<.004)return col;
   float h=max(v.y,0.),toward=.5+.5*dot(normalize(v.xz+1e-5),normalize(airSun.xz+1e-5));
@@ -222,6 +221,10 @@ vec3 nightSky(vec3 v){
   float town=.55+.45*dot(normalize(v.xz+1e-5),vec2(-.78,-.62));
   return mix(${list(nightLow)},${list(nightHigh)},smoothstep(0.,.48,h))+${list(cityGlow)}*exp(-h*9.)*town;
 }`
+export const skySample = { pars: light, uniforms: inner }
+const vertexShader = `varying vec3 ray;void main(){ray=position;gl_Position=(projectionMatrix*modelViewMatrix*vec4(position,1.0)).xyww;}`
+const pars = `varying vec3 ray;
+${airPars}${light}`
 export function skyDome(scene) {
   const shader = new T.ShaderMaterial({
     uniforms: {
