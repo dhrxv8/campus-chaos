@@ -10,10 +10,11 @@ import { sites, buildings, crowd, move, closest, blocked, path, door, hitsFurnit
 import { dodge } from './streets.js'
 import { mod } from './story.js'
 import { down } from './falls.js'
+import { REPEAT, rested, startle } from './surprise-timer.js'
 import { gossip } from './shove.js'
 import { visitors, initTour, tourTick, tourMove } from './lost-tour.js'
 
-export const REPEAT = 600 // seconds before the same surprise can find the same player again
+export { REPEAT }
 export const SEEN = 26.5 // the 3D view draws people up to 26 tiles away
 export const AWAKE = 42
 const DENSITY = 8 // people within 22 tiles of any player
@@ -239,7 +240,7 @@ function stroll(g, n, dt) {
 export function recall(g, p) {
   let m = g.npc.memory.get(p.id)
   if (!m) {
-    m = { born: g.time, x: p.x, y: p.y, zone: p.zone, stillAt: g.time, met: new Map(), gags: {}, gagAt: -99,
+    m = { born: g.time, x: p.x, y: p.y, zone: p.zone, stillAt: g.time, met: new Map(),
       poseEnd: p.poseEnd, jumpAt: p.jumpAt, nextGreet: g.time + 3, nextReact: 0, nextIdle: g.time + 5, nextCast: 0, fresh: true, shoves: new Map(), spree: [] }
     g.npc.memory.set(p.id, m)
   }
@@ -408,16 +409,8 @@ function indoors(g, n, dt) {
 }
 
 // ---- Surprises -------------------------------------------------------------------
-// Never during anything scored, and never the same one twice in ten minutes.
-const eligible = (g, p, type) => {
-  const m = recall(g, p)
-  return !busy(p) && !p.vehicle && !p.ride && !down(p, g.time) && !(m.gags[type] > g.time - REPEAT) && m.gagAt < g.time - 30
-    && !(g.phone?.handsets.get(p.id)?.surprised > g.time - 30) // nor on top of a phone surprise
-}
-const mark = (g, p, type) => {
-  const m = recall(g, p)
-  m.gags[type] = m.gagAt = g.time
-}
+// The shared timer keeps them away from anything scored and ten minutes apart.
+const eligible = (g, p, type) => rested(g, p, type) && !p.vehicle && !p.ride && !down(p, g.time)
 // A script borrows people from the world and always gives them back.
 export function run(g, script, cast) {
   script.cast = cast
@@ -444,7 +437,7 @@ function wrongWave(g, p) {
   const n = near.find((n) => dist(n, p) > 3 && clear(n, p))
   if (!n) return
   const friend = near.filter((q) => q !== n).sort((a, b) => dist(b, n) - dist(a, n))[0]
-  mark(g, p, 'wave')
+  startle(g, p, 'wave')
   say(g, n, gags.wave.call, p)
   pose(g, n, WAVE, 9)
   run(g, {
@@ -478,7 +471,7 @@ function holdDoor(g, p) {
   if (dist(p, site) > 3.4) return
   const n = around(g, p, 15).filter(bystander(g)).find((n) => dist(n, site) > 5.5 && clear(n, p))
   if (!n) return
-  mark(g, p, 'door')
+  startle(g, p, 'door')
   say(g, n, gags.door.call, p)
   run(g, {
     type: 'door',
@@ -533,7 +526,7 @@ function stare(g, p) {
     if (!at) return
     relocate(g, n, at)
   }
-  mark(g, p, 'stare')
+  startle(g, p, 'stare')
   run(g, {
     type: 'stare',
     move(n, dt) {
@@ -573,7 +566,7 @@ function ambush(g, p) {
   const n = g.npcs.find((n) => n.who === 'moonwalk'), lines = byId.moonwalk.lines
   if (!n || n.script) return
   const audience = () => [...g.players.values()].filter((q) => q.zone === p.zone && dist(q, p) < 11)
-  if (audience().some((q) => busy(q) || recall(g, q).gags.show > g.time - REPEAT)) return
+  if (audience().some((q) => !rested(g, q, 'show'))) return
   if (p.zone) {
     const d = door(p.zone), side = p.x > d.x ? -1 : 1
     relocate(g, n, { x: d.x + side * 6, y: d.y + 3.7 })
@@ -586,7 +579,7 @@ function ambush(g, p) {
     n.zone = ''
     relocate(g, n, at)
   }
-  audience().forEach((q) => mark(g, q, 'show'))
+  audience().forEach((q) => startle(g, q, 'show'))
   say(g, n, lines.greet, p)
   const glide = (n, x, y, dt) => {
     move(n, { x, y }, dt)

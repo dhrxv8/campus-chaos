@@ -1,5 +1,6 @@
 // The orientation tour. One group a campus, led by somebody walking backwards. It wanders
 // between buildings, gets the facts wrong and falls apart when shoved or driven through.
+import { rested, startle } from './surprise-timer.js'
 import { characters, gags } from './npc-cast.js'
 import { dist } from './config.js'
 import { places, blocked, closest } from './world.js'
@@ -67,8 +68,7 @@ export function findWay(a, b, limit = 900) {
   return []
 }
 
-const met = (g, p) => recall(g, p).tourAt
-const due = (g, p) => !busy(p) && !(met(g, p) > g.time - 240)
+const due = (g, p) => rested(g, p, 'tour')
 // Somewhere near a player who has not had the tour lately, or the next building along.
 function plan(g, t) {
   const p = outdoors(g).filter((p) => due(g, p) && dist(p, t.guide) < 48).sort((a, b) => dist(a, t.guide) - dist(b, t.guide))[0]
@@ -90,7 +90,7 @@ function plan(g, t) {
 }
 // When nobody is around, the whole group turns up just out of sight of somebody.
 function arrive(g, t) {
-  const p = outdoors(g).filter((p) => due(g, p) && g.time - recall(g, p).born > 22).sort((a, b) => (met(g, a) || 0) - (met(g, b) || 0))[0]
+  const p = outdoors(g).filter((p) => due(g, p) && g.time - recall(g, p).born > 22)[0]
   if (!p) return
   const at = spot(g, p, SEEN + 3.2, SEEN + 6, (q) => outdoors(g).every((o) => dist(o, q) > SEEN + 3))
   const goal = at && spot(g, p, 2.5, 5, (q) => clear(q, p))
@@ -113,9 +113,9 @@ function stop(g, t) {
   const [q, a] = pick(g, lines.pairs), asker = t.group[int(VISITORS)]
   cue(t, g.time + 4.4, asker, q, t.guide)
   cue(t, g.time + 7.6, t.guide, a, asker)
-  for (const p of listeners) recall(g, p).tourAt = g.time
-  const p = listeners.find((p) => !busy(p) && !p.vehicle && dist(p, t.guide) < 8)
+  const p = listeners.find((p) => due(g, p) && !p.vehicle && dist(p, t.guide) < 8)
   if (p) {
+    startle(g, p, 'tour')
     const curious = t.group.filter((n) => n !== asker).sort((a, b) => dist(a, p) - dist(b, p))[0]
     cue(t, g.time + 11, curious, lines.ask, p)
     t.asked = { n: curious, p, at: g.time + 11 }
@@ -128,7 +128,7 @@ function cues(g, t) {
   if (!now.length) return
   t.cues = t.cues.filter((c) => c.at > g.time)
   for (const { who, text, to } of now)
-    if (!down(who, g.time) && !crowded(g, who, 3) && outdoors(g).some((p) => dist(p, who) < 15)) say(g, who, text, to)
+    if (!down(who, g.time) && (text === lines.ask || !crowded(g, who, 3)) && outdoors(g).some((p) => dist(p, who) < 15)) say(g, who, text, to)
 }
 export function scatter(g, t, p) {
   if (t.stage === 'scatter') return

@@ -12,6 +12,7 @@ const css = `
 #aura-pops strong{display:block;white-space:nowrap;font-size:min(46px,10vw);line-height:1.05;font-weight:900;color:#ffd360}#aura-pops .down strong{color:#9db0ff}#aura-pops span{font-size:17px}
 @keyframes aura-pop{0%{transform:scale(.4);opacity:0}12%{transform:scale(1.12);opacity:1}22%{transform:none}78%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-34px)}}
 #aura-pops .down{animation-name:aura-drop}@keyframes aura-drop{0%{transform:translateY(-40px) rotate(0);opacity:0}15%{transform:none;opacity:1}60%{transform:rotate(-3deg);opacity:1}100%{transform:translateY(90px) rotate(-11deg);opacity:0}}
+body:has(#arcade-panel.done:not([hidden])) #aura-pops{top:7%}
 .gaming #aura,.clean #aura-pops{display:none!important}
 @media(max-width:760px),(max-height:520px){#aura{left:10px;top:auto;bottom:210px;width:auto;padding:6px 11px}#aura small{display:none}}
 @media(prefers-reduced-motion:reduce){#aura-pops div,#aura-pops .down{animation-name:none;animation-duration:2.4s}}`

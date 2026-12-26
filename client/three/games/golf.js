@@ -411,6 +411,7 @@ export function create(kit) {
       if (soaked && on > soaked) sfx.hiss({ hz: 3400, to: 2200, d: 1.1, v: 0.028, attack: 0.1 })
       soaked = on
     }
+    for (const [o, at, reach] of set.block || []) o.visible = Math.hypot(at.position.x - eye.x, at.position.z - eye.z) > reach || Math.abs(at.position.y + 0.8 - eye.y) > 1.7
     root.localToWorld(w.copy(target))
     for (const e of set.look) e.look(w, t)
     flag.frame(t, dt, !!b && Math.hypot(target.x - hole.cup.x, target.z - hole.cup.z) < 2.1 && Math.abs(target.y - hole.cup.y) < 1, 0)
@@ -493,6 +494,7 @@ export function create(kit) {
         if (shot.out && tau > shot.len + 0.5) { const g = people[shot.seat].root.position; wantLook.set(g.x, g.y + 1.1, g.z); wantEye.set(g.x + Math.cos(shot.a) * 3 + Math.sin(shot.a) * 1.6, g.y + 1.4, g.z + Math.sin(shot.a) * 3 - Math.cos(shot.a) * 1.6); if (stage !== 'react') cut = true; stage = 'react' }
         else if (stage === 'fall' || stage === 'cup') { cut = true; stage = 'chase' } else if (stage !== 'react') stage = 'chase'
         rate = stage === 'react' ? 5 : 7
+        if (hole.roof && stage === 'chase' && wantEye.z < -15) wantEye.y = Math.max(wantEye.y, 3.6)
       }
     }
     if (!shot && stage) { if (stage === 'cup' || stage === 'fall' || stage === 'react') cut = true; stage = '' }

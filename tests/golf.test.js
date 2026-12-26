@@ -153,3 +153,23 @@ test('golf: quick rounds always include the roof and change with each rematch', 
   assert.deepEqual([...full].sort(), [0, 1, 2, 3, 4, 5])
   assert.notDeepEqual(match(2, { rounds: 1 }).play.order, match(2, { rounds: 2 }).play.order)
 })
+test('golf: someone sitting in a hidden tab only costs the others a few seconds a turn', () => {
+  const m = match(3, { seed: 8 })
+  m.seats[1] = { ...m.seats[1], id: 'hidden', bot: false }
+  const waits = []
+  let seen = null, r = null
+  for (let i = 0; i < 20 * 900 && !r; i++) {
+    if (m.turn?.seat === 1 && m.turn !== seen) { seen = m.turn; waits.push(m.turn.until - m.now) }
+    r = step(m)
+  }
+  assert.ok(r, 'the match ended')
+  assert.equal(r.places.length, 3)
+  assert.ok(waits.length > 3 && waits[0] > 19 && waits.slice(1).every((s) => s < 7), waits.join())
+  // Coming back restores the full clock with the first touch.
+  const n = match(2, { bots: false })
+  until(n, () => n.play.phase === 'aim')
+  const seat = n.turn.seat
+  n.memo.quiet[seat] = true
+  golf.act(n, seat, { type: 'aim', angle: 0, power: 0.2 })
+  assert.ok(n.turn.until - n.now > 19)
+})

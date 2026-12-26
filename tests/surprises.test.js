@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Game } from '../client/core/game.js'
-import { startStorm, inhale, squeaky, swapCoffee, ready, shouting, catchUp, HELIUM, QUIET } from '../client/core/surprises.js'
+import { startStorm, inhale, squeaky, swapCoffee, ready, shouting, catchUp, HELIUM } from '../client/core/surprises.js'
+import { REPEAT } from '../client/core/surprise-timer.js'
 import { rating, library, LOUD } from '../client/library.js'
 import { sites } from '../client/core/world.js'
 function campus(...ids) {
@@ -45,7 +46,7 @@ test('surprises skip matches, missions and anyone surprised in the last ten minu
   startStorm(g)
   assert.deepEqual([...g.phone.storm.to], ['c'])
   assert.ok(!ready(g, c))
-  g.time += QUIET + 1
+  g.time += REPEAT + 1
   assert.ok(ready(g, c))
   assert.equal(got(a, 'note').length, 0)
 })
@@ -113,10 +114,10 @@ test('helium: ordered, shared with everyone but blocked people, and it wears off
   assert.ok(got(b, 'helium').at(-1).seconds < HELIUM)
   run(HELIUM)
   assert.equal(got(b, 'helium').at(-1).seconds, 0)
-  // A campus character may have just had their turn, which holds the next surprise back.
-  g.npc.memory.get('a').gagAt = g.time
+  // Something else on campus may have surprised them meanwhile, and one clock covers it all.
+  g.phone.handsets.get('a').surprised = g.time
   assert.ok(!swapCoffee(g, a, 0))
-  g.npc.memory.get('a').gagAt = -99
+  g.phone.handsets.get('a').surprised = undefined
   assert.ok(!swapCoffee(g, a, 0.9))
   assert.ok(swapCoffee(g, a, 0))
   a.zone = 'game:ABCD'

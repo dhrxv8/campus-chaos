@@ -1,3 +1,4 @@
+import { carryOver, resumeRest } from '../client/core/surprise-timer.js'
 import { houseName } from '../client/core/houses.js'
 import { pack } from '../client/core/wire.js'
 import { closet, joinParty } from '../client/core/community.js'
@@ -94,6 +95,7 @@ export class Hub {
     if (old) for (const k of ['chapter', 'cash', 'gpa', 'score', 'owned', 'energy', 'hunger', 'vibes', ...Object.keys(closet)]) p[k] = old[k]
     // An address can be shared by a whole dorm, so it never stands in for a person here.
     openHandset(room.g, p, guest === ip ? p.id : guest, ws.identity)
+    if (old) resumeRest(room.g, p, old.rest)
     if (!room.clients.size) room.host = p.id
     room.clients.set(p.id, session)
     this.sessions.set(ws, session)
@@ -188,6 +190,7 @@ export class Hub {
       else joinCrew(room.g, p, found.crew)
       return
     }
+    p.rest = carryOver(room.g, p)
     this.leave(ws)
     this.enter(ws, found, { name: p.name, look: p.look }, guest, ip, p)
   }

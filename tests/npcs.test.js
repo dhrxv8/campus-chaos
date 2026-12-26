@@ -109,9 +109,18 @@ test('Space talks to a character and never steals a mission or a building', () =
   assert.ok(characters.find((c) => c.id === 'pete').lines.talk.includes(pete.line))
   assert.equal(pete.lineTo, 'a')
 })
-const until = (g, limit, check) => {
-  for (let i = 0; i < limit * 20 && !check(); i++) g.tick(0.05)
+// Waits for one particular thing, so it winds the shared surprise timer on when another came first.
+const until = (g, limit, check, want) => {
+  for (let i = 0; i < limit * 20 && !check(); i++) {
+    for (const h of g.phone.handsets.values()) if (h.surprise !== want && (want || g.time - h.surprised > 30)) h.surprised = h.surprise = undefined
+    g.tick(0.05)
+  }
   assert.ok(check(), 'did not happen within ' + limit + 's')
+}
+// Nobody waves, holds a door or dances, so the tour gets the next free moment.
+const calm = (g) => {
+  g.npc.nextShow = Infinity
+  g.phone.handsets.get('a').surprise = 'door'
 }
 const script = (g, type) => g.npc.scripts.find((s) => s.type === type)
 test('the wrong wave: wave back and regret it', () => {
@@ -154,7 +163,7 @@ test('Moonwalk Guy ambushes, indoors too, and backs away facing you', () => {
     }
     else if (zone) for (const a of [p, q]) Object.assign(a, { zone, x: sites[zone].x, y: sites[zone].y })
     const joiner = zone === 'party' ? p : q
-    until(g, 120, () => script(g, 'show')?.stage === 'invite')
+    until(g, 120, () => script(g, 'show')?.stage === 'invite', 'show')
     const s = script(g, 'show')
     assert.ok(seen(g, p).some((n) => n.id === guy.id))
     const before = joiner.vibes = 40
@@ -172,7 +181,7 @@ test('Moonwalk Guy ambushes, indoors too, and backs away facing you', () => {
 test('Dean Whiskers forgives respect and punishes the rest', () => {
   for (const bow of [true, false]) {
     const { g } = campus(), p = g.add('a', {})
-    until(g, 400, () => script(g, 'stare')?.stage === 'stare')
+    until(g, 400, () => script(g, 'stare')?.stage === 'stare', 'stare')
     p.vibes = 50
     if (bow) g.action(p, { t: 'emote', i: 6 })
     until(g, 8, () => p.vibes !== 50)
@@ -180,23 +189,25 @@ test('Dean Whiskers forgives respect and punishes the rest', () => {
   }
 })
 test('surprises leave missions alone and wait ten minutes before repeating', () => {
-  const { g } = campus(), p = g.add('a', {}), hits = {}
+  const { g } = campus(), p = g.add('a', {})
+  let last = -REPEAT
   g.nextEvent = Infinity
   const known = new Set()
   const note = () => {
     for (const s of g.npc.scripts) if (!known.has(s)) {
       known.add(s)
       assert.ok(!p.task, s.type + ' during a mission')
-      assert.ok(!(g.time - hits[s.type] < REPEAT), s.type + ' repeated early')
-      hits[s.type] = g.time
+      assert.ok(!(g.time - last < REPEAT), s.type + ' came too soon after another')
+      last = g.time
     }
   }
   g.action(p, { t: 'start', i: 2 })
   run(g, 200, note)
   assert.equal(known.size, 0)
   g.action(p, { t: 'leaveTask' })
-  run(g, 900, note)
-  assert.ok(known.size >= 3)
+  run(g, 2500, note)
+  assert.ok(known.size >= 3, 'only ' + known.size)
+  assert.ok(new Set([...known].map((s) => s.type)).size >= 2)
   assert.ok(g.npcs.filter((n) => n.script).length <= 2)
 })
 test('bubbles stay readable: at most three people talk at once around a player', () => {
@@ -347,6 +358,7 @@ test('the lost tour finds you, walks backwards, talks nonsense and moves on', ()
   for (const id of ['plaza', 'mill', 'gammage']) {
     const { g } = campus(), p = g.add('a', {}), t = g.npc.tour
     put(g, p, id, 0, 1)
+    calm(g)
     until(g, 120, () => t.stage === 'stop')
     assert.ok(dist(t.guide, p) < 9, id + ' stopped ' + dist(t.guide, p) + ' away')
     let said = 0, backwards = 0, asked = 0, stops = 1, last = 'stop', from = { ...t.guide }
@@ -368,6 +380,7 @@ test('scatter the tour by shoving or by scooter, and it pulls itself together ag
   for (const how of ['shove', 'ride']) {
     const { g } = campus(), p = g.add('a', {}), t = g.npc.tour
     put(g, p, 'plaza', 0, 2)
+    calm(g)
     until(g, 120, () => t.stage === 'stop')
     run(g, 1)
     const victim = t.group[0], spread = () => t.group.reduce((s, n) => s + dist(n, t.guide), 0) / 7

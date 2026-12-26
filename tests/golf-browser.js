@@ -1,5 +1,5 @@
 // Real browser captures and a two-player check for mini golf. Run one job at a time:
-//   node tests/golf-browser.js holes | play | duo | phone
+//   node tests/golf-browser.js holes | play | duo | phone | gap | reel
 import assert from 'node:assert/strict'
 import { mkdirSync, rmdirSync, statSync } from 'node:fs'
 import { arena, play } from './arcade-kit.js'
@@ -72,6 +72,42 @@ try {
     await touch('touchEnd')
     await page.waitForTimeout(1300)
     await page.screenshot({ path: `${out}/phone-shot.png` })
+  }
+  // Dense frames of one shot: node tests/golf-browser.js reel 2 0.6
+  if (job === 'reel') {
+    const page = await solo([only]), power = Number(process.argv[4] || 0.6)
+    await golfUp(page, 'aim')
+    await pull(page, 0, 12 + 288 * power, null, 250)
+    const cdp = await page.context().newCDPSession(page), { writeFileSync } = await import('node:fs')
+    let n = 0, last = 0
+    cdp.on('Page.screencastFrame', ({ data, sessionId, metadata }) => { cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {}); if (metadata.timestamp - last > 0.55 && n < 18) { last = metadata.timestamp; writeFileSync(`${out}/r${only}-${String(n++).padStart(2, '0')}.jpg`, Buffer.from(data, 'base64')) } })
+    await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 85, maxWidth: 900, maxHeight: 600 })
+    await page.waitForTimeout(11000)
+  }
+  // A tab that stops drawing for a minute, as a hidden one does, must come back to the present in silence.
+  if (job === 'gap') {
+    const page = await a.player('Ann', { query: '?solo&quality=low' })
+    await page.evaluate(() => {
+      const real = window.requestAnimationFrame.bind(window), held = []
+      window.requestAnimationFrame = (f) => (window.hidden60 ? held.push(f) : real(f))
+      window.wakeUp = () => { window.hidden60 = false; for (const f of held.splice(0)) real(f) }
+      window.noises = 0
+      for (const k of ['createOscillator', 'createBufferSource']) { const make = AudioContext.prototype[k]; AudioContext.prototype[k] = function () { window.noises++; return make.call(this) } }
+    })
+    await play(page, 'golf')
+    await golfUp(page, 'aim')
+    await pull(page, 0, 160, null, 200)
+    await page.waitForTimeout(700)
+    await page.evaluate(() => { window.hidden60 = true })
+    await page.waitForTimeout(60000)
+    const burst = await page.evaluate(() => new Promise((done) => { window.noises = 0; window.wakeUp(); setTimeout(() => done(window.noises), 250) }))
+    console.log('sounds started in the first quarter second back:', burst)
+    assert.ok(burst < 14, 'no pile of old sounds')
+    await page.screenshot({ path: `${out}/gap.png` })
+    const text = await page.evaluate(() => document.querySelector('#arcade-hud').innerText)
+    assert.doesNotMatch(text, /NaN|undefined/)
+    await page.waitForFunction(() => /Drag back/.test(document.querySelector('.golf .tip:not(.off)')?.textContent || '') || document.querySelector('.places'), null, { timeout: 90000 })
+    console.log('back in play after a minute away')
   }
   if (job === 'duo') {
     const ann = await a.player('Ann'), room = await a.room(ann), bob = await a.player('Bob', { query: '?room=' + room }), cy = await a.player('Cy', { query: '?room=' + room, width: 640, height: 400 })

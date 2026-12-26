@@ -34,7 +34,7 @@ export const allow = (g, p, kind) => g.limiter.allow(keyOf(g, p), kind, g.clock(
 const keyOf = (g, p) => g.phone.handsets.get(p.id)?.key ?? p.id
 export function openHandset(g, p, key = p.id, voter = null) {
   const old = g.phone.saved.get(key)
-  const h = { key, voter, view: null, since: g.time, next: 0, seen: 0, read: new Map(), friendsOnly: false, hidden: new Set(), blocked: new Map(), ...old && { surprised: old.surprised, barred: old.barred, friendsOnly: old.friendsOnly, hidden: old.hidden, blocked: old.blocked } }
+  const h = { key, voter, view: null, since: g.time, next: 0, seen: 0, read: new Map(), friendsOnly: false, hidden: new Set(), blocked: new Map(), ...old && { surprised: old.surprised, surprise: old.surprise, barred: old.barred, friendsOnly: old.friendsOnly, hidden: old.hidden, blocked: old.blocked } }
   g.phone.handsets.set(p.id, h)
   if (key !== p.id) g.phone.saved.set(key, h)
   if (g.phone.saved.size > 600) g.phone.saved.delete(g.phone.saved.keys().next().value)

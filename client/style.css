@@ -1453,3 +1453,17 @@ body:has(#card:not([hidden])) #toast{top:300px}
 @media(max-width:1059px),(pointer:coarse){.three #location{max-width:158px}}
 @media(prefers-reduced-motion:reduce){#card{animation:none}}
 @media(max-width:430px){.three #game #tools{gap:4px}.three #game #tools button{padding:0;width:33px;min-width:33px;height:36px;justify-content:center}}
+
+/* Everything on one screen: stats, then aura, then the goal, and the mission panel above the phone row */
+@media (min-width:1060px) and (min-height:560px) and (pointer:fine){
+ #game #aura{top:178px}
+ .three #game #quest{top:234px}
+}
+@media (min-width:1060px) and (max-width:1640px) and (pointer:fine){#crew{bottom:92px}}
+@media(pointer:coarse) and (max-height:520px){
+ #game #crew{top:64px;left:256px;transform:none;width:min(440px,calc(100vw - 400px))}
+ .three #game #quest{top:186px;max-width:230px}
+ .three #game #mini{transform:translateY(-20px)}
+ body:has(#crew:not([hidden])) #toast{top:66%}
+}
+@media(max-width:760px){.three #game #comms{transform:translateY(-15px)}}
