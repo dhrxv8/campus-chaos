@@ -5,9 +5,9 @@ import { characters, gags } from './npc-cast.js'
 import { dist } from './config.js'
 import { places, blocked, closest } from './world.js'
 import { down } from './falls.js'
-import { say, pick, walk, stand, spot, unseen, relocate, clear, crowded, recall, outdoors, vibe, busy, REPEAT, SEEN, AWAKE } from './npcs.js'
+import { say, pick, walk, stand, spot, unseen, relocate, clear, crowded, recall, outdoors, vibe, busy, REPEAT, SEEN, AWAKE, AWAY, entry } from './npcs.js'
 
-const VISITORS = 7, LEASH = 5.5, FLAIL = 3
+const VISITORS = 3, LEASH = 5.5, FLAIL = 3
 const lines = gags.tour
 
 export function visitors() {
@@ -20,12 +20,16 @@ export function initTour(g) {
   const guide = g.npcs.find((n) => n.who === characters.find((c) => c.role === 'guide').id), group = g.npcs.filter((n) => n.kind === 'tour')
   const t = (g.npc.tour = { guide, group, stage: 'walk', since: 0, trail: [], route: [], seen: [], cues: [], nextPlan: 0, live: false })
   for (const n of [guide, ...group]) n.tour = t
-  gather(g, t, guide)
+  leave(t)
+}
+function leave(t) {
+  for (const n of [t.guide, ...t.group]) Object.assign(n, { zone: AWAY, x: -999, y: -999, vx: 0, vy: 0, line: undefined })
+  Object.assign(t, { live: false, stage: 'walk', route: [], cues: [], asked: null, walked: false })
 }
 function gather(g, t, at) {
   relocate(g, t.guide, at)
   t.trail = [{ x: at.x, y: at.y }]
-  t.group.forEach((n) => relocate(g, n, spot(g, at, 0.8, 2.6, (q) => clear(q, at)) || at))
+  t.group.forEach((n) => relocate(g, n, spot(g, at, 0.8, 2.6, (q) => clear(q, at) && unseen(g, q)) || at))
   Object.assign(t, { stage: 'walk', since: g.time, route: [], cues: [], fan: null })
 }
 
@@ -73,6 +77,8 @@ const due = (g, p) => rested(g, p, 'tour')
 function plan(g, t) {
   const p = outdoors(g).filter((p) => due(g, p) && dist(p, t.guide) < 48).sort((a, b) => dist(a, t.guide) - dist(b, t.guide))[0]
   const goals = []
+  // Nobody left to confuse here, so they wander off.
+  if (!p) goals.push(spot(g, t.guide, 16, 34, (q) => unseen(g, q)))
   if (p) goals.push(spot(g, p, 2.5, 5, (q) => clear(q, p)))
   else {
     const near = places.filter((s) => !t.seen.includes(s.id) && dist(s, t.guide) > 7 && dist(s, t.guide) < 45).sort((a, b) => dist(a, t.guide) - dist(b, t.guide))[0]
@@ -92,7 +98,7 @@ function plan(g, t) {
 function arrive(g, t) {
   const p = outdoors(g).filter((p) => due(g, p) && g.time - recall(g, p).born > 22)[0]
   if (!p) return
-  const at = spot(g, p, SEEN + 3.2, SEEN + 6, (q) => outdoors(g).every((o) => dist(o, q) > SEEN + 3))
+  const at = entry(g, p)
   const goal = at && spot(g, p, 2.5, 5, (q) => clear(q, p))
   const route = goal ? findWay(at, goal) : []
   if (!route.length) return
@@ -165,11 +171,10 @@ export function tourTick(g) {
   const age = g.time - t.since
   if (g.time >= t.nextPlan) {
     t.nextPlan = g.time + 0.5
-    t.live = nearest(t.guide) < AWAKE + 6
-    if (!t.live || (nearest(t.guide) > SEEN + 3 && !t.route.length)) {
-      if (all.every((n) => unseen(g, n))) arrive(g, t)
-      t.live = nearest(t.guide) < AWAKE + 6
-    }
+    const gone = t.guide.zone === AWAY
+    if (gone) arrive(g, t)
+    else if (t.stage === 'walk' && all.every((n) => unseen(g, n)) && !people.some((p) => due(g, p) && dist(p, t.guide) < 48)) leave(t)
+    t.live = t.guide.zone !== AWAY && nearest(t.guide) < AWAKE + 6
     // Anybody left behind catches up when no one is looking.
     if (t.live && t.stage === 'walk' && unseen(g, t.guide))
       for (const n of t.group) if (dist(n, t.guide) > 12 && unseen(g, n)) relocate(g, n, { ...t.trail.at(-1) })

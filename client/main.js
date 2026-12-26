@@ -1,5 +1,6 @@
 import { introduction, showCast, silence, quip, speakLine, orientation, chapterMenu, chapterResult, tutorial } from './story-ui.js'
 import { wordmark } from './start.js'
+import { loading } from './loading.js'
 import { hearNpcs, npcHint, shoveHint, ahead } from './npc-ui.js'
 import { down } from './core/falls.js'
 import { ranks } from './core/story.js'
@@ -104,6 +105,7 @@ function choose(i) {
 }
 choose(look)
 if (scene3) wordmark($('#wordmark'))
+const cover = loading($, scene3)
 const intro = introduction(scene3, !!(url.get('room') || url.get('party')))
 let lastLook
 let pendingStory=false, nextQuip=0, lesson=null, sprinting=false, lastTask
@@ -173,6 +175,7 @@ function receive(m) {
       bubbles.clear()
       point = null
       scene3?.center()
+      cover.arrive(state)
       toast(m.private ? 'Private campus' : 'Open campus')
     }
     champion = m.champion || null
@@ -209,6 +212,7 @@ function receive(m) {
     snaps.close()
   }
   if (m.t === 'reject') {
+    cover.done()
     motor(null)
     lesson?.end()
     lesson = null
@@ -313,6 +317,7 @@ $('#join').onsubmit = (e) => {
   store('name', name)
   store('look', look)
   store('campus', $('#pickPrivate').checked ? 'private' : 'open')
+  cover.arrive()
   $('#lobby').hidden = true
   $('#game').hidden = false
   if (!scene3) draw = renderer($('#world'))
@@ -751,6 +756,7 @@ function frame(ms) {
    }
   }
   requestAnimationFrame(frame)
+  cover.tick(ms, state)
   const t = ms / 1000
   if (!state) {
     intro.tick(ms)

@@ -9,7 +9,7 @@ import { dist, rng } from '../client/core/config.js'
 import { pack, unpack } from '../client/core/wire.js'
 import { FALL, down } from '../client/core/falls.js'
 import { findWay } from '../client/core/lost-tour.js'
-import { clear } from '../client/core/npcs.js'
+import { clear, unseenBy } from '../client/core/npcs.js'
 
 const campus = () => {
   const out = [], g = new Game((p, m) => out.push(m))
@@ -45,29 +45,44 @@ test('two friends see the same people saying the same things', () => {
   })
   assert.ok(lines > 5, 'only ' + lines + ' lines in a minute')
 })
-test('nobody is ever alone, wherever they go, and nobody stands in a wall', () => {
+test('a few people are always around, never a crowd, and nobody stands in a wall', () => {
   const { g } = campus(), p = g.add('a', {})
   for (const id of ['cafe', 'GLVB', 'stadium', 'lake', 'gammage', 'hill', 'plaza', 'mill', 'BYENG']) {
     put(g, p, id)
     run(g, 20)
     const near = seen(g, p).filter((n) => dist(n, p) < 26)
-    assert.ok(near.length >= 6, id + ' has ' + near.length)
+    assert.ok(near.length >= 2 && near.length <= 9, id + ' has ' + near.length)
     assert.ok(near.some((n) => n.kind === 'character' || n.kind === 'cat'), id + ' has no named character')
     assert.equal(new Set(near.map((n) => n.id)).size, near.length)
     for (const n of g.npcs) if (!n.zone) assert.ok(!blocked(n), n.id + ' in a wall near ' + id)
   }
   assert.equal(g.npcs.length, crowd().length)
 })
-test('people never pop into view beside someone who has been there a while', () => {
-  const { g } = campus(), p = g.add('a', {})
-  put(g, p, 'cafe')
-  run(g, 3)
-  let last = new Set(seen(g, p).map((n) => n.id))
-  run(g, 90, () => {
-    const now = seen(g, p)
-    for (const n of now) if (!last.has(n.id) && n.id !== 'c-moonwalk') assert.ok(dist(n, p) > 24, n.id + ' appeared at ' + dist(n, p))
-    last = new Set(now.map((n) => n.id))
-  })
+test('people walk in from out of sight and never vanish in front of anyone', () => {
+  for (const id of ['cafe', 'plaza', 'mill']) {
+    const { g } = campus(), p = g.add('a', {}), q = g.add('b', {})
+    put(g, p, id, 0, 2)
+    put(g, q, id, 4, 2)
+    run(g, 1)
+    let last = new Map(seen(g, p).map((n) => [n.id, { x: n.x, y: n.y }])), changes = 0
+    run(g, 120, () => {
+      const now = new Map(seen(g, p).map((n) => [n.id, { x: n.x, y: n.y }]))
+      for (const [k, n] of now) if (!last.has(k)) { changes++; assert.ok(unseenBy(p, n), `${id}: ${k} appeared at ${dist(n, p)}`) }
+      for (const [k, n] of last) if (!now.has(k)) assert.ok(unseenBy(p, n) || dist(p, n) > 37, `${id}: ${k} vanished at ${dist(n, p)}`)
+      last = now
+    })
+    assert.ok(changes > 1, id + ' never changes')
+  }
+})
+test('a friend standing by never sees people appear around someone who arrives', () => {
+  const { g } = campus(), p = g.add('a', {}), q = g.add('b', {})
+  put(g, p, 'plaza', 0, 2)
+  put(g, q, 'gammage', 0, 2)
+  run(g, 20)
+  const before = new Set(seen(g, p).map((n) => n.id))
+  put(g, q, 'plaza', 8, 2)
+  run(g, 0.1)
+  for (const n of seen(g, p)) if (!before.has(n.id)) assert.ok(unseenBy(p, n), `${n.id} appeared at ${dist(n, p)}`)
 })
 test('every building and party has people, who stay inside it', () => {
   const { g } = campus(), p = g.add('a', {}), q = g.add('b', {})
@@ -104,7 +119,7 @@ test('nobody stands inside anybody else', () => {
 test('Space talks to a character and never steals a mission or a building', () => {
   const { g } = campus(), p = g.add('a', {}), pete = g.npcs.find((n) => n.who === 'pete')
   run(g, 1)
-  Object.assign(pete, { x: p.x + 1, y: p.y, until: 0 })
+  Object.assign(pete, { zone: '', x: p.x + 1, y: p.y, until: 0 })
   g.action(p, { t: 'action' })
   assert.ok(characters.find((c) => c.id === 'pete').lines.talk.includes(pete.line))
   assert.equal(pete.lineTo, 'a')
@@ -150,7 +165,7 @@ test('hold the door: waiting is rewarded, leaving is remembered inside', () => {
       assert.equal(s.stage, 'revenge')
       assert.ok(seen(g, p).some((q) => q.id === n.id))
       run(g, 14)
-      assert.equal(n.zone, '')
+      assert.notEqual(n.zone, 'mu')
     }
   }
 })
@@ -221,7 +236,7 @@ test('bubbles stay readable: at most three people talk at once around a player',
 // Puts somebody right beside a player with nobody else in reach.
 const beside = (g, p, n) => {
   for (const q of g.npcs) if (q !== n && !q.zone && dist(q, p) < 3) Object.assign(q, { x: p.x + 9, y: p.y, home: { x: p.x + 9, y: p.y } })
-  Object.assign(n, { x: p.x + 0.9, y: p.y, home: { x: p.x + 0.9, y: p.y }, until: 0, far: 1 })
+  Object.assign(n, { zone: '', route: [], x: p.x + 0.9, y: p.y, home: { x: p.x + 0.9, y: p.y }, until: 0, far: 1 })
 }
 const stranger = (g, mood) => g.npcs.find((n) => n.kind === 'student' && !n.who && n.mood === mood && !n.script)
 test('a shove knocks somebody flat, they complain, a bystander comments, and they get up', () => {
@@ -230,7 +245,7 @@ test('a shove knocks somebody flat, they complain, a bystander comments, and the
   const n = stranger(g, 'chill')
   beside(g, p, n)
   const fan = stranger(g, 'rude')
-  Object.assign(fan, { x: p.x - 2, y: p.y, home: { x: p.x - 2, y: p.y }, until: 0, far: 1 })
+  Object.assign(fan, { zone: '', route: [], x: p.x - 2, y: p.y, home: { x: p.x - 2, y: p.y }, until: 0, far: 1 })
   g.action(p, { t: 'shove' })
   assert.ok(crowdLines.chill.shoved.includes(n.line))
   assert.ok(down(n, g.time))
@@ -270,7 +285,7 @@ test('shoving works indoors and never strands anybody in a building', () => {
   g.action(p, { t: 'shove' })
   assert.ok(down(angry, g.time))
   run(g, 15)
-  assert.equal(angry.zone, '')
+  assert.notEqual(angry.zone, 'mu')
   assert.equal(angry.script, null)
 })
 test('Dean Whiskers and Moonwalk Guy cannot be shoved over', () => {
@@ -318,7 +333,7 @@ test('a shove goes to whoever you are looking at', () => {
   const n = stranger(g, 'chill'), behind = stranger(g, 'hyped')
   beside(g, p, n)
   Object.assign(n, { x: p.x + 1.3 })
-  Object.assign(behind, { x: p.x - 0.9, y: p.y })
+  Object.assign(behind, { zone: '', route: [], x: p.x - 0.9, y: p.y })
   g.action(p, { t: 'shove', look: Math.PI / 2 })
   assert.ok(down(n, g.time) && !down(behind, g.time))
   g.time += 1
@@ -370,10 +385,10 @@ test('the lost tour finds you, walks backwards, talks nonsense and moves on', ()
       from = { x: t.guide.x, y: t.guide.y }
       if (t.stage === 'stop' && last !== 'stop') stops++
       last = t.stage
-      for (const n of [t.guide, ...t.group]) assert.ok(!blocked(n))
+      for (const n of [t.guide, ...t.group]) assert.ok(n.zone || !blocked(n))
     })
-    assert.ok(said >= 2 && backwards > 20 && stops >= 2 && asked, JSON.stringify({ id, said, backwards, stops, asked }))
-    if (t.live && t.stage === 'walk') assert.ok(t.group.filter((n) => dist(n, t.guide) < 9).length >= 5, id + ' lost its group')
+    assert.ok(said >= 2 && backwards > 20 && stops >= 1 && asked, JSON.stringify({ id, said, backwards, stops, asked }))
+    if (t.live && t.stage === 'walk') assert.ok(t.group.filter((n) => dist(n, t.guide) < 9).length >= 2, id + ' lost its group')
   }
 })
 test('scatter the tour by shoving or by scooter, and it pulls itself together again', () => {
@@ -383,7 +398,7 @@ test('scatter the tour by shoving or by scooter, and it pulls itself together ag
     calm(g)
     until(g, 120, () => t.stage === 'stop')
     run(g, 1)
-    const victim = t.group[0], spread = () => t.group.reduce((s, n) => s + dist(n, t.guide), 0) / 7
+    const victim = t.group[0], spread = () => t.group.reduce((s, n) => s + dist(n, t.guide), 0) / t.group.length
     const before = spread(), vibes = (p.vibes = 50)
     if (how === 'shove') {
       Object.assign(p, { x: victim.x - 0.8, y: victim.y })
@@ -402,7 +417,7 @@ test('scatter the tour by shoving or by scooter, and it pulls itself together ag
     assert.ok(t.fan)
     until(g, 45, () => t.stage === 'walk' || t.stage === 'stop')
     run(g, 6)
-    assert.ok(t.group.filter((n) => dist(n, t.guide) < 7).length >= 5, how + ' regrouped ' + t.group.map((n) => dist(n, t.guide).toFixed(1)))
+    assert.ok(t.group.filter((n) => dist(n, t.guide) < 7).length >= 2, how + ' regrouped ' + t.group.map((n) => dist(n, t.guide).toFixed(1)))
   }
 })
 test('the tour leaves people on a mission alone', () => {
