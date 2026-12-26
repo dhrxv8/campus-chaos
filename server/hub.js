@@ -2,6 +2,7 @@ import { houseName } from '../client/core/houses.js'
 import { pack } from '../client/core/wire.js'
 import { closet, joinParty } from '../client/core/community.js'
 import { allow, joinCrew, openHandset, rememberBlock } from '../client/core/phone.js'
+import { catchUp } from '../client/core/surprises.js'
 import { Limiter } from '../client/core/safety.js'
 import { resume, joinMatch } from '../client/core/arcade.js'
 import { pair, voiceMessage } from './voice.js'
@@ -98,6 +99,7 @@ export class Hub {
     this.sessions.set(ws, session)
     room.g.host = room.private ? room.host : null
     transmit(ws, { t: 'welcome', id: p.id, room: room.code, private: room.private, saving:!!saving, champion: this.ballot?.champion() })
+    catchUp(room.g, p)
     if (crew) joinCrew(room.g, p, crew)
     if (resume(room.g, p)) return
     if (typeof data.match === 'string' && data.match) joinMatch(room.g, p, data.match)

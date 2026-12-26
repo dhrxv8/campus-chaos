@@ -28,6 +28,20 @@ export function beep(hz = 550, delay = 0, d = 0.1, volume = 0.035, type = 'squar
   osc.start(t)
   osc.stop(t + d + 0.01)
 }
+// A real shhh: a soft burst of noise, longer each time they have to repeat it.
+export function shh(stage = 1) {
+  if (!enabled || !window.AudioContext) return
+  const ctx = context(), d = 0.35 + stage * 0.3, buffer = ctx.createBuffer(1, ctx.sampleRate * d, ctx.sampleRate), data = buffer.getChannelData(0)
+  for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.sin((Math.PI * i) / data.length)
+  const source = ctx.createBufferSource(), band = ctx.createBiquadFilter(), gain = ctx.createGain()
+  source.buffer = buffer
+  band.type = 'bandpass'
+  band.frequency.value = 5200
+  band.Q.value = 0.8
+  gain.gain.value = 0.05 + stage * 0.03
+  source.connect(band).connect(gain).connect(ctx.destination)
+  source.start()
+}
 export function win() {
   ;[392, 523, 659, 784, 1047].forEach((hz, i) => beep(hz, i * 0.08, 0.23))
 }
