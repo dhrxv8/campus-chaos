@@ -146,7 +146,9 @@ export function create(kit) {
     }
     if (play.phase === 'over') {
       const x = play.winner === 0 ? -1.45 : 1.45
-      return look([x * 0.48, 1.72, 1.03], [x, 1.3, -1.31], portrait ? 61 : 43, 0, h * 0.12)
+      // The results panel fills the lower middle, so the winner stands beside it, or above it on a small screen.
+      const beside = w > 1000 && !portrait
+      return look([x * 0.48, 1.72, 1.03], [x, beside ? 1.2 : 1.3, -1.31], portrait ? 61 : 43, beside ? w * 0.31 : 0, beside ? 0 : h * 0.27)
     }
     if (slow && !gentle) {
       const [px, pz] = pockets[shot.pocket], [x, z] = sample(shot.paths[8], tau)
