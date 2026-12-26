@@ -3,6 +3,7 @@ import { box, group, rod, cyl, mesh, ball, unit, bake } from './geometry.js'
 import { surface, lettering, finish } from './materials.js'
 import { readingTables } from '../core/world.js'
 import { rng } from '../core/config.js'
+import { leafSpray, groveInstances } from './groves.js'
 
 const ivory = 0xe8e2d9,
   walnut = 0x54382d,
@@ -95,27 +96,28 @@ function courtyard(o) {
   box(g, 0, -0.08, -9.124, 42, 0.12, 7.76, 0xe2d9c6)
   box(g, 0, 1.46, -12, 40, 4, 1, 0xd6c9b6)
   box(g, 0, 0.37, -8.94, 30, 0.735, 2.6, 0xa79882)
-  const leaf = new T.IcosahedronGeometry(1, 0)
+  const leaves = []
   for (let i = -5; i <= 5; i++) {
     const x = i * 2.476
     rod(g, [x, 0.5, -9], [x + 0.32, 3.406, -9.154], 0.148, walnut, 0.07)
-    for (let j = 0; j < 31; j++) {
-      const a = j * 2.4,
-        s = 0.351 + r() * 0.54
-      mesh(
-        g,
-        leaf,
-        [0x355235, 0x6c873e, 0x6e9543, 0x99a94b][j % 4],
+    // The same leafy sprays as the trees outside: a crown on every trunk and a hedge below.
+    for (let j = 0; j < 40; j++) {
+      const a = j * 2.4, high = j < 26
+      leaves.push([
         x + Math.sin(a) * r() * 1.35,
-        j < 19 ? 2.93 + 1.18 * r() : 0.741 + r() * 0.47,
+        high ? 2.85 + 1.25 * r() : 0.8 + r() * 0.4,
         -9.46 + Math.cos(a),
-        s,
-        s * 0.946,
-        s,
-      )
+        (r() - 0.5) * 1.6,
+        (high ? 1.25 : 0.95) + r() * 0.5,
+        (high ? 1.2 : 0.85) + r() * 0.4,
+        1,
+        (r() - 0.5) * 0.9,
+        r() * 6.28,
+      ])
     }
   }
   bake(g)
+  groveInstances(o, new T.PlaneGeometry(1, 1), leafSpray(), leaves, false)
 }
 export function readingRoom(scene) {
   const o = group(scene),

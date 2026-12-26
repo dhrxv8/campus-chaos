@@ -14,7 +14,7 @@ vec3 ceiling(vec3 col){
 const now = { shift: 0, grey: 0, dust: 0, haze: 1, rain: 0, wet: 0, dim: 1 }
 // How wet the ground is, 0 to 1. Every built-in material reads it, see grading.js.
 export const wet = { value: { x: 0, y: 0, z: 0, w: 0 } }
-let flash = 0, strike = 9
+let flash = 0, strike = 9, dark = 0
 export function aim(w) {
   if (!w) return { shift: 0, grey: 0, dust: 0, haze: 1, rain: 0, wet: 0, dim: 1 }
   const { cloud, rain, dust, fog, storm } = w
@@ -34,7 +34,9 @@ const mix = (a, b, k) => a + (b - a) * k
 export function veil(air, inner, state) {
   const { grey, dust } = now, sum = clamp(grey + dust, 0, 1)
   state.veil = sum * 0.6
-  state.dim = now.dim * (1 + flash)
+  // The night is dark enough already.
+  state.dim = (1 - (1 - now.dim) * (1 - 0.85 * (state.night || 0)) + 0.3 * (state.night || 0) * grey) * (1 + flash)
+  dark = state.night || 0
   if (!sum) return
   for (const u of [air.airAway, air.airToward, air.airHigh]) {
     const c = u.value, l = c.x * 0.2126 + c.y * 0.7152 + c.z * 0.0722
@@ -102,7 +104,7 @@ export function weatherStage(scene) {
       const u = rain.material.uniforms
       u.time.value = t % 1000
       u.eye.value.copy(camera.position)
-      u.power.value = Math.min(0.8, 0.4 + now.rain * 0.14)
+      u.power.value = Math.min(0.8, 0.4 + now.rain * 0.14) * (1 - dark * 0.5)
       rain.geometry.instanceCount = Math.round(COUNT * Math.min(1, 0.35 + now.rain * 0.24))
     },
   }

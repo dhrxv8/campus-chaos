@@ -3,7 +3,8 @@
 import * as T from 'three'
 import * as data from '../../geo/streets-data.js'
 import { texture } from '../geometry.js'
-import { Batch, templates, signal, canopy, mast, bike, cars, LAMP } from './street-kit.js'
+import { Batch, templates, signal, canopy, mast, bike, LAMP } from './street-kit.js'
+import { cars } from './street-cars.js'
 // OSM building ids whose walls and roof this file draws itself. blocks() skips them.
 export const owns = []
 // [name pattern, facade style, wall colour, roof colour?, shop?] tried before finishes.js.
@@ -91,7 +92,7 @@ export function build(root, { geo, elevation }) {
     if (kind === 'lines' || kind === 'ladder') {
       const [[x, z], [X, Z]] = polyline(row), l = Math.hypot(X - x, Z - z), u = (X - x) / l, v = (Z - z) / l
       // Asphalt first, because the terrain sheet paints the footpath straight across the road.
-      steps(row, 1.9, (s) => add(s, 1.76, 0x6b6764, .01))
+      steps(row, 1.9, (s) => add(s, 1.76, 0x4a4a4b, .01))
       for (const k of [-.8, .8]) steps([(x - v * k) * 20, (z + u * k) * 20, (X - x) * 20, (Z - z) * 20], 1.9, (s) => add(s, .15))
       if (kind === 'ladder') for (let s = .35; s < l - .2; s += .85) add([x + u * s, z + v * s, x + u * (s + .36), z + v * (s + .36)], 1.6)
     } else steps(row, 1.9, (s) => add(s), on, off)
@@ -112,9 +113,11 @@ export function build(root, { geo, elevation }) {
     s.uniforms.levels = levels
     s.vertexShader = 'attribute float glow;uniform float levels[13];\n' + s.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\nvColor*=levels[int(glow+.5)];')
   }
-  const body = new T.MeshStandardMaterial({ vertexColors: true, roughness: .3, metalness: .25 })
+  const body = new T.MeshStandardMaterial({ vertexColors: true, roughness: .3, metalness: .1, shadowSide: T.DoubleSide })
+  // The flag is 1 on paint, which takes the colour of the car, and 2 on panes and lamps, which are smoother.
   body.onBeforeCompile = (s) => {
-    s.vertexShader = 'attribute float body;\n' + s.vertexShader.replace('#include <color_vertex>', 'vColor=color;\n#ifdef USE_INSTANCING_COLOR\nvColor=mix(color,color*instanceColor.xyz,body);\n#endif')
+    s.vertexShader = 'attribute float body;varying float sheen;\n' + s.vertexShader.replace('#include <color_vertex>', 'vColor=color;sheen=body;\n#ifdef USE_INSTANCING_COLOR\nvColor=mix(color,color*instanceColor.xyz,step(.5,body)*step(body,1.5));\n#endif')
+    s.fragmentShader = 'varying float sheen;\n' + s.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=sheen>1.5?.07:sheen>.5?.26:.62;')
   }
   const halo = texture(64, 64, (c) => {
     const g = c.createRadialGradient(32, 32, 0, 32, 32, 32)
@@ -304,7 +307,7 @@ export function build(root, { geo, elevation }) {
     pool.opacity = dark * .42
     for (const q of cells.values()) if (q.layers) for (const { o, far, night } of q.layers) {
       o.visible = q.d < far && (!night || dark > .15)
-      if (o.userData.cars !== undefined) o.geometry = cars[o.userData.cars][q.d < 12 ? 0 : 1]
+      if (o.userData.cars !== undefined) o.geometry = cars[o.userData.cars][q.d < 20 ? 0 : 1]
     }
   }
 }

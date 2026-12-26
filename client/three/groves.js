@@ -136,7 +136,7 @@ export function trunk() {
   g.computeVertexNormals()
   return [g, bark]
 }
-function leafSpray(blossom = false) {
+export function leafSpray(blossom = false) {
   const r = rng(blossom ? 739 : 989)
   const map = texture(256, 256, (c) => {
     for (let i = 0; i < 740; i++) {
@@ -155,7 +155,7 @@ function leafSpray(blossom = false) {
   })
   return new T.MeshStandardMaterial({ map, side: T.DoubleSide, alphaTest: 0.41, roughness: 0.945 })
 }
-function groveInstances(root, g, m, transforms, cast = true) {
+export function groveInstances(root, g, m, transforms, cast = true) {
   if (!transforms.length) return
   const inst = new T.InstancedMesh(g, m, transforms.length)
   const tmp = new T.Object3D()

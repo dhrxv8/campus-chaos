@@ -550,7 +550,7 @@ function holdDoor(g, p) {
         // They used the handle.
         s.stage = 'revenge'
         s.stagedAt = g.time
-        Object.assign(n, { zone: site.id, x: site.x + (p.x > site.x ? -1.7 : 1.7), y: site.y + 0.6 })
+        Object.assign(n, { zone: site.id, x: site.x + (p.x > site.x ? -0.9 : 0.9), y: site.y + 0.6 })
         say(g, n, gags.door.revenge, p)
         return
       }

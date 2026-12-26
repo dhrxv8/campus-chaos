@@ -13,6 +13,7 @@ import { skyDome } from './sky.js'
 import { weatherStage } from './weather.js'
 import { arcadeStage } from './arcade.js'
 import { readingRoom } from './reading-room.js'
+import { wipe } from './wipe.js'
 import { roomStage, sunWindow, hush, SUN } from './rooms.js'
 import { reach } from '../core/rooms.js'
 import { approach } from './architecture.js'
@@ -340,6 +341,8 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
   let intro=null, stage, previewEnd=0, lens=null, faceYaw=0
   const framed = []
   const arcade = arcadeStage(scene, (x, z) => approach(x, z, elevation) * unit, camera, () => { shake = 0.2 })
+  const cover = wipe()
+  let entered
   function draw(state, t, look, keys) {
     // Too slow for this computer: step down once, unless the player picked a setting.
     const lower = !picked && slower(t, quality)
@@ -366,6 +369,11 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
       playing = arcade.sync(state),
       insideRoom = !!zone && !playing,
       library = isLibrary(zone)
+    // Through a door: cover the old picture now and build the next one behind the cover.
+    const before = entered
+    entered = p && !playing ? zone || '' : undefined
+    if (before !== undefined && entered !== undefined && before !== entered && cover.close()) return
+    cover.tick(dt)
     if (library && !reading) (reading = readingRoom(scene)).add(sunWindow(1 / unit))
     const indoors = rooms.show(insideRoom && !library ? zone : null), room = library ? reading : indoors?.root, mood = indoors?.mood ?? (insideRoom && library ? hush : undefined), party = !!mood?.party
     const height = (x, z, q) => {
@@ -732,9 +740,11 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
     sun.target.position.copy(focus)
     sun.position.copy(focus).add(lightDir)
     const haze = new T.Color(0xd8e1e6).lerp(new T.Color(0xffb47e), warm)
-    scene.fog.density = shot?.eye[1] > 16 ? 0.00275 : quality === 'low' ? 0.009 : 0.0064
+    scene.fog.density = Math.min(shot?.eye[1] > 16 ? 0.00275 : 1, presets[quality].haze)
     weather.tick(state?.weather, dt, t, camera, !insideRoom && !!p)
-    scene.fog.density *= weather.haze()
+    // Rain and dust close the long view in: they thicken the air from its old, denser base.
+    const thick = weather.haze(), clear = scene.fog.density
+    scene.fog.density = (clear + Math.max(0, 0.0064 - clear) * Math.min(1, (thick - 1) / 0.9)) * thick
     scene.fog.color.set(0x1b2035).lerp(haze, brightness)
 
     streamTiles(!insideRoom && !playing && !!(p || shot) && !document.querySelector?.('#big'), campus)

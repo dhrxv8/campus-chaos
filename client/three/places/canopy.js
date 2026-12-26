@@ -179,13 +179,42 @@ function crownCards(count, size, seed, clumps = 9) {
 // Trunk and limbs in a unit tree: height 1, crown radius 1.
 function limbs(detail) {
   const o = group()
-  cyl(o, 0, 0.2, 0, 0.045, 0.085, 0.42, 0x6d5a48, detail ? 9 : 5)
+  cyl(o, 0, 0.2, 0, 0.045, 0.085, 0.42, 0x6d5a48, detail ? 14 : 5)
+  if (detail) cyl(o, 0, 0.016, 0, 0.083, 0.128, 0.05, 0x65523f, 14) // Roots swell where it enters the ground.
   for (let i = 0; i < (detail ? 6 : 3); i++) {
     const a = i * 2.4, e = [Math.cos(a) * (0.42 + (i % 3) * 0.1), 0.7 + (i % 2) * 0.1, Math.sin(a) * (0.42 + (i % 3) * 0.1)]
-    rod(o, [0, 0.3 + (i % 3) * 0.03, 0], e, 0.045, 0x71604e, 0.014, detail ? 6 : 4)
+    const y = 0.3 + (i % 3) * 0.03
+    if (!detail) rod(o, [0, y, 0], e, 0.045, 0x71604e, 0.014, 4)
+    else {
+      // Limbs leave the trunk upwards and bend out under their own weight.
+      const at = (t) => [e[0] * t ** 1.45, y - 0.05 + (e[1] - y + 0.05) * t ** 0.72, e[2] * t ** 1.45], wide = (t) => 0.05 - 0.036 * t ** 0.8
+      for (let k = 0; k < 4; k++) rod(o, at(k / 4), at((k + 1) / 4 + 0.012), wide(k / 4), 0x71604e, wide((k + 1) / 4), 8)
+    }
     if (detail) rod(o, [e[0] * 0.6, 0.55, e[2] * 0.6], [e[0] * 0.5 + 0.2 * Math.sin(a), 0.86, e[2] * 0.5 - 0.2 * Math.cos(a)], 0.022, 0x71604e, 0.008, 5)
   }
   return bake(o)
+}
+// Furrowed bark, drawn from the place in the world so that it never stretches on thick or thin trees.
+function barky(material) {
+  const m = material.clone()
+  m.roughness = 1
+  m.onBeforeCompile = (s) => {
+    s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+#ifdef USE_FOG
+{
+  vec3 at=cameraPosition+vAir;float near=1.-smoothstep(9.,30.,length(vAir));
+  float bend=wetNoise(at.xy*1.7+at.z)*.5,ridge=wetNoise(vec2((at.x+at.z)*17.+bend*4.,at.y*2.6))*.6+wetNoise(vec2((at.x-at.z)*31.,at.y*6.1+bend*3.))*.4;
+  float moss=wetNoise(at.xz*3.+at.y*1.3);
+  diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.5,.46,.44),vec3(1.34,1.27,1.16),smoothstep(.22,.74,ridge))*(.86+.28*moss),near);
+  vec3 dx=dFdx(vAir),dy=dFdy(vAir),n=inverseTransformDirection(normal,viewMatrix),r1=cross(dy,n),r2=cross(n,dx);
+  float det=dot(dx,r1);
+  vec3 lean=sign(det)*(dFdx(ridge)*r1+dFdy(ridge)*r2)*.028*near;
+  normal=normalize((viewMatrix*vec4(normalize(abs(det)*n-lean),0.)).xyz);
+}
+#endif`)
+  }
+  m.customProgramCacheKey = () => 'bark'
+  return m
 }
 function soften(material, time, sway) {
   material.onBeforeCompile = (s) => {
@@ -233,6 +262,7 @@ export function build(root, { elevation }) {
   const time = { value: 0 }
   const [leaf, airy] = [false, true].map((fine) => soften(new T.MeshStandardMaterial({ map: foliage(fine), vertexColors: true, alphaTest: 0.36, side: T.DoubleSide, roughness: 0.95, envMapIntensity: 0.6 }), time, fine ? '.026' : '.018'))
   const [palmTrunk, bark] = trunk(), frond = soften(palmLeaf(), time, '.03'), wood = limbs(true), wood2 = limbs(false)
+  wood.material = barky(wood.material)
   const rand = rng(911)
   const make = (g, m, n, shadow) => {
     const i = new T.InstancedMesh(g, m, n); i.count = 0; i.frustumCulled = false
@@ -249,14 +279,16 @@ export function build(root, { elevation }) {
   ]
   const wisps = [make(crownCards(250, 0.27, 11), airy, 300, true), make(crownCards(56, 0.46, 12, 7), airy, 1000, false), make(crownCards(10, 0.95, 13, 1), airy, 3000, false)]
   // Same three distances for fan palms: [crown, trunk].
-  const fan = soften(fanLeaf(), time, '.03'), [mast, husk] = fanTrunk(12), [pole2] = fanTrunk(6)
+  // Small copies of the leaf picture blur the gaps between its fingers shut. A stricter cut opens them again.
+  const fan = soften(fanLeaf(), time, '.03'), open = soften(fan.clone(), time, '.03'), [mast, husk] = fanTrunk(12), [pole2] = fanTrunk(6)
+  open.alphaTest = 0.62
   const fingers = soften(new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.7, envMapIntensity: 0.7 }), time, '.03')
   const closeFans = 20 // the finger crown is only worth its triangles this near
   const fans = [
     [make(fingerCrown(rand, 38, 38), fingers, 40, true), make(mast, husk, 120, true)],
     [make(fanCrown(rand, 38, 44, 4), fan, 120, true), make(mast, husk, 120, true)],
-    [make(fanCrown(rand, 28, 18, 2), fan, 700, false), make(pole2, husk, 700, false)],
-    [make(fanCrown(rand, 15, 6, 1), fan, 3000, false), make(pole2, husk, 3000, false)],
+    [make(fanCrown(rand, 50, 30, 2), open, 700, false), make(pole2, husk, 700, false)],
+    [make(fanCrown(rand, 32, 12, 1), open, 3000, false), make(pole2, husk, 3000, false)],
   ]
   const walk = trees.filter(inMall)
   // Vista del Sol's palm walk is planted with date palms too, as photographed.

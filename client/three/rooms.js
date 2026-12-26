@@ -387,7 +387,7 @@ const sets = {
     // A mirror needs a second drawing of the room; brushed steel sells the idea without it.
     k.frame(0, 0, 3, 5.4, 1.3, poster(1024, 246, '#8c1d40', [['RE-RACK YOUR WEIGHTS', 112, 86, '#ffcf5a'], ['we both know it was you', 196, 58]]), 0x3a3f4c, 0.3)
     k.frame(0, -8.7, 1.4, 1.9, 2.5, poster(512, 672, '#1f7f9a', [['LEG DAY', 130, 104], ['was yesterday.', 210, 56], ['And the day', 300, 56], ['before.', 364, 56], ['WE KNOW.', 560, 92, '#ffcf5a']]), iron)
-    k.frame(0, 8.7, 1.4, 1.9, 2.5, poster(512, 672, '#d9822b', [['HYDRATE', 130, 96], ['or', 220, 60], ['DIE-DRATE', 320, 88], ['(please hydrate)', 560, 52]]), iron)
+    k.frame(0, 8.7, 1.4, 1.9, 2.5, poster(512, 672, '#d9822b', [['HYDRATE', 130, 96], ['Iced coffee', 260, 62], ['is not water.', 330, 62], ['Neither is', 430, 56], ['soup.', 560, 92, '#fff0a8']]), iron)
     for (const x of [-5.3, 5.3]) { block(k.gloss, x, 1.35, -k.D + 0.06, 3.6, 1.5, 0.05, 0xb9d3dc, 0.02) }
     for (const [x, z] of [[-3.8, -2.6], [3.8, -2.6], [-4.4, 4.6]]) block(k.matte, x, 0, z, 3, 0.03, 2.8, 0x8c1d40, 0.05)
     for (let j = 0; j < 3; j++) ball(k.gloss, 1.4 + j * 0.85, 0.36, 7.4, 0.36, 0.36, 0.36, [0xc2456f, 0x1f7f9a, gold][j])
@@ -453,7 +453,7 @@ const sets = {
     k.shell({ floor: looks.grey(), wall: looks.white(), hero: looks.teal(), H: 4.2, low: looks.pale(), lowH: 0.9 })
     k.window(3, 2.4, 1, 3.6, 2.5); k.window(3, -2.4, 1, 3.6, 2.5); k.window(1, 0, 1, 7, 2.5)
     k.frame(0, 0, 2.2, 5.2, 1.1, poster(1024, 216, '#173b4a', [['QUIET ZONE', 110, 104, '#ffcf5a'], ['silent crying permitted', 184, 52]]), cream, 0.35)
-    k.frame(0, 0, 0.95, 1, 1.05, poster(400, 420, '#c2456f', [['Fe', 210, 180], ['male-pattern', 290, 40], ['iron joke', 335, 40]]), cream)
+    k.frame(0, 0, 0.95, 1, 1.05, poster(400, 420, '#c2456f', [['Ah', 200, 180], ['the element', 285, 44], ['of surprise', 335, 44]]), cream)
     for (const x of [-5, 5]) for (const z of [-1.8, 1, 3.8]) k.lamp(x, z, 2.5, 0xf1dfc0, 1.1)
     const atom = group(k.gloss, 9.6, 1.2, -5.6) // a model atom taller than most freshmen
     ball(atom, 0, 0.6, 0, 0.2, 0.2, 0.2, maroon); for (let j = 0; j < 3; j++) { const t = mesh(atom, new T.TorusGeometry(0.75, 0.018, 8, 48), gold, 0, 0.6, 0); t.rotation.set(1.2, 0, (j * Math.PI) / 3); ball(atom, Math.cos(j * 2.1) * 0.74, 0.6 + Math.sin(j * 2.1) * 0.5, 0.2, 0.06, 0.06, 0.06, 0x35b0c0) } cyl(k.matte, 9.6, 0.6, -5.6, 0.4, 0.5, 1.2, cream, 24)
@@ -522,7 +522,7 @@ export const hush = { key: 2.7, lamp: [0xffd6a0, 22, 0, 2.6, -1], sky: 0xf8efe0,
 const notices = [
   [['#1f7f9a', ['LOST:', 76, '#ffcf5a'], ['one AirPod', 60], ['and all hope', 60]], ['#c2456f', ['FOUND:', 76, '#ffcf5a'], ['a second', 60], ['AirPod. Not yours.', 50]]],
   [['#d9822b', ['STUDY GROUP', 70], ['0 studied', 60], ['11 snacked', 60]], ['#5b3b8c', ['FREE COUCH', 70, '#ffcf5a'], ['you carry it', 60], ['(all of it)', 50]]],
-  [['#4f8a3f', ['SCOOTER', 76], ['for sale. Brakes', 54], ['“mostly”', 60, '#ffcf5a']], ['#8c1d40', ['8 AM CLASS?', 70, '#ffcf5a'], ['We are sorry', 56], ['for your loss.', 56]]],
+  [['#4f8a3f', ['SCOOTER', 76], ['for sale. Brakes', 54], ['“mostly”', 60, '#ffcf5a']], ['#8c1d40', ['8 AM CLASS?', 70, '#ffcf5a'], ['Bold of you.', 56], ['Truly bold.', 56]]],
   [['#173b4a', ['PARKING', 80, '#ffcf5a'], ['is a feeling,', 56], ['not a place.', 56]], ['#c1561a', ['IT IS 112°', 76], ['Tuition covers', 54], ['the oven.', 60]]],
 ]
 function build(plan) {
