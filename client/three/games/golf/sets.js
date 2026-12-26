@@ -222,7 +222,7 @@ function scooter(root, hole, kit) {
     return { m, g, who, turn: 0 }
   })
   return {
-    look,
+    look, block: riders.map((r) => [r.g, r.g, 1.9]),
     bump(kind, at) { if (kind === 'cone') for (const c of cones) if (Math.hypot(c.x - at.x, c.z - at.z) < 0.5) c.bump = 1 },
     frame(now, dt, t) {
       for (const c of cones) { c.bump *= Math.exp(-dt * 3); c.g.rotation.x = Math.sin(t * 24) * 0.25 * c.bump; c.g.scale.y = 1 - Math.abs(Math.sin(t * 20)) * 0.14 * c.bump }
@@ -413,7 +413,7 @@ function dining(root, hole) {
   rails(root, { ...hole, rails: [] })
   let gulp = 0
   return {
-    look,
+    look, block: [[bun, bun, 1.9], ...dishes.map((d) => [d.g, d.g, 1]), ...sodas.map((s) => [s.g, s.g, 1])],
     bump(kind, at) {
       if (kind === 'bun' || kind === 'pick') gulp = 1
       if (kind === 'cup') for (const c of sodas) if (Math.hypot(c.x - at.x, c.z - at.z) < 0.7) c.bump = 1
@@ -481,7 +481,7 @@ function garage(root, hole) {
   board(root, ['LOT FULL', '(it isn’t)'], -3.2, y, -0.9, 0.5, 1.3, 0.8, red)
   let hit = 0
   return {
-    look,
+    look, block: [[post, post, 1.9], [arm, post, 3]],
     bump(kind) { if (kind === 'arm') hit = 1 },
     frame(now, dt, t) {
       const up = hole.movers[0].lift(now), k = wrap(now, 5)
@@ -525,31 +525,36 @@ function butte(root, hole) {
   terrace(root, hole, { x0: -10.5, x1: 10.5, z0: -10.5, z1: 10.5, floor: 'desert', hedge: false })
   turf(root, hole, hole.floors, '#5d9a48', '#8cc258')
   // Banded sandstone, built as skins that hug the underside of the climb and the summit wall.
-  const pos = [], col = [], ix = [], c = new T.Color(), c2 = new T.Color(), bands = [0xc4613a, 0xe08a50, 0xd97445, 0xf0a868, 0xc9683f, 0xe79a5c]
-  const strata = (v) => { const k = Math.floor(v); c.set(bands[((k % 6) + 6) % 6]).lerp(c2.set(bands[(((k + 1) % 6) + 6) % 6]), ease((v - k - 0.7) / 0.3)); col.push(c.r, c.g, c.b) }
+  const pos = [], uv = [], ix = []
+  const layers = texture(512, 512, (c, w, h) => {
+    const hues = ['#b9573a', '#dc8350', '#c9693f', '#eda869', '#b5533a', '#e2945a', '#d0733f', '#f2b57a'], wave = (x, k) => Math.sin((x / w) * TAU * 2 + k * 2) * 7 + Math.sin((x / w) * TAU * 5 + k) * 3
+    for (let k = 0; k < 17; k++) { c.fillStyle = hues[k % 8]; c.beginPath(); c.moveTo(0, h); for (let x = 0; x <= w; x += 8) c.lineTo(x, k * 32 - 16 + (k % 16 ? wave(x, k) : 0)); c.lineTo(w, h); c.fill() }
+    const q = rng(3); for (let i = 0; i < 1500; i++) { c.fillStyle = q() > 0.5 ? '#ffe0b014' : '#5a1f1a14'; c.fillRect(q() * w, q() * h, 10 + q() * 50, 2 + q() * 3) }
+  })
+  layers.wrapS = layers.wrapT = T.RepeatWrapping; layers.anisotropy = 8
   const sheet = (from, to, n, m, at) => {
     const s0 = pos.length / 3
     for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) {
       const a = mix(from, to, i / n), [rad, h] = at(a, j / m)
       pos.push(Math.cos(a) * rad, h, Math.sin(a) * rad)
-      strata((h + 3) * 2.6 + Math.sin(a * 9 + h * 2) * 0.25)
+      uv.push((a * 8) / TAU, h * 0.36)
       if (i < n && j < m) { const s = s0 + i * (m + 1) + j; ix.push(s, s + m + 1, s + 1, s + 1, s + m + 1, s + m + 2) }
     }
   }
   const past = (a) => ease((a - hole.span) / TAIL), rim = (a) => (a <= hole.span ? hole.track(a) + hole.wide : mix(hole.track(hole.span) + hole.wide, 4.75, past(a))), high = (a) => (a <= hole.span ? hole.climb(a) : mix(hole.top, 0, past(a)))
-  sheet(0, TAU, 160, 14, (a, v) => { const h = mix(high(a) - 0.06, y - 0.1, v); return [rim(a) - 0.03 + v * 0.95 + (Math.sin(a * 9 + h * 2) * 0.12 + Math.sin(a * 23 + h * 5) * 0.05 + Math.sin(h * 7) * 0.07) * Math.min(1, v * 4), h] })
+  sheet(0, TAU, 160, 14, (a, v) => { const h = mix(high(a) - 0.06, y - 0.1, v); const start = ease(a / 0.7); return [rim(a) - 0.03 + (v * 0.95 + (Math.sin(a * 9 + h * 2) * 0.12 + Math.sin(a * 23 + h * 5) * 0.05 + Math.sin(h * 7) * 0.07) * Math.min(1, v * 4)) * start, h] })
   const cliff = (inner) => (a, v) => { const h = mix(high(a) - 0.06, hole.top - 0.02, v); return [mix(inner(a), 2.24, ease(v)) + Math.sin(a * 13 + h * 6) * 0.05 * Math.sin(v * Math.PI), h] }
   sheet(0, hole.span - 0.9, 90, 6, cliff((a) => hole.track(a) - hole.wide))
   sheet(hole.span, TAU, 24, 6, cliff((a) => rim(a) - 0.02))
   const geo = own(new T.BufferGeometry())
-  geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new T.Float32BufferAttribute(col, 3)); geo.setIndex(ix); geo.computeVertexNormals()
-  const rock = new T.Mesh(geo, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: T.DoubleSide }))
+  geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); geo.setIndex(ix); geo.computeVertexNormals()
+  const rock = new T.Mesh(geo, new T.MeshStandardMaterial({ map: layers, roughness: 0.92, side: T.DoubleSide }))
   rock.castShadow = rock.receiveShadow = true; rock.userData.temporary = true
   root.add(rock)
   plinth(root, hole, [hole.floors[0]], mats.rock)
   rails(root, hole, () => 0xd9975a, { down: 0.16, post: teal })
   // Boulders for the inside kerb.
-  const line = hole.rails.filter((q) => q.prop === 'rock').flatMap((q) => q.line), stone = new T.IcosahedronGeometry(1, 2), sa = stone.attributes.position
+  const line = hole.rails.filter((q) => q.prop === 'rock').flatMap((q) => q.line), stone = new T.SphereGeometry(1, 14, 10), sa = stone.attributes.position
   for (let i = 0; i < sa.count; i++) { const k = 1 + Math.sin(sa.getX(i) * 5 + sa.getY(i) * 3) * 0.09; sa.setXYZ(i, sa.getX(i) * k, sa.getY(i) * k * 0.85, sa.getZ(i) * k) }
   stone.computeVertexNormals()
   const rockMat = new T.MeshStandardMaterial({ roughness: 0.88 }), hues = [0xd27a4c, 0xe39a62, 0xc06a44]
@@ -575,7 +580,7 @@ export const sets = { lawn, scooter, roof, dining, garage, butte }
 export const flights = {
   lawn: [[[5.5, 2.2, -18], [0.6, 0.2, -13]], [[-4.4, 3, -9], [0, 0.2, -9]], [[2.4, 3.2, 1], [0, 0, -5]]],
   scooter: [[[9.4, 2.4, -18.6], [5, 0.2, -14]], [[8.8, 4.8, -6], [3, 0, -8]], [[2.2, 3.4, 3], [0, 0, -4]]],
-  roof: [[[-7.5, 1.6, -21], [0.2, 0.8, -16]], [[-9.5, 6.4, -13], [0, 5.4, -4]], [[-4.4, 12, 1.5], [0, 8, -5]]],
+  roof: [[[3, 1.5, -14.4], [-0.4, 1.1, -18.4]], [[-9.5, 6.4, -13], [0, 5.4, -4]], [[-4.4, 12, 1.5], [0, 8, -5]]],
   dining: [[[4.8, 1.5, -16.5], [0, 0.7, -11.4]], [[-5, 3.2, -8], [0, 0.3, -8]], [[2.4, 3.4, 2], [0, 0, -5]]],
   garage: [[[11, 3.2, -15.5], [5.6, 1.3, -12.5]], [[4.6, 4.4, -7], [2.4, 1, -12]], [[2.6, 3, 2], [0, 0.4, -5]]],
   butte: [[[-7.5, 2.4, -8.5], [-0.4, 1.6, 0]], [[-7.6, 5.4, 6.6], [0, 1.2, 0]], [[7.2, 4.6, 6.6], [2, 0.8, 0.5]]],
