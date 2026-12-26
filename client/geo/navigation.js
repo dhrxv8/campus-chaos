@@ -62,6 +62,8 @@ export function blocked({x,y}){
  for(const p of collision.at(x,y))if(contains(x,y,p))return true
  return false
 }
+// Things placed later that stop walkers, as rings of points.
+export const addSolid=ring=>collision.add([ring],ring)
 const roofs=new Grid()
 for(const [,rings,h] of g.buildings)roofs.add([rings,h],rings.flat())
 // Height of the tallest building over this spot, with a little to spare for parapets.

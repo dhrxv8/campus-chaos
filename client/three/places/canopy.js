@@ -72,6 +72,33 @@ function fanCrown(rand, live, dry, seg) {
   for (const [k, a, n] of [['position', p, 3], ['normal', nor, 3], ['uv', uv, 2], ['color', col, 3]]) g.setAttribute(k, new T.Float32BufferAttribute(a, n))
   return g
 }
+// The palm from a distance: a full round head of leaves, each a star of plain narrow fingers.
+function starCrown(rand, live, dry, n) {
+  const p = [], col = [], nor = [], c = new T.Color(), out = new T.Vector3(), side = new T.Vector3(), up = new T.Vector3(), way = new T.Vector3(), across = new T.Vector3(), hub = new T.Vector3(), q = new T.Vector3()
+  for (let i = 0; i < live + dry; i++) {
+    const old = i >= live, t = old ? (i - live) / dry : (i + 0.5) / live, a = i * 2.39996 + rand() * 0.4, e = old ? -1.1 - 0.4 * rand() : 1.4 - 2.15 * t + rand() * 0.2
+    out.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)); side.set(Math.cos(a), 0, -Math.sin(a)); up.crossVectors(side, out).multiplyScalar(-1)
+    const roll = (rand() - 0.5) * 0.9; across.copy(side); side.multiplyScalar(Math.cos(roll)).addScaledVector(up, Math.sin(roll)); up.crossVectors(side, out)
+    if (up.y < 0) up.negate()
+    const stalk = old ? 0.12 : 0.55 + 0.25 * rand(), size = (old ? 0.5 : 0.82) * (0.85 + rand() * 0.3)
+    hub.copy(out).multiplyScalar(stalk); hub.y += old ? -1.2 * t : 0.05
+    c.set(old ? [0xa07b4c, 0x86643c, 0xb8925c][i % 3] : t > 0.92 ? 0xb99a44 : [0x5f9440, 0x6d9f45, 0x548a3c, 0x7aa649][i % 4])
+    for (let j = 0; j < n; j++) {
+      const w = ((j + 0.5) / n - 0.5) * (old ? 2 : 4), long = size * (1 - 0.05 * w * w) * (0.9 + rand() * 0.2), wide = (size * 1.7) / n
+      way.copy(out).multiplyScalar(Math.cos(w)).addScaledVector(side, Math.sin(w)); across.copy(side).multiplyScalar(Math.cos(w)).addScaledVector(out, -Math.sin(w))
+      // Widest halfway along, then a tip that hangs.
+      const mid = 0.58, k = (old ? 0.55 : 0.5 + 0.3 * Math.max(0, out.y)) , drop = long * (old ? 0.1 : 0.32)
+      for (const [f, s, shade] of [[0, 0, 0.6], [mid, -1, 1], [mid, 1, 1], [mid, -1, 1], [1, 0, 1.25], [mid, 1, 1]]) {
+        q.copy(hub).addScaledVector(way, f * long).addScaledVector(across, s * wide * 0.5); q.y -= f === 1 ? drop : 0
+        p.push(q.x, q.y, q.z); col.push(c.r * k * shade, c.g * k * shade, c.b * k * shade); nor.push(up.x * 0.5 + out.x * 0.7, up.y * 0.5 + out.y * 0.7, up.z * 0.5 + out.z * 0.7)
+      }
+    }
+  }
+  const g = new T.BufferGeometry()
+  for (const [k, a] of [['position', p], ['normal', nor], ['color', col]]) g.setAttribute(k, new T.Float32BufferAttribute(a, 3))
+  g.normalizeNormals()
+  return g
+}
 // The same palm up close: every leaf is a pleated fan of separate fingers that split and hang on their own.
 function fingerCrown(rand, live, dry) {
   const p = [], col = [], nor = [], c = new T.Color(), tip = new T.Color(), k = new T.Color()
@@ -149,9 +176,14 @@ function foliage(fine) {
 }
 // A crown built from overlapping rounded clumps. Normals point out of the clump and the whole crown,
 // which gives soft, puffy shading with darker hollows between the clumps.
-function crownCards(count, size, seed, clumps = 9) {
+// Clumps of a shrub: uneven mounds that sit on the ground and get lower towards the rim.
+function mounds(seed) {
+  const r = rng(seed)
+  return [[0, 0.1, 0, 0.6], ...Array.from({ length: 8 }, (_, i) => { const a = i * 2.39996 + r(), d = 0.3 + r() * 0.38; return [Math.cos(a) * d, 0.12 - d * 0.55 + r() * 0.12, Math.sin(a) * d, 0.52 - d * 0.32 + r() * 0.08] })]
+}
+function crownCards(count, size, seed, clumps = 9, bush = false) {
   const r = rng(seed), pos = [], nor = [], uv = [], col = [], n = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3(), p = new T.Vector3(), up = new T.Vector3(0, 1, 0)
-  const balls = clumps < 2 ? [[0, 0, 0, 0.95]] : [[0, 0.5, 0, 0.56]]
+  const balls = bush ? mounds(seed) : clumps < 2 ? [[0, 0, 0, 0.95]] : [[0, 0.5, 0, 0.56]]
   for (let i = 1; i < clumps; i++) {
     const low = i % 2, th = i * 2.39996 + seed, d = low ? 0.62 : 0.4
     balls.push([Math.cos(th) * d, low ? -0.12 + r() * 0.16 : 0.3 + r() * 0.16, Math.sin(th) * d, (low ? 0.42 : 0.47) * (0.88 + r() * 0.24)])
@@ -278,17 +310,18 @@ export function build(root, { elevation }) {
     [make(crownCards(10, 0.95, 8, 1), leaf, 5000, false), make(new T.CylinderGeometry(0.06, 0.1, 0.85, 4, 1, true).translate(0, 0.42, 0), new T.MeshStandardMaterial({ color: 0x6b4e3a, roughness: 1 }), 5000, false), make(crown(rand, 13, 1), frond, 3000, false), make(slim, bark, 3000, false)],
   ]
   const wisps = [make(crownCards(250, 0.27, 11), airy, 300, true), make(crownCards(56, 0.46, 12, 7), airy, 1000, false), make(crownCards(10, 0.95, 13, 1), airy, 3000, false)]
+  const bushes = [make(crownCards(290, 0.17, 21, 9, true), leaf, 300, true), make(crownCards(72, 0.33, 21, 9, true), leaf, 1000, false), null]
   // Same three distances for fan palms: [crown, trunk].
-  // Small copies of the leaf picture blur the gaps between its fingers shut. A stricter cut opens them again.
-  const fan = soften(fanLeaf(), time, '.03'), open = soften(fan.clone(), time, '.03'), [mast, husk] = fanTrunk(12), [pole2] = fanTrunk(6)
-  open.alphaTest = 0.62
+  // From afar the leaf picture blurs into flat discs, so distant crowns have real fingers.
+  const fan = soften(fanLeaf(), time, '.03'), [mast, husk] = fanTrunk(12), [pole2] = fanTrunk(6)
   const fingers = soften(new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.7, envMapIntensity: 0.7 }), time, '.03')
+  const matte = soften(new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 1, envMapIntensity: 0.35 }), time, '.03')
   const closeFans = 20 // the finger crown is only worth its triangles this near
   const fans = [
     [make(fingerCrown(rand, 38, 38), fingers, 40, true), make(mast, husk, 120, true)],
     [make(fanCrown(rand, 38, 44, 4), fan, 120, true), make(mast, husk, 120, true)],
-    [make(fanCrown(rand, 50, 30, 2), open, 700, false), make(pole2, husk, 700, false)],
-    [make(fanCrown(rand, 32, 12, 1), open, 3000, false), make(pole2, husk, 3000, false)],
+    [make(starCrown(rand, 46, 24, 9), matte, 700, false), make(pole2, husk, 700, false)],
+    [make(starCrown(rand, 26, 10, 6), matte, 3000, false), make(pole2, husk, 3000, false)],
   ]
   const walk = trees.filter(inMall)
   // Vista del Sol's palm walk is planted with date palms too, as photographed.
@@ -309,7 +342,7 @@ export function build(root, { elevation }) {
     mesh.count++
   }
   function fill(x, z) {
-    for (const l of [...levels, ...fans, wisps]) for (const m of l) if (m) m.count = 0
+    for (const l of [...levels, ...fans, wisps, bushes]) for (const m of l) if (m) m.count = 0
     blot.count = 0
     const R = Math.ceil(reach[2] / 32), ci = Math.floor(x / 32), cj = Math.floor(z / 32)
     for (let i = ci - R; i <= ci + R; i++) for (let j = cj - R; j <= cj + R; j++) for (const t of cells.get(i + j * 100) || []) {
@@ -326,12 +359,12 @@ export function build(root, { elevation }) {
         put(head, t.x, t.y + t.h * 0.92 - 0.1, t.z, t.turn, s, s, s)
       } else {
         const shrub = t.kind === 2, tall = shrub ? t.h * 0.62 : Math.max(t.h * 0.27, Math.min(t.h * 0.36, t.r * 0.95)), w = t.r * (shrub ? 1 : 1.06)
-        put(t.fine && !shrub ? wisps[k] : leaves, t.x, shrub ? t.y + tall * 0.44 : t.y + t.h - tall * 1.02, t.z, t.turn, w, tall, w, t.tone)
+        put(shrub ? bushes[k] || leaves : t.fine ? wisps[k] : leaves, t.x, shrub ? t.y + tall * 0.44 : t.y + t.h - tall * 1.02, t.z, t.turn, w, tall, w, t.tone)
         if (!shrub) put(stem, t.x, t.y - 0.04, t.z, t.turn, w * 0.9, t.h * 0.92, w * 0.9)
       }
       if (k < 2) put(blot, t.x, t.y + 0.03, t.z, 0, t.r * 0.9, 1, t.r * 0.9)
     }
-    for (const m of [...levels.flat(), ...fans.flat(), ...wisps, blot]) if (m) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true }
+    for (const m of [...levels.flat(), ...fans.flat(), ...wisps, ...bushes, blot]) if (m) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true }
   }
   let px = Infinity, pz = Infinity
   return (t, day, x, z) => {

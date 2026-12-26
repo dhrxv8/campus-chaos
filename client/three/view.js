@@ -732,7 +732,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
     ambient.intensity = mood ? mood.ambient : insideRoom ? 1.93 : 0.55 + brightness * 0.73
     fill.intensity = mood ? mood.fill : insideRoom ? 0.81 : 0.36
     fill.color.set(insideRoom ? 0xffeacc : 0xffedce)
-    ambient.color.set(0x808acf).lerp(new T.Color(0xb6d8ff), brightness)
+    ambient.color.set(0x808acf).lerp(new T.Color(0xd3dcec), brightness)
     if (mood) ambient.color.set(mood.sky)
     ambient.groundColor.set(mood ? mood.ground : insideRoom ? 0xb39390 : 0xb68a66)
     sun.intensity = mood ? mood.key * (0.12 + 0.88 * brightness) : insideRoom ? 0.5 : 0.27 + brightness * 3.48
