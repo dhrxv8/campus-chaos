@@ -113,12 +113,18 @@ float tarmac(vec3 c){
   float hue=(c.r-c.b)/max(c.r,.001);
   return step(0.,hue)*(1.-smoothstep(.17,.23,hue))*(1.-smoothstep(.34,.42,c.r));
 }
-vec3 worn(vec3 c){return vec3(.4,.405,.43)*(.45*c.r+.09);}
+vec3 worn(vec3 c){return vec3(.425,.405,.395)*(.45*c.r+.09);}
 #ifdef USE_FOG
+float lean(){return 1.-inverseTransformDirection(normalize(vNormal),viewMatrix).y;}
+// The survey calls bare rock on the butte asphalt or concrete. Too steep to pave, so show it as open ground. Mapped roads are darker and stay.
+vec3 natural(vec3 c){
+  float wild=smoothstep(.012,.035,lean())*smoothstep(4.,11.,cameraPosition.y+vAir.y)*step(.168,c.r)*(1.-smoothstep(.4,.44,c.r));
+  return mix(c,vec3(.407,.296,.195),wild*step(c.g,c.r));
+}
 // Steep natural ground is weathered rock: warm browns in tilted bands with darker clefts.
 vec4 cliff(vec3 c){
-  vec3 at=cameraPosition+vAir;float lean=1.-inverseTransformDirection(normalize(vNormal),viewMatrix).y;
-  float crag=smoothstep(.03,.12,lean+(wetNoise(at.xz*.09)-.5)*.07)*smoothstep(4.,11.,at.y)*step(.02,c.r-c.b);
+  vec3 at=cameraPosition+vAir;
+  float crag=smoothstep(.03,.12,lean()+(wetNoise(at.xz*.09)-.5)*.07)*smoothstep(4.,11.,at.y)*step(.02,c.r-c.b);
   if(crag<.01)return vec4(0.);
   float bend=wetNoise(at.xz*.05)*6.+wetNoise(at.xz*.4)*.7,tilt=at.y+at.x*.18;
   float band=wetNoise(vec2(tilt*.9+bend,3.))*.65+wetNoise(vec2(tilt*3.1+bend*2.,9.))*.35;
@@ -141,6 +147,9 @@ export function paving(canvas) {
         '#include <map_fragment>',
         `
      #include <map_fragment>
+#ifdef USE_FOG
+     diffuseColor.rgb=natural(diffuseColor.rgb);
+#endif
      vec2 tile=vMapUv*42.;
      float near=1.-smoothstep(.01,.05,fwidth(vMapUv.x)*64.);
      vec3 stone=texture2D(aggregateMap,tile).rgb;

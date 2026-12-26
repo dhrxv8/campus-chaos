@@ -29,7 +29,7 @@ export function buildCampus(scene){
    const x=focus.x/unit,z=focus.z/unit
    gardens(x,z);ground(x,z);facades(day);waves(t);nearby(t,day,x,z)
    m.lit.emissiveIntensity=.018+(1-day)*1.36
-   dusk.value=(1-day)*(1-.72*Math.min(1,Math.max(0,(.16-day)/.12)))
+   dusk.value=(1-day)*(1-.84*Math.min(1,Math.max(0,(.16-day)/.12)))
    if(panes.material)panes.material.emissiveIntensity=(1-day)*.85
    if(Math.hypot(geo.fountain[0]-x,geo.fountain[1]-z)<65)fountain(t)
    const q=tram(clock)
