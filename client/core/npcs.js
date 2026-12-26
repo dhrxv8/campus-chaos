@@ -412,6 +412,7 @@ function indoors(g, n, dt) {
 const eligible = (g, p, type) => {
   const m = recall(g, p)
   return !busy(p) && !p.vehicle && !p.ride && !down(p, g.time) && !(m.gags[type] > g.time - REPEAT) && m.gagAt < g.time - 30
+    && !(g.phone?.handsets.get(p.id)?.surprised > g.time - 30) // nor on top of a phone surprise
 }
 const mark = (g, p, type) => {
   const m = recall(g, p)
@@ -570,7 +571,7 @@ function stare(g, p) {
 // Moonwalk Guy arrives, anywhere at all, and gives everyone five seconds.
 function ambush(g, p) {
   const n = g.npcs.find((n) => n.who === 'moonwalk'), lines = byId.moonwalk.lines
-  if (n.script) return
+  if (!n || n.script) return
   const audience = () => [...g.players.values()].filter((q) => q.zone === p.zone && dist(q, p) < 11)
   if (audience().some((q) => busy(q) || recall(g, q).gags.show > g.time - REPEAT)) return
   if (p.zone) {
@@ -659,7 +660,7 @@ function surprise(g) {
   if (g.time < s.nextShow) return
   const ready = people.filter((p) => (!p.zone || livable(p.zone)) && g.time - recall(g, p).born > 20 && eligible(g, p, 'show'))
   if (ready.length) ambush(g, ready[s.int(ready.length)])
-  s.nextShow = g.time + (g.npcs.find((n) => n.who === 'moonwalk').script ? 40 : 4)
+  s.nextShow = g.time + (g.npcs.find((n) => n.who === 'moonwalk')?.script ? 40 : 4)
 }
 
 // Personal space. Nobody stands inside anybody else, players included.

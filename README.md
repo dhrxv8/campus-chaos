@@ -284,4 +284,6 @@ This is a fan project and is not affiliated with Arizona State University.
 - Camera: open it from the phone. Photos and silent 15-second clips stay in the browser (IndexedDB) until saved.
 - House of the month: `client/core/houses.js` (invented chapters from `client/geo/names.js`) and `server/ballot.js`. One vote per guest per month, stored in `data/houses.json`.
 - Web pages: `/yap`, `/yap/<id>` and `/rankings` (`server/pages.js`). Only yaps shared from the open campus appear, for 30 days. The pages answer only on this computer unless the server runs with `PUBLIC_PAGES=1`.
+- Campus surprises: `client/core/surprises.js`, with every line in `surprise-lines.js`. One surprise per player every ten minutes, never during a match or a mission. The library's shush meter (`client/library.js`) reads the microphone level on the player's own device and only ever sends "that was loud". Helium boba raises the pitch on the listener's side, so voice calls are unchanged.
+- `node tests/voice-live.js` checks voice chat and its effects with two real browsers and fake microphones.
 - `node tests/phone-live.js` plays the phone with three real browser clients.

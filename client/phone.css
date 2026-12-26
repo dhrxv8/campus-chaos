@@ -218,3 +218,11 @@
 .ph-row>u{margin-left:auto;text-decoration:none;font-size:13px;font-weight:700;color:#b3431f}
 /* A challenge has to be answerable while your own phone or camera is open. */
 body:has(#arcade-invite:not([hidden])) #arcade{z-index:13}
+.i-mail{--tint:#0f6f8f}
+.ph-mail{padding:9px 2px;border-bottom:1px solid var(--line)}.ph-mail p{margin:2px 0 0;overflow-wrap:anywhere}.ph-mail.mine p{font-weight:700;color:#b3431f}
+#shush{position:absolute;left:50%;bottom:150px;translate:-50% 0;width:230px;padding:9px 14px 12px;border-radius:14px 14px 14px 5px;background:#1c1229e0;color:#fff8ee;text-align:center;pointer-events:none;display:grid;gap:2px}
+#shush[hidden]{display:none}#shush small{font-size:11px;opacity:.8}#shush b{font-size:16px}
+#shush i{height:7px;border-radius:4px;margin-top:4px;background:linear-gradient(90deg,#4fd08c,#ffcf40 60%,#ff5a3c) left/calc(var(--level)*100%) 100% no-repeat #ffffff24}
+#shush.loud{background:#8d1c2ef0;animation:shake .16s infinite alternate}
+@keyframes shake{from{transform:translateX(-2px)}to{transform:translateX(2px)}}
+@media(prefers-reduced-motion:reduce){#shush.loud{animation:none}}

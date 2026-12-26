@@ -9,7 +9,7 @@ import { bucketPanel, cards } from './bucket-ui.js'
 import { items, spotOf, levelAt } from './core/bucket.js'
 import { controls } from './controls.js'
 import { invite, communityMenu } from './social-ui.js'
-import { motor, music, beep, toggle, win, radio } from './audio.js'
+import { motor, music, beep, toggle, win, radio, shh } from './audio.js'
 import { tourUI } from './three/tour.js'
 import { view } from './three/view.js'
 import { Voice } from './voice.js'
@@ -24,6 +24,7 @@ import { phone, spell } from './phone-ui.js'
 import { camera } from './camera.js'
 import { auraMeter } from './aura-ui.js'
 import { arcade } from './arcade-ui.js'
+import { library } from './library.js'
 import { $, initIcons, show, close, hud, btn, toast, escape, icon } from './ui.js'
 const store = (key, v) => {
   try {
@@ -70,6 +71,7 @@ const open = () => $('#dialog').open,
   send = (t, props = {}) => net?.send({ t, ...props })
 const voice = new Voice(send)
 const shove = () => send('shove', scene3 ? { look: ahead(scene3.yaw()) } : {})
+const shushing = library(send)
 const link = (code) => {
   const invite = new URL(location.pathname, location.origin)
   invite.searchParams.set('room', code)
@@ -183,6 +185,12 @@ function receive(m) {
   voice.message(m)
   if (m.t === 'phone' && m.op === 'flash') {
     beep(1900, 0, 0.03, 0.015)
+    return
+  }
+  if (m.t === 'phone' && m.op === 'shh') return shh(m.stage)
+  if (m.t === 'phone' && m.op === 'helium') {
+    voice.helium.set(m.id, performance.now() + m.seconds * 1000)
+    if (m.id === state?.me.id && m.seconds) [523, 784, 1175, 1760].forEach((hz, i) => beep(hz, i * 0.07, 0.1, 0.03, 'sine'))
     return
   }
   if (pocket.receive(m)) return
@@ -746,6 +754,7 @@ function frame(ms) {
   state.yaw = scene3?.yaw() || 0
   voice.crew(state.crew || [], p.crew)
   voice.tick(state)
+  shushing(p.zone, voice)
   state.pinpoint = point
   state.champion = champion
   games.frame(state, net, bubbles)

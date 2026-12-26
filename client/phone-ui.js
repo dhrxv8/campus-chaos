@@ -11,6 +11,7 @@ import { venues } from './core/phone.js'
 import { houses, houseName, blurbs, monthName } from './core/houses.js'
 import { album, tile, saveShot, shareShot } from './camera.js'
 import { reasons } from './core/phone-lines.js'
+import { starts, replies } from './core/surprise-lines.js'
 
 const glyphs = {
   houses: 'M3 10l9-6 9 6H3zM5 10v8M10 10v8M14 10v8M19 10v8M3 20h18',
@@ -19,6 +20,7 @@ const glyphs = {
   photos: 'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 5M16 9h.1',
   yap: 'M4 5h16v10h-7l-5 5v-5H4zM8 10h.1M12 10h.1M16 10h.1',
   dm: 'M3 6h18v12H3zM3 7l9 7 9-7',
+  mail: 'M12 16a4 4 0 100-8 4 4 0 000 8zM16 8v5q0 3 2.5 3T21 12a9 9 0 10-4 7.5',
   quad: 'M3 10l12-5v13L3 14zM18 8q3 4 0 8M7 15l1 5h3l-1-4',
   crew: 'M8 11a3 3 0 100-6 3 3 0 000 6zM16 11a3 3 0 100-6 3 3 0 000 6zM2 20q1-7 6-7 3 0 4 3 1-3 4-3 5 0 6 7',
   party: 'M4 20L9 8l7 7zM14 4v3M20 9h-3M18 4l-2 3M20 15l-2-1',
@@ -33,12 +35,13 @@ const glyphs = {
   reply: 'M4 5h16v11h-9l-5 4v-4H4z', more: 'M5 12h.1M12 12h.1M19 12h.1', hang: 'M3 14q9-8 18 0l-3 3-3-2v-3q-3-1-6 0v3l-3 2z', plus: 'M12 5v14M5 12h14',
 }
 const glyph = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${glyphs[k]}"/></svg>`
-const names = { camera: 'Camera', photos: 'Photos', yap: 'Yap', dm: 'Messages', quad: 'Quad', crew: 'Crew', party: 'Parties', map: 'Map', friends: 'People', missions: 'Missions', call: 'Calls', houses: 'Houses', boards: 'Boards', games: 'Games', settings: 'Settings' }
+const names = { camera: 'Camera', photos: 'Photos', yap: 'Yap', dm: 'Messages', mail: 'Mail', quad: 'Quad', crew: 'Crew', party: 'Parties', map: 'Map', friends: 'People', missions: 'Missions', call: 'Calls', houses: 'Houses', boards: 'Boards', games: 'Games', settings: 'Settings' }
 const contacts = {
   patrol: ['Cactus Patrol', 'Campus safety. Mostly.', '#1f8a68'],
   mom: ['Mom', 'Will ask if you’re eating', '#c2456b'],
   taco: ['Taco Boy’s', 'Delivery · $12', '#d9772b'],
   valet: ['Scooter Valet', 'Brings a scooter · $10', '#3b6fd1'],
+  boba: ['Zero-G Boba', 'Helium boba · $6 · squeaky voice', '#8a5bd0'],
   sterling: ['President Sterling', 'Has never once picked up', '#7a2946'],
 }
 const papers = ['Dusk', 'Monsoon', 'Neon', 'Agave', 'Sunburn']
@@ -236,6 +239,13 @@ export function phone({ send, voice, net, store, waypoint, share, clearKeys, men
       if (id) return [data.name || 'Messages', (data.list?.map((m) => bubble(m)).join('') || empty('Say hi', 'Your messages last until one of you leaves campus.')) + (sheet === 'dm' ? `<div class="ph-sheet">${tap('open:friends:' + id, 'View profile')}${tap('do:dmReport:' + id, 'Report messages')}${tap('block:' + id, 'Block')}</div>` : ''), data.here ? { op: 'dm', hint: 'Message ' + data.name, max: 200 } : null, tap('sheet:dm', glyph('more'), 'ph-link', 'aria-label="More"'), true]
       const fresh = data.people.filter((q) => !data.threads.some((t) => t.id === q.id))
       return ['Messages', data.threads.map((t) => tap('open:dm:' + t.id, `${face(t.name)}<span><b>${escape(t.name)}</b><small>${t.mine ? 'You: ' : ''}${escape(t.text)}</small></span>${t.unread ? `<em>${t.unread}</em>` : `<small>${since(t.at)}</small>`}`, 'ph-row')).join('') + (fresh.length ? '<h4>On campus now</h4>' + fresh.map((q) => tap('open:dm:' + q.id, `${face(q.name, q.look)}<span><b>${escape(q.name)}</b><small>Start a chat</small></span>`, 'ph-row')).join('') : data.threads.length ? '' : empty('Nobody to text', online() ? 'Share your code from the Crew app.' : 'Play online to message people.'))]
+    },
+    mail() {
+      if (!data) return ['Mail', loading]
+      const write = data.live || data.busy ? '' : '<h4>Email all 48,211 students</h4><p class="ph-fine">Your name goes on it. You can’t take it back.</p><div class="ph-stack">' + starts.map((t, i) => tap('do:mailAll:' + i, escape(t), 'ph-chip')).join('') + '</div>'
+      if (!data.mails) return ['Mail', empty(data.busy ? 'Something is happening' : 'Inbox zero', data.busy ? 'You weren’t on this one. Consider yourself lucky.' : 'Nobody has replied all yet. It’s only a matter of time.') + write]
+      const answers = data.live ? '<div class="ph-stack">' + replies.map((t, i) => data.used.includes(i) ? '' : tap('do:mailReply:' + i, '<span><b>Reply all:</b> ' + escape(t) + '</span>', 'ph-chip')).join('') + '</div>' : `<p class="ph-fine">${data.mails.length} emails. Nothing was resolved.</p>` + write
+      return ['Mail', `<div class="ph-widget"><b>RE: RE: RE: ${escape(data.subject)}</b><small>To: all-students (48,211)</small></div>${answers}` + [...data.mails].reverse().map((m) => `<article class="ph-mail ${m.mine ? 'mine' : ''}"><small>${escape(m.mine ? 'You' : m.who)} · ${since(m.at)}</small><p>${escape(m.text)}</p></article>`).join('')]
     },
     photos() {
       album.load().then(() => app === 'photos' && !painted.album && ((painted.album = true), paint()))
@@ -488,7 +498,7 @@ export function phone({ send, voice, net, store, waypoint, share, clearKeys, men
   }
   function ping(m) {
     if (isOpen && app === m.app && (!m.id || !id || m.id === id)) return
-    badges[m.app] = (badges[m.app] || 0) + 1
+    badges[m.app] = (badges[m.app] || 0) + (m.count || 1)
     // Nothing pops up over a mini game. The badge waits on the home screen.
     if (prefs.quiet || state?.match) return
     build()

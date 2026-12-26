@@ -8,6 +8,7 @@ import { safePoint } from '../geo/navigation.js'
 import { joinParty, leaveRoom } from './community.js'
 import { patrolTick, dispatch } from './patrol.js'
 import { houseName } from './houses.js'
+import { initSurprises, surpriseTick, startStorm, replyAll, mailPage, loud, orderBoba } from './surprises.js'
 import { rumors, gossip, reasons, mom, sterling, posed } from './phone-lines.js'
 export { patrol } from './patrol.js'
 
@@ -26,13 +27,14 @@ export function initPhone(g) {
     yaps: [], count: 0, quad: [], threads: new Map(), events: [], crews: new Map(), units: [],
     rev: 1, nextGossip: 0,
   }
+  initSurprises(g)
   for (const [i, text] of rumors.entries()) addYap(g, text, null, -400 - i * 710, (i * 7) % 5 + 1)
 }
 export const allow = (g, p, kind) => g.limiter.allow(keyOf(g, p), kind, g.clock())
 const keyOf = (g, p) => g.phone.handsets.get(p.id)?.key ?? p.id
 export function openHandset(g, p, key = p.id, voter = null) {
   const old = g.phone.saved.get(key)
-  const h = { key, voter, view: null, next: 0, seen: 0, read: new Map(), friendsOnly: false, hidden: new Set(), blocked: new Map(), ...old && { friendsOnly: old.friendsOnly, hidden: old.hidden, blocked: old.blocked } }
+  const h = { key, voter, view: null, since: g.time, next: 0, seen: 0, read: new Map(), friendsOnly: false, hidden: new Set(), blocked: new Map(), ...old && { surprised: old.surprised, barred: old.barred, friendsOnly: old.friendsOnly, hidden: old.hidden, blocked: old.blocked } }
   g.phone.handsets.set(p.id, h)
   if (key !== p.id) g.phone.saved.set(key, h)
   if (g.phone.saved.size > 600) g.phone.saved.delete(g.phone.saved.keys().next().value)
@@ -350,6 +352,7 @@ function call(g, p, a) {
     p.cash += 20
     return answer([pick(mom.money)], 'Mom')
   }
+  if (a.to === 'boba') return answer(orderBoba(g, p), 'Zero-G Boba')
   if (a.to === 'sterling') return answer([pick(sterling)], 'Voicemail')
   if (p.task || p.vehicle || p.zone) return answer(['Call back when you’re outside, on foot and off the clock.'], a.to === 'taco' ? 'Taco Boy’s' : 'Scooter Valet')
   if (a.to === 'taco') {
@@ -434,10 +437,11 @@ function page(g, p, h) {
     }
   if (app === 'houses') return { ...base, ...(g.ballot ? g.ballot.standing(h.voter) : { closed: true }) }
   if (app === 'friends' || app === 'games') return { ...base, people: everyone.map(row) }
+  if (app === 'mail') return { ...base, ...mailPage(g, p) }
   if (app === 'settings') return { ...base, friendsOnly: h.friendsOnly, blocked: [...h.blocked].map(([, name], i) => ({ i, name })) }
   return base
 }
-const apps = new Set(['yap', 'dm', 'quad', 'crew', 'party', 'friends', 'settings', 'houses', 'games'])
+const apps = new Set(['yap', 'dm', 'quad', 'crew', 'party', 'friends', 'settings', 'houses', 'games', 'mail'])
 export function phoneAction(g, p, a) {
   const h = g.phone.handsets.get(p.id), op = a.op
   if (!h) return
@@ -455,6 +459,9 @@ export function phoneAction(g, p, a) {
   if (op === 'crewSay') return crewSay(g, p, a)
   if (op === 'yapShare' || op === 'unshare') return share(g, p, h, a)
   if (op === 'houseVote') return castVote(g, p, h, a)
+  if (op === 'loud') return void (p.voice && allow(g, p, 'loud') && loud(g, p))
+  if (op === 'mailAll') return void (allow(g, p, 'mail') && startStorm(g, p, a.i))
+  if (op === 'mailReply') return void (allow(g, p, 'mail') && replyAll(g, p, a.i))
   if (op === 'snap') return snap(g, p, a.selfie === true)
   if (op === 'crewLeave') return leaveCrew(g, p)
   if (op === 'friendsOnly') h.friendsOnly = a.on === true
@@ -490,6 +497,7 @@ export function phoneTick(g, dt) {
     }
   }
   patrolTick(g, dt)
+  surpriseTick(g)
   for (const p of g.players.values()) {
     const h = f.handsets.get(p.id)
     if (!h?.view || h.seen === f.rev || h.next > g.time) continue

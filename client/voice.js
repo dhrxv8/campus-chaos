@@ -2,6 +2,39 @@ import { context } from './audio.js'
 import { levels } from './core/spatial.js'
 import { VOICE } from './core/config.js'
 import { btn, show, close, toast, escape, $ } from './ui.js'
+// Pitch up with two short sliding delays that take turns, so the voice stays in time.
+// Plain Web Audio nodes: nothing to download, and it works in every browser that has voice chat.
+export const SQUEAK = 1.6
+export function squeaker(ctx) {
+  const input = ctx.createGain(), output = ctx.createGain(), nodes = [], span = 0.1, size = Math.round(ctx.sampleRate * span)
+  for (const half of [0, 0.5]) {
+    const slide = ctx.createBuffer(1, size, ctx.sampleRate), fade = ctx.createBuffer(1, size, ctx.sampleRate)
+    const a = slide.getChannelData(0), b = fade.getChannelData(0)
+    for (let i = 0; i < size; i++) {
+      const t = (i / size + half) % 1
+      a[i] = (SQUEAK - 1) * span * (1 - t)
+      b[i] = Math.sin(Math.PI * t) ** 2
+    }
+    const delay = ctx.createDelay(0.2), gain = ctx.createGain()
+    delay.delayTime.value = gain.gain.value = 0
+    for (const [buffer, param] of [[slide, delay.delayTime], [fade, gain.gain]]) {
+      const source = ctx.createBufferSource()
+      source.buffer = buffer
+      source.loop = true
+      source.connect(param)
+      nodes.push(source)
+    }
+    input.connect(delay).connect(gain).connect(output)
+  }
+  for (const n of nodes) n.start()
+  return {
+    input, output,
+    stop() {
+      for (const n of nodes) n.stop()
+      output.disconnect()
+    },
+  }
+}
 export class Voice {
   constructor(send) {
     this.send = send
@@ -17,6 +50,21 @@ export class Voice {
     this.servers = []
     this.speech = false
     this.samples = new Float32Array(512)
+    this.level = 0 // loudness of your own mic, used on this device only
+    this.helium = new Map() // player id -> when the squeak ends
+  }
+  // Helium boba: raises the pitch of what you hear from one person. The call itself is untouched.
+  tune(id, a) {
+    if (!a.src || !a.low) return
+    const on = (this.helium.get(id) || 0) > performance.now()
+    if (on === !!a.squeak) return
+    a.src.disconnect()
+    a.squeak?.stop()
+    a.squeak = on ? squeaker(this.ctx) : null
+    if (on) {
+      a.src.connect(a.squeak.input)
+      a.squeak.output.connect(a.low)
+    } else a.src.connect(a.low)
   }
   settings(id) {
     if (!this.pref.has(id)) this.pref.set(id, { muted: false, volume: 1 })
@@ -125,6 +173,7 @@ export class Voice {
     if (this.stream) this.send('voice', { on: false })
     clearInterval(this.refresh)
     this.mute = this.open = this.held = this.speech = false
+    this.level = 0
     this.stream?.getTracks().forEach((t) => t.stop())
     this.stream = this.track = null
     this.source?.disconnect()
@@ -141,6 +190,7 @@ export class Voice {
     a.gain?.gain.setTargetAtTime(0, this.ctx.currentTime, 0.015)
     setTimeout(() => {
       a.pc.close()
+      a.squeak?.stop()
       a.el?.pause()
       if (a.el) a.el.srcObject = null
       for (const n of [a.src, a.low, a.pan, a.gain]) n?.disconnect()
@@ -258,6 +308,12 @@ export class Voice {
     this.analyser.getFloatTimeDomainData(this.samples)
     if (this.track.enabled && this.samples.some((v) => Math.abs(v) > 0.025))
       this.until = performance.now() + 220
+    let sum = 0
+    if (this.track.enabled) for (const v of this.samples) sum += v * v
+    const at = performance.now()
+    // Falls away over a fraction of a second, at the same speed on any screen.
+    this.level = Math.max(Math.sqrt(sum / this.samples.length), this.level * Math.exp((this.heardAt - at) / 120) || 0)
+    this.heardAt = at
     const speaking = this.track.enabled && performance.now() < this.until
     if (speaking !== this.speech) {
       this.speech = speaking
@@ -270,6 +326,7 @@ export class Voice {
         pref = this.settings(id)
       if (p) p.audible = !!a.gain && !pref.muted
       if (!a.gain) continue
+      this.tune(id, a)
       const { volume, pan, hz } = this.mates.has(id) ? { volume: 1, pan: 0, hz: 19500 } : p ? levels(state.me, p, state.yaw) : { volume: 0, pan: 0, hz: 19000 }
       const value = pref.muted ? 0 : pref.volume * volume
       if (value !== a.value) {
