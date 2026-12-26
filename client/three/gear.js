@@ -129,7 +129,9 @@ export function wear(model, p) {
   const big = model.toon ? 1.55 : 1
   const arm = (o, col) => { for (const k of [-1, 1]) rod(o, [k * (ex + 0.036 * big), ey + 0.004, ez + 0.012 * big], [k * (h.ear - 0.012), ey + 0.002, mid - 0.012], 0.0022, col, 0.0026, 6) }
   if (extra === 1 || extra === 3) {
-    const o = gloss.head, tone = extra === 3 ? 0x1d5a80 : 0x0b0d12
+    // The Frat Legend wears them pushed up into the hair, so the face can act.
+    const up = own && i === 1 && !hat, o = up ? group(gloss.head, 0, 0.088, -0.018) : gloss.head;
+    const tone = extra === 3 ? 0x1d5a80 : 0x0b0d12
     for (const k of [-1, 1]) {
       const s = new T.Shape(); s.moveTo(-0.027, 0.013); s.quadraticCurveTo(0, 0.018, 0.028, 0.015); s.quadraticCurveTo(0.03, -0.012, 0.012, -0.02); s.quadraticCurveTo(-0.018, -0.022, -0.025, -0.004); s.closePath()
       const g = new T.ExtrudeGeometry(s, { depth: 0.002, bevelThickness: 0.0014, bevelSize: 0.002, bevelSegments: 2, curveSegments: 8 })

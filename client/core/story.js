@@ -71,7 +71,7 @@ export const cast = [
   {
     name: 'Scooter Menace', role: 'Commuter', signature: 'Handlebar lean',
     perk: '18% quicker scooter acceleration outside missions.', mods: { scooterPull: 1.18 },
-    style: { hat: 0, hair: 5, pack: 0, shoes: 4, extra: 1 },
+    style: { hat: 0, hair: 5, pack: 0, shoes: 4, extra: 0 },
     voices: ['Sandy', 'Moira', 'Samantha'], pitch: .95, rate: 1.23,
     lines: [
       'The sidewalk has a speed limit? I’m cooked.',
