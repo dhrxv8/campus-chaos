@@ -20,7 +20,34 @@ function unionTempe(k, rows) {
         { type: 'open', mat: 'panel', hex: end ? steel : cream, bay: long ? 4 : 3.6, storey: 3.2, margin: 0.3, win: { w: long ? 2.3 : 1.7, h: 2.5, sill: 0.35, in: 0.2, cols: 2, rows: [0.3], frame: dark }, fins: { every: long ? 12 : 7.2, w: 0.8, out: 0.18, hex: steel } }]
     }, { roof: 0xeae6de, storey: 3.2, parapet: { h: 1.1, w: 0.3, out: 0.1, hex: tall ? steel : rust }, plant: { mat: 'ribbed', hex: 0x9aa0a6 } })
   })
-  for (const e of k.edges) if ((e.id === 909817914 || e.id === 909817915) && e.l > 9 && e.y1 - e.y0 > 5) {
+  // Forest Avenue side, from a street photo: orange panels with tall blue glass strips on the south tower, and
+  // an orange-framed podium of blue bays, tan panels and a tan block ground floor.
+  const orange = 0xd0703c, sand = 0xc4a479, sky = 0x3f78b8, slate = 0x59636e
+  const part = (e, a, b) => ({ ...e, a: [e.a[0] + e.t[0] * a, e.a[1] + e.t[1] * a], l: b - a })
+  const street = (e) => side(e) === 'E' && e.a[0] > 634, shaft = (e) => e.id === 909817915 && street(e) && e.l > 9 && e.y1 - e.y0 > 5
+  const shops = (e, y) => { k.zone(e, e.y0, y, { type: 'open', mat: 'block', hex: sand, bay: 5, rows: 1, margin: 0.3, win: { w: 3.8, h: (y - e.y0) / M - 1.1, sill: 0.15, in: 0.5, cols: 3, rows: [0.75], frame: dark, tint: 0x4f6470 } }, 0.05); k.on(e, e.l / 2, y, 0.2, e.l, 0.7, 0.3, orange, 'frltub') }
+  for (const e of k.edges) {
+    if (shaft(e)) {
+      const y = e.y0 + (e.level ? 0 : 4.4 * M)
+      if (!e.level) shops(e, y)
+      k.zone(e, y, e.y1, { mat: 'panel', hex: orange }, 0.05)
+      const l = e.l
+      for (const [a, b, back] of [[0.12, 0.3, 0], [0.44, 0.52, 1], [0.52, 0.6, 0], [0.76, 0.84, 0], [0.95, 1, 0]]) {
+        const q = part(e, a * l, b * l)
+        if (back) k.zone(q, y + 0.6, e.y1 - 0.6, { mat: 'panel', hex: slate }, 0.07); else k.zone(q, y + 0.6, e.y1 - 0.6, { type: 'curtain', col: 1.4, storey: 3.2, frame: 0x34424f, tint: sky, spandrel: { h: 0.6, hex: 0x41566b } }, 0.07)
+        k.on(e, a * l, (y + e.y1) / 2, 0.16, 0.08, e.y1 - y - 1.2, 0.2, 0xb9c2c8, 'frl')
+      }
+    } else if (e.id === 1375169901 && street(e) && e.l > 6) {
+      if (!e.level) { shops(e, e.y1); continue }
+      const n = Math.max(2, Math.round(e.l / 5)), b = e.l / n
+      for (let i = 0; i < n; i++) {
+        const q = part(e, i * b, (i + 1) * b), kind = i % 4
+        k.zone(q, e.y0, e.y1, kind === 1 ? { mat: 'panel', hex: 0x6b4a3a } : kind === 3 ? { mat: 'panel', hex: sand } : { type: 'curtain', col: 1.5, rows: 1, frame: 0x34424f, tint: sky }, 0.05)
+      }
+      k.on(e, e.l / 2, e.y1 - 0.25, 0.2, e.l, 0.7, 0.3, orange, 'frltub')
+    }
+  }
+  for (const e of k.edges) if ((e.id === 909817914 || e.id === 909817915) && e.l > 9 && e.y1 - e.y0 > 5 && !shaft(e)) {
     const n = Math.round((e.y1 - e.y0) / (3.2 * M)), at = e.l > 24 ? [2.2, e.l * 0.36, e.l * 0.64, e.l - 2.2] : [e.l / 2]
     for (const u of at) {
       if (u < 1.6 || u > e.l - 1.6) continue

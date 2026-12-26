@@ -134,4 +134,6 @@ export const obstacles=[square((pool[0]+pool[2])/2,(pool[1]+pool[3])/2,(pool[2]-
  // Bulldog Hall: the outside stair on the south side and the two piers under its landing.
  square(991,1255.55,2.4,.75),square(984.4,1256.05,.3),square(988,1256.05,.3),
  // Tooker House: the brick stairwells at the east ends.
- square(919.6,849.65,1.4,2.35),square(918.9,873.75,2.3,.85)]
+ square(919.6,849.65,1.4,2.35),square(918.9,873.75,2.3,.85),
+ // Airline headquarters: the low annex and the posts of the shade sail.
+ square(329.9,480.8,5.3,9.3),square(360.2,477.4,.1),square(365.4,477.4,.1),square(365.4,487,.1),square(360.2,487,.1)]

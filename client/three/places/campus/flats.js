@@ -2,6 +2,7 @@
 import { M, faces } from './kit.js'
 import { massing } from '../../../geo/massing.js'
 import { geo } from '../../../geo/tempe.js'
+import { elevation } from '../../../geo/navigation.js'
 const tiersOf = (row, over) => (massing[geo.buildings.indexOf(row)]?.[1] ?? []).filter(([y]) => y > over)
 // Cut a side into vertical strips of about w units, each a small side of its own.
 const strips = (e, w, fn) => { const n = Math.max(1, Math.round(e.l / w)), b = e.l / n; for (let i = 0; i < n; i++) fn({ ...e, a: [e.a[0] + e.t[0] * i * b, e.a[1] + e.t[1] * i * b], l: b }, i, n) }
@@ -341,7 +342,338 @@ function haydenFerry(k, rows) {
     k.on(e, e.l / 2, y0 + 0.05, 0.22, e.l, 0.18, 0.44, white, 'frltub')
   })
 }
+// Recessed balconies stacked up a strip: dark opening, slab edge and a rail on every floor.
+const porch = (k, e, y0, y1, hex, rail, solidRail = false) => {
+  const n = Math.max(1, Math.round((y1 - y0) / (3.2 * M))), h = (y1 - y0) / n
+  for (let j = 0; j < n; j++) {
+    const y = y0 + j * h
+    k.zone(e, y, y + h, { type: 'open', mat: 'stucco', hex, rows: 1, count: 1, margin: 0, win: { w: (e.l - 0.3) / M, h: h / M - 0.4, sill: 0.1, in: 1.3, cols: 2, frame: 0x3a4046, tint: 0x56666f, reveal: hex } })
+    k.on(e, e.l / 2, y + 0.4, 0.12, e.l, 0.66, solidRail ? 0.16 : 0.05, rail, 'frltub')
+  }
+}
+// The Watermark by the lake: a blue glass office tower on a pale ribbed parking base. Norte across the
+// road: white stucco with small paired windows, grey-green uprights at the top and thin flat roofs.
+const watermark = 975882809, norte = 697503440
+function watermarkTower(k, rows) {
+  const pale = 0xc9c8c2, line = 0x9fa09c
+  for (const row of rows[watermark]) {
+    const from = k.edges.length
+    k.tower(row, () => [{ type: 'none' }], { main: 17.66, tiers: tiersOf(row, 18), roof: 0xe6e2da, parapet: { h: 0.5, w: 0.3, out: 0.03, hex: 0xb9c6cc }, plant: { mat: 'panel', hex: 0xc3c4c0 } })
+    for (const e of k.edges.slice(from)) {
+      if (e.level) {
+        const deep = 'EN'.includes(faces(e)), foot = e.y0 < 18 ? 1.4 : 0
+        if (foot) k.zone(e, e.y0, e.y0 + foot, { type: 'curtain', col: 3, frame: 0x2c3136, tint: 0x30383d })
+        k.zone(e, e.y0 + foot, e.y1, { type: 'curtain', col: 1.6, storey: 4, frame: deep ? 0x3a6397 : 0x9db4c2, tint: deep ? 0x2f62ad : 0x86a9bf })
+        if (faces(e) === 'S' && e.l > 8) k.on(e, e.l / 2, (e.y0 + foot + e.y1) / 2, 0.06, 0.2, e.y1 - e.y0 - foot, 0.3, 0x55626a, 'frl')
+        continue
+      }
+      const y = e.y0 + 3.4 * M, wide = e.l > 5
+      k.zone(e, e.y0, y, wide ? { type: 'curtain', col: 1.8, frame: 0x34393d, tint: 0x4a565c } : { mat: 'panel', hex: pale })
+      k.zone(e, y, e.y1, { mat: 'panel', hex: pale })
+      for (let v = y + 1; v < e.y1 - 0.5; v += 1.15) k.on(e, e.l / 2, v, 0.04, e.l, 0.1, 0.1, line, 'frtb')
+      if (faces(e) === 'S' && e.l > 8) k.on(e, e.l * 0.45, y + 0.1, 1, e.l * 0.5, 0.3, 2, 0x4b5054, 'frltub') // entrance canopy
+    }
+  }
+}
+function norteFlats(k, rows) {
+  const white = 0xefeeea, sage = 0x8d9c9a, teal = 0x4f7f86, dark = 0x3a4046
+  for (const row of rows[norte]) {
+    const from = k.edges.length
+    k.tower(row, () => [{ type: 'none' }], { main: 13.66, tiers: tiersOf(row, 14), roof: 0xece8df, parapet: { h: 0.5, w: 0.3, out: 0.04, hex: white }, plant: { mat: 'stucco', hex: white } })
+    k.edges.slice(from).forEach((e, q) => {
+      if (e.y1 - e.y0 < 2.4 || e.l < 2.2) { k.zone(e, e.y0, e.y1, { mat: 'stucco', hex: white }); return }
+      const cap = e.level ? 0 : 4 * M
+      strips(e, 3.6, (p, i, n) => {
+        const kind = (i + q) % 4, roof = n > 3 && kind < 2
+        if (kind === 2 && n > 2) { porch(k, p, p.y0, p.y1, 0xb9c0be, 0x66777b); return }
+        k.zone(p, p.y0, p.y1, { type: 'open', mat: 'stucco', hex: white, bay: 1.9 / M, storey: 3.2, margin: 0.2, win: { w: 1.3, h: 1.4, sill: 0.95, in: 0.2, cols: 2, frame: dark, tint: 0x6f8790 } })
+        if (roof && cap) {
+          for (const u of [0.16, p.l / 2, p.l - 0.16]) k.on(p, u, p.y1 - cap / 2, 0.1, 0.34, cap, 0.22, sage, 'frlb')
+          k.on(p, p.l / 2, p.y1 + 0.42, 0.35, p.l + 0.3, 0.16, 1.5, teal, 'frltub')
+        }
+      })
+    })
+  }
+  for (const [x0, z0, x1, z1] of [[1267, 115.6, 1278, 130], [1267, 172.6, 1282, 190.4]]) k.box((x0 + x1) / 2, 17.55, (z0 + z1) / 2, x1 - x0, 0.2, z1 - z0, teal) // blue-green flat roofs, seen in the June 2025 aerial
+}
+// Nexa on Apache Boulevard: slate blue, grey stone and white stucco in upright strips, deep balconies with
+// solid white rails, and a stone and glass ground floor under a thin canopy.
+const nexa = 9907934, vertex = 8354969
+function nexaFlats(k, rows) {
+  const slate = 0x55637a, stone = 0xa39d96, white = 0xe9e5dc, grey = 0xb3b1ac, dark = 0x3a3f45
+  for (const row of rows[nexa]) {
+    const from = k.edges.length
+    k.tower(row, () => [{ type: 'none' }], { roof: 0xd6d8d5, parapet: { h: 0.9, w: 0.3, out: 0.12, hex: white }, plant: { mat: 'stucco', hex: white } })
+    k.edges.slice(from).forEach((e, q) => {
+      if (e.y1 - e.y0 < 2.4 || e.l < 1.6) { k.zone(e, e.y0, e.y1, { mat: 'stucco', hex: [slate, grey, white][q % 3] }); return }
+      const foot = 3.9 * M, y = e.y0 + foot
+      strips(e, 3.7, (p, i) => {
+        const kind = (i + q) % 6, tall = p.l > 2.2
+        k.zone(p, p.y0, y, tall ? { type: 'open', mat: kind === 0 ? 'stucco' : 'block', hex: kind === 0 ? slate : stone, rows: 1, count: 1, margin: 0.2, win: { w: (p.l - 0.8) / M, h: 2.5, sill: 0.6, in: 0.25, cols: 3, rows: [0.7], frame: dark, tint: 0x6d7f88 } } : { mat: 'block', hex: stone })
+        if (tall && (kind === 2 || kind === 4)) { porch(k, p, y, p.y1, kind === 2 ? white : grey, white, true); return }
+        const hex = [slate, stone, white, white, grey, grey][kind], glass = { w: Math.min(1.9, p.l / M - 0.6), h: 1.7, sill: 0.8, in: 0.2, cols: 2, frame: 0xd9dcdc, tint: 0x7f97a1 }
+        k.zone(p, y, p.y1, { type: 'open', mat: kind === 1 ? 'block' : 'stucco', hex, count: 1, storey: 3.2, margin: 0.1, win: glass })
+        if (kind === 1) { k.zone(p, p.y1 - 3.2 * M, p.y1, { type: 'open', mat: 'stucco', hex: slate, count: 1, rows: 1, margin: 0.1, win: glass }, 0.06); k.on(p, p.l / 2, p.y1 - 3.2 * M, 0.12, p.l, 0.24, 0.3, slate, 'frltb') }
+      })
+      if (e.l > 9) k.on(e, e.l / 2, y, 0.4, e.l, 0.14, 0.9, dark, 'frltub')
+    })
+  }
+}
+// Vertex: four storeys of pale stucco boxes, some framed forward around deep balconies.
+function vertexFlats(k, rows) {
+  const pale = 0xe3ded5, taupe = 0xb5a99c, dark = 0x3f4347
+  for (const row of rows[vertex]) {
+    const from = k.edges.length
+    k.tower(row, () => [{ type: 'none' }], { roof: 0xf0eee8, parapet: { h: 0.6, w: 0.3, out: 0.04, hex: pale }, plant: { mat: 'stucco', hex: pale } })
+    k.edges.slice(from).forEach((e, q) => {
+      if (e.y1 - e.y0 < 2.4 || e.l < 2) { k.zone(e, e.y0, e.y1, { mat: 'stucco', hex: q % 2 ? pale : taupe }); return }
+      strips(e, 4, (p, i, n) => {
+        const kind = (i + q) % 4
+        if (n > 1 && (i + q) % 3 === 1) {
+          porch(k, p, p.y0, p.y1, taupe, 0x5a5e60)
+          for (const u of [0.12, p.l - 0.12]) k.on(p, u, (p.y0 + p.y1) / 2, 0.35, 0.24, p.y1 - p.y0, 0.7, pale, 'frl')
+          for (const v of [p.y1 - 0.12, (p.y0 + p.y1) / 2]) k.on(p, p.l / 2, v, 0.35, p.l, 0.24, 0.7, pale, 'frtb')
+        } else k.zone(p, p.y0, p.y1, { type: 'open', mat: 'stucco', hex: kind === 3 ? taupe : pale, count: p.l > 3 ? 2 : 1, storey: 3.2, margin: 0.3, win: { w: 1.1, h: 1.5, sill: 0.9, in: 0.2, cols: 1, frame: dark, tint: 0x71858d } })
+      })
+    })
+  }
+}
+// Verve, topped out at 15 storeys after the laser survey, so its height is storeys times 3.2 m: glass street
+// level, a grey ribbed lower part with stacked windows, white and blush panels above, and a tan top band.
+const verve = 1427223465, aura = 975882810
+function verveTower(k, rows) {
+  const white = 0xf1efec, grey = 0x9a9fa3, blush = 0xe5c4bb, tan = 0xa98d6b, dark = 0x33393f
+  for (const row of rows[verve]) {
+    const from = k.edges.length, ground = Math.max(...row[1][0].map((q) => elevation(...q)))
+    k.tower(row, () => [{ type: 'none' }], { main: ground + 49.5 * M, tiers: [], roof: 0xe9e6df, parapet: { h: 1, w: 0.3, out: 0.3, hex: tan } })
+    for (const e of k.edges.slice(from)) {
+      const foot = e.y0 + 4.7 * M, h = (e.y1 - 1.2 * M - foot) / 14, n = Math.max(1, Math.round(e.l / 2.1)), b = e.l / n
+      k.zone(e, e.y0, foot, { type: 'arcade', mat: 'panel', hex: 0xb9bcbd, in: 1.4, lintel: 0.4, soffit: tan, col: { every: 8, w: 0.6, hex: 0x8c8f90 }, back: { col: 2, lines: [0.7], frame: dark, tint: 0x5a686f } })
+      k.zone(e, e.y1 - 1.2 * M, e.y1, { mat: 'panel', hex: tan })
+      for (let j = 0; j < 14; j++) {
+        const y = foot + j * h
+        for (let i = 0; i < n; i++) {
+          // the grey part climbs in steps toward one end, as in the street photos
+          const low = j < 4 + Math.round((i / n) * 3), on = low ? i % 2 === 0 || i % 5 === 1 : (i + (j >> 1)) % 3 !== 0, pink = !low && (i * 7 + (j >> 1) * 5) % 9 < 2
+          const piece = { ...e, a: [e.a[0] + e.t[0] * i * b, e.a[1] + e.t[1] * i * b], l: b }
+          k.zone(piece, y, y + h, on ? { type: 'open', mat: 'panel', hex: low ? grey : pink ? blush : white, rows: 1, count: 1, margin: 0, win: { w: 1.25, h: low ? h / M - 0.5 : 2, sill: low ? 0.25 : 0.6, in: 0.15, cols: 1, frame: dark, tint: 0x4e6f8f } } : { mat: 'panel', hex: low ? grey : pink ? blush : white })
+        }
+      }
+    }
+  }
+}
+// Aura Watermark: pale blue siding and white tile bays with grids of balconies, over tall blue panes.
+function auraFlats(k, rows) {
+  const blue = 0xa6c0da, deep = 0x8fa6bb, white = 0xeeeeea, dark = 0x3b444c
+  for (const row of rows[aura]) {
+    const from = k.edges.length
+    k.tower(row, () => [{ type: 'none' }], { main: 14.94, tiers: tiersOf(row, 15), roof: 0xe8e6e0, parapet: { h: 0.6, w: 0.3, out: 0.04, hex: white }, plant: { mat: 'stucco', hex: deep } })
+    k.edges.slice(from).forEach((e, q) => {
+      if (e.level || e.l < 1.5) { k.zone(e, e.y0, e.y1, { mat: 'stucco', hex: [blue, white, deep][q % 3] }); return }
+      const y = e.y0 + 4.6 * M, street = faces(e) === 'N'
+      if (street && e.l > 3) k.zone(e, e.y0, y, { type: 'curtain', col: 1.5, lines: [0.4, 0.75], frame: 0xb9c3c8, tint: 0x3f7ea6 })
+      else { k.zone(e, e.y0, y, { mat: 'panel', hex: 0x46566c }); for (let u = 0.6; u < e.l - 0.5; u += 1.1) for (let j = 0; j < 4; j++) if ((Math.round(u / 1.1) + j) % 3 === 0) k.on(e, u, e.y0 + 0.4 + j * 0.68, 0.02, 1, 0.6, 0.05, 0x6d7f96, 'f') }
+      strips(e, 3.6, (p, i, n) => {
+        const kind = (i + q) % 4
+        if (n > 1 && kind === 1) { porch(k, p, y, p.y1, deep, 0x9fa9af); for (const u of [0.1, p.l - 0.1]) k.on(p, u, (y + p.y1) / 2, 0.15, 0.22, p.y1 - y, 0.3, white, 'frl'); return }
+        k.zone(p, y, p.y1, { type: 'open', mat: kind === 3 ? 'panel' : 'stucco', hex: [blue, blue, deep, white][kind], count: p.l > 3 ? 2 : 1, storey: 3.2, margin: 0.2, win: { w: 1, h: 1.6, sill: 0.85, in: 0.15, cols: 1, frame: dark, tint: 0x5f7a8c } })
+      })
+      if (street && e.l > 3) k.on(e, e.l / 2, y, 0.35, e.l, 0.24, 0.8, 0x9b8f80, 'frltub')
+    })
+  }
+}
+// The airline headquarters on Rio Salado: nine storeys of tan stone with square windows in pairs. Beside it,
+// from the June 2025 aerial: a low annex, a white covered walk and a red shade sail (heights by eye).
+const airline = 230996851
+function airlineOffice(k, rows) {
+  const tan = 0xd6b795, pale = 0xdfc9ac, dark = 0x34393d
+  for (const row of rows[airline]) {
+    const from = k.edges.length
+    k.tower(row, () => [{ type: 'none' }], { roof: 0xf0efeb, parapet: { h: 0.7, w: 0.3, out: 0.04, hex: tan }, plant: { mat: 'panel', hex: 0xdfd8cc } })
+    for (const e of k.edges.slice(from)) {
+      const pair = { w: 1.35, h: 1.75, sill: 1, in: 0.4, cols: 1, frame: dark, tint: 0x47606c, reveal: tan }
+      if (e.level) { k.zone(e, e.y0, e.y1, e.l > 4 && e.y1 - e.y0 > 2 ? { type: 'open', mat: 'panel', hex: tan, bay: 4.2, rows: Math.round((e.y1 - e.y0) / 2.6), win: [{ ...pair, at: -0.21 }, { ...pair, at: 0.21 }] } : { mat: 'panel', hex: tan }); continue }
+      if (faces(e) === 'N' && e.l > 10) { // the street side is blue glass between white bands, under a flat tan eave
+        k.zone(e, e.y0, e.y0 + 3, { type: 'open', mat: 'panel', hex: pale, bay: 5, rows: 1, win: { w: 3.4, h: 3, sill: 0.6, in: 0.4, cols: 2, frame: dark } })
+        k.zone(e, e.y0 + 3, e.y1, { type: 'curtain', col: 1.7, rows: 8, frame: 0x3f68a0, tint: 0x2f6cc0 })
+        for (let j = 0; j <= 8; j++) k.on(e, e.l / 2, e.y0 + 3 + ((e.y1 - e.y0 - 3.6) * j) / 8 + 0.3, 0.12, e.l, 0.62, 0.24, 0xe9ebec, 'frltb')
+        k.on(e, e.l / 2, e.y1 + 0.2, 0.7, e.l + 0.8, 0.4, 1.6, tan, 'frltub')
+        continue
+      }
+      const y = e.y0 + 4.4 * M
+      k.zone(e, e.y0, y, e.l > 10 ? { type: 'arcade', mat: 'panel', hex: pale, in: 1.6, lintel: 0.8, soffit: pale, col: { every: 4.2, w: 0.9, hex: pale }, back: { col: 2, frame: dark, tint: 0x4c5b62 } } : { mat: 'panel', hex: pale })
+      k.zone(e, y, e.y1, e.l > 3 ? { type: 'open', mat: 'panel', hex: tan, bay: 4.2, rows: 8, win: [{ ...pair, at: -0.21 }, { ...pair, at: 0.21 }] } : { mat: 'panel', hex: tan })
+    }
+  }
+  k.box(329.9, 1.35, 480.8, 10.6, 2.7, 18.6, pale); k.box(329.9, 2.75, 480.8, 11, 0.22, 19, 0xf0efeb)
+  for (let z = 473.5; z < 489; z += 3) k.box(324.56, 1.35, z, 0.08, 1.2, 1.5, dark)
+  k.box(339.5, 2.3, 481, 4.4, 0.16, 19.4, 0xf0efeb)
+  for (const z of [473, 477.5, 482, 486.5]) for (const x of [337.8, 341.2]) k.box(x, 1.12, z, 0.24, 2.3, 0.24, pale)
+  // Shade sail: high at two opposite corners, low at the others.
+  const c = [[360.2, 1.9, 477.4], [365.4, 2.7, 477.4], [365.4, 1.9, 487], [360.2, 2.7, 487]], n = 8, red = 0xc8323a
+  const at = (u, v) => { const [a, b, d, f] = c, dip = 0.25 * Math.sin(Math.PI * u) * Math.sin(Math.PI * v); return [0, 1, 2].map((i) => (a[i] * (1 - u) + b[i] * u) * (1 - v) + (f[i] * (1 - u) + d[i] * u) * v - (i === 1 ? dip : 0)) }
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const q = [at(i / n, (j + 1) / n), at((i + 1) / n, (j + 1) / n), at((i + 1) / n, j / n), at(i / n, j / n)]; k.quad('paint', ...q, red); k.quad('paint', ...q.reverse(), red) }
+  for (const [x, y, z] of c) k.box(x, y / 2, z, 0.16, y + 0.1, 0.16, 0xe6e4de)
+}
+// Orchidhouse at the Brickyard: a brick arcade, five brick storeys with windows in threes, and a cream top
+// storey set back behind terraces.
+const orchid = 157628508
+function orchidhouse(k, rows) {
+  const brick = 0xa8573f, cream = 0xe6d5b0, band = 0xd9c39c, dark = 0x2f3338
+  for (const row of rows[orchid]) {
+    const from = k.edges.length
+    k.tower(row, () => [{ type: 'none' }], { roof: 0xece6d8, parapet: { h: 0.6, w: 0.3, out: 0.05, hex: band }, plant: { mat: 'stucco', hex: cream } })
+    for (const e of k.edges.slice(from)) {
+      const h = e.y1 - e.y0, top = e.y0 > 15
+      if (!e.level) { k.zone(e, e.y0, e.y1, e.l > 4 ? { type: 'open', mat: 'brick', hex: brick, bay: 4.4, rows: 1, win: { w: 3, h: h / M - 1, sill: 0.15, in: 0.6, cols: 3, rows: [0.72], frame: dark, tint: 0x4d5a60 } } : { mat: 'brick', hex: brick }); continue }
+      if (top) { k.zone(e, e.y0, e.y1, e.l > 3 ? { type: 'open', mat: 'stucco', hex: cream, bay: 5.2, rows: Math.max(1, Math.round(h / 2.2)), win: { w: 3, h: 2.1, sill: 0.3, in: 0.7, cols: 3, frame: dark, tint: 0x4d5a60, reveal: cream } } : { mat: 'stucco', hex: cream }); continue }
+      const n = Math.round(h / 1.9), w = { w: 1.15, h: 1.9, sill: 0.6, in: 0.25, cols: 1, frame: dark, tint: 0x4d6068 }
+      k.zone(e, e.y0, e.y1, h > 1.6 && e.l > 3 ? { type: 'open', mat: 'brick', hex: brick, bay: 6.2, rows: n, win: [{ ...w, at: -0.27 }, { ...w, at: 0 }, { ...w, at: 0.27 }] } : { mat: 'brick', hex: brick })
+      if (e.y0 < 5.1) k.on(e, e.l / 2, e.y0 + 0.1, 0.06, e.l, 0.26, 0.16, band, 'frltb')
+    }
+  }
+}
+// Skywater on 1st Street: white and grey stucco with projecting bays under shallow curved roofs.
+const skywater = 562839028
+function skywaterFlats(k, rows) {
+  const white = 0xf0efea, grey = 0xaab4b6, dark = 0x3b4247
+  let y = 9.37
+  for (const row of rows[skywater]) {
+    const from = k.edges.length
+    k.tower(row, () => [{ type: 'none' }], { main: y, tiers: [], roof: 0xeae8e2, parapet: { h: 0.5, w: 0.3, out: 0.04, hex: white } })
+    k.edges.slice(from).forEach((e, q) => {
+      if (e.l < 1.6) { k.zone(e, e.y0, e.y1, { mat: 'stucco', hex: white }); return }
+      strips(e, 3.6, (p, i, n) => {
+        if ((i + q) % 3 === 1 && p.l > 2.4) porch(k, p, p.y0, p.y1, grey, 0x6a7477)
+        else k.zone(p, p.y0, p.y1, { type: 'open', mat: 'stucco', hex: (i + q) % 3 ? grey : white, count: 1, storey: 3.2, margin: 0.2, win: { w: 1.9, h: 1.7, sill: 0.8, in: 0.2, cols: 2, frame: dark, tint: 0x6b828c } })
+      })
+    })
+  }
+  // Curved roofs run north to south, each over its own white end wall.
+  for (const [x0, x1, z0, z1] of [[0.2, 10.6, 427, 440.2], [11.4, 21.8, 427, 438.2], [14, 24.8, 394.4, 413], [6, 16, 366, 374]]) {
+    const n = 12, p = (i, lift = 0) => [x0 + ((x1 - x0) * i) / n, y + 0.5 + lift + 5.6 * (i / n) * (1 - i / n)]
+    for (let i = 0; i < n; i++) {
+      const [ax, ay] = p(i), [bx, by] = p(i + 1), base = y - 0.1
+      k.quad('paint', [ax, ay, z1 + 0.3], [bx, by, z1 + 0.3], [bx, by, z0 - 0.3], [ax, ay, z0 - 0.3], 0xb7bdbd)
+      for (const [z, s] of [[z1, 1], [z0, -1]]) {
+        const wall = [[ax, base, z], [bx, base, z], [bx, by, z], [ax, ay, z]], lip = [[ax, ay - 0.2, z + s * 0.3], [bx, by - 0.2, z + s * 0.3], [bx, by, z + s * 0.3], [ax, ay, z + s * 0.3]]
+        k.quad('paint', ...(s > 0 ? wall : wall.reverse()), white); k.quad('paint', ...(s > 0 ? lip : lip.reverse()), 0x8d9696)
+      }
+    }
+    for (const x of [x0, x1]) k.box(x, y + 0.2, (z0 + z1) / 2, 0.1, 0.6, z1 - z0, white)
+  }
+}
+// 100 Mill, finished after the laser survey: 69.2 m tall by the published figure. White bands and glass to the
+// west and north, a sheer blue glass slab to the east, over a tan screened garage.
+const hundred = 1120653002, deck = 490800917
+const ringOf = (x0, z0, x1, z1) => [[x0, z0], [x0, z1], [x1, z1], [x1, z0]]
+function hundredMill(k, rows) {
+  const white = 0xe9ebeb, blue = 0x2f7fc8, tan = 0xb89a78, dark = 0x2f363b
+  const g = Math.max(...rows[hundred][0][1][0].map((q) => elevation(...q))), top = g + 69.2 * M, half = g + 17.6
+  const body = (ring, y0, y1, o) => { const from = k.edges.length; k.tower([hundred, [ring], 1], () => [{ type: 'none' }], { base: y0, main: y1, tiers: [], roof: 0xeceae5, parapet: { h: 0.7, w: 0.3, out: 0.03, hex: white }, ...o }); return k.edges.slice(from) }
+  const bands = (e, y0, y1) => {
+    const n = Math.round((y1 - y0) / 2.5), h = (y1 - y0) / n
+    k.zone(e, y0, y1, { type: 'curtain', col: 1.7, rows: n, frame: 0x5f7886, tint: 0x5f8296 })
+    for (let j = 0; j <= n; j++) k.on(e, e.l / 2, Math.min(y1 - 0.4, y0 + j * h + 0.4), 0.1, e.l + 0.2, 0.86, 0.2, white, 'frltb')
+  }
+  const sheer = (e, y0, y1) => k.zone(e, y0, y1, { type: 'curtain', col: 1.7, storey: 4, frame: 0x2c69a8, tint: blue })
+  const foot = (e, y) => k.zone(e, e.y0, y, { type: 'arcade', mat: 'panel', hex: white, in: 2, lintel: 0.5, soffit: tan, col: { every: 6, w: 0.9, hex: 0xd4d6d5 }, back: { col: 2, lines: [0.5], frame: dark, tint: 0x506068 } })
+  for (const e of body(ringOf(378.3, 431, 403.3, 478), g, top)) {
+    const y = e.y0 + 3.6
+    if (faces(e) === 'E') { const p = cut(e, 24, e.l), q = cut(e, 0, 24); k.zone(q, e.y0, half, { mat: 'panel', hex: tan }); sheer(q, half, e.y1); sheer(p, e.y0, e.y1) } else { foot(e, y); bands(e, y, e.y1) }
+  }
+  k.box(396, top + 1.4, 448, 10, 2.8, 26, 0xd7dadb) // plant screen on the roof
+  // Garage: eight levels of tan mesh between concrete edges, with slits of shadow.
+  for (const e of body([[378.65, 478.02], [378.65, 485.9], [413.76, 486.15], [413.98, 454.84], [403.35, 454.4], [403.35, 478.02]], g, half, { roof: 0xb9b4aa })) {
+    if (faces(e) === 'N' && e.l > 20 || faces(e) === 'W' && e.l > 20) continue
+    k.zone(e, e.y0, e.y0 + 2.6, { type: 'curtain', col: 2.2, frame: dark, tint: 0x4d5a60 })
+    k.zone(e, e.y0 + 2.6, e.y1, { type: 'open', mat: 'panel', hex: tan, rows: 7, count: Math.max(1, Math.round(e.l / 5)), margin: 0.1, win: { w: 6.6, h: 0.9, sill: 1.6, in: 0.8, cols: 1, frame: dark, tint: 0x22272a } })
+    for (let u = 0.6; u < e.l; u += 0.9) k.on(e, u, (e.y0 + 2.6 + e.y1) / 2, 0.08, 0.12, e.y1 - e.y0 - 2.8, 0.16, 0xa28560, 'frl')
+  }
+}
+// Its neighbour's parking deck: tan brick with square openings, stair towers under white flat roofs, a round
+// tower on the east side and white shade roofs on the top level (plan from the June 2025 aerial).
+function airlineDeck(k, rows) {
+  const brick = 0xc9a481, white = 0xeeece6, dark = 0x2a2e31
+  for (const row of rows[deck]) {
+    const from = k.edges.length
+    k.tower(row, () => [{ type: 'none' }], { main: 7.76, tiers: [], roof: 0xb7b4aa, parapet: { h: 1.6, w: 0.3, out: 0.03, hex: brick } })
+    for (const e of k.edges.slice(from)) k.zone(e, e.y0, e.y1, e.l > 3 ? { type: 'open', mat: 'brick', hex: brick, bay: 4.4, rows: 4, margin: 0.4, win: { w: 3.2, h: 1.5, sill: 1.1, in: 0.9, cols: 1, frame: dark, tint: 0x24292c, reveal: brick } } : { mat: 'brick', hex: brick })
+  }
+  for (const [x0, z0, x1, z1] of [[334.6, 492, 339.2, 497], [364, 491.6, 368.4, 500]]) {
+    const from = k.edges.length
+    k.tower([deck, [ringOf(x0, z0, x1, z1)], 1], () => [{ type: 'none' }], { main: 12.5, tiers: [], roof: white })
+    for (const e of k.edges.slice(from)) {
+      k.zone(e, e.y0, e.y1, { mat: 'brick', hex: brick })
+      if (faces(e) === 'E') for (let j = 0; j < 5; j++) { k.on(e, e.l * 0.72, e.y0 + 1.5 + j * 2.4, 0.03, 1.5, 0.95, 0.06, dark, 'f'); k.on(e, e.l * 0.72, e.y0 + 0.55 + j * 2.4, 0.08, 1.6, 0.9, 0.16, white, 'frltb') }
+    }
+    k.box((x0 + x1) / 2, 12.95, (z0 + z1) / 2, x1 - x0 + 1.6, 0.3, z1 - z0 + 1.6, white)
+  }
+  const round = [...Array(20).keys()].map((i) => [392.4 + 4.4 * Math.sin((i / 20) * 2 * Math.PI), 522.4 + 4.4 * Math.cos((i / 20) * 2 * Math.PI)])
+  k.tower([deck, [round], 1], () => [{ type: 'solid', mat: 'brick', hex: brick }], { main: 10.6, tiers: [], roof: 0xe3d6bf })
+  for (const [x0, z0, x1, z1] of [[368, 505.2, 389, 508.4], [368, 513, 384, 520], [372, 525, 384, 532], [366, 537, 384, 543.6], [329, 537, 350.6, 543.6], [320.4, 529, 338, 532.4], [320.4, 532.4, 324, 549], [389, 508.6, 394, 517.8], [389, 527, 394, 549]]) {
+    k.box((x0 + x1) / 2, 10, (z0 + z1) / 2, x1 - x0, 0.2, z1 - z0, white)
+    for (const x of [x0 + 0.6, x1 - 0.6]) for (let z = z0 + 0.6; z < z1; z += 5) k.box(x, 8.85, z, 0.18, 2.2, 0.18, 0xcfccc4)
+  }
+}
+// Ten01 on the lake: cream stucco and grey-brown block, dark-framed windows and deep balconies.
+// Aloft beside it: a plain white slab with tall windows in upright stripes.
+const ten = 9904693, aloft = 300613098
+function lakeNorth(k, rows) {
+  const cream = 0xe4d9c8, block = 0xab9a8b, dark = 0x2f3439, white = 0xf4f3ef
+  for (const row of rows[ten]) {
+    const from = k.edges.length
+    k.tower(row, () => [{ type: 'none' }], { roof: 0xf0efea, parapet: { h: 0.8, w: 0.3, out: 0.06, hex: cream }, plant: { mat: 'stucco', hex: cream } })
+    k.edges.slice(from).forEach((e, q) => {
+      if (e.y1 - e.y0 < 2.4 || e.l < 2) { k.zone(e, e.y0, e.y1, { mat: 'stucco', hex: cream }); return }
+      strips(e, 3.8, (p, i, n) => {
+        const kind = (i + q) % 5
+        if (n > 1 && (kind === 1 || kind === 4)) porch(k, p, p.y0, p.y1, kind === 1 ? cream : block, 0x3d4145)
+        else k.zone(p, p.y0, p.y1, { type: 'open', mat: kind === 2 ? 'block' : 'stucco', hex: kind === 2 ? block : cream, count: 1, storey: 3.2, margin: 0.2, win: { w: 2, h: 1.6, sill: 0.9, in: 0.25, cols: 2, frame: dark, tint: 0x5f7787 } })
+      })
+    })
+  }
+  for (const row of rows[aloft]) {
+    const from = k.edges.length
+    k.tower(row, () => [{ type: 'none' }], { roof: 0xe9e2d4, parapet: { h: 0.8, w: 0.3, out: 0.04, hex: white }, plant: { mat: 'panel', hex: white } })
+    for (const e of k.edges.slice(from)) k.zone(e, e.y0, e.y1, e.l > 2.4 && e.y1 - e.y0 > 2.2 ? { type: 'open', mat: 'stucco', hex: white, bay: 4, storey: 3.2, margin: 0.4, win: { w: 1.7, h: 1.9, sill: 0.6, in: 0.2, cols: 1, frame: dark, tint: 0x55707f } } : { mat: 'stucco', hex: white })
+  }
+}
+// Emerson on Maple Avenue: tan stone panels between dark red brick piers, windows in pairs with white frames,
+// stacked balconies, and two brick floors at the foot under cream string courses.
+const emerson = 9908022
+function emersonFlats(k, rows) {
+  const brick = 0x82493d, tan = 0xd9c6a0, cream = 0xe8dcc2, rail = 0x33373b, frame = 0xe9e7e0
+  for (const row of rows[emerson]) {
+    const from = k.edges.length
+    k.tower(row, () => [{ type: 'none' }], { main: 13.71, tiers: tiersOf(row, 14), roof: 0xe9e4d8, parapet: { h: 1, w: 0.4, out: 0.2, hex: cream }, plant: { mat: 'stucco', hex: tan } })
+    k.edges.slice(from).forEach((e, q) => {
+      if (e.level || e.l < 2) { k.zone(e, e.y0, e.y1, { mat: 'stucco', hex: tan }); return }
+      const foot = e.y0 + 7.2 * M
+      strips(e, 3.7, (p, i, n) => {
+        const kind = (i + q) % 4, pair = (c, hex, mat) => ({ type: 'open', mat, hex, count: 1, storey: 3.2, margin: 0.3, win: { w: c === 3 ? 3.2 : 2.2, h: 2, sill: 0.7, in: 0.2, cols: c, rows: [0.7], frame, tint: 0x6e8a99 } })
+        k.zone(p, p.y0, foot, { ...pair(2, kind === 1 ? tan : brick, 'brick'), rows: 2 })
+        if (n > 2 && kind === 2) porch(k, p, foot, p.y1, tan, rail); else k.zone(p, foot, p.y1, pair(kind === 0 ? 3 : 2, tan, 'stucco'))
+        if (kind === 2 || kind === 0) for (const u of [0.25, p.l - 0.25]) k.on(p, u, (p.y0 + p.y1) / 2, 0.1, 0.62, p.y1 - p.y0, 0.2, brick, 'frl')
+      })
+      for (const y of [e.y0 + 3.7 * M, foot]) k.on(e, e.l / 2, y, 0.12, e.l, 0.22, 0.28, cream, 'frltb')
+    })
+  }
+}
 export const buildings = [
+  { ids: [emerson], name: 'Emerson', match: 'approximate', refs: [], build: emersonFlats },
+  { ids: [hundred], name: '100 Mill', match: 'approximate', refs: ['https://www.skyscrapercenter.com/building/100-mill/51703'], build: hundredMill },
+  { ids: [deck], name: 'Airline parking deck', match: 'approximate', refs: [], build: airlineDeck },
+  { ids: [ten, aloft], name: 'Ten01 and Aloft', match: 'approximate', refs: [], build: lakeNorth },
+  { ids: [airline], name: 'Airline headquarters', match: 'approximate', refs: [], build: airlineOffice },
+  { ids: [orchid], name: 'Orchidhouse', match: 'approximate', refs: [], build: orchidhouse },
+  { ids: [skywater], name: 'Skywater', match: 'approximate', refs: [], build: skywaterFlats },
+  { ids: [verve], name: 'Verve', match: 'approximate', refs: [], build: verveTower },
+  { ids: [aura], name: 'Aura Watermark', match: 'approximate', refs: [], build: auraFlats },
+  { ids: [watermark], name: 'The Watermark', match: 'approximate', refs: [], build: watermarkTower },
+  { ids: [norte], name: 'Norte', match: 'approximate', refs: [], build: norteFlats },
+  { ids: [nexa], name: 'Nexa', match: 'approximate', refs: [], build: nexaFlats },
+  { ids: [vertex], name: 'Vertex', match: 'approximate', refs: [], build: vertexFlats },
   { ids: [canopyId], name: 'Canopy hotel', match: 'approximate', refs: [], build: canopyHotel },
   { ids: [acHotel, bays, terrace, ...ferry], name: 'Hayden Ferry and the AC hotel', match: 'approximate', refs: [], build: haydenFerry },
   { ids: [...marina, ...decks, ...pavilions], name: 'Marina Heights', match: 'approximate', refs: [], build: marinaHeights },

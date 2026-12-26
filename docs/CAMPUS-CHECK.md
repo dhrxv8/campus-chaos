@@ -1,7 +1,7 @@
 # Campus check, building by building
 
 Each named building in the map against recent photos. Street photos were only looked at. Positions and roofs were
-compared with the public-domain aerial photo of June 2025. 330 buildings: 101 matching, 36 needing work, 193 still to check.
+compared with the public-domain aerial photo of June 2025. 330 buildings: 114 matching, 38 needing work, 178 still to check.
 
 ## 1 Rural Road and Greek Village
 
@@ -28,8 +28,8 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 101 ma
 | Rural Road Parking Structure | matching | Oct 2025 |  |
 | The Wedge | to check |  |  |
 | Tyler Street Parking Structure | matching | Oct 2025 | West side |
-| Vertex Apartments | to check |  |  |
-| Verve Tempe | to check |  |  |
+| Vertex Apartments | needs work | undated, at dusk | Colours read from one dusk photo |
+| Verve Tempe | matching | undated, during construction | Terrace Road sides; 15 storeys from published plans, street level was unfinished |
 
 ## 2 Barrett, Hassayampa and Adelphi
 
@@ -60,7 +60,7 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 101 ma
 | McDonald's | to check |  |  |
 | Mohave Hall | matching | Nov 2025 on Apache, Apr 2013 inside | Courtyards seen only from the air |
 | Moxy Phoenix Tempe | matching | undated, blurry | Rural Road side only |
-| Nexa Apartments | to check |  |  |
+| Nexa Apartments | matching | undated, blurry | Apache Boulevard side |
 | Pete's Fish and Chips | to check |  |  |
 | Potbelly | to check |  |  |
 | Rosewood Hall | needs work | Apr 2013 | Same walls as its neighbours, own window pattern not checked |
@@ -144,7 +144,7 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 101 ma
 | Manzanita Hall | matching | Oct 2025 | North side |
 | McAlister's Deli | to check |  |  |
 | Northern Chiller Plant | matching | Feb 2019 |  |
-| Novus Parking Structure | to check |  |  |
+| Novus Parking Structure | matching | undated, blurry | University Drive side |
 | Palo Verde East | matching | Apr 2013 | North side |
 | Performing & Media Arts | matching | Nov 2025 | Only the west side seen |
 | Physical Science B Wing | to check |  |  |
@@ -176,8 +176,8 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 101 ma
 | --- | --- | --- | --- |
 | ALBER | to check |  |  |
 | ASU FM MATERIALS AND EQUIPMENT YARD | to check |  |  |
-| Aloft Tempe | to check |  |  |
-| Aura Watermark | to check |  |  |
+| Aloft Tempe | matching | undated, blurry | Seen from the south only |
+| Aura Watermark | matching | undated, blurry | North street side; lake side not seen |
 | BBTS | to check |  |  |
 | Desert Financial Arena | matching | Apr 2025 east, Apr 2013 south | South steps and planter walls missing |
 | Golf Performance Center | to check |  |  |
@@ -191,7 +191,7 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 101 ma
 | Mira Tempe | needs work | undated, blurry | Rural Road side compared; other sides follow it |
 | Mountain America Stadium | to check |  |  |
 | Mullett Arena | matching | Oct 2022 | Only the south side seen in a photo |
-| Norte Town Lake Apartments | to check |  |  |
+| Norte Town Lake Apartments | matching | undated, blurry | Scottsdale Road side |
 | North Italia | to check |  |  |
 | North Locker | needs work | aerial Jun 2025 | No street photo shows it |
 | North Shore | to check |  |  |
@@ -199,8 +199,8 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 101 ma
 | RPF | to check |  |  |
 | Starbucks | to check |  |  |
 | Sun Devil Sports Performance | needs work | aerial Jun 2025 | Walls hidden behind hedges |
-| Ten01 | to check |  |  |
-| The Watermark Tempe | to check |  |  |
+| Ten01 | matching | undated, blurry | West side; lake side not seen |
+| The Watermark Tempe | matching | undated, blurry | South and east sides |
 | U-Haul | to check |  |  |
 | Vela Apartments Parking | to check |  |  |
 | Verde Dickey Dome | matching | Nov 2025 |  |
@@ -329,7 +329,7 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 101 ma
 | Cox James Architects | to check |  |  |
 | Culinary Dropout | to check |  |  |
 | Edgewater at Hayden Ferry Lakeside | needs work | undated, blurry | Same style as its neighbour, own walls not seen |
-| Emerson Mill Avenue | to check |  |  |
+| Emerson Mill Avenue | matching | undated, blurry | Maple Avenue side |
 | Encore On Farmer | to check |  |  |
 | First Watch | to check |  |  |
 | Former First Congregational Church Tempe | to check |  |  |
@@ -349,13 +349,13 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 101 ma
 | Mirabella at ASU | matching | undated, blurry | University Drive side and west end; south end from published photos |
 | Mrs Rita's Spiritual Awakening Center | to check |  |  |
 | Omni Tempe Hotel at ASU | matching | undated, blurry | All four sides compared; heights from photos, newer than the laser survey |
-| Orchidhouse | to check |  |  |
+| Orchidhouse | needs work | undated, at night | South side only |
 | Oregano's | to check |  |  |
 | Perfect Pear Bistro | to check |  |  |
 | Pita Jungle | to check |  |  |
 | Residence Inn Tempe Downtown | needs work | undated, blurry | 5th Street corner compared; garage walls not seen |
 | Residences on Farmer | to check |  |  |
-| Skywater at Town Lake | to check |  |  |
+| Skywater at Town Lake | matching | undated, blurry | 1st Street end |
 | Snakes & Lattes | to check |  |  |
 | Sonesta Select Tempe Downtown | to check |  |  |
 | T-Mobile | to check |  |  |
@@ -370,9 +370,9 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 101 ma
 | The Lodge Sasquatch Kitchen | to check |  |  |
 | The Silver Fox Gallery Tempe | to check |  |  |
 | The Westin Tempe | needs work | undated, blurry | West end and south side compared; north and east sides not seen |
-| US Airways | to check |  |  |
-| Union Tempe North Tower | to check |  |  |
-| Union Tempe South Tower | to check |  |  |
+| US Airways | matching | undated, blurry | All but the west side; low annex heights by eye |
+| Union Tempe North Tower | matching | undated, blurry | Seen from Forest Avenue |
+| Union Tempe South Tower | matching | undated, blurry | Forest Avenue side; other sides from older photos |
 | United States Post Office | to check |  |  |
 | University Inn | to check |  |  |
 | West 6 Apartments | to check |  |  |
