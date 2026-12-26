@@ -23,7 +23,7 @@ const html = read('client/index.html')
     () => '<style>' + read('client/phone.css') + '</style>',
   )
   .replace('<script type="module" src="./main.js"></script>', () => '<script>' + js + '</script>')
-  .replace('</html>', () => '<!-- Three.js\n' + read('node_modules/three/LICENSE') + '-->\n</html>')
+  .replace('</html>', () => '<!-- Three.js\n' + read('node_modules/three/LICENSE') + '\nMovement clips, Microsoft Rocketbox\n' + read('client/three/people/ROCKETBOX-LICENSE.md') + '-->\n</html>')
 mkdirSync('dist', { recursive: true })
 writeFileSync('dist/index.html', html)
 writeFileSync('Tempe-Simulator.html', html)

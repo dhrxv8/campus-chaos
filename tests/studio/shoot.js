@@ -68,7 +68,7 @@ const pilot = (mode, act) => async p => {
 const lift = seconds => async p => { await p.keyboard.down(' '); await p.waitForTimeout(seconds * 1000); await p.keyboard.up(' '); await p.keyboard.down('w'); await p.waitForTimeout(1600) }
 game.jetfly = pilot(6, lift(2.4))
 game.chopper = pilot(7, lift(5))
-game.sportcar = pilot(8, async p => { await p.keyboard.down('w'); await p.waitForTimeout(1500) })
+game.sportcar = pilot(8, async p => { const hold = async (keys, ms) => { for (const k of keys) await p.keyboard.down(k); await p.waitForTimeout(ms); for (const k of keys) await p.keyboard.up(k) }; await hold(['s'], 1300); await hold(['w', 'd'], 900); await p.keyboard.down('w'); await p.waitForTimeout(2200) })
 game.phoneplay = game.play
 game.phoneselect = game.select
 const wanted = names.length ? names : ['cast', 'castback', 'castrun', 'signature', 'npc', 'vehicles', 'car', 'cart', 'face0', 'face2', 'face4', 'title', 'select', 'tour1', 'tour2', 'tour5', 'tour10', 'play', 'run']

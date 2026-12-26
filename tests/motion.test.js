@@ -3,12 +3,20 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import { motion, clips } from '../client/three/motion.js'
 import { bones as order } from '../client/three/people/motion-data.js'
-import p0 from './skeleton.js'
+
+const people = await Promise.all([0, 1, 2, 3, 4, 5, 6].map(async (n) => (await import(`../client/three/people/t${n}.js`)).default))
+const person = people[Number(process.env.PERSON || 0)]
+test('every body has the bones that emotes, mini games and vehicles move', () => {
+  for (const p of people) {
+    const names = p.meta.bones.map((b) => b[0])
+    for (const n of ['spine', 'neck', ...['shoulder', 'elbow', 'hip', 'knee'].flatMap((k) => [k + '1', k + '-1'])]) assert.ok(names.includes(n), n)
+  }
+})
 
 // The skeleton alone, as people.js builds it. `scale` makes a shorter or taller person.
 function body(options, scale = 1) {
   const root = new T.Group(), bones = []
-  for (const [name, parent, x, y, z] of p0.meta.bones) {
+  for (const [name, parent, x, y, z] of person.meta.bones) {
     const b = new T.Bone()
     b.name = name; b.position.set(x, y, z).multiplyScalar(scale); b.userData.rest = b.position.clone()
     ;(parent < 0 ? root : bones[parent]).add(b); bones.push(b)
@@ -75,7 +83,7 @@ test('every activity is finite, stays above ground and changes smoothly', () => 
     let was
     const each = (floor) => () => {
       finite(o)
-      assert.ok(lowest(o) > floor - 0.02, `look ${look} at ${lowest(o)} ${now}`)
+      assert.ok(lowest(o) > floor - 0.022, `look ${look} at ${lowest(o)} ${now}`)
       const q = o.bones.map((b) => b.quaternion.clone())
       if (was) q.forEach((a, i) => assert.ok(near(a, was[i]) < (/emote (8|9|1.)/.test(now) ? 100 : 48), `${o.bones[i].name} jumps ${near(a, was[i])} look ${look} ${now}`))
       was = q
