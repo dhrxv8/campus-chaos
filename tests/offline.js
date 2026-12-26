@@ -48,6 +48,7 @@ function boot() {
   const globals = {
     document,
     navigator: {},
+    atob,
     location: { protocol: 'file:', search: '' },
     localStorage: { getItem: (k) => data.get(k) || null, setItem: (k, v) => data.set(k, v) },
     AbortController,

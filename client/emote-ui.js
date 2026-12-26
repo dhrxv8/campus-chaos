@@ -24,17 +24,17 @@ const best = { 'aura-farm': 3.8, 'frame-check': 2, 'locked-in': 1.1, cooked: 3.2
 export function emotePanel(play) {
   const style = document.createElement('style'), panel = document.createElement('section')
   style.textContent = css
-  document.head.append(style)
+  document.head?.append(style)
   panel.id = 'emotes'
   panel.hidden = true
-  panel.setAttribute('aria-label', 'Emotes')
+  panel.ariaLabel = 'Emotes'
   const face = ({ i, id }) => {
     const { x, y, path } = sketch(i, best[id])
     return `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/><circle cx="${x}" cy="${y}" r="3.4" fill="currentColor"/></svg>`
   }
   const button = (e) => `<button type="button" data-emote="${e.i}">${e.i > 7 ? face(e) : `<kbd>${e.i}</kbd>`}<span>${e.name}</span></button>`
   panel.innerHTML = [emotes.filter((e) => e.i > 7), emotes.filter((e) => e.i < 8)].map((list) => '<div>' + list.map(button).join('') + '</div>').join('')
-  document.querySelector('#game').append(panel)
+  document.querySelector('#game').append?.(panel)
   let pressed = 0, over = null
   const close = () => { panel.hidden = true; pressed = 0; over = null }
   const open = () => { panel.hidden = false }

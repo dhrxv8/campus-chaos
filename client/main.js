@@ -150,7 +150,7 @@ function aim(p) {
   lastTask = p.task?.id
   if (p.task?.i === 3) scene3?.face(p, sites.main)
   // Couch crews head north and tour crews face the visitors behind them.
-  if (p.task?.i === 6) scene3?.face(p, { x: p.x, y: p.y - 9 })
+  if (p.task?.i === 6 || p.task?.i === 0) scene3?.face(p, { x: p.x, y: p.y - 9 })
   if (p.task?.i === 8) scene3?.face(p, { x: p.x, y: p.y + 9 })
 }
 function teach(p) {
