@@ -12,6 +12,8 @@ const fields = [
   'ride',
   'kind',
   'heading',
+  'line','lineAt','lineTo',
+  'fellAt','fellDir','shoveAt','shoveDir',
 ]
 const cached = [
   'parked',

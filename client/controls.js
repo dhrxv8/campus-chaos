@@ -1,5 +1,5 @@
 // Pointer capture supports dragging to steer and pressing talk at the same time.
-export function controls(send, voice, menu) {
+export function controls(send, voice, menu, shove) {
   const stick = document.querySelector('#stick'),
     nub = stick.firstElementChild
   let touchX = 0,
@@ -40,6 +40,9 @@ export function controls(send, voice, menu) {
           break
         case 'Space':
           send('action')
+          break
+        case 'Shove':
+          shove()
           break
         case 'Z':
         case 'X':

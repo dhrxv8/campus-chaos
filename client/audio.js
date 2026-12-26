@@ -28,6 +28,22 @@ export function beep(hz = 550, delay = 0, d = 0.1, volume = 0.035, type = 'squar
   osc.start(t)
   osc.stop(t + d + 0.01)
 }
+// A slide whistle going the wrong way, then the pavement.
+export function bonk(volume = 1) {
+  if (!enabled || !window.AudioContext) return
+  const ctx = context(), t = ctx.currentTime
+  for (const [type, from, to, at, long, loud] of [['sine', 980, 210, 0, 0.32, 0.06], ['triangle', 170, 48, 0.33, 0.2, 0.2], ['square', 330, 120, 0.33, 0.05, 0.03]]) {
+    const osc = ctx.createOscillator(), gain = ctx.createGain()
+    osc.type = type
+    osc.frequency.setValueAtTime(from, t + at)
+    osc.frequency.exponentialRampToValueAtTime(to, t + at + long)
+    gain.gain.setValueAtTime(loud * volume + 0.0001, t + at)
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + at + long)
+    osc.connect(gain).connect(ctx.destination)
+    osc.start(t + at)
+    osc.stop(t + at + long + 0.02)
+  }
+}
 export function win() {
   ;[392, 523, 659, 784, 1047].forEach((hz, i) => beep(hz, i * 0.08, 0.23))
 }

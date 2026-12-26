@@ -3,6 +3,7 @@ import {drawDistrict} from '../geo/cartography.js'
 import {tram,benches} from '../geo/navigation.js'
 import { W, H, rng, dist, clamp } from '../core/config.js'
 import { sites, places, buildings, trees, path, region, door } from '../core/world.js'
+import { down } from '../core/falls.js'
 import { painter, buffer, palm, star, ink, gold, cream, cactus } from './pixels.js'
 import { avatar } from './avatars.js'
 export const T = 24
@@ -150,8 +151,14 @@ export function renderer(el) {
           for (let i = 0; i < 3; i++)
             b(11 + i * 3, -25, 2, Math.round(6 + 4 * Math.sin(t * 16 + i * 2)), '#70ffad')
       }
-      avatar(c, q, t, 1, Math.hypot(q.vx, q.vy) > 0.2)
-      if (!q.npc) label(c, 0, -39, q.name, q === p ? gold : cream)
+      const flat = down(q, s.time)
+      if (flat) {
+        c.save()
+        c.rotate((Math.sin(q.fellDir) < 0 ? -1 : 1) * Math.min(1, (s.time - q.fellAt) / 0.3) * 1.5)
+      }
+      avatar(c, q, t, q.kind === 'cat' ? 0.5 : 1, Math.hypot(q.vx, q.vy) > 0.2)
+      if (flat) c.restore()
+      if (!q.npc || q.kind === 'character' || q.kind === 'cat') label(c, 0, -39, q.name, q === p ? gold : cream)
       const bubble = s.bubbles?.get(q.id)
       if (bubble && bubble.end > t) {
         const lines = bubble.text.match(/.{1,29}/gu) || []

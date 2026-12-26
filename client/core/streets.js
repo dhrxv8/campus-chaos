@@ -149,7 +149,7 @@ export function attention(g, p, amount = 1) {
 export function chase(g, p, dt) {
   if (!p.stars) return
   const crowd =
-    g.npcs.filter((q) => dist(q, p) < 2.8).length +
+    g.npcs.filter((q) => !q.zone && dist(q, p) < 2.8).length +
     [...g.players.values()].filter((q) => q !== p && !q.zone && dist(q, p) < 2.8).length
   if (p.zone || crowd >= 4 || g.time > p.hotUntil) {
     if (p.zone || crowd >= 4) p.stars = 0
