@@ -4,7 +4,7 @@ import rules from '../../core/games/mogoff.js'
 import { wide, grade, times } from '../../core/games/mogoff/chart.js'
 import { stageLight, GOLD, VIOLET } from './mogoff/light.js'
 import { buildStage, DROP } from './mogoff/stage.js'
-import { auraOf, ghostOf, clash, debris, flesh } from './mogoff/aura.js'
+import { auraOf, ghostOf, clash, debris } from './mogoff/aura.js'
 import { crowd } from './mogoff/crowd.js'
 import { puppet, idle, calls, finishers, chill, folded, stumble, flinch, ghostly, blend, slump, clutch, plead, fall, LAND, SIZE } from './mogoff/poses.js'
 import { clock, band } from './mogoff/music.js'
@@ -30,7 +30,7 @@ export function create(kit) {
   uniforms.uInv.value.copy(root.matrixWorld).invert()
   const set = buildStage(root, light, { names: ['', ''], title: rules.title })
   const people = crowd(kit, root, light, small ? 10 : 18), seam = clash(root, light), specks = debris(root, light)
-  const ui = makeHud(host, { gentle }), song = clock(), music = band(sfx), cloth = light.lit()
+  const ui = makeHud(host, { gentle }), song = clock(), music = band(sfx)
   const floorY = root.position.y
   const seats = [null, null], eye = new T.Vector3(0, 2, 9), aim = new T.Vector3(0, 1, 0), at = new T.Vector3(), tmp = new T.Vector3(), scratch = new Float32Array(SIZE), pity = new T.Vector4()
   let round = -1, chartKey = '', mine = null, phase = '', seen = {}, fov = 42, last = null, me = -1, now = 0, warm = 0, energy = 0.3, cut = true, slam = 0, wasPressed = {}, tune = null, gone = null, quiet = -Infinity
@@ -41,9 +41,7 @@ export function create(kit) {
     if (seats[i]?.id === id) return seats[i]
     drop(i)
     const style = { ...s.style, pack: 4 }, body = kit.body(style), spirit = kit.body(style)
-    flesh(body).material = cloth
-    flesh(body).castShadow = false
-    flesh(body).frustumCulled = false
+    light.dress(body)
     root.add(body.root, spirit.root)
     const ghost = ghostOf(light, spirit, i)
     return (seats[i] = { id, body, rig: puppet(body), aura: auraOf(root, light, body, i), spirit, spook: puppet(spirit), ghost, size: 0.4, hot: 0, until: 0, note: null, line: null, from: null, side: i ? 1 : -1 })

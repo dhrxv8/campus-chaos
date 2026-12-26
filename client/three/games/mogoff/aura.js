@@ -90,13 +90,13 @@ export function auraOf(root, light, body, seat) {
   root.add(sparks)
   // The performer again, upside down under the glass floor.
   const mirror = shell(body, light.shader({
-    transparent: false, depthWrite: true, vertexColors: true, uniforms: u,
+    transparent: false, depthWrite: true, uniforms: { ...u, uMap: { value: flesh(body).material.map } },
     vertexShader: `${skin}
     varying vec3 c;varying float h,r;void main(){${skinned}
-      vec4 q=modelViewMatrix*vec4(transformed,1.);h=transformed.y;c=color;
+      vec4 q=modelViewMatrix*vec4(transformed,1.);h=transformed.y;c=vec3(uv,0.);
       vec3 n=normalize(normalMatrix*objectNormal);r=pow(1.-abs(dot(n,normalize(-q.xyz))),2.);gl_Position=projectionMatrix*q;}`,
-    fragmentShader: `varying vec3 c;varying float h,r;uniform vec3 uSeat;uniform float uFloor,uSize,uKey;
-    void main(){float f=smoothstep(1.25,0.,h-uFloor);gl_FragColor=vec4((c*.85*uKey+uSeat*r*uSize*2.+uSeat*.15*uSize)*f*f,1.);${finish}}`,
+    fragmentShader: `varying vec3 c;varying float h,r;uniform sampler2D uMap;uniform vec3 uSeat;uniform float uFloor,uSize,uKey;
+    void main(){float f=smoothstep(1.25,0.,h-uFloor);gl_FragColor=vec4((texture2D(uMap,c.xy).rgb*.6*uKey+uSeat*r*uSize*2.+uSeat*.15*uSize)*f*f,1.);${finish}}`,
   }), 0)
   mirror.material.uniforms.uFloor = { value: 0 }
   mirror.bindMode = 'detached'
@@ -145,20 +145,25 @@ export function ghostOf(light, body, seat) {
     uniform float uPeel,uTime,uFeetY;uniform vec3 uBack;`
   const base = flesh(body)
   base.material = light.shader({
-    vertexColors: true, depthWrite: true, depthFunc: T.LessEqualDepth, uniforms: u,
+    depthWrite: true, depthFunc: T.LessEqualDepth, uniforms: { ...u, uMap: { value: base.material.map } },
     vertexShader: `${head}
     varying vec3 n,e,c;varying float h;void main(){${skinned}
       ${place}
-      vec4 q=viewMatrix*at;h=at.y;c=color;n=normalize(normalMatrix*objectNormal);e=normalize(-q.xyz);gl_Position=projectionMatrix*q;}`,
-    fragmentShader: `varying vec3 n,e,c;varying float h;uniform vec3 uSeat;uniform float uAlpha,uTime;${noise}
-    void main(){float r=pow(1.-abs(dot(normalize(n),normalize(e))),1.6);float l=dot(c,vec3(.3,.6,.1));
+      vec4 q=viewMatrix*at;h=at.y;c=vec3(uv,0.);n=normalize(normalMatrix*objectNormal);e=normalize(-q.xyz);gl_Position=projectionMatrix*q;}`,
+    fragmentShader: `varying vec3 n,e,c;varying float h;uniform sampler2D uMap;uniform vec3 uSeat;uniform float uAlpha,uTime;${noise}
+    void main(){float r=pow(1.-abs(dot(normalize(n),normalize(e))),1.6);float l=dot(texture2D(uMap,c.xy).rgb,vec3(.3,.6,.1));
       float veil=.75+.35*noise(vec2(gl_FragCoord.x*.02,h*5.-uTime*2.4));
       vec3 col=uSeat*(.2+l*1.05)*veil+mix(uSeat,vec3(1.),.3)*r*2.1;
       gl_FragColor=vec4(col,uAlpha*(.5+.5*r));${finish}}`,
   })
-  base.castShadow = false
-  base.renderOrder = 7
-  base.frustumCulled = false
+  // Eyelids, brows and hats are separate parts now. All of them turn to light.
+  body.person.traverse((o) => {
+    if (!o.isMesh) return
+    if (!o.isSkinnedMesh) return void (o.visible = false)
+    o.material = base.material
+    o.castShadow = o.frustumCulled = false
+    o.renderOrder = 7
+  })
   // Depth first, so the ghost reads as one body and not as a pile of parts.
   const veil = shell(body, light.shader({ colorWrite: false, depthWrite: true, polygonOffset: true, polygonOffsetFactor: 3, polygonOffsetUnits: 6, uniforms: u, vertexShader: `${head}
     void main(){${skinned}

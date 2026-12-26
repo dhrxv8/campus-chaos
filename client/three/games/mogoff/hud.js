@@ -23,6 +23,7 @@ const css = `
 #arcade-hud .mog .word small{display:block;font-size:clamp(16px,2.3vw,25px);font-style:normal;font-weight:700;line-height:1.3;margin-top:12px;text-shadow:0 2px 8px #000}
 #arcade-hud .mog .word.hit{animation:mog-in .34s cubic-bezier(.2,1.5,.4,1)}
 #arcade-hud .mog .off{opacity:0}
+@media(min-width:761px){body.gaming:has(.mog) #comms{left:auto;right:14px;bottom:14px;flex-direction:column;align-items:flex-end}body.gaming:has(.mog) #comms span,body.gaming:has(.mog) #campus{display:none}}
 #arcade-hud .mog .flash{position:absolute;inset:0;background:#fff;opacity:0}
 #arcade-hud .mog .bars{position:absolute;inset:0;border:0 solid #000;border-width:0;transition:border-width .35s cubic-bezier(.3,1,.4,1)}#arcade-hud .mog.film .bars{border-width:9vh 0}
 @keyframes mog-in{from{transform:translate(-50%,-50%) scale(1.8);opacity:0}}

@@ -21,8 +21,12 @@ export function stageLight() {
   }
   const made = []
   function lit(params = {}, { key = 1 } = {}) {
-    const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: T.DoubleSide, ...params })
-    m.onBeforeCompile = (s) => {
+    return staged(new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: T.DoubleSide, ...params }), key)
+  }
+  function staged(m, key) {
+    const before = m.onBeforeCompile, name = m.customProgramCacheKey()
+    m.onBeforeCompile = (s, r) => {
+      before.call(m, s, r)
       Object.assign(s.uniforms, uniforms, { uShare: { value: key } })
       s.vertexShader = 'varying vec3 vStage;varying vec3 vStageN;uniform mat4 uInv;\n' + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
         vec4 atStage=vec4(transformed,1.);
@@ -31,6 +35,7 @@ export function stageLight() {
         #endif
         vStage=(uInv*modelMatrix*atStage).xyz;`)
       s.fragmentShader = 'varying vec3 vStage;uniform mat4 uInv;uniform vec4 uAura[2];uniform vec3 uTint[2];uniform float uKey,uBeat,uShare;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        {
         vec3 n3=normalize((uInv*vec4(inverseTransformDirection(normal,viewMatrix),0.)).xyz);
         vec3 toKey=normalize(vec3(-1.5,6.5,7.)-vStage);
         float wrap=max(0.,dot(n3,toKey)*.86+.14);
@@ -43,11 +48,28 @@ export function stageLight() {
           float face=max(0.,dot(n3,normalize(d))*.6+.4);
           stage+=uTint[i]*uAura[i].w*(face*1.5/(1.+r2*.8)+edge*3.4/(1.+r2*.55));
         }
-        totalEmissiveRadiance+=diffuseColor.rgb*stage;`)
+        totalEmissiveRadiance+=diffuseColor.rgb*stage;
+        }`)
     }
-    m.customProgramCacheKey = () => 'mog-lit' + key
+    m.customProgramCacheKey = () => 'mog-lit' + key + name
     made.push(m)
     return m
+  }
+  // A performer keeps their own skin, eyes and clothes, and the stage light falls on those.
+  function dress(body, key = 1) {
+    const copies = new Map()
+    body.person.traverse((o) => {
+      if (!o.isMesh) return
+      o.castShadow = o.frustumCulled = false
+      if (!o.material.isMeshStandardMaterial) return
+      if (!copies.has(o.material)) {
+        const m = o.material.clone()
+        m.onBeforeCompile = o.material.onBeforeCompile
+        m.customProgramCacheKey = o.material.customProgramCacheKey
+        copies.set(o.material, staged(m, key))
+      }
+      o.material = copies.get(o.material)
+    })
   }
   const shader = (o) => {
     const { uniforms: own, ...rest } = o
@@ -55,5 +77,5 @@ export function stageLight() {
     made.push(m)
     return m
   }
-  return { uniforms, lit, shader, keep: (x) => (made.push(x), x), dispose: () => { for (const m of made) m.dispose() } }
+  return { uniforms, lit, dress, shader, keep: (x) => (made.push(x), x), dispose: () => { for (const m of made) m.dispose() } }
 }

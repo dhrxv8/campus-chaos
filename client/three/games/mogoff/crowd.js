@@ -1,7 +1,6 @@
 // Eighteen onlookers, phones up. They bounce on the beat, lean in on streaks, recoil at a
 // flinch, and lower their phones, slowly, when somebody hits the floor.
 import * as T from 'three'
-import { flesh } from './aura.js'
 import { finish } from './light.js'
 import { DROP } from './stage.js'
 const own = (g) => { g.userData.own = true; return g }
@@ -11,13 +10,10 @@ const spots = [
 ]
 export function crowd(kit, root, light, amount) {
   const { body } = kit, people = []
-  const cloth = light.lit({}, { key: 0.42 })
   const near = spots.filter((_, i) => i % 9 < Math.ceil(amount / 2))
   near.forEach(([x, z], i) => {
     const b = body({ look: (i * 5 + 1) % 6, outfit: (i * 3 + 2) % 8, hair: (i * 7) % 6, skin: (i * 5) % 6, hat: [0, 0, 1, 0, 2, 0, 3][i % 7], extra: i % 4 ? 0 : 1, pack: 4 })
-    const mesh = flesh(b)
-    mesh.material = cloth
-    mesh.castShadow = mesh.receiveShadow = false
+    light.dress(b, 0.42)
     b.root.position.set(x, -DROP, z)
     b.root.rotation.y = Math.atan2(-x * 0.75, -z + 0.2)
     b.root.scale.setScalar(0.95 + ((i * 37) % 10) / 90)
