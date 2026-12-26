@@ -2,10 +2,11 @@ import {geo as g} from './tempe.js'
 import {Grid,contains,palmCourt} from './navigation.js'
 import {ground} from './landscape.js'
 import {plazas} from './plazas.js'
+import {raisedWays} from './lake-bridges.js'
 // One drawing pass serves both the draped terrain and the north-up maps.
 const shapes=new Grid(), all=[]
 // Modelled in client/three/places/bridges.js, so only the flat maps draw them.
-const raised=new Set([28740161,1123501297])
+const raised=new Set([28740161,1123501297,...raisedWays])
 const collect=(kind,rings,width=0,name='',above=false)=>{
  const feature={kind,rings,width,name,above}
  shapes.add(feature,rings[0],width/2+.5);all.push(feature)

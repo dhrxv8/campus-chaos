@@ -3,6 +3,7 @@
 // this file also decides, for drawing only, who is on a deck and who passes underneath.
 import * as T from 'three'
 import { elevation as terrain } from '../../geo/navigation.js'
+import { spans } from '../../geo/lake-bridges.js'
 import { names } from '../../geo/names.js'
 import { mesh, painted, unit } from '../geometry.js'
 import { lettering } from '../materials.js'
@@ -46,7 +47,9 @@ const main = path('main', deck2, 1.72, 0.95, [[0, TOP], [60, TOP]])
 const north = path('north', stairNorth, 1.2, 0.45, flights(stairNorth, [[0, 0], [2, 0], [5.3, 0.27], [7.6, 0.27], [10.3, 0.5], [12.6, 0.5], [18.6, 0.97], [20.7, 1]]))
 const south = path('south', stairSouth, 1.2, 0.45, flights(stairSouth, [[0, 0], [2.1, 0], [6, 0.47], [7.4, 0.47], [11.8, 1], [12.2, 1]]))
 const paths = [palm, main, north, south]
-const groups = [[palm], [main, north, south]].map((list) => {
+// Road decks over the lake, modelled in lake-bridges.js. Cars and people both belong on them.
+const lake = spans.filter((s) => s.road).map((s) => ({ ...path(s.id, s.points, s.half + 0.1, 0.9, s.level), road: true }))
+const groups = [[palm], [main, north, south], ...lake.map((p) => [p])].map((list) => {
   const all = list.flatMap((p) => p.points),
     xs = all.map((p) => p[0]),
     zs = all.map((p) => p[1])
@@ -144,6 +147,7 @@ export function deckHeight(q, x, z, base) {
   if (hit) {
     if (y - base < LOW) over = true
     else if (h) over = h.over
+    else if (hit.path.road && base < -5) over = true // nobody starts out on the lake bed
     else over = appears(typeof q === 'object' ? q : null, hit, x, z)
   }
   if (id !== null) {
