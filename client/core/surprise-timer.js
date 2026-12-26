@@ -9,18 +9,22 @@ const little = new Set(['door', 'wave'])
 export const scored = (g, p) => !!(p.task || p.match || (p.zone || '').startsWith('game:') || g.races?.has?.(p.id))
 export function rested(g, p, kind) {
   const h = own(g, p)
-  return !!h && !scored(g, p) && !(g.time - h.surprised < REPEAT) && !(little.has(kind) && little.has(h.surprise))
+  if (!h || scored(g, p) || g.time - h.surprised < REPEAT || (little.has(kind) && little.has(h.surprise))) return false
+  // The last two bigger ones let the others go first, and only come back when nothing else turned up.
+  return !(h.bigger?.includes(kind) && g.time - h.surprised < REPEAT * 1.5)
 }
 export function startle(g, p, kind) {
   const h = own(g, p)
-  if (h) Object.assign(h, { surprised: g.time, surprise: kind })
+  if (!h) return
+  Object.assign(h, { surprised: g.time, surprise: kind })
+  if (!little.has(kind)) h.bigger = [kind, ...(h.bigger || []).filter((k) => k !== kind)].slice(0, 2)
 }
 // Campuses keep their own time, so a player who moves takes along how long ago it was.
 export const carryOver = (g, p) => {
   const h = own(g, p)
-  return h?.surprised === undefined ? null : { ago: g.time - h.surprised, kind: h.surprise }
+  return h?.surprised === undefined ? null : { ago: g.time - h.surprised, kind: h.surprise, bigger: h.bigger }
 }
 export function resumeRest(g, p, was) {
   const h = own(g, p)
-  if (h && was) Object.assign(h, { surprised: g.time - was.ago, surprise: was.kind })
+  if (h && was) Object.assign(h, { surprised: g.time - was.ago, surprise: was.kind, bigger: was.bigger })
 }
