@@ -1,6 +1,6 @@
 import {geo} from './tempe.js'
-import {Grid,blocked} from './navigation.js'
-import {dist} from '../core/config.js'
+import {Grid,blocked,openWalk} from './navigation.js'
+import {dist, SPAWN} from '../core/config.js'
 // Adjacency is by shared edges. Equal x/y points at a single corner never connect two sidewalks.
 let network
 function build(){
@@ -93,11 +93,97 @@ export function walkRoute(start,end){
  }
  return []
 }
-let previous=null
-export function guide(start,end){
- if(!end||start.zone)return []
- if(previous?.id===end.id&&dist(previous,start)<6)return previous.route
- const route=walkRoute(start,end)
- previous={id:end.id,x:start.x,y:start.y,route}
- return route
+// Some campus paths end before a new building or run through newer walls.
+// Keep the sidewalk route when clear. Only the map guide needs the fallback,
+// so patrols still follow the regular campus sidewalk network.
+const directions = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]
+function detour(start, end, step) {
+  const heap = [{ x: end.x, y: end.y, u: 0, v: 0, cost: 0, estimate: 0 }]
+  const best = new Map([[0, 0]]), stride = Math.ceil(geo.H / step) + 1
+  // Bound the search per frame. Weighted A* favours getting to the marker
+  // quickly over finding the shortest possible route.
+  for (let budget = 4000; heap.length && budget-- > 0;) {
+    const at = pop(heap), index = at.u * stride + at.v
+    if (at.cost > best.get(index)) continue
+    best.set(index, -1)
+    if (dist(at, start) < step * 3 && openWalk(start, at, 0)) {
+      const path = [{ x: start.x, y: start.y }]
+      for (let p = at; p; p = p.prev) path.push({ x: p.x, y: p.y })
+      return path
+    }
+    for (const [dx, dy] of directions) {
+      const u = at.u + dx, v = at.v + dy, key = u * stride + v
+      const cost = at.cost + step * (dx && dy ? Math.SQRT2 : 1)
+      if (cost >= (best.get(key) ?? Infinity)) continue
+      const p = { x: end.x + u * step, y: end.y + v * step }
+      // A doorway may be flush against the wall. Leave clearance on the rest of the route.
+      if (!openWalk(at, p, at.prev ? 0.04 : 0)) continue
+      best.set(key, cost)
+      push(heap, { ...p, u, v, cost, estimate: cost + 1.65 * dist(p, start), prev: at })
+    }
+  }
+  return []
+}
+function section(start, end) {
+  if (dist(start, end) < 16 && openWalk(start, end)) return [{ x: start.x, y: start.y }, { x: end.x, y: end.y }]
+  const route = walkRoute(start, end)
+  if (route.length && route.every((p, i) => !i || openWalk(route[i - 1], p))) return route
+  // Start at the door so the grid lines up with its opening. If the player
+  // is in a narrow space too, try a grid aligned with them instead.
+  for (const step of [3, 1.5, 0.7]) {
+    const path = detour(start, end, step)
+    if (path.length) return path
+    const forward = detour(end, start, step)
+    if (forward.length) return forward.reverse()
+  }
+  return []
+}
+// The sidewalk graph alternates triangle centres with mid-edge gates. A
+// walkable line between nearby gates removes needless zigzags in the guide.
+// Keep the horizon shorter than guidePoint's 13 units and preserve real bends.
+function directionsForPlayer(route) {
+  if (route.length < 3) return route
+  const result = [route[0]]
+  for (let i = 0; i < route.length - 1;) {
+    let next = i + 1
+    for (let j = i + 2; j < route.length && j <= i + 32; j++) {
+      if (dist(route[i], route[j]) > 11) continue
+      if (openWalk(route[i], route[j], .14)) next = j
+    }
+    result.push(route[next])
+    i = next
+  }
+  return result
+}
+export function markerRoute(start, end) {
+  if (!end || blocked(start) || blocked(end)) return []
+  const route = section(start, end)
+  if (route.length || !dist(start, SPAWN) || !dist(end, SPAWN)) return directionsForPlayer(route)
+  // Two narrow courtyards may not share a grid alignment. Palm Walk is
+  // a tested open connection to both sides of campus.
+  const first = section(start, SPAWN)
+  if (!first.length) return []
+  const last = section(SPAWN, end)
+  return last.length ? directionsForPlayer(first.concat(last.slice(1))) : []
+}
+let previous = null
+export function guide(start, end) {
+  if (!end || start.zone) return []
+  if (previous?.goalX === end.x && previous.goalY === end.y && dist(previous, start) < 6) return previous.route
+  const route = markerRoute(start, end)
+  previous = { goalX: end.x, goalY: end.y, x: start.x, y: start.y, route }
+  return route
+}
+
+let lead
+export function guidePoint(start, end) {
+  if (start.zone || !end) return end
+  if (lead?.goalX === end.x && lead.goalY === end.y && dist(lead, start) < 1.2) return lead.point || end
+  const nearby = dist(start, end) < 16 && openWalk(start, end, 0)
+  const point = nearby ? null : guide(start, end).findLast((p) => {
+    const d = dist(start, p)
+    return d >= 2 && d <= 13 && openWalk(start, p, .08)
+  })
+  lead = { goalX: end.x, goalY: end.y, x: start.x, y: start.y, point }
+  return point || end
 }

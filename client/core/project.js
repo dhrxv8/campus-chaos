@@ -205,12 +205,15 @@ export const project = {
     }
     for (const p of team(g, r)) {
       const seat = seatOf(r, p), s = nearest(r, p)
+      const secret = p.id === r.secret, done = r.stage === 'work' ? 0 : r.stage === 'vote' ? 1 : 2
       Object.assign(p.task, {
-        goal: null,
-        hint: r.stage === 'vote' ? 'Who did nothing? Vote.' : r.stage === 'reveal' ? 'The truth comes out'
+        goal: null, done, total: 3, milestone: done === 1 ? 'Time to vote' : 'Votes counted',
+        objective: r.stage === 'vote' ? 'Vote for the freeloader' : r.stage === 'reveal' ? 'See the vote results' : secret ? 'Blend in with the group' : 'Finish the slide deck',
+        status: r.stage === 'work' ? deck(r) + '/' + total + ' slides' : '',
+        hint: r.stage === 'vote' ? 'Pick a name in the crew panel.' : r.stage === 'reveal' ? 'Check the crew panel for the reveal.'
           : seat.busy ? (seat.station ? 'Typing… stay put' : 'Scrolling… act natural')
-          : s ? s.name + ' ' + s.done + '/' + NEED + ' · Space to work'
-          : 'Walk to a station',
+          : s ? s.name + ' ' + s.done + '/' + NEED + ' · Press Space, then stay put.'
+          : secret ? 'Press Space away from a desk to scroll, or at a desk to fake work.' : 'Walk to a station with slides left and press Space.',
       })
     }
   },

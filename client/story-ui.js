@@ -1,34 +1,13 @@
 import { cast, chapters, ranks, speech, duration, beats, lessons } from './core/story.js'
 import { $, btn, icon } from './ui.js'
-import { sound, beep } from './audio.js'
+import { dist, TIMERS } from './core/config.js'
+import { missions } from './core/missions.js'
+import { sites } from './core/world.js'
+import { beep } from './audio.js'
 
-// Only local synthetic voices, never a microphone, network speech service or recording.
-const synth = globalThis.speechSynthesis
-synth?.getVoices()
-export function silence() { synth?.cancel() }
-const sterling = { voices: ['Grandpa', 'Reed', 'Daniel'], pitch: .95, rate: 1.08 }
-function pick(names = []) {
-  const all = synth?.getVoices().filter(v => v.localService && /^en[-_]/i.test(v.lang)) || []
-  for (const name of names) {
-    const found = all.filter(v => v.name.startsWith(name))
-    if (found.length) return found.find(v => /US/i.test(v.lang)) || found[0]
-  }
-  return all[0]
-}
-function say(text, { voices, pitch = 1, rate = 1 } = {}, volume = .88) {
-  silence()
-  if (!sound()) return
-  const voice = pick(voices)
-  if (!voice || !globalThis.SpeechSynthesisUtterance) return
-  const line = new SpeechSynthesisUtterance(text)
-  Object.assign(line, { voice, lang: voice.lang, pitch, rate, volume })
-  synth.speak(line)
-}
-// Characters around campus never talk over a line that is already playing.
-export function npcVoice(text, voice, volume) {
-  const words = text.replace(/\*[^*]*\*|[()]/g, ' ').trim()
-  if (words && !synth?.speaking) say(words, voice, volume)
-}
+import { say, silence } from './dialogue.js'
+export { silence }
+const sterling = { voices: ['Nathan', 'Daniel'], pitch: .96, rate: .98 }
 const motifs = [
  'M3 15V11a9 9 0 1118 0v4M3 13h5v8H5l-2-2zm18 0h-5v8h3l2-2z',
  'M7 3h10v6q0 5-5 6-5-1-5-6zM7 5H3q0 6 5 6m9-6h4q0 6-5 6m-4 4v5m-5 1h10',
@@ -114,50 +93,94 @@ export function introduction(view, invited) {
   return {change,tick,stage:()=>stage}
 }
 export function chapterMenu(index) {
-  const item=chapters[index]
-  return '<section class="tile arc"><b>'+ranks[index]+'</b>'+
-    (item?'<p>Chapter '+(index+1)+' / 4 · '+item.title+'</p><p>'+item.brief+'</p>'+
-      btn('story',index?'Continue story':'Play story','primary') :
-      '<p>Four chapters complete. Replay any mission below.</p>')+'</section>'
+  const item = chapters[index]
+  const progress = chapters.map((chapter, i) => `<li class="${i < index ? 'done' : ''}" ${i === index ? 'aria-current="step"' : ''}>${chapter.title}${i < index ? ' <span>✓</span>' : ''}</li>`).join('')
+  return `<section class="tile arc"><b>${item ? 'Story · Chapter ' + (index + 1) + ' of ' + chapters.length : 'Story complete'}</b>` +
+    (item ? '<p>' + item.brief + '</p>' + btn('story', index ? 'Continue story' : 'Start story', 'primary') : '<p>' + ranks[index] + '</p>') +
+    '<ol class="chapter-list">' + progress + '</ol></section>'
 }
+
 export function chapterResult(m) {
-  const current=chapters[m.story]
-  if(!current)return ''
-  const next=chapters[m.chapter]
-  const cleared=m.chapter>m.story
-  return '<section class="arc"><b>'+ranks[m.chapter]+'</b><p>'+
-    (cleared?current.ending:'That scooter is still out there. Give it another shot.')+'</p></section>'+
-    (next?'<p>'+next.brief+'</p>'+btn('story',(cleared?'Next':'Retry')+' · '+next.title,'primary'):'')
+  const current = chapters[m.story]
+  if (!current || m.chapter <= m.story) return ''
+  const next = chapters[m.chapter]
+  return `<section class="arc chapter-result"><b>${next ? 'Chapter ' + (m.story + 1) + ' complete · ' + ranks[m.chapter] : 'Story complete · ' + ranks[m.chapter]}</b><p>${current.ending}</p></section>` +
+    (next ? '<p>' + next.brief + '</p>' + btn('story', 'Next chapter · ' + next.title, 'primary') : '')
 }
-export function tutorial(p) {
-  const n=p.task?.story
-  if(n===undefined)return ''
-  const heading='<div class="chapter-tag">'+(n+1)+' / 4 &nbsp; '+chapters[n].title+'</div>'
-  if(n!==0)return heading
-  return heading+'<div class="guidance">Follow the gold route to roll call. '+(touch()?'Push the stick to its edge':'Hold Shift')+' to sprint.</div>'
-}
+
 const touch = () => !!globalThis.matchMedia?.('(pointer:coarse)').matches
+let trackedTask, trackedDone = 0, cueUntil = 0
+function changeText(id, value) {
+  const node = $(id)
+  if (node.textContent !== value) node.textContent = value
+}
+
+export function missionHud(state, now) {
+  const p = state.me, m = p.task
+  $('#quest').hidden = !m
+  if (!m) {
+    trackedTask = undefined
+    return
+  }
+  const done = m.done ?? 0
+  const cue = $('#questCue')
+  if (trackedTask !== m.id) {
+    trackedTask = m.id
+    cueUntil = 0
+  } else if (done > trackedDone && m.milestone) {
+    changeText('#questCue', '✓ ' + m.milestone)
+    cueUntil = now + 3400
+  }
+  trackedDone = done
+  cue.hidden = now >= cueUntil
+  const title = chapters[m.story]
+  const left = Math.max(0, Math.ceil(m.left))
+  const mark = m.mark || sites[m.goal]
+  changeText('#questContext', title ? 'Chapter ' + (m.story + 1) + ' of ' + chapters.length + ' · ' + title.title : missions[m.i][0])
+  changeText('#questClock', Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0'))
+  changeText('#questTitle', m.objective || missions[m.i][0])
+  changeText('#questWhere', mark ? mark.name + (p.zone ? '' : ' · ' + Math.ceil(dist(p, mark) * 1.6) + ' m') : '')
+  changeText('#questHint', m.hint || '')
+  const progress = $('#questSteps'), total = m.total ?? 0
+  progress.hidden = total < 2
+  if (!progress.hidden) {
+    const pips = Array.from({ length: total }, (_, i) => `<i class="${i < done ? 'done' : i === done ? 'now' : ''}"></i>`).join('')
+    if (progress.innerHTML !== pips) progress.innerHTML = pips
+  }
+  let help = ''
+  if (m.i === 0) help = touch() ? 'Push the stick to its edge to sprint · Tap the map for the route' : 'Hold Shift to sprint · B opens the campus map'
+  else if (!p.zone && !p.vehicle && (m.i === 2 || (m.i === 1 && done < 3))) help = touch() ? 'Tap Summon scooter for a ride' : 'Press U to summon a scooter'
+  changeText('#questHelp', help)
+  changeText('#questStatus', m.status || '')
+  $('#questAction').hidden = !m.action
+  changeText('#questActionText', m.action || '')
+  $('#questAnswers').hidden = !m.answers
+  const standing = state.race?.length > 1 ? state.race.map((q, i) => (i + 1) + '. ' + q.name).join(' · ') : ''
+  changeText('#questRace', standing)
+}
 // A short hands-on tutorial that runs in the live world before the first mission,
 // so nobody learns the controls while the roll call clock is running.
 export function orientation(view) {
   // The 2D view has no camera to turn.
   const steps = lessons.filter(l => view || l.key !== 'look')
   let index = 0, last, progress
-  const reset = () => { progress = { moved: 0, turned: 0, sprinted: 0, signed: false, mapped: false }; last = null }
+  const reset = () => { progress = { moved: 0, turned: 0, sprinted: 0 }; last = null }
   reset()
   const draw = () => {
     const step = steps[index]
-    $('#lesson').hidden = !step
-    if (!step) return
+    if (!step) {
+      $('#lesson').innerHTML = '<small>Chapter 1 of ' + chapters.length + '</small><b>Get to roll call</b><p>Follow the gold route to Murdock Lecture Hall. The ' + TIMERS[0] + '-second clock starts when you’re ready.</p>' + btn('skipLesson', 'Start roll call', 'primary')
+      return
+    }
+    $('#lesson').hidden = false
     $('#lesson').innerHTML = '<small>Freshman orientation · '+(index+1)+' of '+steps.length+'</small><b>'+step.title+'</b>'+
       '<p>'+(touch()?step.touch:step.keys)+'</p><div class="pips">'+steps.map((_, i)=>'<i class="'+(i<index?'done':i===index?'now':'')+'"></i>').join('')+'</div>'+
-      btn('skipLesson','Skip tutorial')
+      btn('skipLesson','Skip to roll call')
   }
   draw()
   return {
-    note(key) { progress[key] = true },
-    // Returns true once every step is complete.
     tick(p, yaw, sprinting) {
+      if (index >= steps.length) return
       if (last) {
         const step = Math.hypot(p.x-last.x, p.y-last.y)
         if (step < 2) progress.moved += step
@@ -171,8 +194,7 @@ export function orientation(view) {
         reset()
         draw()
       }
-      return index >= steps.length
     },
-    end() { index = steps.length; draw() },
+    end() { $('#lesson').hidden = true },
   }
 }

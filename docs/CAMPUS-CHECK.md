@@ -1,16 +1,18 @@
 # Campus check, building by building
 
-Each named building in the map against recent photos. Street photos were only looked at. Positions and roofs were
-compared with the public-domain aerial photo of June 2025. 330 buildings: 114 matching, 38 needing work, 178 still to check.
+This checklist covers the named buildings on the map. Matching means the main visible features agree with the references.
+Surveyed means a custom model is present and the plan or survey has been reviewed. Individual faces may be unconfirmed.
+The [ASU register](ASU-FACILITIES.md) also covers unnamed footprints and the [model list](BUILDINGS.md) includes sources.
+Photos served as visual references only. The survey includes the public-domain USDA aerial
+photo of June 2025 and USGS lidar from 2020–21. Of 360 buildings, 133 match, 120 are surveyed, 29 need work and 78 still need a first check.
 
 ## 1 Rural Road and Greek Village
 
-| Building | State | Newest street photo | Left or not confirmed |
+| Building | State | Reference | Scope and outstanding checks |
 | --- | --- | --- | --- |
 | Biodesign Institute Building A | matching | Oct 2025 |  |
 | Biodesign Institute Building B | matching | Oct 2025 |  |
 | Biodesign Institute Building C | matching | undated, blurry | Window pattern of the back sides |
-| Campus Children's Center | to check |  |  |
 | Canvas | needs work | undated, blurry | South-west corner compared; height not confirmed |
 | Choice Auto Repair | to check |  |  |
 | Combined Heat & Power Facility | matching | Oct 2025 | East side not seen |
@@ -26,19 +28,21 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 114 ma
 | Interdisciplinary Science and Technology Building (ISTB) 4 | matching | Apr 2013 |  |
 | Nine20 Tempe | needs work | undated, blurry | Terrace Road side compared; other sides follow it |
 | Rural Road Parking Structure | matching | Oct 2025 |  |
-| The Wedge | to check |  |  |
+| Skyspace Ramada | matching | ASU design dimensions | Opening, frame and suspended plate checked. Internal lighting not confirmed |
+| The Wedge | surveyed | See model references | The Wedge model. Individual faces not confirmed |
 | Tyler Street Parking Structure | matching | Oct 2025 | West side |
 | Vertex Apartments | needs work | undated, at dusk | Colours read from one dusk photo |
 | Verve Tempe | matching | undated, during construction | Terrace Road sides; 15 storeys from published plans, street level was unfinished |
 
 ## 2 Barrett, Hassayampa and Adelphi
 
-| Building | State | Newest street photo | Left or not confirmed |
+| Building | State | Reference | Scope and outstanding checks |
 | --- | --- | --- | --- |
 | 922 Place | matching | Apr 2022 | North and east sides |
 | Acacia Hall | matching | Nov 2025 on Apache, Apr 2013 inside | Courtyards seen only from the air |
 | Acourtia Hall | matching | Nov 2025 on Apache, Apr 2013 inside | Courtyards seen only from the air |
 | Agave Hall | matching | Nov 2025 on Apache, Apr 2013 inside | Garden sides |
+| Agricultural Chemical Storage | surveyed | Map and survey | Agricultural Chemical Storage model. Individual faces not confirmed |
 | Array | to check |  |  |
 | Arroyo Hall | matching | Nov 2025 on Apache, Apr 2013 inside | Courtyards seen only from the air |
 | Ascent on Spence | to check |  |  |
@@ -57,7 +61,8 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 114 ma
 | Juniper Hall | matching | undated, blurry | No sharp photo |
 | Kenneth Place Townhomes | to check |  |  |
 | Material Services | matching | Nov 2025 | Seen from across its car park |
-| McDonald's | to check |  |  |
+| McDonald's | matching | undated, may be old | Rural Road side |
+| Mesquite Outdoor Room | surveyed | ASU News 2020, Jun 2025 aerial | Roof panels and heights checked. Desk, chair and fan positions inferred |
 | Mohave Hall | matching | Nov 2025 on Apache, Apr 2013 inside | Courtyards seen only from the air |
 | Moxy Phoenix Tempe | matching | undated, blurry | Rural Road side only |
 | Nexa Apartments | matching | undated, blurry | Apache Boulevard side |
@@ -82,34 +87,36 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 114 ma
 | University Gardens | to check |  |  |
 | University Services | matching | Feb 2019 | Only the north side seen |
 | University Valley Apartments | to check |  |  |
-| Vista del Sol B | needs work | Apr 2013 on McAllister | Same style as its neighbours, own walls not seen |
-| Vista del Sol C | needs work | Apr 2013 on McAllister | Same style as its neighbours, own walls not seen |
-| Vista del Sol Community Center | needs work | Apr 2013 on McAllister | Same style as its neighbours, own walls not seen |
+| Vista del Sol B | surveyed | ASU Housing and 3DEP | Roof levels checked. Window rows follow the adjoining walls. Exact placement and entrance details not confirmed |
+| Vista del Sol C | surveyed | ASU Housing and 3DEP | Roof levels checked. Window rows follow the adjoining walls. Exact placement and entrance details not confirmed |
+| Vista del Sol Community Center | surveyed | Jun 2025 aerial and 3DEP | Wide roof at 12.49 m above datum. Courtyard openings inferred |
 | Vista del Sol D | matching | Apr 2013 on McAllister | Courtyard sides and end walls |
 | Vista del Sol E | matching | Apr 2013 on McAllister | Courtyard sides and end walls |
-| Vista del Sol F | needs work | Apr 2013 on McAllister | Same style as its neighbours, own walls not seen |
+| Vista del Sol F | surveyed | ASU Housing and 3DEP | Roof levels checked. Window rows follow the adjoining walls. Exact placement and entrance details not confirmed |
 | Vista del Sol G | matching | Apr 2013 on McAllister | Courtyard sides and end walls |
-| Vista del Sol H | needs work | Apr 2013 on McAllister | Same style as its neighbours, own walls not seen |
+| Vista del Sol H | surveyed | ASU Housing and 3DEP | Roof levels checked. Window rows follow the adjoining walls. Exact placement and entrance details not confirmed |
 | Vista del Sol I | matching | undated, blurry | Which set-back parts are red or olive |
 | Vista del Sol J | matching | Jun 2024 | Courtyard sides |
 | Vista del Sol K | matching | undated, blurry | Courtyard sides |
+| Vista del Sol Pavilion | surveyed | See model references | Vista del Sol pool pavilion and cabana model. Individual faces not confirmed |
+| Vista del Sol Trash Compaction | surveyed | Map and survey | Vista del Sol Trash Compaction model. Individual faces not confirmed |
 | Voodoo Doughnut | to check |  |  |
 | Willow Hall | needs work | Apr 2013 | Same walls as its neighbours, own window pattern not checked |
-| Zero Waste Office | to check |  |  |
+| Zero Waste Office | surveyed | See model references | Zero Waste Office model. Individual faces not confirmed |
 
 ## 3 Fitness complex, Armstrong and Orange Street east
 
-| Building | State | Newest street photo | Left or not confirmed |
+| Building | State | Reference | Scope and outstanding checks |
 | --- | --- | --- | --- |
 | Armstrong Hall | matching | undated, blurry | East side has no sharp photo |
 | Creativity Commons | matching | Apr 2025 | East side seen only from the air |
-| Engineering Annex | needs work | aerial Jun 2025 | No street photo shows it |
+| Engineering Annex | surveyed | Jun 2025 aerial and 3DEP | Roof checked. Street-level doors and windows not confirmed |
 | Engineering Center A-Wing | matching | Apr 2025 | North court |
 | Engineering Center B-Wing | matching | Mar 2017 | East end not seen from the street |
 | Engineering Center C-Wing | needs work | Mar 2017 | Only the edge of the covered walk seen |
 | Engineering Center D-Wing | matching | Mar 2017 | East end not seen from the street |
 | Engineering Center E-Wing | needs work | Mar 2017 | Only the edge of the covered walk seen |
-| Engineering Center F-Wing | matching | Mar 2017 | East end not seen from the street |
+| Engineering Center F-Wing | surveyed | ASU tour and 3DEP | Raised centre above the 6.1 m roof. Eastern wall and roof transitions not confirmed |
 | Engineering Center G-Wing | matching | Mar 2017 | North side |
 | Engineering Research Center | matching | Apr 2025 | East side |
 | Institute of Religion - The Church of Jesus Christ of Latter-day Saints | matching | Apr 2013 | No newer sharp photo |
@@ -118,25 +125,27 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 114 ma
 | Physical Education East | matching | undated, blurry | Bulldog Hall: north porch, south and east sides compared, west side behind trees |
 | Psychology Building | matching | undated, blurry | Stair towers |
 | Ross-Blakley Hall | matching | Apr 2013 | No newer sharp photo |
-| Schwada Classroom Office Building | needs work | undated, blurry | Brick colour corrected, no sharp photo of any side |
+| Schwada Classroom Office Building | surveyed | ASU tour, Commons and 3DEP | Roof height and brick colour checked. Side openings not confirmed |
+| Schwada Outdoor Room | surveyed | ASU News 2020, Jun 2025 aerial | Roof panels and heights checked. Desk, chair and fan positions inferred |
 | Sun Devil Campus Stores - Tempe Campus | matching | Apr 2025 | East side |
 | Sun Devil Fitness Complex | matching | Apr 2013, aerial Jun 2025 | West and south fronts |
-| The Crêpe Club | to check |  |  |
+| The Crêpe Club | surveyed | See model references | Tyler Mall Cantina model. Individual faces not confirmed |
+| Thermal Energy Storage | surveyed | Map and survey | Thermal Energy Storage model. Individual faces not confirmed |
 | University Lutheran Church | to check |  |  |
-| Villas @ Vista Del Sol | to check |  |  |
+| Villas @ Vista Del Sol | surveyed | Map and survey | Villas @ Vista Del Sol model. Individual faces not confirmed |
 | Wexler Hall | matching | Mar 2017 | North side |
 
 ## 4 Science and engineering, east of Palm Walk
 
-| Building | State | Newest street photo | Left or not confirmed |
+| Building | State | Reference | Scope and outstanding checks |
 | --- | --- | --- | --- |
-| 777 Tower at Novus | needs work | undated, blurry | North side compared; other sides follow it |
+| 777 Tower at Novus | surveyed | Novus and 3DEP | North entrance, upper window rows and roof equipment checked. Rear openings not confirmed |
 | Arizona National Guard Recruiting | to check |  |  |
 | Bindaas Indian Street Food Cafe | to check |  |  |
-| Blanco | to check |  |  |
+| Blanco | surveyed | Novus Place and Dig Studio | Patio, roof and lawn. Post-survey heights inferred |
 | Chevron | to check |  |  |
 | Den Mart | to check |  |  |
-| Flower Child | to check |  |  |
+| Flower Child | surveyed | Novus Place and Dig Studio | Patio, roof and lawn. Post-survey heights inferred |
 | Goldwater Center | matching | Mar 2017 and Apr 2025 | West side |
 | Houston TX Hot Chicken | to check |  |  |
 | Interdisciplinary Science and Technology Building (ISTB) 2 | matching | Oct 2025 | West end assumed to mirror the east |
@@ -147,171 +156,194 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 114 ma
 | Novus Parking Structure | matching | undated, blurry | University Drive side |
 | Palo Verde East | matching | Apr 2013 | North side |
 | Performing & Media Arts | matching | Nov 2025 | Only the west side seen |
-| Physical Science B Wing | to check |  |  |
+| Physical Science B Wing | surveyed | See model references | Bateman Physical Sciences model. Individual faces not confirmed |
 | Physical Science C Wing | matching | Mar 2017 | White plant boxes placed from the air |
 | Physical Science D Wing | matching | Mar 2017 | White plant boxes placed from the air |
 | Physical Science E Wing | matching | Mar 2017 | White plant boxes placed from the air |
 | Physical Science F Wing | matching | Apr 2025 |  |
-| Physical Science G Wing | to check |  |  |
+| Physical Science G Wing | surveyed | See model references | Bateman Physical Sciences model. Individual faces not confirmed |
 | Physical Science H Wing | matching | undated, blurry | University Drive side and east end |
+| Physical Sciences C Outdoor Room | surveyed | ASU News 2020, Jun 2025 aerial | Roof panels and heights checked. Desk, chair and fan positions inferred |
 | Psychology North | matching | Mar 2017 | North stair placed from the air |
-| Raising Cane's | to check |  |  |
+| Raising Cane's | matching | undated, from a distance | University Drive side |
 | San Pablo Hall | needs work | undated, blurry | No sharp photo |
 | San Pablo Residence Hall | matching | Apr 2013 | North and west sides |
-| The Bodhi | to check |  |  |
+| The Bodhi | surveyed | See model references | Manzy Cafe model. Individual faces not confirmed |
 | The Piedmont | needs work | undated, blurry | South-west corner compared; other sides follow it |
 | Tooker House C | matching | undated, blurry | East end; south front from published photos only |
 | Tooker House Dining | matching | Apr 2025 | East side only |
+| Tooker House Service Block | surveyed | Jun 2025 aerial | Separate north block checked. Roller doors and glazing not confirmed |
 | University Center A | matching | Mar 2018 | Only the west side seen |
 | University Center B | matching | Jul 2018 | North side hidden by solar roofs |
 | University Center C | matching | Jul 2018 | North side hidden by solar roofs |
-| Urban Systems Engineering | needs work | undated, blurry | Only a corner seen, camera spot uncertain |
+| Urban Systems Engineering | surveyed | ASU tour and 3DEP | Entrance awning, 651 address and brick fins checked. Rear walls not confirmed |
 | Vero | needs work | undated, blurry | Seen from a distance only |
 | Walton Center for Planetary Health | matching | Oct and Nov 2025 | Railway side not seen from the street |
 | Wexler Hall | matching | Mar 2017 | North side |
 
 ## 5 Stadium district and Tooker
 
-| Building | State | Newest street photo | Left or not confirmed |
+| Building | State | Reference | Scope and outstanding checks |
 | --- | --- | --- | --- |
-| ALBER | to check |  |  |
-| ASU FM MATERIALS AND EQUIPMENT YARD | to check |  |  |
+| ALBER | matching | ASU Athletics, Jun 2025 aerial | Farrington stands, dugouts, press box, solar roof and playing field. Rear walls not confirmed |
+| ASU FM MATERIALS AND EQUIPMENT YARD | surveyed | Map and survey | FM Materials and Equipment Yard model. Individual faces not confirmed |
 | Aloft Tempe | matching | undated, blurry | Seen from the south only |
 | Aura Watermark | matching | undated, blurry | North street side; lake side not seen |
-| BBTS | to check |  |  |
+| BBTS | surveyed | Map and survey | Band storage and restrooms model. Individual faces not confirmed |
+| Bro Softball Hitting Facility | surveyed | See model references | Farrington Softball Stadium model. Individual faces not confirmed |
 | Desert Financial Arena | matching | Apr 2025 east, Apr 2013 south | South steps and planter walls missing |
-| Golf Performance Center | to check |  |  |
 | Holiday Inn Express & Suites Phoenix-Tempe | to check |  |  |
 | Hundred Mile Brewing Company | to check |  |  |
 | In-N-Out Burger | to check |  |  |
+| Locker Annex | surveyed | See model references | Packard Stadium and batting tunnels model. Individual faces not confirmed |
 | Macayo's Mexican Food | to check |  |  |
 | Marina Heights Building #3 | needs work | undated, blurry | Same system as its neighbours, own sides only partly seen |
 | Marina Heights Building #4 | matching | undated, blurry | Street side |
 | Marina Heights Building #5 | needs work | undated, blurry | Same system as its neighbours, own sides only partly seen |
 | Mira Tempe | needs work | undated, blurry | Rural Road side compared; other sides follow it |
-| Mountain America Stadium | to check |  |  |
+| Mountain America Stadium | surveyed | Map and survey | Mountain America Stadium model. Individual faces not confirmed |
 | Mullett Arena | matching | Oct 2022 | Only the south side seen in a photo |
 | Norte Town Lake Apartments | matching | undated, blurry | Scottsdale Road side |
-| North Italia | to check |  |  |
-| North Locker | needs work | aerial Jun 2025 | No street photo shows it |
+| North Italia | surveyed | Novus Place and Dig Studio | Patio, roof and lawn. Post-survey heights inferred |
+| North Locker | surveyed | Jun 2025 aerial and 3DEP | Roof and pale canopy checked. Doors not confirmed |
 | North Shore | to check |  |  |
 | Packard South Parking Structure | matching | Mar 2018 | South side |
-| RPF | to check |  |  |
+| Packard Stadium Shed | surveyed | Jun 2025 aerial | Small shed beside the ballpark. Openings not confirmed |
+| Packard Stadium | surveyed | Jun 2025 aerial and 3DEP | Retained seating and cleared field. Current site changes not confirmed |
+| Packard clubhouse | surveyed | See model references | Packard Stadium and batting tunnels model. Individual faces not confirmed |
+| RPF | surveyed | ASU Athletics, Jun 2025 aerial | Robson player facility beside the eight courts. West doorway inferred |
+| Recreation Storage Building | surveyed | See model references | Recreation field facilities model. Individual faces not confirmed |
+| Recreation and Sports Fields Restroom | surveyed | See model references | Recreation field facilities model. Individual faces not confirmed |
+| South Storage | surveyed | See model references | Hobbs House and South Storage model. Individual faces not confirmed |
 | Starbucks | to check |  |  |
-| Sun Devil Sports Performance | needs work | aerial Jun 2025 | Walls hidden behind hedges |
+| Student Athlete Facility | surveyed | Map and survey | Student Athlete Facility model. Individual faces not confirmed |
+| Sun Angel Stadium | surveyed | Jun 2025 aerial and 3DEP | Grandstand and track. Aisles and rail spacing inferred |
+| Sun Devil Sports Performance | surveyed | ASU Athletics, Jun 2025 aerial and 3DEP | Roof profile checked. Ground floor behind hedges not confirmed |
 | Ten01 | matching | undated, blurry | West side; lake side not seen |
 | The Watermark Tempe | matching | undated, blurry | South and east sides |
 | U-Haul | to check |  |  |
 | Vela Apartments Parking | to check |  |  |
 | Verde Dickey Dome | matching | Nov 2025 |  |
 | Weatherup Center | matching | undated, builder | Only the south side seen in a photo |
-| Women's Gymnastics Training Facility | matching | Feb 2019 | East and north sides |
-| Wrestling Training Facility | matching | Feb 2019 | East and north sides |
+| Women's Gymnastics Training Facility | matching | Feb 2019 and 3DEP | East and north sides, roof ridge and eaves. Rear openings not confirmed |
+| Wrestling Training Facility | matching | Feb 2019 and 3DEP | East and north sides, roof ridge and eaves. Rear openings not confirmed |
 
 ## 6 W. P. Carey, Memorial Union and Hayden Library
 
-| Building | State | Newest street photo | Left or not confirmed |
+| Building | State | Reference | Scope and outstanding checks |
 | --- | --- | --- | --- |
-| AJ Matthews Center | to check |  |  |
-| ASU Police Department | to check |  |  |
-| Apache Parking Structure | to check |  |  |
+| AJ Matthews Center | surveyed | See model references | Matthews Center model. Individual faces not confirmed |
+| ASU Police Department | surveyed | See model references | ASU Police Department model. Individual faces not confirmed |
+| Apache Parking Structure | surveyed | See model references | Apache garage model. Individual faces not confirmed |
+| Best Hall A | surveyed | ASU tour and Jun 2025 aerial | Plan and long elevation checked. Door positions not confirmed |
+| Best Hall B | surveyed | See model references | Best Hall model. Individual faces not confirmed |
+| Best Hall C | surveyed | See model references | Best Hall model. Individual faces not confirmed |
 | Business Administration C Wing | matching | undated, blurry | Rooftop details |
 | Business Administration | matching | undated, blurry | Hedge island and gate house west of the stairs |
-| Central Plant | to check |  |  |
+| Central Plant | surveyed | See model references | Central Plant model. Individual faces not confirmed |
 | Community Christian Church | to check |  |  |
-| Danforth Chapel | to check |  |  |
-| Discovery Hall | to check |  |  |
-| Dixie Gammage Hall | to check |  |  |
-| Graduate by Hilton Tempe | to check |  |  |
-| Hayden Library | to check |  |  |
-| Interdisciplinary A Wing | to check |  |  |
-| Interdisciplinary B Wing | to check |  |  |
-| Life Sciences B-Wing | to check |  |  |
-| Life Sciences C-Wing | to check |  |  |
-| Life Sciences Center | to check |  |  |
-| Life Sciences D-Wing | to check |  |  |
-| Life Sciences E-Wing | to check |  |  |
-| Matthews Hall | to check |  |  |
-| McClintock Hall | to check |  |  |
+| Danforth Chapel | surveyed | See model references | Danforth Chapel model. Individual faces not confirmed |
+| Discovery Hall | matching | ASU tour, undated | Round entrance and terrace checked. Rear openings unconfirmed |
+| Dixie Gammage Hall | matching | ASU tour, undated | Rear windows unconfirmed |
+| Graduate by Hilton Tempe | surveyed | See model references | Graduate by Hilton Tempe model. Individual faces not confirmed |
+| Hayden Hall East | surveyed | See model references | Hayden Hall model. Individual faces not confirmed |
+| Hayden Hall West | surveyed | See model references | Hayden Hall model. Individual faces not confirmed |
+| Hayden Hall | surveyed | See model references | Hayden Hall model. Individual faces not confirmed |
+| Hayden Library | matching | published photos | West court and terraces checked. Underground rooms outside the survey |
+| Interdisciplinary A Outdoor Room | surveyed | ASU News 2020, Jun 2025 aerial | Roof panels and heights checked. Desk, chair and fan positions inferred |
+| Interdisciplinary A Wing | surveyed | See model references | Interdisciplinary A model. Individual faces not confirmed |
+| Interdisciplinary B Wing | surveyed | See model references | Interdisciplinary B model. Individual faces not confirmed |
+| Irish Hall A | surveyed | See model references | Irish Hall model. Individual faces not confirmed |
+| Irish Hall B | surveyed | See model references | Irish Hall model. Individual faces not confirmed |
+| Irish Hall C | surveyed | See model references | Irish Hall model. Individual faces not confirmed |
+| Life Sciences B-Wing | surveyed | 3DEP | Brick block and links compared with the survey. Individual windows not confirmed |
+| Life Sciences C-Wing | matching | ASU tour, undated | North and south approaches checked. Side glazing inferred |
+| Life Sciences Center | surveyed | See model references | Life Sciences model. Individual faces not confirmed |
+| Life Sciences D-Wing | surveyed | See model references | Life Sciences model. Individual faces not confirmed |
+| Life Sciences E-Wing | surveyed | ASU News, published photos and 3DEP | Greenhouse and roof equipment adjusted. Individual window counts on both long fronts not confirmed |
+| Matthews Hall | surveyed | See model references | Matthews Hall model. Individual faces not confirmed |
+| McClintock Hall | surveyed | See model references | McClintock Hall model. Individual faces not confirmed |
 | McCord Hall | matching | Mar 2017, aerial Jun 2025 | Exact place of each window; court side |
-| Memorial Union | to check |  |  |
-| Moeur Building | to check |  |  |
-| Murdock Lecture Hall | needs work | aerial Jun 2025 | Decks corrected, new picture not checked yet |
-| Old Main | to check |  |  |
-| Physical Education West | to check |  |  |
-| Piper Writers House | to check |  |  |
-| Sch. Human Ev. Soc. Chg | to check |  |  |
-| Social Sciences | to check |  |  |
-| Student Pavilion | to check |  |  |
-| Student Services Building | to check |  |  |
-| West Hall | to check |  |  |
+| Memorial Union | surveyed | See model references | Memorial Union model. Individual faces not confirmed |
+| Moeur Building | surveyed | See model references | Moeur Building model. Individual faces not confirmed |
+| Murdock Lecture Hall | surveyed | Jun 2025 aerial and 3DEP | Decks compared with the survey. Street-level details not confirmed |
+| Physical Education West | surveyed | See model references | Sun Devil Hall model. Individual faces not confirmed |
+| Piper Writers House | surveyed | See model references | Piper Writers House model. Individual faces not confirmed |
+| Sch. Human Ev. Soc. Chg | matching | ASU tour, undated | Portico, stairs and court checked. Rear openings unconfirmed |
+| Social Sciences | matching | ASU tour, undated | Brick, screens and terrace checked. Inner courtyard partly inferred |
+| Student Pavilion | matching | ASU tour, Jun 2025 aerial | Glazed entry, canopy and roof equipment checked. Small rooftop details inferred |
+| Student Services Building | matching | ASU tour, undated | East lobby, terrace and north loggia checked. West service bays inferred |
+| West Hall | matching | ASU tour, undated | Rear windows unconfirmed |
 | Wilson Hall | matching | architect and ASU photos, 2024 or later | Brick block under the west wing |
 
 ## 7 Old Main, Palm Walk north and engineering west
 
-| Building | State | Newest street photo | Left or not confirmed |
+| Building | State | Reference | Scope and outstanding checks |
 | --- | --- | --- | --- |
-| All Saints Catholic Newman Center | to check |  |  |
-| Atmosphere Tempe | to check |  |  |
-| Center for Family Studies | to check |  |  |
+| All Saints Catholic Newman Center | surveyed | See model references | All Saints Catholic Newman Center model. Individual faces not confirmed |
+| Atmosphere Tempe | surveyed | See model references | Student high-rises model. Individual faces not confirmed |
+| Center for Family Studies | surveyed | See model references | Center for Family Studies model. Individual faces not confirmed |
 | City of Tempe Transportation Center | to check |  |  |
-| College Ave. Market | to check |  |  |
-| College Avenue Commons | to check |  |  |
-| Cowden Family Resources | to check |  |  |
-| Durham Hall | to check |  |  |
-| First United Methodist | to check |  |  |
-| Fulton Center Parking Structure | needs work | aerial Jun 2025 | Walls and roof edge corrected, new picture not checked yet |
-| Fulton Center | needs work | aerial Jun 2025 | Walls and roof edge corrected, new picture not checked yet |
-| Harrington-Birchett House | to check |  |  |
-| Interdisciplinary Science and Technology Building (ISTB) 10 | to check |  |  |
-| Lyceum Theatre | to check |  |  |
-| Mary College | to check |  |  |
-| Mona Plummer Aquatic Center | to check |  |  |
+| College Ave. Market | surveyed | See model references | College Avenue Market Place model. Individual faces not confirmed |
+| College Avenue Commons | surveyed | ASU virtual tour and architect | Now Paul C. Helmick Center. North glazing and entry checked |
+| Cowden Family Resources | surveyed | See model references | Cowden Family Resources model. Individual faces not confirmed |
+| Durham Hall | matching | ASU News 2022, architect and aerial | Roof heights, exposed screens and stair towers checked. Hidden sides inferred |
+| First United Methodist | surveyed | See model references | First United Methodist model. Individual faces not confirmed |
+| Fulton Center Parking Structure | surveyed | Jun 2025 aerial and 3DEP | Solar rows run north to south. Exact structural connections not confirmed |
+| Fulton Center | surveyed | Jun 2025 aerial and 3DEP | Walls and roof edge checked. Ground-level glazing not confirmed |
+| Harrington-Birchett House | surveyed | See model references | Harrington-Birchett House and West Garage model. Individual faces not confirmed |
+| Interdisciplinary Science and Technology Building (ISTB) 10 | surveyed | Commons 2009 and 3DEP | Wrigley Hall. Upper storey and roof height checked. Current window details not confirmed |
+| Lyceum Theatre | surveyed | See model references | Lyceum Theatre model. Individual faces not confirmed |
+| Mary College | surveyed | See model references | Old St. Mary's Church model. Individual faces not confirmed |
+| Mona Plummer Aquatic Center | surveyed | See model references | Mona Plummer Aquatic Center model. Individual faces not confirmed |
+| Old Main | matching | published photos | North entrance, stairs and fountain checked. Rear service details inferred |
 | Palo Verde West | matching | Apr 2013 | North side |
-| Postino Annex | to check |  |  |
+| Postino Annex | surveyed | See model references | The Annex model. Individual faces not confirmed |
 | Stadium Parking Structure | matching | Apr 2013 |  |
-| Student Health Services Building | to check |  |  |
+| Student Health Services Building | surveyed | See model references | Student Health Services model. Individual faces not confirmed |
 | Studios 5c | to check |  |  |
-| Tattooed Planet | to check |  |  |
-| The Chuckbox | to check |  |  |
+| Tattooed Planet | surveyed | See model references | Forest Avenue shops model. Individual faces not confirmed |
+| The Chuckbox | surveyed | Tempe History Museum, 3DEP | Timber walls and double slopes. Shop lettering adapted for the game |
 | Tooker House A | matching | Feb 2019 | South front from published photos only |
 | Tooker House B | matching | Feb 2019, and undated | North side and east end; south front from published photos only |
-| University Club | to check |  |  |
-| University House Tempe | to check |  |  |
-| University Towers Parking Structure | to check |  |  |
-| University Towers | to check |  |  |
+| University Club | surveyed | See model references | University Club model. Individual faces not confirmed |
+| University House Tempe | surveyed | See model references | Student high-rises model. Individual faces not confirmed |
+| University Towers Parking Structure | surveyed | See model references | Campus garages model. Individual faces not confirmed |
+| University Towers | surveyed | See model references | University Towers model. Individual faces not confirmed |
 
 ## 8 Gammage, music and arts
 
-| Building | State | Newest street photo | Left or not confirmed |
+| Building | State | Reference | Scope and outstanding checks |
 | --- | --- | --- | --- |
-| 10th St. Parking Structure | to check |  |  |
-| Art Building | to check |  |  |
-| Education Lecture Hall | to check |  |  |
-| Grady Gammage Memorial Auditorium | to check |  |  |
-| H B Farmer Education Building | to check |  |  |
-| Ira D . Payne Educational Hall | to check |  |  |
-| Lattie F. Coor Hall | to check |  |  |
-| Mill Avenue Parking Structure | to check |  |  |
-| Mill Avenue Student Housing (MASH) | to check |  |  |
-| Music Building | to check |  |  |
-| Neeb Hall | to check |  |  |
-| Nelson Fine Arts Center | to check |  |  |
-| Stauffer Communication Arts | to check |  |  |
+| 10th St. Parking Structure | surveyed | See model references | Campus garages model. Individual faces not confirmed |
+| Art Building | surveyed | See model references | Art Building model. Individual faces not confirmed |
+| Coor Hall | surveyed | See model references | Coor Hall model. Individual faces not confirmed |
+| Education Lecture Hall | matching | ASU tour, undated | Front steps and arcade checked. Rear openings unconfirmed |
+| Grady Gammage Memorial Auditorium | surveyed | Map and survey | Grady Gammage Memorial Auditorium model. Individual faces not confirmed |
+| H B Farmer Education Building | surveyed | See model references | Farmer Education Building model. Individual faces not confirmed |
+| Ira D . Payne Educational Hall | surveyed | See model references | Payne Hall model. Individual faces not confirmed |
+| Lattie F. Coor Hall | surveyed | See model references | Coor Hall model. Individual faces not confirmed |
+| Mill Avenue Parking Structure | surveyed | DFDG and Jun 2025 aerial | South driveway and screened parking bays. Exact opening widths not confirmed |
+| Mill Avenue Student Housing (MASH) | surveyed | ASU tour, SCB and Jun 2025 aerial | Residential wings and east portal. Courtyard depth and door positions are approximate |
+| Music Building | surveyed | See model references | Music Building model. Individual faces not confirmed |
+| Neeb Hall | surveyed | See model references | Neeb Hall model. Individual faces not confirmed |
+| Nelson Fine Arts Center | surveyed | ASU tour, Commons and 3DEP | Museum stair, gates, playhouse arcade and theatre roof checked. Rear openings not confirmed |
+| Stauffer Communication Arts | surveyed | ASU tour, Commons and 3DEP | A and B entrances, east columns, fluted walls, mast and roof checked. Far sides not confirmed |
 | Subway | to check |  |  |
-| University Gateway Building | to check |  |  |
+| Tempe District Utility Plant | surveyed | ASU Facilities, Jun 2025 aerial | Separate plant with two glazed floors. Post-survey height and mechanical details inferred |
+| University Gateway Building | surveyed | ASU and DFDG | Mill Avenue entrance and canopy. Details on the garage side not confirmed |
 
 ## 9 Mill Avenue and downtown
 
-| Building | State | Newest street photo | Left or not confirmed |
+| Building | State | Reference | Scope and outstanding checks |
 | --- | --- | --- | --- |
 | AC Hotel | matching | undated, blurry | Street sides |
 | AMC Centerpoint 11 | to check |  |  |
-| Aiden Tempe | to check |  |  |
+| Aiden Tempe | needs work | undated, blurry | Newer than the laser survey, height by eye |
 | Arizona Distilling Co. | to check |  |  |
-| Art Warehouse | to check |  |  |
+| Art Warehouse | surveyed | See model references | Art Warehouse model. Individual faces not confirmed |
 | Brakes Plus | to check |  |  |
-| Brickyard Artisan Courtyard | matching | Nov 2025 | Two rear buildings still to compare |
+| Brickyard Artisan Courtyard | surveyed | ASU virtual tour, 3DEP | Curved balcony and Myrtle Avenue ramp. Rear details not confirmed |
 | Brickyard Engineering | matching | Nov 2025 | Two rear buildings still to compare |
 | Bridgeview at Hayden Ferry Lakeside | needs work | undated, blurry | Street tower compared; lake side not seen |
 | CVS Pharmacy | to check |  |  |
@@ -320,17 +352,17 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 114 ma
 | Canopy | matching | undated, blurry | University Drive side |
 | Centerpoint | to check |  |  |
 | Chase | to check |  |  |
-| Chick-fil-A | to check |  |  |
+| Chick-fil-A | needs work | undated, from a distance | University Drive side |
 | Chili's | to check |  |  |
 | Chipotle | to check |  |  |
 | Circle K | to check |  |  |
-| College of Design North | to check |  |  |
-| College of Design South | to check |  |  |
+| College of Design North | surveyed | See model references | College of Design model. Individual faces not confirmed |
+| College of Design South | surveyed | See model references | College of Design model. Individual faces not confirmed |
 | Cox James Architects | to check |  |  |
-| Culinary Dropout | to check |  |  |
+| Culinary Dropout | needs work | June 2025 aerial, blurry street photo | White metal sheds; street front not seen up close |
 | Edgewater at Hayden Ferry Lakeside | needs work | undated, blurry | Same style as its neighbour, own walls not seen |
 | Emerson Mill Avenue | matching | undated, blurry | Maple Avenue side |
-| Encore On Farmer | to check |  |  |
+| Encore On Farmer | matching | undated, blurry | Farmer Avenue side |
 | First Watch | to check |  |  |
 | Former First Congregational Church Tempe | to check |  |  |
 | Gadzooks Enchiladas and Soup | to check |  |  |
@@ -338,10 +370,10 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 114 ma
 | Hayden Ferry Lakeside Parking Garage | to check |  |  |
 | Hayden Flour Mill | matching | published photos | Mill Avenue side |
 | Hayden Silos | matching | published photos | Mill Avenue side |
-| Hayden Square Condominiums | to check |  |  |
+| Hayden Square Condominiums | surveyed | See model references | Hayden Square model. Individual faces not confirmed |
 | Islamic Community Center | to check |  |  |
-| Jack in the Box | to check |  |  |
-| Laymoon Cafe | to check |  |  |
+| Jack in the Box | matching | undated, blurry | Mill Avenue side |
+| Laymoon Cafe | surveyed | See model references | Forest Avenue café model. Individual faces not confirmed |
 | Little Szechuan | to check |  |  |
 | Marina Heights Building #1 | needs work | undated, blurry | Same system as its neighbours, own sides only partly seen |
 | Marina Heights Building #2 | matching | undated, blurry | Street side |
@@ -349,15 +381,16 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 114 ma
 | Mirabella at ASU | matching | undated, blurry | University Drive side and west end; south end from published photos |
 | Mrs Rita's Spiritual Awakening Center | to check |  |  |
 | Omni Tempe Hotel at ASU | matching | undated, blurry | All four sides compared; heights from photos, newer than the laser survey |
-| Orchidhouse | needs work | undated, at night | South side only |
+| Orchidhouse | surveyed | ASU tour, NAIP and 3DEP | Main roof and entrance revised. Upper terraces, all sides and window counts still need photos |
 | Oregano's | to check |  |  |
 | Perfect Pear Bistro | to check |  |  |
 | Pita Jungle | to check |  |  |
 | Residence Inn Tempe Downtown | needs work | undated, blurry | 5th Street corner compared; garage walls not seen |
-| Residences on Farmer | to check |  |  |
+| Residences on Farmer | needs work | undated, blurry | North end of the front only |
 | Skywater at Town Lake | matching | undated, blurry | 1st Street end |
 | Snakes & Lattes | to check |  |  |
-| Sonesta Select Tempe Downtown | to check |  |  |
+| Sonesta Select Tempe Downtown | matching | undated, blurry | Ash Avenue side and roof |
+| Stadium Ice Production | surveyed | Map and survey | Stadium Ice Production model. Individual faces not confirmed |
 | T-Mobile | to check |  |  |
 | TCR Photo Imaging Center | to check |  |  |
 | Tempe Camera Repair Inc | to check |  |  |
@@ -365,15 +398,15 @@ compared with the public-domain aerial photo of June 2025. 330 buildings: 114 ma
 | Tempe Community Council | to check |  |  |
 | Tempe Fire Station 6 | to check |  |  |
 | Tempe Mission Palms | matching | Jan 2021 | Only the 5th Street side seen; other sides from the aerial |
-| Tempe Police Department | to check |  |  |
-| Tempe Towne Centre | to check |  |  |
+| Tempe Police Department | needs work | undated, blurry | 5th Street side only |
+| Tempe Towne Centre | matching | undated, blurry | University Drive side; may be an older photo |
 | The Lodge Sasquatch Kitchen | to check |  |  |
 | The Silver Fox Gallery Tempe | to check |  |  |
 | The Westin Tempe | needs work | undated, blurry | West end and south side compared; north and east sides not seen |
 | US Airways | matching | undated, blurry | All but the west side; low annex heights by eye |
 | Union Tempe North Tower | matching | undated, blurry | Seen from Forest Avenue |
 | Union Tempe South Tower | matching | undated, blurry | Forest Avenue side; other sides from older photos |
-| United States Post Office | to check |  |  |
-| University Inn | to check |  |  |
-| West 6 Apartments | to check |  |  |
-| ōLiv Tempe | to check |  |  |
+| United States Post Office | surveyed | See model references | Tempe Hardware, Goodwin and corner shop model. Individual faces not confirmed |
+| University Inn | matching | undated, blurry | Mill Avenue side |
+| West 6 Apartments | needs work | undated, from a distance | Glass and white bands read from one far photo |
+| ōLiv Tempe | surveyed | See model references | Student high-rises model. Individual faces not confirmed |

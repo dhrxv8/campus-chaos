@@ -17,7 +17,6 @@ const styles = {
   483744071: { brick: 1, wall: 0xe9d3c0, trim: 0xe4d6b8, up: 'pair', top: 'step' },
   1318590845: { brick: 0, wall: 0xc98f67, trim: 0x59352c, up: 'pair', top: 'step' },
   1318590846: { brick: 0, wall: 0xd9b98c, trim: 0x2f6262, up: 'pair', top: 'band' },
-  256984971: { brick: 0, wall: 0xe6dac5, trim: 0x8c2f2a, up: 'pair', top: 'band' },
   490800918: { brick: 0, wall: 0xe9e6df, trim: 0xb9b6ae, up: 'glass', top: 'band' },
   // The scan caught a construction crane here and read it as an 85 metre roof.
   1019787158: { brick: 0, wall: 0xd7c3a2, trim: 0x7a5a48, up: 'pair', top: 'band', h: 4.7 },

@@ -11,10 +11,13 @@ const older = [
   ['Hayden Library', 'matched', c + 'Charles_Trumbull_Hayden_Library'], ['Gammage', 'matched', c + 'Gammage_Memorial_Auditorium'], ['Football stadium bowl', 'matched', c + 'Sun_Devil_Stadium'], ['Arena', 'matched', c + 'Desert_Financial_Arena'], ['Tempe City Hall', 'matched'], ['University Drive footbridges', 'matched'],
 ]
 const rows = [...older.map(([n, m, r]) => ({ n, m, r: r ? [r] : [] })), ...buildings.map((b) => ({ n: b.name, m: b.match === 'photo' ? 'matched' : b.match, r: b.refs || [] }))]
-const part = (m) => rows.filter((r) => r.m === m).sort((a, b) => a.n.localeCompare(b.n)).map((r) => `- ${r.n}${r.r.length ? ' (' + r.r.map((u, i) => `[ref ${i + 1}](${encodeURI(decodeURI(u)).replaceAll('(', '%28').replaceAll(')', '%29')})`).join(', ') + ')' : ''}`).join('\n')
+const reference = (u, i) => /^https?:\/\//.test(u) ? `[ref ${i + 1}](${encodeURI(decodeURI(u)).replaceAll('(', '%28').replaceAll(')', '%29')})` : u
+const part = (m) => rows.filter((r) => r.m === m).sort((a, b) => a.n.localeCompare(b.n)).map((r) => `- ${r.n}${r.r.length ? ' (' + r.r.map(reference).join(', ') + ')' : ''}`).join('\n')
 writeFileSync('docs/BUILDINGS.md', `# How close each building is
 
-Outlines come from OpenStreetMap and roof heights from USGS lidar, except a few heights set by hand. Photos were only looked at, never used as textures.
+See the [ASU facility register](ASU-FACILITIES.md) for individual map entries, including shared models.
+The plans use OpenStreetMap and the June 2025 USDA NAIP aerial. Roof heights use USGS lidar where available.
+Buildings completed after the survey use estimates. Photos serve as visual references only.
 
 ## Matched
 The main sides were compared with photos. Sides that no photo shows are inferred.
@@ -27,6 +30,6 @@ Right place, outline and general look, but few photos were found, or some sides 
 ${part('approximate')}
 
 ## Generic
-Off-campus homes, shops and offices without an entry above have the real outline and height with a general wall style. Greek village names and shop signs are made up on purpose.
+Other homes, shops and offices use mapped outlines with general wall styles. Greek village names and some shop signs are fictional.
 `)
 console.log(rows.length, 'entries')

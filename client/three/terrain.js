@@ -3,12 +3,37 @@ import * as T from 'three'
 import {geo} from '../geo/tempe.js'
 import {drawDistrict} from '../geo/cartography.js'
 import {elevation,lawn,court} from '../geo/navigation.js'
+import {sites,rowAt,heightOn} from '../geo/levels.js'
 // The ground sheet has a point every two units, so it dips below the whole sunken court with room to
 // spare. The court model draws the real floor, walls and the paving around its edge.
 const sheet=(x,z)=>x>718.5&&x<737.5&&z>1150.5&&z<1171.5?lawn(x,z)-court.deep-1.2:elevation(x,z)
 import {texture} from './geometry.js'
-import {rng} from '../core/config.js'
 const size=64, steps=32
+// Under a terrace, a sunken court or steps the sheet is cut along their edges, and every piece lies at its own
+// height. The models draw the walls between the pieces and the treads, so the sheet dips below those.
+export function trim(geometry,x,z){
+ const near=sites.filter(({box:[a,b,c,d]})=>a<=x+size&&c>=x&&b<=z+size&&d>=z)
+ if(!near.length)return
+ const cell=size/steps,index=[...geometry.index.array],keep=[],pos=[],nor=[],uv=[]
+ for(let j=0;j<steps;j++)for(let i=0;i<steps;i++){
+  const X=x+i*cell,Z=z+j*cell,rows=near.flatMap(s=>s.rows).filter(r=>r[0]<=X+cell&&r[2]>=X&&r[1]<=Z+cell&&r[3]>=Z)
+  if(!rows.length){keep.push(...index.slice((j*steps+i)*6,(j*steps+i)*6+6));continue}
+  const cuts=(from,a,b)=>[...new Set([from,...rows.flatMap(r=>[r[a],r[b]]).filter(v=>v>from+1e-4&&v<from+cell-1e-4),from+cell])].sort((p,q)=>p-q)
+  const xs=cuts(X,0,2),zs=cuts(Z,1,3),h=[[X,Z],[X+cell,Z],[X,Z+cell],[X+cell,Z+cell]].map(([p,q])=>lawn(p,q))
+  // Uncovered ground keeps to the straight edges of its neighbours.
+  const natural=(p,q)=>{const s=(p-X)/cell,t=(q-Z)/cell;return (h[0]*(1-s)+h[1]*s)*(1-t)+(h[2]*(1-s)+h[3]*s)*t}
+  for(let m=1;m<zs.length;m++)for(let k=1;k<xs.length;k++){
+   const [a,b,c,d]=[xs[k-1],zs[m-1],xs[k],zs[m]],r=rowAt((a+c)/2,(b+d)/2),low=r&&(r[4]==='steps'||r[4]==='corner')?.2:0
+   const y=[[a,b],[a,d],[c,d],[c,b]].map(([p,q])=>[p,(r?heightOn(r,p,q,lawn):natural(p,q))-low-.018,q])
+   const u=(y[3][1]-y[0][1]+y[2][1]-y[1][1])/2/(c-a),v=(y[1][1]-y[0][1]+y[2][1]-y[3][1])/2/(d-b),l=Math.hypot(u,1,v)
+   for(const n of [0,1,2,0,2,3]){pos.push(y[n][0]-x-size/2,y[n][1],y[n][2]-z-size/2);nor.push(-u/l,1/l,-v/l);uv.push((y[n][0]-x)/size,1-(y[n][2]-z)/size)}
+  }
+ }
+ const count=geometry.attributes.position.count,join=(name,extra,n)=>geometry.setAttribute(name,new T.Float32BufferAttribute([...geometry.attributes[name].array,...extra],n))
+ geometry.setIndex(keep);geometry.computeVertexNormals()
+ join('position',pos,3);join('normal',nor,3);join('uv',uv,2)
+ geometry.setIndex([...keep,...Array.from({length:pos.length/3},(_,k)=>count+k)])
+}
 // Draw the most detailed paving close to the camera. Dispose tiles as the player travels.
 // One coarse sheet under the whole map, so far streets and lawns show beyond the detailed
 // tiles. It is cut away where detailed tiles are always loaded.
@@ -16,7 +41,7 @@ function distant(root){
  const w=geo.W,h=geo.H,map=texture(2048,2048,c=>{c.scale(2048/w,2048/h);drawDistrict(c,0,0,w,h)})
  map.anisotropy=8
  const g=new T.PlaneGeometry(w,h,150,158).rotateX(-Math.PI/2),a=g.attributes.position
- for(let k=0;k<a.count;k++)a.setY(k,elevation(w/2+a.getX(k),h/2+a.getZ(k))-.42)
+ for(let k=0;k<a.count;k++)a.setY(k,lawn(w/2+a.getX(k),h/2+a.getZ(k))-.42)
  g.computeVertexNormals()
  const centre={value:new T.Vector2()},m=new T.MeshStandardMaterial({map,roughness:.95})
  m.onBeforeCompile=s=>{
@@ -28,58 +53,69 @@ function distant(root){
  return (i,j)=>centre.value.set((i+.5)*size-w/2,(j+.5)*size-h/2)
 }
 export function terrain(root){
- const chunks=new Map(),far=distant(root)
+ const chunks = new Map(), far = distant(root)
+ const defaultDetail = [2048, 1024]
+ function tile(i, j, detail) {
+  const x = i * size, z = j * size
+  const map = texture(detail, detail, (c) => {
+   c.save()
+   c.scale(detail / size, detail / size)
+   c.translate(-x, -z)
+   drawDistrict(c, x, z, size, size)
+   c.restore()
+  })
+  map.anisotropy = detail >= 512 ? 8 : 4
+  return map
+ }
  function patch(i,j,detail){
   const x=i*size,z=j*size
-  const canvas=texture(detail,detail,c=>{
-   const r=rng(i+177*j)
-   c.save();c.scale(detail/size,detail/size);c.translate(-x,-z)
-   drawDistrict(c,x,z,size,size)
-   c.restore()
-   if(detail>=512){
-    for(let k=0;k<7000;k++){
-      c.fillStyle=k%2?'#fff1d417':'#54250c14';c.fillRect(r()*detail,r()*detail,r()*2+.6,r()*2+.6)
-    }
-   }
-  })
-  canvas.anisotropy=8
   const plane=new T.PlaneGeometry(size,size,steps,steps).rotateX(-Math.PI/2)
   const a=plane.attributes.position
   for(let k=0;k<a.count;k++)a.setY(k,sheet(x+size/2+a.getX(k),z+size/2+a.getZ(k))-.018)
-  plane.computeVertexNormals()
-  const ground=new T.Mesh(plane,paving(canvas))
+  plane.computeVertexNormals();trim(plane,x,z)
+  const ground=new T.Mesh(plane,paving(tile(i, j, detail)))
   ground.position.set(x+size/2,0,z+size/2);ground.receiveShadow=true;ground.name='USGS terrain'
   root.add(ground)
   return {ground,detail}
  }
  const drop=({ground})=>{ground.removeFromParent();ground.geometry.dispose();ground.material.map.dispose();ground.material.dispose()}
- let last='',pending=[]
- return function refresh(x,z){
-  const i=Math.floor(x/size),j=Math.floor(z/size)
-  const key=i+j*100
-  if(last===key){
-   const e=pending.shift()
-   if(e){const old=chunks.get(e[0]);chunks.set(e[0],patch(...e[1]));if(old)drop(old)}
+ let last, lastDetail, pending = []
+ return function refresh(x, z, detail = defaultDetail) {
+  const i = Math.floor(x / size), j = Math.floor(z / size), key = i + j * 100
+  if (last === key && lastDetail?.[0] === detail[0] && lastDetail[1] === detail[1]) {
+   const next = pending.shift()
+   if (next) {
+    const { id, a, b, pixels } = next
+    const chunk = chunks.get(id)
+    if (chunk) {
+     const old = chunk.ground.material.map
+     chunk.ground.material.map = tile(a, b, pixels)
+     chunk.detail = pixels
+     old.dispose()
+    } else chunks.set(id, patch(a, b, pixels))
+   }
    return
   }
-  last=key;far(i,j)
-  const want=new Map()
-  for(let a=i-3;a<=i+3;a++)for(let b=j-3;b<=j+3;b++){
-   if(a<0||b<0||a*size>geo.W||b*size>geo.H)continue
-   const d=Math.max(Math.abs(a-i),Math.abs(b-j))
-   want.set(a+b*100,[a,b,d===0?2048:d===1?1024:128])
+  last = key
+  lastDetail = detail
+  far(i, j)
+  // Fill the hole in the coarse ground immediately. Repaint at most one tile
+  // per frame after that, reusing its mesh and keeping a bounded texture budget.
+  const want = new Set()
+  pending = []
+  for (let a = i - 3; a <= i + 3; a++) for (let b = j - 3; b <= j + 3; b++) {
+   if (a < 0 || b < 0 || a * size > geo.W || b * size > geo.H) continue
+   const d = Math.max(Math.abs(a - i), Math.abs(b - j))
+   const id = a + b * 100, pixels = detail[d] ?? 128
+   want.add(id)
+   if (d <= 1 && !chunks.has(id)) chunks.set(id, patch(a, b, Math.min(pixels, 256)))
+   if (chunks.get(id)?.detail !== pixels) pending.push({ id, a, b, pixels, d })
   }
-  // Retain the higher resolution mesh when it moves one ring out.
-  for(const [k,c] of chunks)if(!want.has(k)){drop(c);chunks.delete(k)}
-  pending=[]
-  // Draw missing ground at once. Sharpen the coarser tiles one frame at a time, nearest first.
-  const first=!chunks.size
-  for(const [k,args] of [...want].sort((a,b)=>b[1][2]-a[1][2])){
-    const old=chunks.get(k)
-    if(old&&old.detail>=args[2])continue
-    if(!old&&(first||args[2]>128)&&args[2]>128)chunks.set(k,patch(args[0],args[1],args[2]))
-    else pending.push([k,args])
+  for (const [id, chunk] of chunks) if (!want.has(id)) {
+   drop(chunk)
+   chunks.delete(id)
   }
+  pending.sort((a, b) => a.d - b.d)
  }
 }
 

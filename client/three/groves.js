@@ -1,4 +1,3 @@
-import {fiber} from './surfaces.js'
 import * as T from 'three'
 import { group, cyl, rod, texture, bake } from './geometry.js'
 import { surface } from './materials.js'
@@ -33,6 +32,7 @@ export function palmLeaf() {
         c.stroke()
       }
   })
+  map.anisotropy = 8
   return new T.MeshStandardMaterial({
     map,
     side: T.DoubleSide,
@@ -123,7 +123,9 @@ export function trunk() {
       c.fillRect(r() * 512, r() * 512, r() * 2, r() * 6)
     }
   })
-  fiber(bark)
+  bark.map.repeat.set(2, 3)
+  bark.bumpMap = bark.map
+  bark.bumpScale = 0.032
   const g = new T.CylinderGeometry(0.186, 0.236, 1, 13, 19)
   const p = g.attributes.position
   for (let i = 0; i < p.count; i++) {

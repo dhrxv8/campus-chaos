@@ -1,9 +1,10 @@
-import { hedges } from '../geo/additions.js'
+import { hedges, vines } from '../geo/additions.js'
 import * as T from 'three'
 import { path, elevation, palmCourt, bikeStands, walkLamps } from '../geo/navigation.js'
 import { rng } from '../core/config.js'
 import { group, box, rod, mesh, bake, texture, unit, metal, maroon } from './geometry.js'
 import { vehicle } from './actors.js'
+import { groveInstances, leafSpray } from './groves.js'
 
 // Folded leaves, curved about the central rib, in normalized plant space.
 function rosette() {
@@ -84,6 +85,22 @@ function pennant() {
     c.fillRect(-128, 306, 256, 22)
   })
   return new T.MeshStandardMaterial({ map, side: T.FrontSide, roughness: 0.9 })
+}
+// Creepers hanging over walls and tall clipped hedges, made of the same leafy sprays as the trees.
+function creepers(root) {
+  const card = new T.PlaneGeometry(1, 1), leafy = leafSpray(), r = rng(417), core = new T.MeshStandardMaterial({ color: 0x33491f, roughness: 1 })
+  for (const [x0, z0, x1, z1, low, top] of vines) {
+    const along = x1 - x0 > z1 - z0, l = along ? x1 - x0 : z1 - z0, wide = along ? z1 - z0 : x1 - x0, hedge = wide > 1, y0 = low / 1.6, y1 = top / 1.6, list = [], turn = along ? 0 : Math.PI / 2
+    const put = (u, v, y, size, pitch = (r() - 0.5) * 0.7) => list.push([along ? x0 + u : x0 + v, y, along ? z0 + v : z0 + u, turn + (r() - 0.5) * 0.7, size, size, size, pitch, r() * 6.28])
+    if (hedge) {
+      mesh(root, new T.BoxGeometry(along ? l - 0.3 : wide - 0.4, y1 - y0 - 0.1, along ? wide - 0.4 : l - 0.3), core, (x0 + x1) / 2, (y0 + y1) / 2 - 0.05, (z0 + z1) / 2)
+      for (let u = 0.2; u < l; u += 0.34) { for (let y = y0 + 0.2; y < y1; y += 0.36) for (const v of [0.12, wide - 0.12]) put(u + (r() - 0.5) * 0.3, v, y + (r() - 0.5) * 0.2, 0.62 + r() * 0.2); for (let v = 0.2; v < wide; v += 0.36) put(u + (r() - 0.5) * 0.3, v, y1 - 0.02, 0.62 + r() * 0.16, Math.PI / 2 + (r() - 0.5) * 0.5) }
+    } else for (let u = 0.1; u < l; u += 0.075) {
+      const reach = (y1 - y0) * (0.3 + 0.7 * Math.abs(Math.sin(u * 1.1 + 0.6) * Math.cos(u * 0.43))), t = Math.pow(r(), 1.5)
+      put(u, wide * r(), y1 - t * reach, 0.5 + r() * 0.3 * (1 - t))
+    }
+    groveInstances(root, card, leafy, list)
+  }
 }
 export function courtyards(root) {
   const fine = [],
@@ -252,6 +269,7 @@ export function courtyards(root) {
       const { center, radius } = o.boundingSphere
       fine.push({ o, x: center.x, z: center.z, r: radius + (g === blades ? 16 : g === stone ? 18 : 36) })
     }
+  creepers(root)
   const details = group(root),
     banner = pennant(),
     cloth = new T.PlaneGeometry(0.5, 1.04)

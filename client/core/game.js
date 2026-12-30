@@ -15,6 +15,7 @@ import {
   missionAction,
   join,
   leave,
+  retry,
   eventAction,
   missionState,
 } from './missions.js'
@@ -22,8 +23,9 @@ import { crewAction, walkers } from './crew.js'
 import { freshList, glance, acted, listTick, listState } from './bucket.js'
 import { weatherTick, heatRate } from './weather.js'
 import { initPhone, openHandset, closeHandset, phoneAction, phoneTick, crewState, patrol } from './phone.js'
-import { initAura, aura, auraTick } from './aura.js'
+import { initAura, restoreAura, unbindAura, aura, auraAction, auraState, auraTick } from './aura.js'
 import { initArcade, matchAction, arcadeTick, arcadeState, leaveMatch } from './arcade.js'
+import { discardSummon, summon, summonState, summonTick, useSummon } from './summon.js'
 export const idle = () => ({ x: 0, y: 0, run: false })
 export class Game {
   constructor(send) {
@@ -38,6 +40,8 @@ export class Game {
     daily(this)
     initMissions(this)
     this.parked = garage()
+    this.summons = new Map()
+    this.summonSequence = 0
     initPhone(this)
     initArcade(this)
     initAura(this)
@@ -75,8 +79,8 @@ export class Game {
       vehicle: 0,
       score: 0,
       list: freshList(),
-      aura: 0,
     }
+    restoreAura(p)
     if (this.players.size) {
       const a = this.players.size * 2.4,
         r = 0.94 + this.players.size * 0.047
@@ -92,6 +96,8 @@ export class Game {
     leaveMatch(this, p)
     leave(this, p)
     drop(this, p)
+    discardSummon(this, p)
+    unbindAura(p)
     leaveRoom(this, p)
     this.players.delete(p.id)
     for (const q of this.players.values())
@@ -111,6 +117,8 @@ export class Game {
     if (a.t === 'match') return matchAction(this, p, a)
     // Seated or watching, only social actions pass. Everything else belongs to the campus.
     if (p.match && !['chat', 'emote', 'friend', 'scores', 'input'].includes(a.t)) return
+    if (a.t === 'aura') return auraAction(this, p, a)
+    if (a.t === 'summon') return summon(this, p, a)
     // Flat on the floor. Steering and talking still work, the rest waits.
     if(down(p,this.time)&&['jump','sit','use','action','emote'].includes(a.t))return
     if(a.t==='shove')return shove(this,p,typeof a.look==='number'?a.look:undefined)
@@ -126,7 +134,10 @@ export class Game {
       Object.assign(p,{x:seat.x,y:seat.y+side*.392,vx:0,vy:0,seated:seat.index,sitSide:side,following:null})
       return
     }
-    if(a.t==='use')p.seated=null
+    if(a.t==='use'){
+      p.seated=null
+      if(useSummon(this,p))return
+    }
     if (a.t === 'input')
       p.input = { x: clamp(+a.x || 0, -1, 1), y: clamp(+a.y || 0, -1, 1), run: !!a.run, up: clamp(+a.up || 0, -1, 1) }
     if (a.t !== 'input') community(this, p, a)
@@ -139,6 +150,7 @@ export class Game {
     if (a.t === 'start') start(this, p, a.i)
     if (a.t === 'joinTask') join(this, p, a.id)
     if (a.t === 'leaveTask') leave(this, p)
+    if (a.t === 'retryTask') retry(this, p)
     if (crewAction(this, p, a)) return
     if (a.t === 'use' && p.task?.i !== 5) interact(this, p)
     if (a.t === 'study') study(this, p, a)
@@ -157,6 +169,7 @@ export class Game {
   }
   tick(dt) {
     this.time += dt
+    summonTick(this)
     daily(this)
     this.hour = (7.2 + (this.time * 24) / DAY) % 24
     for (const p of this.players.values()) {
@@ -226,6 +239,7 @@ export class Game {
         alt: q.alt > 0 ? +q.alt.toFixed(2) : undefined, seat: q.seat,
         jumpAt:q.jumpAt,seated:q.seated,sitSide:q.sitSide,skin:q.skin,features:q.features,shoes:q.shoes,pack:q.pack,
         fellAt:q.fellAt,fellDir:q.fellDir,shoveAt:q.shoveAt,shoveDir:q.shoveDir,
+        summonRide:q.summonRide,scooterHeading:q.scooterHeading,scooterStep:q.scooterStep,
         x: +q.x.toFixed(2),
         y: +q.y.toFixed(2),
         vx: +q.vx.toFixed(1),
@@ -240,7 +254,8 @@ export class Game {
       publicActors?.set(q, actor)
       return actor
     }
-    const { blocks, input, hiddenPins, chase, rental, list, ...me } = p
+    const { blocks, input, hiddenPins, chase, rental, list, auraLog, scooterBlocked, ...me } = p
+    const summoned = summonState(this, p, near)
     return {
       t: 'state',
       me,
@@ -248,7 +263,8 @@ export class Game {
       ...missionState(this, p),
       crew: crewState(this, p),
       ...arcadeState(this, p),
-      parked: p.zone ? [] : this.parked.filter(near),
+      parked: p.zone ? [] : [...this.parked.filter(near), ...summoned.parked],
+      summons: summoned.summons,
       players: [...this.players.values()].filter((q) => p !== q && near(q) && visible(p, q)).map(pub),
       npcs: [
         ...npcsFor(this, p, near),
@@ -258,6 +274,7 @@ export class Game {
       time: this.time,
       hour: this.hour,
       bucket: listState(p),
+      auraProgress: auraState(this, p),
       weather: this.weather,
     }
   }

@@ -30,9 +30,12 @@ test('walk from the plaza to Hayden, study inside and exit on the steps', () => 
     for (let i = 0; i < n; i++) g.tick(0.05)
     g.action(p, { t: 'input', x: 0, y: 0 })
   }
+  // West along the plaza, into Orange Mall under its solar roof, then up the library's main steps.
   walk(0,1,126)
- walk(-1,0,2175)
- walk(0,-1,287)
+ walk(-1,0,1540)
+ walk(0,-1,101)
+ walk(-1,0,635)
+ walk(0,-1,186)
   g.action(p, { t: 'use' })
   assert.equal(p.zone, 'hayden')
   walk(0,-1,49)

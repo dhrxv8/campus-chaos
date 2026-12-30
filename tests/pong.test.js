@@ -320,7 +320,10 @@ test('pong: two players and a watcher see one match through the real hub, and a 
     threw[seat]++
     hub.message(cy, { t: 'match', op: 'act', type: 'throw', x: 0, p: 0.5 })
     assert.equal([...hub.rooms.values()][0].g.matches.get(code).play.stage, 'aim', 'a watcher cannot throw')
-    const a = solve(spot(seat, 2), team(seat), p.cups[1 - seat].find((c) => c[3])?.slice(0, 2) || [0, 0], false)
+    // Intentionally throw wide until the handover. Perfect shots can end
+    // a randomly seeded game before Bob has missed two consecutive turns.
+    const a = !away ? { x: .97, p: .05 } :
+      solve(spot(seat, 2), team(seat), p.cups[1 - seat].find((c) => c[3])?.slice(0, 2) || [0, 0], false)
     say(all[seat], 'act', { type: 'throw', x: a.x, p: a.p })
   }
   assert.ok(done, 'the match ends')

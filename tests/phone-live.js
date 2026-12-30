@@ -24,7 +24,7 @@ try {
     const page = await ctx.newPage()
     page.setDefaultTimeout(30000)
     page.on('pageerror', (e) => errors.push(name + ': ' + e.stack))
-    await page.goto(link)
+    await page.goto(link + (link.includes('?') ? '&' : '?') + 'muted')
     if (name === 'Alex') await page.locator('body.three').waitFor({ state: 'attached' })
     if (name === 'Alex') await page.click('#bypass')
     await page.locator('#nick').fill(name)

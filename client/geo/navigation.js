@@ -1,16 +1,20 @@
+import { studyBays } from './facility-plans.js'
 import './additions.js'
+import './landmark-plans.js'
 import {geo as g} from './tempe.js'
 import {obstacles} from './plazas.js'
+import {sites,rowAt,heightOn,walls,closed} from './levels.js'
 export const project=(lat,lon)=>({x:(lon-g.west)*g.dx,y:(g.north-lat)*g.dy})
 export const coordinates=({x,y})=>({lat:g.north-y/g.dy,lon:g.west+x/g.dx})
-const key=(x,y)=>Math.floor(x/16)+Math.floor(y/16)*256
+const cell = 16
+const key=(x,y)=>Math.floor(x/cell)+Math.floor(y/cell)*256
 const empty=[]
 export class Grid{
   cells=new Map()
   add(value,pts,pad=0){
     let l=Infinity,t=Infinity,r=-Infinity,b=-Infinity
     for(const [x,y] of pts){l=Math.min(l,x-pad);r=Math.max(r,x+pad);t=Math.min(t,y-pad);b=Math.max(b,y+pad)}
-    for(let j=Math.floor(t/16);j<=Math.floor(b/16);j++) for(let i=Math.floor(l/16);i<=Math.floor(r/16);i++){
+    for(let j=Math.floor(t/cell);j<=Math.floor(b/cell);j++) for(let i=Math.floor(l/cell);i<=Math.floor(r/cell);i++){
       const id=i+j*256
       if(!this.cells.has(id))this.cells.set(id,[])
       this.cells.get(id).push(value)
@@ -68,12 +72,36 @@ for(let i=0;i<g.triangles.length;i+=3){
 }
 export const trees=g.trees.map(([x,y,row],i)=>({x,y,row,type:.25+(i%5)*.07}))
 for(const t of trees)shade.add(t,[[t.x,t.y]],2)
-export const inShade=p=>shade.at(p.x,p.y).some(t=>(p.x-t.x)**2+(p.y-t.y)**2<3)
+for (const [l,t,r,b] of studyBays) shade.add({l,t,r,b},[[l,t],[r,b]])
+export const inShade=p=>shade.at(p.x,p.y).some(t=>t.l===undefined ? (p.x-t.x)**2+(p.y-t.y)**2<3 : p.x>=t.l&&p.x<=t.r&&p.y>=t.t&&p.y<=t.b)
 export const path=(x,y)=>nav.at(x,y).some(t=>contains(x,y,t))
 export function blocked({x,y}){
  if(x<.5||x>g.W-.5||y<.5||y>g.H-.5)return true
  for(const p of collision.at(x,y))if(contains(x,y,p))return true
  return false
+}
+// From an open point, a walk can enter a solid only by crossing a wall edge.
+// Compare the two segments on the coordinate axes and on both normals.
+// A small clearance accounts for the game moving along X before Y each tick.
+export function openWalk(a, b, margin = 0.04) {
+  if (b.x < .5 || b.x > g.W - .5 || b.y < .5 || b.y > g.H - .5) return false
+  const l = Math.min(a.x, b.x) - margin, r = Math.max(a.x, b.x) + margin
+  const t = Math.min(a.y, b.y) - margin, bottom = Math.max(a.y, b.y) + margin
+  const dx = b.x - a.x, dy = b.y - a.y, pad = margin * (Math.abs(dx) + Math.abs(dy))
+  for (let u = Math.floor(l / cell); u <= Math.floor(r / cell); u++) for (let v = Math.floor(t / cell); v <= Math.floor(bottom / cell); v++) {
+    for (const rings of collision.at(u * cell, v * cell)) for (const ring of rings) {
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const p = ring[j], q = ring[i]
+        if (Math.min(p[0], q[0]) > r || Math.max(p[0], q[0]) < l || Math.min(p[1], q[1]) > bottom || Math.max(p[1], q[1]) < t) continue
+        const s = (p[0] - a.x) * dy - (p[1] - a.y) * dx, h = (q[0] - a.x) * dy - (q[1] - a.y) * dx
+        if (Math.min(s, h) > pad || Math.max(s, h) < -pad) continue
+        const x = q[0] - p[0], y = q[1] - p[1], edgePad = margin * (Math.abs(x) + Math.abs(y))
+        const near = (a.x - p[0]) * y - (a.y - p[1]) * x, far = (b.x - p[0]) * y - (b.y - p[1]) * x
+        if (Math.min(near, far) <= edgePad && Math.max(near, far) >= -edgePad) return false
+      }
+    }
+  }
+  return true
 }
 // Things placed later that stop walkers, as rings of points.
 export const addSolid=ring=>collision.add([ring],ring)
@@ -142,11 +170,22 @@ function sunk(x,z){
  if(x<court.stair[0]||x>court.stair[1]||z<1160.8)return court.deep
  return court.deep*(z>1169.4?0:z>1165.6?(1169.4-z)/7.6:z>1164.4?.5:.5+(1164.4-z)/7.2)
 }
-export const elevation=(x,z)=>lawn(x,z)-sunk(x,z)
+// Terraces, sunken courts, ramps and steps (levels.js) lie over the natural ground.
+export function elevation(x,z){const r=rowAt(x,z);return r?heightOn(r,x,z,lawn):lawn(x,z)-sunk(x,z)}
 export function lawn(x,z){
  const u=Math.min(566.99999,Math.max(0,x/g.W*568-.5)), v=Math.min(596.99999,Math.max(0,z/g.H*598-.5))
  const i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j,o=i+j*568,h=g.terrain
- return ((h[o]*(1-a)+h[o+1]*a)*(1-b)+(h[o+568]*(1-a)+h[o+569]*a)*b)/(10*g.unit)
+ const y=((h[o]*(1-a)+h[o+1]*a)*(1-b)+(h[o+568]*(1-a)+h[o+569]*a)*b)/(10*g.unit)
+ // The 5 m DEM ramps onto the ice plant roof. The north loading apron
+ // stays low to the angled wall in the ground returns of the stadium survey.
+ if(x>845&&x<866&&z>509&&z<519){
+   const delta=z-513.4-(x-847.5)*2.7/15.6
+   const blend=Math.max(0,Math.min(1,(x-845)/2.5,(866-x)/2.9,(delta+4)/2.6,(2.9-delta)/1.4))
+   return y+((2.55-.029*(x-847.5))/g.unit-y)*blend
+ }
+ // Blend out the pre-construction excavation under the new Novus Place plaza.
+ if(x>1177&&x<1238&&z>770&&z<848) return y+(.1-y)*Math.min(1,(x-1177)/6,(1238-x)/6,(z-770)/6,(848-z)/6)
+ return y
 }
 const lengths=[0]
 g.rail.slice(1).forEach(([x,y],i)=>lengths.push(lengths[i]+Math.hypot(x-g.rail[i][0],y-g.rail[i][1])))
@@ -155,4 +194,11 @@ export function tram(t){
  const i=Math.max(1,lengths.findIndex(s=>s>d))
  const [x,y]=g.rail[i-1], [u,v]=g.rail[i], f=(d-lengths[i-1])/(lengths[i]-lengths[i-1])
  return {x:x+(u-x)*f,y:y+(v-y)*f,angle:Math.atan2(y-v,u-x)}
+}
+// Walls of the built ground stop walkers wherever the ground on their two sides differs by more than a step.
+export const built=sites.map(s=>({...s,drops:walls(s,lawn)}))
+for(const {rows} of built)for(const [x,z,u,v,kind] of rows)if(closed.has(kind))addSolid([[x-.15,z-.15],[u+.15,z-.15],[u+.15,v+.15],[x-.15,v+.15]])
+for(const {drops} of built)for(const {a,b,hi,lo,n} of drops)if(Math.max(hi[0]-lo[0],hi[1]-lo[1])>.19){
+ const w=.2,[x,z]=a,[u,v]=b
+ addSolid(n==='x'?[[x-w,z],[x+w,z],[u+w,v],[u-w,v]]:[[x,z-w],[u,v-w],[u,v+w],[x,z+w]])
 }

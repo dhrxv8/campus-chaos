@@ -21,7 +21,13 @@ export function build(root, { elevation }) {
   const sheet = new T.MeshStandardMaterial({ color: 0xcfcac0, roughness: 0.7, side: T.DoubleSide })
   const cells = new Map()
   for (const [height, sun, ring] of shades) {
-    const [x, z] = ring[0], key = [Math.floor(x / 128), Math.floor(z / 128)].join()
+    // The detailed models include Skyspace, Novus Place and the Farrington solar stands.
+    const [[x, z]] = ring
+    if ((!sun && x === 1190.9 && z === 817.9) || (!sun && x === 1192.8 && z === 1120.7) || (sun && x === 1396.9 && z === 668.9)) continue
+    // PS1 has two tracked arrays on an open steel structure. A second
+    // solid canopy here would fill its slits and run columns through the deck.
+    if (sun && ((x === 762.5 && z === 1391.9) || (x === 762.1 && z === 1362))) continue
+    const key = [Math.floor(x / 128), Math.floor(z / 128)].join()
     if (!cells.has(key)) cells.set(key, { o: group(root), pos: [[], []], uv: [[], []] })
     const cell = cells.get(key), points = ring.map(([a, b]) => new T.Vector2(a, b))
     const y = Math.max(...ring.map(([a, b]) => elevation(a, b))) + height

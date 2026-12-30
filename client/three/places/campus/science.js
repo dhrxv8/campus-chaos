@@ -1,4 +1,7 @@
 // Noble Library, engineering, Wexler, physical and life sciences, ISTB and Biodesign.
+import { lifeBridge, greenhouse, linkRoof } from './life-sciences.js'
+import { lifeC } from '../../../geo/landmark-plans.js'
+import { builtGround, line } from './ground.js'
 import { geo } from '../../../geo/tempe.js'
 import { massing } from '../../../geo/massing.js'
 import { elevation, contains } from '../../../geo/navigation.js'
@@ -152,17 +155,79 @@ function engineeringG(k, rows) {
   letters(k, n, L * 0.52, y1 - 0.45 * M, 0.02, nameOf('ECG') || 'ENGINEERING CENTER', 7, { bg: '#b8b3aa', h: 0.6 })
 }
 // ---- Engineering Center A to F: long low brick laboratories joined side by side ----
+// 3DEP roof surfaces in metres above the campus datum, checked against the 2025 aerial.
+const engineeringRoof = { 29216480: 6.34, 29216547: 5.85, 29216548: 6.24, 29216549: 5.77, 29216555: 6.1 }
+const engineeringCRoof = [[[899.7, 1134.73], [928.45, 1134.03], [928.45, 1146.84], [899.7, 1146.7]]]
+const engineeringFRoof = [[
+  [896.4, 1098.8], [924.6, 1098.8], [924.8, 1106.35],
+  [930.7, 1106.35], [930.7, 1107.75], [901.85, 1107.75], [901.85, 1108.58],
+  [898.9, 1108.58], [898.9, 1107.75], [896.4, 1106.65],
+]]
+// Bounds of rooftop mechanical runs and groups. The boxwork follows their mass in the survey.
+const engineeringPlant = {
+  29216480: [
+    [882.55, 1152.15, 886.95, 1153.95, 7.79],
+    [906.5, 1152, 911.25, 1153.4, 7.77],
+    [912.45, 1149.95, 917.35, 1151.4, 7.78],
+    [912.8, 1152.1, 918.1, 1153.75, 7.75],
+    [920.25, 1151.95, 924.65, 1153.4, 7.72],
+    [925.2, 1152.32, 930.65, 1153.42, 7.73],
+    [909.85, 1147.7, 911.25, 1157.5, 7.51],
+    [918.65, 1147.55, 919.35, 1154.7, 7.5],
+    [924, 1147.65, 924.85, 1152.6, 7.51],
+    [911.75, 1153.4, 912.65, 1155.8, 7.52],
+    [916.1, 1152.1, 919.4, 1154.7, 7.42],
+    [921.75, 1156.1, 929.4, 1157.35, 7.85],
+  ],
+  29216547: [
+    [895.35, 1139.6, 898.65, 1141.55, 7.84],
+    [904.9, 1136.95, 906.55, 1138.2, 8.32],
+    [913.7, 1139.65, 916.9, 1141.6, 8.99],
+    [920.15, 1139.65, 922.35, 1141.6, 8.99],
+    [915.35, 1144.9, 916.9, 1145.95, 8.44],
+    [923.05, 1144.85, 924.4, 1145.9, 8.45],
+  ],
+  29216548: [
+    [881.75, 1132.05, 904.85, 1132.86, 7.76],
+    [904.85, 1132.05, 914.6, 1132.86, 7.36],
+    [908.6, 1122.21, 926.85, 1122.96, 7.52],
+    [907.8, 1122.35, 908.63, 1125.73, 7.62],
+    [894.85, 1127.55, 899.25, 1128.83, 7.84],
+    [888.6, 1127.93, 891.25, 1129.4, 8.54],
+    [897.1, 1128.55, 898.55, 1132.1, 7.52],
+    [902.8, 1128.5, 904.18, 1131.65, 7.67],
+    [912.15, 1127.45, 919.2, 1128.2, 7.78],
+    [919.05, 1123.8, 919.88, 1128.2, 7.58],
+    [921.75, 1124.15, 926.8, 1125.17, 7.67],
+    [923.3, 1126.2, 925.85, 1128.18, 10.28],
+    [923.45, 1129.7, 925.82, 1131.43, 10.26],
+  ],
+  29216549: [
+    [894.95, 1113.42, 896.85, 1115.25, 7.86],
+    [899.1, 1110.05, 900.9, 1116.68, 7.85],
+    [906.75, 1116.66, 913.05, 1119.85, 8.83],
+  ],
+  29216555: [
+    [882.05, 1102.0, 884.65, 1104.2, 8.18],
+    [926.05, 1102.38, 929.35, 1104.32, 8.2],
+  ],
+}
 function engineeringLabs(k, rows) {
   const white = 0xeeeae0, spandrel = 0xc98d6c
+  const roofStep = (shape, low, high, wall, roof) => {
+    for (const e of k.sides(shape)) k.face(e, 0, e.l, low * M, high * M, 'panel', wall)
+    k.cap(shape, high * M, roof)
+  }
   for (const id of [29216420, 29216480, 29216547, 29216548, 29216549, 29216555]) {
     const row = rows[id][0], A = id === 29216420, brick = A ? 0xd1a071 : 0xc27b5a
-    const wall = (e) => joined(e) || e.l < 3 ? [{ mat: 'brick', hex: brick }] : [{ type: 'open', mat: 'brick', hex: brick, storey: A ? 3.6 : 9, rows: A ? undefined : 1, bay: 4.2, win: { w: 3.3, h: A ? 2.2 : 2.4, sill: 0.8, in: 0.14, cols: 2, rows: [0.78], frame: white, bar: 0.09, reveal: white, panel: { h: 0.2, hex: spandrel }, tint: 0xc9c9ae } }]
-    const style = { roof: 0xf0ede6, parapet: { h: 0.7, w: 0.35, out: 0.04, hex: white }, plant: { mat: 'panel', hex: 0xc9c5bc } }
+    const style = { roof: 0xf0ede6, parapet: { h: 0.35, w: 0.35, out: 0.04, hex: white }, plant: { mat: 'panel', hex: 0xc9c5bc } }
     if (A) {
       // The survey's main roof of A is only its low east strip; the body is a storey higher.
       const [top, shape] = roofs(row)[0]
-      for (const e of vol(k, id, row[1], 5.38, { ...style, parapet: flush }).edges) if (e.i === 9) k.zone(e, e.y0, e.y1, { mat: 'brick', hex: brick })
-      const a = vol(k, id, shape, top, style)
+      const low = vol(k, id, row[1], 5.38, { ...style, parapet: flush })
+      const east = low.edges.find((e) => e.i === 9)
+      k.zone(east, east.y0, east.y1, { mat: 'brick', hex: brick })
+      const a = vol(k, id, shape, top, { ...style, parapet: { ...style.parapet, h: 0.7 } })
       // Street photos April 2025: unbroken window bands over wine-red panels, deep ribbed concrete ledges
       // over each floor, and plain brick at both ends.
       for (const e of a.edges) {
@@ -172,19 +237,52 @@ function engineeringLabs(k, rows) {
           k.on(e, e.l / 2, y - 0.02, 0.45, e.l, 0.16, 0.9, 0xb7afa3, 'frltu'); k.on(e, e.l / 2, y - 0.1, 0.86, e.l, 0.34, 0.1, 0xb7afa3, 'frltu')
           for (let i = 1; i < n; i++) k.on(e, (i * e.l) / n, y - 0.17, 0.45, 0.12, 0.16, 0.8, 0xa59d92, 'frlu') }
       }
-      rim(k, a, 0.4, 'brick', brick, 0.05); continue
+      // On the Palm Walk end, the 2025 aerial and 3DEP show the low cover next to A's north court.
+      k.box(883.62, 5.2 * M - 0.1, 1175.2, 4.08, 0.2, 7.65, 0xd4c9b7)
+      rim(k, a, 0.4, 'brick', brick, 0.05)
+      continue
     }
     // Street photo March 2017: B, D and F turn a blank brick wall on a concrete foot to Palm Walk.
     const blank = (e) => faces(e) === 'W' && e.mid[0] < 883
-    const b = k.tower(row, (e, level) => level ? [{ mat: 'panel', hex: 0xd5d0c6 }] : blank(e) ? [{ h: 1, mat: 'concrete', hex: 0xb9b0a3 }, { mat: 'brick', hex: brick }] : wall(e), style)
-    // C and E stand back behind a low covered walk.
-    for (const e of b.edges) if (!e.level && faces(e) === 'W' && !blank(e) && !joined(e) && e.l > 8) {
-      k.on(e, e.l / 2, b.high + 1.72, 0.85, e.l - 0.2, 0.16, 1.7, white); k.on(e, e.l / 2, b.high + 1.6, 1.62, e.l - 0.2, 0.3, 0.08, 0x9a5b41)
-      for (let i = 0; i <= 4; i++) k.on(e, 0.3 + (i * (e.l - 0.6)) / 4, b.high + 0.8, 1.55, 0.12, 1.6, 0.12, 0x6d4a3a, 'fbrl')
+    const C = id === 29216547, E = id === 29216549, F = id === 29216555
+    const main = engineeringRoof[id]
+    const wall = { mat: 'brick', hex: brick }
+    const windowBand = { ...wall, type: 'open', rows: 1, bay: 4.2, win: { w: 3.3, h: 2.4, sill: 0.8, in: 0.14, cols: 2, rows: [0.78], frame: white, bar: 0.09, reveal: white, panel: { h: 0.2, hex: spandrel }, tint: 0xc9c9ae } }
+    // F's west roof touches the north court's trees. Their returns are part of the survey's tall tiers.
+    const tiers = F || E ? [] : roofs(row, ([y]) => y * 1.6 < 10)
+    const b = k.tower(row, (e) => {
+      if (blank(e)) return [{ h: 1, mat: 'concrete', hex: 0xb9b0a3 }, wall]
+      return joined(e) || e.l < 3 ? wall : windowBand
+    }, { ...style, main: main * M, tiers })
+    if (C) roofStep(engineeringCRoof, main, 6.91, 0xd5d1c5, style.roof)
+    if (F) {
+      roofStep(engineeringFRoof, main, 7.8, 0xa8a29a, 0x65676b)
+      // The current aerial shows four dark rows at the east end of the raised roof.
+      for (let i = 0; i < 4; i++) {
+        k.box(920.05, 7.8 * M + 0.09, 1099.65 + i * 1.2, 7.25, 0.12, 0.83, 0x3d4955)
+      }
+      k.box(911.35, 9.1 * M, 1100.8, 5.25, 2.6 * M, 2.45, 0xd2cfc3)
     }
-    rim(k, b, 0.4, 'brick', brick, 0.05)
+    for (const [x0, z0, x1, z1, height] of engineeringPlant[id]) {
+      k.box((x0 + x1) / 2, (main + height) * M / 2, (z0 + z1) / 2,
+        x1 - x0, (height - main) * M, z1 - z0, 0xd3cfc4, 0, 'fbrlt')
+    }
+    // C and E stand behind the approximately 4.4 m Palm Walk covers. Their posts stay off the approach.
+    if (C || E) {
+      const e = b.edges.find((edge) => faces(edge) === 'W')
+      const top = 4.42 * M, depth = C ? 1.18 : 1.75
+      k.on(e, e.l / 2, top - 0.09, depth / 2, e.l - 0.2, 0.18, depth, white, 'fbrltu')
+      k.on(e, e.l / 2, top - 0.17, depth - 0.06, e.l - 0.2, 0.13, 0.12, 0x946b57)
+      for (const fraction of [0.06, 0.28, 0.72, 0.94]) {
+        const [x, , z] = k.P(e, e.l * fraction, 0, depth - 0.13)
+        k.post(x, z, elevation(x, z) - 0.05, top - 0.16, 0.068, 0x795444, 6)
+      }
+    }
+    rim(k, b, 0.29, 'brick', brick, 0.05)
   }
-  for (const s of ['eng', 'ECB', 'ECC', 'ECD', 'ECF']) door(k, [29216420, 29216480, 29216547, 29216548, 29216549, 29216555], s, { wide: 3.6, frame: 0x5a5a58, canopy: 0xd8d3c8, sign: { fg: '#4a3a30', bg: '#e4dccd' } })
+  for (const [site, id] of [['eng', 29216420], ['ECD', 29216548], ['ECF', 29216555]]) {
+    door(k, [id], site, { wide: 3.6, frame: 0x5a5a58, canopy: 0xd8d3c8, sign: { fg: '#4a3a30', bg: '#e4dccd' } })
+  }
 }
 // ---- Wexler Hall: eight-storey tower in brick piers and concrete grids, with a low brick wing ----
 function wexler(k, rows) {
@@ -631,7 +729,19 @@ function biodesign(k, rows) {
 function biodesignC(k, rows) {
   const id = 561567562, row = rows[id][0], top = 19.72, brick = 0xa86a54, dark = 0x2e2d30
   const copper = [0x65564f, 0x5a4c47, 0x6e5e56, 0x524742, 0x625a57, 0x575050, 0x6a605b, 0x73604f]
-  const b = vol(k, id, row[1], top, { roof: 0xe6e2da, parapet: { h: 0.3, w: 0.25, out: 0.02, hex: 0x5f4a42 } })
+  const b = vol(k, id, row[1], top, { roof: 0xe6e2da, deck: { h: 5.15, w: 0.64, hex: 0x716b65 }, parapet: { h: 0.3, w: 0.25, out: 0.02, hex: 0x5f4a42 } })
+  // The copper wall wraps a much lower service deck. Only the centre slopes up past its rim.
+  const ring = [[1172.8, 1076.3], [1199.8, 1070.65], [1199.8, 1088.3], [1184, 1093.25], [1172.8, 1093.25]]
+  const rise = (x) => (33.02 - 0.069 * (x - 1173)) * M, deck = top - 5.15 * M
+  k.slope(ring.map(([x, z]) => [x, rise(x), z]), 'panel', 0xe6e4dd)
+  for (const e of k.sides([ring])) k.poly(e, [[0, deck], [e.l, deck], [e.l, rise(e.d[0])], [0, rise(e.a[0])]], 'ribbed', 0xcbc9c0)
+  for (const [x0, z0, x1, z1, h] of [
+    [1200.5, 1072, 1204, 1087.3, 30.35], [1205, 1072.2, 1210, 1086.8, 30.75], [1211, 1072, 1213, 1086.7, 30.45],
+    [1213.5, 1072, 1216, 1087, 30.38], [1217, 1074, 1219.8, 1079, 28.3], [1161, 1084, 1169, 1086, 27.6]
+  ]) {
+    k.box((x0 + x1) / 2, (deck + h * M) / 2, (z0 + z1) / 2, x1 - x0, h * M - deck, z1 - z0, 0xb1b2ae)
+    for (let z = z0 + 0.4; z < z1; z += 1.7) k.box((x0 + x1) / 2, h * M, z, x1 - x0 - 0.2, 0.1, 0.34, 0x777c7e)
+  }
   const y0 = b.high, g = y0 + 6.7 * M, f = (top - g) / 4.4
   const skin = (e, m0, m1, seed, [b0, b1] = [0, 0]) => {
     const l = m1 - m0, n = Math.max(1, Math.round(l / 1.45)), w = l / n, r = 9
@@ -725,8 +835,20 @@ function walton(k, rows) {
     } else if ([8, 9, 10, 7, 6, 13, 12].includes(e.i)) { pleats(e, 0, e.i); street(e) || foot(e, g, e.i === 13) }
     else court(e, g + 0.35 * f)
   }
-  // Ribbed metal plant screen along both arms.
-  for (const ring of [[[1183.5, 956], [1226, 956], [1226.3, 971], [1223, 987], [1210, 983.5], [1211, 969], [1188, 968.4], [1181, 970], [1175.5, 963]], [[1172.6, 969], [1177.5, 971.5], [1198, 990], [1214, 999], [1212, 1006], [1192.8, 994.3]]]) { for (const e of k.sides([ring])) k.face(e, 0, e.l, top, 21.4, 'ribbed', 0x9c9aa2); k.cap([ring], 21.4, 0xd9d3c8) }
+  // The high white roofs wrap an open mechanical court, visible from above on the 2025 aerial.
+  for (const ring of [
+    [[1183.5, 956], [1198, 956], [1198, 968.4], [1188, 968.4], [1181, 970], [1175.5, 963]],
+    [[1218.5, 956], [1226, 956], [1226.3, 971], [1223, 987], [1210, 983.5], [1211, 969], [1218.5, 969]],
+    [[1172.6, 969], [1177.5, 971.5], [1198, 990], [1214, 999], [1212, 1006], [1192.8, 994.3]]
+  ]) {
+    for (const e of k.sides([ring])) k.face(e, 0, e.l, top, 21.4, 'ribbed', 0x9c9aa2)
+    k.cap([ring], 21.4, 0xe8e4db)
+  }
+  k.box(1208.25, top + 1.6, 956.1, 20.5, 3.2, 0.3, 0xc4c1b9)
+  for (const x of [1200.7, 1205.7, 1210.7, 1215.7]) {
+    k.box(x, top + 1, 962.6, 4.4, 2, 9.6, 0xb4b4ad)
+    for (const z of [959.8, 962.6, 965.4]) k.lathe(x, z, [[1.21, top + 2], [1.18, top + 2.32], [1, top + 2.32], [0.96, top + 2.04], [0, top + 2.04]], 0x626866, 14)
+  }
   // Shade roof over the edge of the court, and the stacked concrete landings between the two arms.
   const c3 = b.edges.find((e) => e.i === 3), c4 = b.edges.find((e) => e.i === 4), c0 = b.edges.find((e) => e.i === 0)
   for (const c of [c3, c4]) for (let i = 0, n = Math.round(c.l / 1.9); i < n; i++) { const u = ((i + 0.5) * c.l) / n; k.on(c, u, top + 0.5, 1.6, c.l / n - 0.12, 0.08, 3.4, 0xa9c0c8); k.on(c, u, top + 0.36, 1.6, 0.1, 0.18, 3.5, 0x85949a) }
@@ -737,8 +859,7 @@ function walton(k, rows) {
 
 // Flat four-cornered wall piece of any shape; points are [u, y] in units, anticlockwise from outside.
 function poly(k, e, pts, mat, hex, w = 0) {
-  k.quad('wall ' + mat, ...pts.map(([u, y]) => k.P(e, u, y, w)), hex, [0, 0, 1, 1])
-  k.bin('wall ' + mat).uv.splice(-12, 12, ...[0, 1, 2, 0, 2, 3].flatMap((i) => [pts[i][0] / 2.4, pts[i][1] / 2.4]))
+  k.quad('wall ' + mat, ...pts.map(([u, y]) => k.P(e, u, y, w)), hex, pts.flatMap(([u, y]) => [u / 2.4, y / 2.4]))
 }
 // Walls that another building already covers up to its own roof are left out below that height.
 const covered = (e) => joined(e, 0.2) && joined(e, 0.5) && joined(e, 0.8)
@@ -811,8 +932,6 @@ function bateman(k, rows) {
       k.on(e, e.l / 2, top + 0.09, 0.05, e.l + 0.1, 0.18, 0.5, 0xb9785a)
     }
     k.cap([[[x, 982.2], [889.9, 982.2], [889.9, 1010], [x, 1010]]], top + 0.01, roof)
-    // White plant boxes on the lawn (laser survey 2020-21, aerial June 2025).
-    for (const [z, d] of [[990.1, 6], [996.45, 3.1], [1001.5, 4.2]]) { k.box(885.95, 2.2, z, 3.1, 2.15, d, 0xe9ebe8); k.box(885.95, 1.2, z, 3.2, 0.16, d + 0.1, 0x8d9294); k.box(885.95, 3.33, z, 1.6, 0.14, d * 0.6, 0xb9bfc0) }
     // Brick stair shaft with a tall open slot, and the rusty screen round the plant behind it.
     const shaft = [[888.7, 978.3], [893.4, 978.3], [893.4, 982.2], [888.7, 982.2]]
     for (const e of k.sides([shaft])) {
@@ -1002,14 +1121,27 @@ function lifeSciences(k, rows) {
       k.face(e, 0, e.l, y0, y0 + 0.9 * M, 'brick', brick, 0.02); k.face(e, 0, e.l, top - 0.35 * M, top, 'brick', brick, 0.01)
     }
   }
-  // C: concrete ribs from a brick ground floor to the roof, flared at the foot, rounded at the top.
+  // C: a pair of recessed window strips above each bay of the two arcades.
   {
-    const b = k.tower(C, (e, level) => (level ? [{ mat: 'panel', hex: 0xd7cfbf }] : none), { roof, parapet: { h: 0.25, w: 0.5, out: 0.02, hex: cast }, tiers: roofs(C), plant: { mat: 'panel', hex: 0xd7cfbf } }), y0 = b.high, top = b.main, g = y0 + 4.3 * M
+    const cast = 0xc7aa8d
+    builtGround(k, 'Life Sciences C', { rails: false, tread: 0xb6aa9c, wall: 0xb0927d, hedge: 0x526736 })
+    const b = k.tower(C, (e, level) => (level ? [{ mat: 'panel', hex: 0xd7cfbf, bare: true }] : none), {
+      roof, base: 2.14 * M, main: lifeC.roof * M, parapet: { h: 1.81, w: 1.26, out: 0.02, hex: cast },
+      tiers: roofs(C), plant: { mat: 'panel', hex: 0xd7cfbf },
+    })
+    const y0 = b.high, top = b.main, g = y0 + 3.45 * M
     for (const e of b.edges) {
-      if (e.l / M < 14) { const s = b.edges.find((x) => x.i === 0); if (e !== s && faces(e) === 'S' && e.i !== 4) continue }
-      const l = e.l / M, n = Math.max(2, Math.round(l / 2.05)), w = e.l / n, r = 0.27 * w, d = 0.42
-      k.zone(e, y0, g, { type: 'arcade', mat: 'concrete', hex: cast, in: 3, lintel: 0.55, col: { every: (w * 2) / M, w: 1 }, soffit: 0xc9bca2, back: { type: 'solid', mat: 'brick', hex: 0xb8643f } })
-      k.zone(e, g + 0.9 * M, top - 0.9 * M, { type: 'curtain', rows: 5, col: w / M, lines: [0.32], frame: 0x3c3a40, tint: 0x7683a0 }, -0.08)
+      const arcade = Math.abs(e.n[1]) > 0.9, n = lifeC.bays * 2, w = e.l / n, r = 0.32 * w, d = 0.42
+      const col = { every: (w * 2) / M, w: lifeC.pier / M }
+      k.zone(e, y0, g, {
+        type: 'arcade', mat: 'concrete', hex: cast, in: lifeC.depth / M, lintel: 0.32, col, soffit: 0xa7947b,
+        back: arcade ? { col: w / M, frame: dark, tint: 0x454952, lines: [0.8] } : { type: 'solid', mat: 'brick', hex: 0xb8643f },
+      })
+      if (arcade) {
+        const inset = e.n[1] * lifeC.depth, back = line([e.a[0], e.a[1] - inset], [e.d[0], e.d[1] - inset])
+        k.entrance(back, e.l / 2 - (inset > 0 ? 4 * w : 0), { wide: 2.2, high: 1.79, frame: 0x363638, deep: 0.18, canopy: 0, lamps: false, tone: 'glass' })
+      }
+      k.zone(e, g + 0.9 * M, top - 0.9 * M, { type: 'curtain', rows: 5, col: w / M, lines: [], frame: 0x3c3a40, tint: 0x625f68 }, -0.08)
       k.face(e, 0, e.l, top - 0.9 * M, top, 'stucco', cast, d - 0.02); k.on(e, e.l / 2, top - 0.02, d / 2, e.l, 0.03, d, cast, 't'); k.on(e, e.l / 2, top - 0.9 * M, d / 2 - 0.04, e.l, 0.02, d, cast, 'u')
       for (let i = 0; i <= n; i++) {
         const u = Math.min(e.l - r / 2, Math.max(r / 2, i * w)), a = g + 0.9 * M, c = top - 0.9 * M
@@ -1027,7 +1159,18 @@ function lifeSciences(k, rows) {
   }
   // E: ten storeys of jointed brick; the west end is a round gallery behind a concrete grid.
   {
-    const id = E[0], b = k.tower(E, (e, level) => (level ? [level < 27 ? { mat: faces(e) === 'W' ? 'concrete' : 'brick', hex: faces(e) === 'W' ? cast : tan } : { mat: 'panel', hex: 0xc9c7c0 }] : none), { roof, parapet: { h: 0.5, w: 0.4, out: 0.03, hex: cast }, plant: { mat: 'panel', hex: 0xc9c7c0 } }), y0 = b.high, top = b.main, g = y0 + 4 * M, f = (top - g) / 9
+    // The head of the gallery is a circular segment, radius 16.1 metres.
+    const gallery = Array.from({ length: 19 }, (_, i) => {
+      const dz = 7.15 * (1 - i / 9)
+      return [806.44 - Math.sqrt(10.06 ** 2 - dz ** 2), 1114.26 + dz]
+    })
+    const outline = [...gallery, [828, 1107.11], [828, 1121.41]]
+    const b = k.tower(E, (e, level) => level ? { mat: faces(e) === 'W' ? 'concrete' : 'brick', hex: faces(e) === 'W' ? cast : tan } : none, {
+      main: 36.44 * M, roof, parapet: { h: 1.3, w: 0.64, out: 0.03, hex: cast }, tiers: [[42.45 * M, [outline]]],
+    })
+    const y0 = b.high, top = b.main, g = y0 + 4 * M, f = (top - g) / 9
+    greenhouse(k)
+    lifeBridge(k)
     for (const e of b.edges) {
       const l = e.l / M
       if (e.i >= 9 && e.i <= 15) {
@@ -1047,7 +1190,11 @@ function lifeSciences(k, rows) {
     }
   }
   // B and D: small brick link and the white metal shed with a rounded roof.
-  { const b = k.tower(B, () => none, { roof, parapet: { h: 0.4, w: 0.4, out: 0.03, hex: 0xd9b08c } }); for (const e of b.edges) if (!(faces(e) === 'N' && covered(e))) k.zone(e, b.high, b.main, e.l / M > 12 ? { type: 'open', mat: 'brick', hex: brick, rows: 3, bay: 4.6, win: { w: 2.4, h: 1.5, sill: 1.1, in: 0.2, cols: 3, frame: dark } } : { mat: 'brick', hex: brick }) }
+  {
+    const b = k.tower(B, () => none, { main: 9.18 * M, roof, parapet: { h: 0.43, w: 0.4, out: 0.03, hex: 0xd9b08c } })
+    linkRoof(k)
+    for (const e of b.edges) if (!(faces(e) === 'N' && covered(e))) k.zone(e, b.high, b.main, e.l / M > 12 ? { type: 'open', mat: 'brick', hex: brick, rows: 2, bay: 4.6, win: { w: 2.4, h: 1.5, sill: 1.1, in: 0.2, cols: 3, frame: dark } } : { mat: 'brick', hex: brick })
+  }
   {
     const b = k.tower(D, () => none, { main: 4.6, roof: 0xe9ebea, parapet: flush }), y0 = b.high, metal = 0xdfe3e2, [x0, x1, z0, z1] = [842.6, 859.5, 1109.3, 1114.7], N = 10
     for (const e of b.edges) { k.zone(e, y0, 4.6, { mat: 'ribbed', hex: metal }); if (e.l / M > 20) for (const m of [5, 13, 21]) k.hole(e, m * M, (m + 2) * M, y0 + 3 * M, y0 + 4.2 * M, 0.02, { in: 0.02, frame: 0x8b9194, rows: [0.33, 0.66] }) }
@@ -1073,7 +1220,11 @@ function urbanSystems(k, rows) {
       else block(k, e, m - 0.17, m + 0.17, y0 - 0.1, y1, 0, 0.35, 'brick', brick)
     }
   }
-  door(k, [id], 'USE', { wide: 3.4, frame: dark, canopy: 0, name: 'Urban Systems Engineering', sign: { w: 3.2, h: 0.34 }, lamps: false })
+  // Recessed glazed doorway framed in black, with the street number above the projecting fascia.
+  const e = b.edges[0], u = e.a[0] - 1059.73
+  const { y } = k.entrance(e, u, { wide: 4.8, frame: dark, high: 2, canopy: dark, deep: 1.61, name: 'Urban Systems Engineering',
+    sign: { w: 5.12, h: 0.39, lift: 0.14, fg: '#faf8f0', bg: '#292a2a' }, lamps: false })
+  k.sign(e, u, y + 2.95, 0.39, 1.08, 0.46, '651', '#fffdfa', '#4a3831')
 }
 
 // { ids, name, match: 'matched' | 'approximate', refs: [photo pages], build(k, rows) }
@@ -1082,7 +1233,7 @@ export const buildings = [
   { ids: [29216259], name: 'Engineering Center G', match: 'matched', refs: ['https://tours.asu.edu/tempe/engineering-center'], build: engineeringG },
   { ids: [30407086, 30407101], name: 'Wexler Hall', match: 'matched', refs: ['https://tours.asu.edu/tempe/charles-wexler-hall'], build: wexler },
   { ids: [29216331], name: 'Engineering Research Center', match: 'matched', refs: ['https://tours.asu.edu/tempe/engineering-research-center', 'https://commons.wikimedia.org/wiki/File:Architecture,_Arizona_State_University_Campus,_Tempe,_Arizona_-_panoramio_(35).jpg', 'https://commons.wikimedia.org/wiki/File:Architecture,_Arizona_State_University_Campus,_Tempe,_Arizona_-_panoramio_(36).jpg'], build: research },
-  { ids: [29216420, 29216480, 29216547, 29216548, 29216549, 29216555], name: 'Engineering Center A to F', match: 'approximate', refs: ['https://commons.wikimedia.org/wiki/File:Architecture,_Arizona_State_University_Campus,_Tempe,_Arizona_-_panoramio_(5).jpg', 'https://commons.wikimedia.org/wiki/File:Architecture,_Arizona_State_University_Campus,_Tempe,_Arizona_-_panoramio_(6).jpg'], build: engineeringLabs },
+  { ids: [29216420, 29216480, 29216547, 29216548, 29216549, 29216555], name: 'Engineering Center A to F', match: 'approximate', refs: ['https://tours.asu.edu/tempe/engineering-center', 'https://lib.asu.edu/sites/g/files/litvpz3326/files/docs/BuildingData.pdf#page=14', 'https://portal.opentopography.org/usgsDataset?dsid=AZ_MaricopaPinal_1_2020'], build: engineeringLabs },
   { ids: [30407135], name: 'Goldwater Center', match: 'matched', refs: ['https://tours.asu.edu/tempe/goldwater-center', 'https://commons.wikimedia.org/wiki/File:Arizona_State_University,_Tempe_Main_Campus,_Tempe,_AZ_-_panoramio_(112).jpg', 'https://commons.wikimedia.org/wiki/File:Arizona_State_University,_Tempe_Main_Campus,_Tempe,_AZ_-_panoramio_(119).jpg'], build: goldwater },
   { ids: [28866501], name: 'Schwada', match: 'matched', refs: ['https://tours.asu.edu/tempe/schwada-building', 'https://commons.wikimedia.org/wiki/File:ASU_Schwada_Building.jpg'], build: schwada },
   { ids: [28866562], name: 'ISTB 1', match: 'matched', refs: ['https://tours.asu.edu/tempe/interdisciplinary-science-technology-1', 'https://commons.wikimedia.org/wiki/File:ASU_Main_-_ISTB1_SEC_-_2009-01-30.jpg'], build: istb1 },
@@ -1095,6 +1246,6 @@ export const buildings = [
   { ids: [30406767, 30406805, 30406865, 30407023, 30407018, 30407045, 30406793, 900000019], name: 'Bateman Physical Sciences', match: 'matched', refs: ['https://tours.asu.edu/tempe/bateman-physical-sciences-center', 'https://commons.wikimedia.org/wiki/Category:Bateman_Physical_Sciences_Center'], build: bateman },
   { ids: [29216715], name: 'Psychology', match: 'matched', refs: ['https://tours.asu.edu/tempe/psychology-building'], build: psychology },
   { ids: [28866724], name: 'Psychology North', match: 'matched', refs: ['https://tours.asu.edu/tempe/psychology-north'], build: psychologyNorth },
-  { ids: [60505, 29215974, 29215993, 1498101157, 1498101158], name: 'Life Sciences', match: 'matched', refs: ['https://commons.wikimedia.org/wiki/File:ASU_Life_Sciences_Building_1.jpg', 'https://commons.wikimedia.org/wiki/File:Arizona_State_University,_Tempe_Main_Campus,_Tempe,_AZ_-_panoramio_(73).jpg'], build: lifeSciences },
+  { ids: [60505, 29215974, 29215993, 1498101157, 1498101158], name: 'Life Sciences', match: 'matched', refs: ['https://tours.asu.edu/tempe/life-sciences-center', 'https://news.asu.edu/20151020-sun-devil-life-explore-your-asu-campus-tempe', 'https://www.university-grounds.com/home/archives/08-2024', 'https://commons.wikimedia.org/wiki/File:ASU_Life_Sciences_Building_1.jpg', 'https://commons.wikimedia.org/wiki/File:Arizona_State_University,_Tempe_Main_Campus,_Tempe,_AZ_-_panoramio_(73).jpg'], build: lifeSciences },
   { ids: [30407183], name: 'Urban Systems Engineering', match: 'matched', refs: ['https://tours.asu.edu/tempe/urban-systems-engineering'], build: urbanSystems },
 ]

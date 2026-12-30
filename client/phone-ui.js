@@ -39,7 +39,7 @@ const names = { camera: 'Camera', photos: 'Photos', yap: 'Yap', dm: 'Messages', 
 const contacts = {
   patrol: ['Cactus Patrol', 'Campus safety. Mostly.', '#1f8a68'],
   mom: ['Mom', 'Will ask if you’re eating', '#c2456b'],
-  taco: ['Taco Boy’s', 'Delivery · $12', '#d9772b'],
+  taco: ['Nacho Professor', 'Delivery · $12', '#d9772b'],
   valet: ['Scooter Valet', 'Brings a scooter · $10', '#3b6fd1'],
   boba: ['Zero-G Boba', 'Helium boba · $6 · squeaky voice', '#8a5bd0'],
   sterling: ['President Sterling', 'Has never once picked up', '#7a2946'],
@@ -54,18 +54,8 @@ const aura = (q) => (Number.isFinite(q.aura) ? 'Aura ' + q.aura.toLocaleString()
 const tap = (act, label, cls = '', extra = '') => `<button type="button" class="${cls}" data-tap="${escape(act)}" ${extra}>${label}</button>`
 const empty = (title, text) => `<div class="ph-empty"><b>${title}</b><p>${text}</p></div>`
 
-let voiced
-function speak(text) {
-  const synth = globalThis.speechSynthesis
-  if (!sound() || !synth || !globalThis.SpeechSynthesisUtterance) return
-  voiced ??= synth.getVoices().find((v) => v.localService && /^en[-_]/i.test(v.lang))
-  if (!voiced) return
-  const line = new SpeechSynthesisUtterance(text)
-  Object.assign(line, { voice: voiced, lang: voiced.lang, rate: 1.12, volume: 0.8 })
-  synth.speak(line)
-}
-const hush = () => globalThis.speechSynthesis?.cancel()
-
+import { say, silence as hush } from './dialogue.js'
+const speak = text => say(text, { voices: ['Ava'], rate: 1.02 }, .8)
 export function phone({ send, voice, net, store, waypoint, share, clearKeys, menu, snaps, games }) {
   const prefs = { paper: 0, quiet: false, ...store('phone') }
   let root, state, app = '', id = '', data = null, isOpen = false, trail = [], painted = {}, sort = 'hot', sheet = '', dial = null, pinged = null, pingTimer

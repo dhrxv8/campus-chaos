@@ -54,7 +54,7 @@ try {
     const page = await ctx.newPage()
     page.setDefaultTimeout(30000)
     page.on('pageerror', (e) => errors.push(name + ': ' + e.stack))
-    await page.goto(link)
+    await page.goto(link + (link.includes('?') ? '&' : '?') + 'muted')
     if (await page.locator('#bypass').isVisible()) await page.click('#bypass')
     await page.fill('#nick', name)
     await page.click('#play')

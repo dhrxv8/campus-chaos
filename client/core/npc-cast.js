@@ -296,6 +296,36 @@ export const crowdLines = {
 }
 export const dodged = ['HEY! SIDEWALK!', 'I’M WALKING HERE!', 'MY COLD BREW!', 'I JUST GOT THESE SHOES!', 'THIS IS WHY WE CAN’T HAVE SCOOTERS!', 'AAAAAH! ...Forks up?']
 
+// Short, original voice lines. Each exchange alternates between two speakers.
+export const studentVoiceSlot = (actor) => actor.id.charCodeAt(actor.id.length - 1) & 1
+export const studentDialogue = {
+  walk: [
+    ['It’s still hot in the shade.', 'Yeah, but my water bottle can touch my leg here.'],
+    ['Same spot after class?', 'If I can get out before he starts on the extra slides.'],
+    ['Did you print the reading?', 'All forty pages. It was the wrong reading.'],
+  ],
+  study: [
+    ['Did she say midnight tonight or tomorrow night?', 'Tonight. I asked twice because I hated the answer.'],
+    ['Wait, let me see how you got that.', 'Sure. Just ignore everything I crossed out.'],
+    ['Are we whispering too loud?', 'I think that guy’s been glaring at us since page three.'],
+  ],
+  food: [
+    ['I saved you a seat. Is that my coffee?', 'It was until you took that long to find me.'],
+    ['You want to split fries?', 'Yeah. I’m gonna need you to be generous about what split means.'],
+    ['Did you put your name on the order?', 'I panicked and said my roommate’s. We might be here a while.'],
+  ],
+  night: [
+    ['Are we waiting for anybody else?', 'They said five minutes. So we should go in.'],
+    ['You good to get home?', 'Yeah, my roommate’s meeting me outside. Thanks.'],
+    ['It cooled off a little, finally.', 'My favorite ten minutes of the day.'],
+  ],
+  wave: ['Oh, hey!', 'Hey, how’s it going?'],
+  dance: ['Okay, I see you.', 'You’ve got way more energy than me.'],
+  sprint: ['Class starts in two minutes, huh?', 'Hey, on your left.'],
+  scooter: ['Whoa, watch it!', 'Easy. Some of us are walking.'],
+  bump: ['Oof. You good?', 'Ow. A little room, please.'],
+}
+
 // Small surprises. Each happens to one player at most once every ten minutes.
 export const gags = {
   // Shove the same person again and again and see.

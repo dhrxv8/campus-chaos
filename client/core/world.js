@@ -5,11 +5,19 @@ import {inFurniture,reach} from './rooms.js'
 import {geo} from '../geo/tempe.js'
 import {nameOf} from '../geo/names.js'
 import {blocked,safePoint,inShade,path,roofAt} from '../geo/navigation.js'
+import { scooterSweep, scooterVelocity } from './scooter.js'
 import '../geo/boulders.js'
 export {blocked,path,trees} from '../geo/navigation.js'
 const activities={"plaza":["Club recruitment season is all twelve months.",""],"mu":["The lunch line is a three-credit seminar.","food"],"hayden":["Four silent floors. One very loud bag of chips.","study"],"main":["A cap tossed here in May is still waiting to land.","study"],"palm":["The palms have perfect attendance.",""],"stadium":["The student section registers on local seismographs.","gym"],"lake":["Home to the undefeated duck rowing team.",""],"hill":["The A stands for Almost caught the bus.",""],"dorm":["Quiet hours begin approximately never.","rest"],"eng":["The vending machine accepts pull requests.","gig"],"gym":["The squat rack has a waitlist until graduation.","gym"],"mill":["The neon signs are powered by group chat drama.",""],"bar":["Every night is open mic. Even finals night.","dance"],"taco":["The salsa comes with a liability waiver.","food"],"loft":["The upstairs neighbor is training a bowling team.","party"],"cafe":["Espresso counts toward your lab requirement.","coffee"],"hall":["Seats in the back cost extra.","study"],"lab":["Somebody reserved Room B for a nap.","private"],"pizza":["The pizza is cut into irrational numbers.","food"],"gammage":["Even the ramps have a flair for the dramatic.",""],"stage":["A suspicious number of DJs major in accounting.",""]}
-// These pins would fall in closed courtyards, so they stand at the nearest open doorway.
-const doorways={ISTB5:[966,1029],VDSB:[1048,1605],VDSC:[1070,1643],VDSCB:[1045,1569],VDSD:[1040,1649],VDSE:[1039,1607],VDSG:[1022,1537],VDSH:[1047,1523],VDSI:[1039,1478],VDSJ:[1050,1481]}
+// These pins would fall in closed courtyards or behind a railing, so they stand at the nearest open doorway or stair.
+const doorways={main:[802.08,1027.2],ISTB5:[966,1029],VDSB:[1048,1605],VDSC:[1070,1643],VDSCB:[1045,1569],VDSD:[1040,1649],VDSE:[1039,1607],VDSG:[1022,1537],VDSH:[1047,1523],VDSI:[1039,1478],VDSJ:[1050,1481],
+ // Keep the ASU reference pin at the building centre, but route to its public side.
+ BYAC:[514.52,827.1], ECANX:[887,1162.6], ECE:[883.5,1115.6], ECC:[883.25,1141.3], WG:[656.65,826.6],
+ STAUF:[641.65,1087.3], MASH:[551.65,1105], UGB:[469.45,1096.76], PS9:[506.6,1132.1], RP02:[558,848.2], 190:[544,1140.55], SAF:[911,534], THERM:[910,1262.3], 183:[1708,714.5], 184:[1617.7,696.6], '185A':[1145.75,577.2],
+ PBS:[1146.6,566.4], PSHED:[1194,569.9], WTC:[1169,717], FMMEY:[1453.6,611.6], STADIP:[855,513.3],
+ VDSTC:[1085,1683.5], X39:[1139,1680.5], X62:[1190.5,1124.4], L20:[1026,704], SLSTDM:[1470,762],
+ BRO:[1396.5,674], RFPF:[1164.5,747], SDSP:[1377,774.6], BTPS:[1141,506], BBTS:[1389.2,698.75], '186A':[1409.4,1663], '186B':[1385.1,1688], '054A':[1064,997]
+}
 export const places=geo.sites.map(([id,name,code,cx,cy,x,y],i)=>{
  name=nameOf(id,name)
  ;[x,y]=doorways[id]||[x,y]
@@ -21,9 +29,27 @@ export const places=geo.sites.map(([id,name,code,cx,cy,x,y],i)=>{
  const [pinX,pinY] = facilities[id] || [cx,cy]
  return {id,name,code,cx,cy,pinX,pinY,x,y,i,info,job,w:job?14:0,h:job?9:0}
 })
+// Keep the former College Avenue Commons row in places so saved site indices remain stable.
+// Its OSM pin and the university's Helmick Center pin lead to the same door.
+export const destinations = places.filter((site) => site.id !== 'w544817159')
+// Short codes such as MA and USE can have dozens of nearer substring matches.
+// Prefer a specific room or wing, then its building code, before sorting by distance.
+export function findPlaces(query, origin) {
+  const term = query.trim().toLowerCase()
+  if (!term) return []
+  const matches = []
+  for (const site of destinations) {
+    const id = site.id.toLowerCase(), code = site.code.toLowerCase(), name = site.name.toLowerCase()
+    const alias = site.id === 'HLMK' ? 'college avenue commons cavc' : ''
+    if (id !== term && !name.includes(term) && !code.includes(term) && !alias.includes(term)) continue
+    const rank = id === term ? 0 : code === term || name === term ? 1 : 2
+    matches.push({ site, rank, distance: dist(site, origin) })
+  }
+  return matches.sort((a, b) => a.rank - b.rank || a.distance - b.distance).slice(0, 8).map((a) => a.site)
+}
 export function mapSite(x, y) {
   const d = a => Math.hypot(a.pinX-x, a.pinY-y)
-  return places.reduce((best, a) => d(a)<d(best)?a:best)
+  return destinations.reduce((best, a) => d(a)<d(best)?a:best)
 }
 export const sites = Object.fromEntries(places.map((s) => [s.id, s]))
 export const buildings = places.filter((p) => p.w)
@@ -76,8 +102,10 @@ function hover(p, input, dt) {
   if (p.alt === floor && p.climb < 0) p.climb = 0
 }
 export function move(p, input, dt) {
+  if (p.scooterBlocked) delete p.scooterBlocked
   // The server moves passengers and anyone holding part of a couch. Matches have no walking.
   if (p.ride || p.carrying || p.zone?.startsWith('game:')) return
+  if (p.scooterStep) return
  if(p.seated!=null){if(!input.x&&!input.y)return; p.seated=null}
   const mag = Math.max(1, Math.hypot(input.x, input.y))
   const speed = p.zone
@@ -89,7 +117,9 @@ export function move(p, input, dt) {
         : 1
   let vx = (input.x / mag) * speed,
     vy = (input.y / mag) * speed
-  if (p.vehicle) {
+  if (p.summonRide && !p.zone) {
+    ;[vx, vy] = scooterVelocity(p, input, dt)
+  } else if (p.vehicle) {
     const [throttle,drag,grip,brake]=handling[p.vehicle]||handling[1]
     const desired=Math.hypot(vx,vy)
     const nx=desired?vx/desired:0,ny=desired?vy/desired:0
@@ -114,9 +144,14 @@ export function move(p, input, dt) {
   const steps=Math.max(1,Math.ceil(Math.max(Math.abs(vx),Math.abs(vy))*dt/.18)); for(let i=0;i<steps;i++)for (const a of ['x', 'y']) {
     const v = a === 'x' ? 'vx' : 'vy',
       old = p[a]
+    if (p.summonRide && Math.abs(p[v]) < 0.000001) continue
     p[a] += p[v] * dt /steps
     if (p.zone) p[a] = clamp(p[a], d[a] - room[a === 'x' ? 0 : 1], d[a] + room[a === 'x' ? 0 : 1])
-    if (p.zone ? !stuck && hitsFurniture(p) : flying && p.alt > 0 ? clearance(p) > p.alt : blocked(p)) {
+    const collision = p.zone ? !stuck && hitsFurniture(p)
+      : flying && p.alt > 0 ? clearance(p) > p.alt
+        : p.summonRide ? !scooterSweep(p.x, p.y, a === 'x' ? old : p.x, a === 'y' ? old : p.y, p.scooterHeading) : blocked(p)
+    if (collision) {
+      if (p.summonRide) p.scooterBlocked = true
       p[a] = old
       p[v] = 0
     }
@@ -147,7 +182,7 @@ const strollers=[[802.2,1013.6],[801.5,1009.4],[796,1006.4],[795.4,1010.6],[808.
  [875.6,1112],[878.4,1108],[876.4,1104],[878,1099.4],[875.2,1096],[877,1090],[878.6,1126],[876,1130],[877.6,1136],[875.4,1142]]
 export function crowd() {
   const r = rng(2026)
-const anchors=['plaza','palm','mu','hayden','main','stage','mill','bar','pizza','GLVCC','GLVA','dorm','stadium','gym','hill','lake','hall','eng','lab','w544817159','gammage','taco','loft']
+const anchors=['plaza','palm','mu','hayden','main','stage','mill','bar','pizza','GLVCC','GLVA','dorm','stadium','gym','hill','lake','hall','eng','lab','HLMK','gammage','taco','loft']
  return Array.from({length:238+strollers.length},(_,i)=>{
   const own=strollers[i-238],a=sites[anchors[i%anchors.length]],angle=r()*6.28,d=i===0?5:3+r()*19
   const {x,y}=own?safePoint(own[0],own[1],true):safePoint(a.x+Math.cos(angle)*d,a.y+Math.sin(angle)*d,true)

@@ -1025,8 +1025,7 @@ kbd {
   display: none;
 }
 #stick,
-#actions,
-#answers {
+#actions {
   position: absolute;
   bottom: 86px;
   touch-action: none;
@@ -1049,15 +1048,11 @@ kbd {
   border-radius: 50%;
   background: #ffffff6b;
 }
-#actions,
-#answers {
+#actions {
   right: 13px;
   display: flex;
   align-items: center;
   gap: 5px;
-}
-#answers {
-  bottom: 145px;
 }
 #touch button {
   min-height: 45px;
@@ -1109,9 +1104,6 @@ kbd {
   #stick {
     width: 88px;
     height: 88px;
-  }
-  #answers {
-    bottom: 117px;
   }
   #mini {
     bottom: 146px;
@@ -1233,6 +1225,24 @@ kbd {
 #message{min-width:0}
 
 #performance{position:fixed;bottom:21px;left:50%;transform:translateX(-50%);font:600 12px monospace;background:#120e16bb;color:#f1faff;padding:4px 10px;z-index:9;border-radius:4px}.flat [data-do="graphics"]{display:none}
+.camera-setting {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 6px 0;
+}
+.camera-setting output {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.camera-setting input {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin: 0;
+  min-height: 30px;
+  accent-color: var(--gold);
+}
 
 /* The moving scene stays sharp underneath the in-game display. */
 .three #game { font-family: ui-rounded,'SF Pro Rounded','Arial Rounded MT Bold',Nunito,'Segoe UI',Arial,sans-serif; }
@@ -1317,8 +1327,6 @@ body[data-stage=cinema] #lobby{background:none}
 .arc{display:grid;gap:9px}
 .arc b{font-size:19px}
 .arc.tile{border-color:#ffc33780}
-.chapter-tag{color:#ffd360;font-size:12px;font-weight:800;margin-bottom:4px}
-.guidance{color:#f4e9d8;font-size:12px;margin-bottom:5px}
 #stats .rank{grid-column:1/-1;color:#ffd360;font-size:12px;font-style:normal;font-weight:700}
 #lesson{position:absolute;left:50%;top:17%;transform:translateX(-50%);width:min(370px,88vw);padding:17px 20px;display:grid;gap:9px;justify-items:center;text-align:center;pointer-events:auto}
 #lesson b{font-size:21px;line-height:1.2;color:#ffd360}
@@ -1326,6 +1334,7 @@ body[data-stage=cinema] #lobby{background:none}
 #lesson p{color:#fff;font-size:15px}
 #lesson kbd{margin:0 2px}
 #lesson button{min-height:32px;padding:4px 12px;font-size:13px;background:none}
+#lesson button.primary{background:var(--gold);color:var(--edge);font-weight:800;min-height:42px}
 .pips{display:flex;gap:6px}
 .pips i{width:26px;height:4px;border-radius:2px;background:#ffffff33}
 .pips .done{background:#68ebbd}
@@ -1363,8 +1372,37 @@ body[data-stage=cinema] #lobby{background:none}
 @media(max-width:760px){#lobby header .status{display:none}}
 /* Keep story cards clear of the stats, toasts and touch controls */
 body:has(#lesson:not([hidden])) #toast{top:40%}
-.flat #join{top:54%;padding:18px 24px}
+.flat #join{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:8px;top:calc(50% + 18px);max-height:calc(100dvh - 128px);overflow:auto;padding:16px 20px}
+.flat #join>*{grid-column:1/-1}
+.flat #join h2{margin:0 0 10px}
+.flat #join #swatches{padding:10px 0;gap:5px}
+.flat #join #swatches button{min-height:36px;padding:4px 8px}
+.flat #play{background:var(--gold);color:var(--edge);font-weight:900}
+.flat #join :is(#startStory,#code){grid-column:auto;padding:6px;margin:14px 0 0;font-size:14px;min-height:42px}
+.flat #quip:empty{display:none}
 .flat #bio{background:#1c1229d9;border-radius:10px;padding:14px 18px}
+@media(max-height:780px){
+ .flat #join h2{display:none}
+}
+@media(max-aspect-ratio:1/1){
+ .flat #brand{top:15%;width:min(60vw,29vh)}
+ .flat #bio{top:22%;left:5%;bottom:auto;display:block;padding:6px;text-align:center}
+ .flat #bio>:not(#perk){display:none}
+ .flat #bio #perk{max-width:none;font-size:13px;margin:0}
+ .flat #join{top:auto;bottom:50px;max-height:calc(71dvh - 54px);transform:translateX(-50%);padding:12px}
+ .flat #join h2{display:none}
+}
+@media(max-aspect-ratio:1/1) and (max-height:680px){
+ .flat #brand{display:none}
+ .flat #bio{top:66px}
+ .flat #join{max-height:calc(100dvh - 174px)}
+}
+@media(max-height:620px) and (orientation:landscape){
+ .flat #join{width:min(46vw,420px);left:74%;padding:12px}
+ .flat #brand{width:min(42vw,56vh);left:25%;top:32%}
+ .flat #bio{bottom:12%;width:42vw;padding:10px}
+ .flat #bio h2{font-size:24px}
+}
 @media (min-width:1060px) and (min-height:560px) and (pointer:fine){.three #game #quest{top:186px}}
 @media(max-width:760px){
  .three #game #quest{top:142px}
@@ -1471,3 +1509,87 @@ body:has(#card:not([hidden])) #toast{top:300px}
 @media(max-width:760px){.three #stats .track{width:32px;height:6px}.three #stats b{font-size:11px;letter-spacing:0}}
 /* The hint only informs. It never takes a click meant for the buttons under it. */
 #hint{pointer-events:none}
+/* The line dropped: the picture stays, this says why nobody moves */
+#signal{position:absolute;z-index:9;top:18px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;max-width:calc(100vw - 32px);padding:10px 18px;border-radius:8px;background:#22152ff2;box-shadow:0 3px var(--edge);color:var(--gold);font-size:15px}
+#signal[hidden]{display:none}
+#signal i{width:14px;height:14px;border:3px solid #ffffff33;border-top-color:var(--gold);border-radius:50%;animation:signal .9s linear infinite}
+@keyframes signal{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){#signal i{animation-duration:3s}}
+#summon {
+  position: absolute;
+  bottom: 98px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 43px;
+  padding: 6px 11px;
+  border: 1px solid #76e3e6;
+  border-radius: 12px;
+  background: #153942ed;
+  color: #edfffa;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.15;
+  white-space: nowrap;
+  box-shadow: 0 4px 16px #10212b63;
+}
+#summon i { font: 800 22px/1 Arial, sans-serif; color: #9df7fa; }
+#summon kbd { background: #24535b; color: #f4ffff; box-shadow: none; }
+#summon:disabled { cursor: default; opacity: .75; }
+#summon:focus-visible, #summon:hover:not(:disabled) { background: #245362; }
+/* The desktop phone toolbar shifts the central prompt up by 52px.
+   Dock beside the minimap so even a two-line prompt stays unobstructed. */
+@media (pointer: fine) and (min-width: 1060px) and (min-height: 560px) {
+  .three #summon { left: 274px; bottom: 36px; transform: none; }
+  body:not(.three) #summon { left: auto; right: 24px; bottom: 36px; transform: none; }
+}
+@media (pointer: fine) and (max-width: 1059px), (pointer: fine) and (max-height: 559px) {
+  #summon { left: auto; right: 14px; bottom: 164px; transform: none; }
+}
+.phone-up #summon { visibility: hidden; }
+@media (pointer: coarse) {
+  #summon { left: auto; right: 82px; bottom: 153px; transform: none; min-height: 45px; }
+  #summon kbd { display: none; }
+}
+@media (pointer: coarse) and (max-height: 520px) {
+  #summon { bottom: 124px; }
+}
+
+#quest {
+  width: min(310px, 74vw);
+  border-left: 4px solid var(--gold);
+  background: #22192af5;
+  line-height: 1.3;
+}
+#quest .quest-meta { display: flex; align-items: start; justify-content: space-between; gap: 9px; color: #ffe19a; font-size: 12px; font-weight: 750; }
+#quest time { color: #fff1c4; font-size: 13px; font-variant-numeric: tabular-nums; }
+#quest h2 { margin: 5px 0; color: #fff7e8; font-size: clamp(16px, 2.1vw, 22px); line-height: 1.16; }
+#quest p { margin: 5px 0 0; font-size: 13px; color: #f9f3ea; }
+#quest p:empty { display: none; }
+#quest #questWhere { color: #ffe198; font-weight: 750; }
+#quest #questStatus, #quest #questRace { color: #ffd77a; font-size: 12px; font-weight: 750; }
+#quest #questHelp { color: #e1d6e4; font-size: 11px; }
+#quest #questCue { color: #a2f5cf; font-weight: 800; }
+#questSteps { margin-top: 8px; }
+#quest button { display: inline-flex; gap: 9px; align-items: center; justify-content: center; min-height: 36px; margin-top: 7px; padding: 4px 9px; color: #2c1f30; background: #ffdb7d; border-color: #ffe3a3; font-size: 13px; font-weight: 800; }
+#quest button:hover, #quest button:focus-visible { background: #fff0be; }
+#questAnswers { display: flex; gap: 7px; }
+#questAnswers button { min-width: 70px; }
+.chapter-list { margin: 3px 0 0; padding-left: 1.5em; color: #e7dde8; font-size: .9em; line-height: 1.65; }
+.chapter-list [aria-current="step"] { color: #ffdc87; font-weight: 800; }
+.chapter-list .done span { margin-left: .25em; color: #a2f5cf; }
+.mission-result { display: flex; align-items: center; gap: 13px; color: #fff8e6; }
+.mission-result strong { min-width: 1.55em; color: var(--gold); font-size: 44px; line-height: 1; text-align: center; }
+.mission-result p { margin: 3px 0 0; }
+.checkpoint { color: #a2f5cf; font-weight: 750; }
+.chapter-result { border-top: 1px solid #fff3; padding-top: 10px; }
+@media (pointer: coarse) {
+  #quest button { min-height: 44px; }
+  #quest kbd { display: none; }
+}
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
+  body:has(#crew[hidden]) #game #quest { top: 63px; left: min(252px, 32vw); max-width: min(310px, 39vw); }
+  #quest { padding: 7px 11px; }
+}

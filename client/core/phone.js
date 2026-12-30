@@ -354,13 +354,13 @@ function call(g, p, a) {
   }
   if (a.to === 'boba') return answer(orderBoba(g, p), 'Zero-G Boba')
   if (a.to === 'sterling') return answer([pick(sterling)], 'Voicemail')
-  if (p.task || p.vehicle || p.zone) return answer(['Call back when you’re outside, on foot and off the clock.'], a.to === 'taco' ? 'Taco Boy’s' : 'Scooter Valet')
+  if (p.task || p.vehicle || p.zone) return answer(['Call back when you’re outside, on foot and off the clock.'], a.to === 'taco' ? 'Nacho Professor' : 'Scooter Valet')
   if (a.to === 'taco') {
-    if (p.cash < 12) return answer(['That’s $12 delivered. Your card says “lol.”'], 'Taco Boy’s')
+    if (p.cash < 12) return answer(['That’s $12 delivered. Your card says “lol.”'], 'Nacho Professor')
     p.cash -= 12
     p.hunger = 100
     p.vibes = Math.min(100, p.vibes + 6)
-    return answer(['One Finals Week burrito, already at your feet. Don’t ask how. $12.'], 'Taco Boy’s')
+    return answer(['One Finals Week burrito, already at your feet. Don’t ask how. $12.'], 'Nacho Professor')
   }
   if (a.to === 'valet') {
     if (p.cash < 10) return answer(['Ten bucks, friend. The scooter has a family.'], 'Scooter Valet')

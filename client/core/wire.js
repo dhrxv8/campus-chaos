@@ -16,9 +16,11 @@ const fields = [
   'line','lineAt','lineTo',
   'fellAt','fellDir','shoveAt','shoveDir',
   'aura',
+  'summonRide','scooterHeading','scooterStep',
 ]
 const cached = [
   'parked',
+  'summons',
   'runs',
   'event',
   'friends',
@@ -33,6 +35,7 @@ const cached = [
   'crew',
   'team',
   'bucket',
+  'auraProgress',
   'weather',
   'private',
   'match',

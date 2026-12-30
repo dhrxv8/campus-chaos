@@ -224,7 +224,7 @@ function chillerPlant(k, rows) {
   each([chiller], rows, (row) => {
     const b = Math.max(...row[1][0].map((p) => elevation(...p)))
     k.tower(row, () => ({ mat: 'block', hex: block }), { main: b + 4.7 * M, tiers: [], roof: 0x77736d, parapet: { h: 0.1, hex: 0x4c4a48 } })
-    k.cap([row[1][0]], b + 6.7 * M, 0x77736d)
+    k.cap([row[1][0]], 9.31 * M, 0x77736d)
     for (const e of k.edges.filter((q) => q.id === chiller)) {
       const y0 = b + 4.75 * M, y1 = b + 14.6 * M, n = 32, h = (y1 - y0) / n
       k.on(e, e.l / 2, y0 - 0.06, 0.16, e.l + 0.3, 0.16, 0.34, 0x4c4a48, 'frltub')
@@ -237,7 +237,8 @@ function chillerPlant(k, rows) {
       // Windows in the block foot, four panes high.
       for (const t of e.l > 9 ? [0.12, 0.4, 0.68, 0.9] : [0.82]) { const u = e.l * t; k.on(e, u, b + 2.2 * M, 0.02, 1.16, 4.2 * M, 0.05, 0x33383b, 'f'); for (let i = 0; i < 2; i++) for (let j = 0; j < 4; j++) k.glazed(e, u - 0.54 + i * 0.55, u - 0.02 + i * 0.55, b + (0.2 + j * 1.02) * M, b + (1.16 + j * 1.02) * M, 0.05, 0x56646a, i, j) }
     }
-    k.box(916.5, b + 6.4 * M, 822, 7.5, 6 * M, 4, 0xe6e6e2, -0.8); k.box(920.5, b + 6 * M, 825.4, 4.5, 5 * M, 3.6, 0xd2d4d2, -0.8)
+    k.box(921, 13.65 * M, 824.5, 4.2, 8.7 * M, 3.7, 0xd2d4d2, -0.8)
+    k.box(917, 10.3 * M, 820, 6.6, 2 * M, 3.7, 0xe6e6e2, -0.8)
   })
 }
 
@@ -269,13 +270,15 @@ function sheds(k, rows) {
   }
   const leaf = (e, u, w, h, hex) => { k.on(e, u, e.y0 + (h * M) / 2, 0.02, w, h * M, 0.06, 0xd5d6d4, 'frlt'); k.face(e, u - w / 2 + 0.05, u + w / 2 - 0.05, e.y0 + 0.02, e.y0 + (h - 0.1) * M, 'paint', hex, 0.06) }
   {
-    const [b, x0, z0, x1, z1, es] = shed(wrestling, 3.6, white), s = es.find((e) => faces(e) === 'S')
-    gable(k, x0, z0, x1, z1, 'z', b + 3.6 * M, 1.3 * M, { tile: green, wall: white, mat: 'ribbed', over: 0.15 })
+    const eave = 3.74
+    const [b, x0, z0, x1, z1, es] = shed(wrestling, eave, white), s = es.find((e) => faces(e) === 'S')
+    gable(k, x0, z0, x1, z1, 'z', b + eave * M, 2.2 * M, { tile: green, wall: white, mat: 'ribbed', over: 0.15 })
     leaf(s, s.l * 0.72, 1.2, 2.3, red); k.on(s, s.l * 0.3, s.y0 + 1.9 * M, 0.03, 3.2, 0.75, 0.05, 0x3f4649); k.glazed(s, s.l * 0.3 - 1.5, s.l * 0.3 + 1.5, s.y0 + 1.55 * M, s.y0 + 2.3 * M, 0.06, 0x66757b, 3)
   }
   {
-    const [b, x0, z0, x1, z1, es] = shed(gymnastics, 5.6, white), w = es.find((e) => faces(e) === 'W')
-    gable(k, x0, z0, x1, z1, 'x', b + 5.6 * M, 2.1 * M, { tile: green, wall: white, mat: 'ribbed', over: 0.15 })
+    const eave = 6.1
+    const [b, x0, z0, x1, z1, es] = shed(gymnastics, eave, white), w = es.find((e) => faces(e) === 'W')
+    gable(k, x0, z0, x1, z1, 'x', b + eave * M, 3 * M, { tile: green, wall: white, mat: 'ribbed', over: 0.15 })
     leaf(w, w.l * 0.42, 2.2, 2.6, 0x6b777c); leaf(w, w.l * 0.75, 1.1, 2.3, red)
     // Shade sail of the entrance court, from the June 2025 aerial.
     const y = elevation(1402, 651), P = [[1395.4, 647.4, 2.9], [1399.3, 645.3, 3.5], [1408.2, 652, 2.9], [1407.2, 656.2, 3.3], [1401.3, 656.6, 2.7], [1396.6, 652.4, 3.3]], c = [1402, y + 2.6, 651.6]
@@ -285,11 +288,24 @@ function sheds(k, rows) {
     })
   }
   { // Sun Devil Sports Performance: only its roofs could be seen, over the hedge and from the air.
-    const [b, x0, z0, x1, z1] = shed(performance, 3.8, 0xd9d6cd)
-    const hall = k.tower([performance, [[[x0, z0], [1420.4, z0], [1420.4, 790.8], [x0, 790.8]]], 0, ''], () => ({ mat: 'ribbed', hex: 0xd3d2ca }), { base: b, main: b + 7 * M, tiers: [], roof: 0xb9bfba, parapet: low })
-    gable(k, x0, z0, 1420.4, 790.8, 'x', b + 7 * M, 1.5 * M, { tile: 0xb7beb8, wall: 0xd3d2ca, mat: 'ribbed', over: 0.15 })
-    for (const e of hall.edges.filter((q) => faces(q) === 'N')) for (let i = 0; i < 8; i++) leaf(e, e.l * (0.08 + i * 0.12), 3, 3.4, 0xb4babb)
-    k.box((1420.4 + x1) / 2, b + 3.85 * M, (z0 + z1) / 2, x1 - 1420.4 - 0.4, 0.06, z1 - z0 - 0.6, 0xf2f0ea)
+    const eave = 3.6, [b, x0, z0, x1, z1] = shed(performance, eave, 0xd9d6cd)
+    const end = 1420.4, south = 790.8, ridge = 779.8, wall = 0xd3d2ca, over = 0.15
+    const foot = b + eave * M, roofHeight = (z) => (9.43 - 0.024 * (z - ridge) ** 2) * M
+    // The survey shows a curved roof that falls more steeply on the longer south side.
+    const profile = [z0, 777, ridge, 782, 784, 786, 788, south]
+    const cuts = [z0 - over, ...profile, south + over]
+    for (let i = 1; i < cuts.length; i++) {
+      const a = cuts[i - 1], c = cuts[i], y = roofHeight(a), Y = roofHeight(c)
+      k.slope([[x0 - over, y, a], [end + over, y, a], [end + over, Y, c], [x0 - over, Y, c]], 'ribbed', 0xb7beb8)
+    }
+    for (const e of k.sides([[[x0, z0], [end, z0], [end, south], [x0, south]]])) {
+      if (e.t[1] === 0) k.face(e, 0, e.l, foot, roofHeight(e.a[1]), 'ribbed', wall)
+      else {
+        const top = profile.map((z) => [Math.abs(z - e.a[1]), roofHeight(z)]).sort((a, b) => b[0] - a[0])
+        k.poly(e, [[0, foot], [e.l, foot], ...top], 'ribbed', wall)
+      }
+    }
+    k.box((end + x1) / 2, foot + 0.015, (z0 + z1) / 2, x1 - end - 0.4, 0.04, z1 - z0 - 0.6, 0xf2f0ea)
   }
   { // Material Services: long white shed, street photo of November 2025 from the south.
     const [b, x0, z0, x1, z1, es] = shed(materials, 4.7, 0xe4e4df), s = es.find((e) => faces(e) === 'S'), at = (x) => (x - s.a[0]) / s.t[0]
@@ -299,15 +315,22 @@ function sheds(k, rows) {
     for (let i = 0; i < 6; i++) k.box(1268 + i * 9.4, b + 5.8 * M, 1724 + (i % 2) * 4, 1.4, 0.8, 1.2, 0xb8bbb8)
   }
   { // Grounds Maintenance: tan walls under a grey shingled hip roof, street photo of November 2025.
-    const [b, x0, z0, x1, z1] = shed(grounds, 2.7, 0xc9bda3), o = 0.7
-    k.box((x0 + x1) / 2, b + 2.72 * M, (z0 + z1) / 2, x1 - x0 + 2 * o, 0.12, z1 - z0 + 2 * o, 0x5b554d); hip(k, x0 - o, z0 - o, x1 + o, z1 + o, b + 2.76 * M, 1.6 * M, 0x7b7872)
+    const [b, x0, z0, x1, z1] = shed(grounds, 3.12, 0xc9bda3), o = 0.7
+    k.box((x0 + x1) / 2, b + 3.14 * M, (z0 + z1) / 2, x1 - x0 + 2 * o, 0.12, z1 - z0 + 2 * o, 0x5b554d); hip(k, x0 - o, z0 - o, x1 + o, z1 + o, b + 3.18 * M, 2.08 * M, 0x7b7872)
   }
   // North Locker, from the aerial only: brown roof and a pale canopy along the inner curve.
-  const row = rows[locker][0]; k.tower(row, () => ({ mat: 'block', hex: 0xb7a48e }), { roof: 0x7d6e6b, parapet: { h: 0.25, w: 0.4, hex: 0x6d5f5b } })
+  const row = rows[locker][0]; k.tower(row, () => ({ mat: 'block', hex: 0xb7a48e }), { main: 6.77 * M, tiers: [], roof: 0x7d6e6b, parapet: { h: 0.25, w: 0.4, hex: 0x6d5f5b } })
+  const side = k.side(locker, 180), y = side.y0
+  k.on(side, side.l / 2, y + 2.1, 0.94, side.l + 0.3, 0.17, 2, 0xe4decc, 'frltu')
+  for (const t of [0.04, 0.32, 0.68, 0.96]) k.on(side, side.l * t, y + 0.9, 1.7, 0.14, 2.3, 0.14, 0xa99682, 'fbrl')
+  for (const t of [0.18, 0.5, 0.82]) {
+    k.on(side, side.l * t, y + 0.75, 0.03, 1.9, 1.5, 0.08, 0x4c4441)
+    for (const d of [-0.44, 0.44]) k.glazed(side, side.l * t + d - 0.4, side.l * t + d + 0.4, y + 0.27, y + 1.43, 0.08, 0x596a71, 0, 0)
+  }
 }
 
 export const buildings = [
-  { ids: [wrestling, gymnastics, performance, materials, grounds, locker], name: 'Gymnastics, wrestling and service sheds', match: 'approximate', refs: [], build: sheds },
+  { ids: [wrestling, gymnastics, performance, materials, grounds, locker], name: 'Gymnastics, wrestling and service sheds', match: 'approximate', refs: ['https://cfo.asu.edu/wrestling-training-facility', 'https://cfo.asu.edu/womens-gymnastics-training-facilities', 'https://thesundevils.com/facilities-venues/sun-devil-sports-performance-center', 'https://portal.opentopography.org/usgsDataset?dsid=AZ_MaricopaPinal_1_2020'], build: sheds },
   { ids: cleared, name: 'Cleared lots', match: 'matched', refs: [], build() {} },
   { ids: [chiller], name: 'Northern Chiller Plant', match: 'matched', refs: [], build: chillerPlant },
   { ids: [plantSouth], name: 'Central Plant South', match: 'matched', refs: [], build: southPlant },

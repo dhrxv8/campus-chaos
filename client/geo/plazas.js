@@ -1,5 +1,8 @@
 // Ground of the Old Main lawn, measured from public-domain USDA NAIP 2025 photography: brick walks (4),
 // lawns (1) and planted beds (2). Drawn with straight edges over the mapped paths.
+import {mall} from './additions.js'
+import {sites} from './levels.js'
+const slab=(a,b,c,d,kind=8)=>[kind,[[a,b],[c,b],[c,d],[a,d]]]
 export const plazas=[
  // Mill Avenue: red brick pavements on both sides, and the brick crossing with pale rings at 5th Street.
  ...[[441.7,570,445.6,606],[442.5,606,445.6,626],[444,640,445.6,691],[440.2,711.5,445.6,733],[443.7,733,445.6,771.5],[443.3,788,445.6,848],[458.5,570,461.8,627],[458.5,633,461.9,691],[458.5,712,463.5,770],[458.5,788,462.7,850]].map(([a,b,c,d])=>[4,[[a,b],[c,b],[c,d],[a,d]]]),
@@ -34,7 +37,7 @@ export const plazas=[
  // McCord Hall court: pale concrete between the two curved wings.
  [5,[[826,1303.5],[838,1302],[846,1298.2],[853,1292.4],[857,1291.8],[858,1302],[855.5,1311],[851.7,1317.6],[845.6,1324.7],[840,1328],[829,1331]]],
  [4,[[778.4,957.4],[826.2,957.4],[826.2,1003.2],[778.4,1003.2]]],
- [4,[[790.2,1003],[812.9,1003],[812.9,1025.6],[790.2,1025.6]]],
+ [4,[[790.2,1003],[812.9,1003],[812.9,1027.4],[790.2,1027.4]]],
  [1,[[784.04,957.42],[789.58,957.42],[789.58,961.73],[784.04,959.78]]],
  [1,[[784.04,962.22],[789.58,963.75],[789.58,972.3],[784.04,973.9]]],
  [1,[[784.04,976.13],[789.58,974.39],[789.58,1001.03],[784.04,1001.03]]],
@@ -51,10 +54,9 @@ export const plazas=[
  [2,[[794.25,965.21],[799.96,967.09],[799.96,968.83],[794.25,970.56]]],
  [2,[[810.17,965.21],[804.63,967.09],[804.63,968.83],[810.17,970.56]]],
  [1,[[794.13,972.16],[802.24,970.22],[810.29,972.16],[810.29,995.19],[810.22,995.95],[809.99,996.68],[809.63,997.36],[809.15,997.95],[808.56,998.43],[807.88,998.79],[807.15,999.02],[806.39,999.09],[798.03,999.09],[797.27,999.02],[796.54,998.79],[795.86,998.43],[795.27,997.95],[794.79,997.36],[794.43,996.68],[794.2,995.95],[794.13,995.19]]],
- [1,[[793.1,1003.22],[801.0,1003.22],[801.0,1010.75],[800.49,1010.9],[800.01,1011.11],[799.55,1011.37],[799.11,1011.68],[798.72,1012.03],[798.36,1012.42],[798.05,1012.85],[797.79,1013.31],[797.57,1013.8],[797.41,1014.3],[793.1,1014.3]]],
- [1,[[793.1,1023.96],[801.0,1023.96],[801.0,1020.35],[800.49,1020.2],[800.01,1019.99],[799.55,1019.73],[799.11,1019.42],[798.72,1019.07],[798.36,1018.68],[798.05,1018.25],[797.79,1017.79],[797.57,1017.3],[797.41,1016.8],[793.1,1016.8]]],
- [1,[[811.4,1003.22],[803.4,1003.22],[803.4,1010.75],[803.91,1010.9],[804.39,1011.11],[804.85,1011.37],[805.29,1011.68],[805.68,1012.03],[806.04,1012.42],[806.35,1012.85],[806.61,1013.31],[806.83,1013.8],[806.99,1014.3],[811.4,1014.3]]],
- [1,[[811.4,1023.96],[803.4,1023.96],[803.4,1020.35],[803.91,1020.2],[804.39,1019.99],[804.85,1019.73],[805.29,1019.42],[805.68,1019.07],[806.04,1018.68],[806.35,1018.25],[806.61,1017.79],[806.83,1017.3],[806.99,1016.8],[811.4,1016.8]]],
+ // Four lawns round the fountain, from the reflectance of the laser survey: the corner by the fountain follows the brick circle.
+ ...[[792.7,1003.1,800.75,1013.75],[811.1,1003.1,803.05,1013.75],[792.7,1024.4,800.9,1015.95],[811.1,1024.4,803.1,1015.95]].map(([x,z,u,v])=>{const cx=802,cz=1015.72,r=4.9,a=Math.sign(u-cx),b=Math.sign(v-cz),A=Math.asin(Math.abs(u-cx)/r),B=Math.acos(Math.abs(v-cz)/r)
+  return[1,[[x,z],[u,z],...Array.from({length:9},(_,i)=>{const t=A+(B-A)*i/8;return[cx+a*r*Math.sin(t),cz+b*r*Math.cos(t)]}),[x,v]]]}),
  [1,[[813.3,1003.22],[820.4,1003.22],[820.4,1014],[813.3,1014]]],
  [1,[[813.3,1015.6],[820,1015.6],[820,1022.8],[813.3,1022.8]]]
  // Greek Village, June 2025 aerial and November 2025 street photos: planted strips outside the walls.
@@ -80,10 +82,22 @@ export const plazas=[
  [5,[[908,1200.6],[934,1200.6],[941,1206],[941,1209.6],[911,1209.8],[908,1207]]],
  // Fitness complex pool court.
  [5,[[896,1396.4],[951.6,1396.4],[953,1420],[953.6,1426],[919,1426],[902,1425],[901.6,1418],[896,1412]]],
- [5,[[906,1406.8],[943.6,1406.8],[947.4,1409.6],[947.4,1418.8],[944.6,1421.6],[906,1421.6]]]
+ [5,[[906,1406.8],[943.6,1406.8],[947.4,1409.6],[947.4,1418.8],[944.6,1421.6],[906,1421.6]]],
+ // Old Main: flower borders between the brick walk and the curved path, and the planted strip against the building.
+ [2,[[789.4,1025.9],[792.5,1026.5],[795.6,1026.95],[798.75,1027.1],[800.1,1027.3],[800.1,1030.55],[798.75,1030.5],[795.6,1030],[792.5,1029.1],[789.4,1027.9]]],
+ [2,[[804.1,1027.3],[806.25,1027.1],[808.75,1026.7],[811.9,1026],[814.4,1025.5],[814.4,1027.6],[812.5,1028.5],[809.4,1029.5],[806.25,1030.35],[804.1,1030.6]]],
+ [2,[[790.5,1029.9],[794,1031.1],[797.5,1031.75],[800.4,1031.95],[800.4,1032.7],[792.3,1032.8],[790.5,1034.4]]],
+ [2,[[816,1029.4],[812.5,1030.6],[808,1031.55],[804,1031.95],[804,1032.7],[814.2,1032.8],[816,1034.4]]],
+ // Orange Mall and the walk north of the library with its hedge and the brick corner by Cady Mall: concrete slabs, pavers under the pavilion's porch, a gravel bed.
+ slab(729.6,1184.3,812.6,1206.4,9),slab(796.4,1184.3,810.6,1201.2,5),slab(796,1184.3,796.45,1192.9,4),slab(746.3,1107.2,792.4,1114.2),slab(753.5,1104.4,790.5,1107.2,2),[4,[[743,1102.6],[750,1102.6],[750,1108.3],[746.3,1110],[739.4,1110],[741.5,1108],[744.5,1107.6]]],slab(...mall.bed,2),
+ // Novus Place. The lawn and paths replaced the open construction site in the old survey.
+ slab(1180,788,1218.2,826),slab(1186,825,1216,841),slab(1215,789,1233,798.4),
+ [1,[[1194.5,800.1],[1205,800.1],[1208,802.6],[1208,811.8],[1205,815.2],[1194,815.2],[1196,809.4],[1195.8,804.5]]],
+ // Terraces, ramps and steps, and the planted beds in them, from the plans in levels.js.
+ ...sites.flatMap(({rows,floor=8})=>rows.slice().reverse().filter(r=>r[4]!=='beside'&&r[4]!=='pit').map(([a,b,c,d,k])=>slab(a,b,c,d,k==='bed'?2:k==='flat'?floor:8))),
 ]
 // The lawn area where the 2010s lidar saw trees that the 2025 photo no longer has, and the palm rows.
-export const cleared=[[791.7,957,813.4,1024],[785,957,820.3,1001]]
+export const cleared=[[791.7,957,813.4,1024],[785,957,820.3,1001],[798.4,1026.5,800.6,1029.4],[804.2,1027.6,807.2,1030]]
 export const palmRows=[[779.5,783.8,12.4],[820.4,824.4,12.4],[826,828,5.6]]
 // Lantern posts beside the two long walks.
 export const lanterns=[958.7,966.4,973.8,981.6,989.1,996.8].flatMap(z=>[[789.62,z,-1],[814.92,z,1]])
@@ -103,9 +117,6 @@ export const inBed=(x,z,pad=0)=>{
  if(k>Math.PI)k-=Math.PI*2
  return gammage.beds.some(([a,b])=>k>a+pad/25&&k<b-pad/25)
 }
-// Curbed flower beds beside the brick walk to the Old Main fountain, [x0, z0, x1, z1]. Set dressing.
-export const walkBeds=[[798.5,1003.4,800.93,1011.3],[803.47,1003.4,805.9,1011.3]]
-export const walkPalms=walkBeds.flatMap(([a,b,c,d])=>[1.1,6.9].map(k=>[(a+c)/2+Math.sign(a-802)*.9,b+k,k<3?6.9:6.6,1.5,1,'fan',.74]))
 // Mill Avenue street trees [x, z, height, crown, kind, type], read from the 2025 aerial; those on the shaded side are spaced to match.
 export const millTrees=[...[592,599,615,621,647,654,661,672.7,680,686,714,722,732.5,743.7,755.5,762.5,791,798,808.5,815,823,834,841,876,882].map((z,i)=>[445.1+(i%3)*.15,z,4.7+(i%4)*.35,2.05+(i%3)*.22,0]),
  ...[628,643,651,659.5,667,674,682,716,727.7,738,745,753,762,792.5,799,808,817,826,836].map((z,i)=>[459.1+(i%3)*.15,z,4.6+(i%4)*.35,1.95+(i%3)*.2,0]),
@@ -130,10 +141,12 @@ const arc=([a,b])=>{const n=14,at=i=>a+(b-a)*i/n,ids=[...Array(n+1).keys()];retu
 // Outlines that people cannot walk through: beds, poles, lantern posts and the brick planter.
 // Pool of the fitness complex, and its field lights: people walk around them.
 export const pool=[905.8,1406.6,947.6,1421.8],masts=[[951.4,1297.4],[951.6,1328.6],[1019.6,1303.4],[1019.6,1322.6],[1019.4,1350],[983.4,1359.6]]
-export const obstacles=[square((pool[0]+pool[2])/2,(pool[1]+pool[3])/2,(pool[2]-pool[0])/2,(pool[3]-pool[1])/2),...masts.map(([x,z])=>square(x,z,.25)),...strip(terraceWall,.5),...gardenWalls.flatMap(([p,w])=>strip(p,w+.2)),...walkBeds.map(([a,b,c,d])=>square((a+c)/2,(b+d)/2,(c-a)/2,(d-b)/2)),...planters.map(([a,b,c,d])=>square((a+c)/2,(b+d)/2,(c-a)/2,(d-b)/2)),...gammage.beds.map(arc),...gammage.poles.map(k=>square(...around(k,26.9),.12)),...lanterns.map(([x,z])=>square(x,z,.16)),square(802.2,959.35,4.24,2.09),
+export const obstacles=[square((pool[0]+pool[2])/2,(pool[1]+pool[3])/2,(pool[2]-pool[0])/2,(pool[3]-pool[1])/2),...masts.map(([x,z])=>square(x,z,.25)),...strip(terraceWall,.5),...gardenWalls.flatMap(([p,w])=>strip(p,w+.2)),...planters.map(([a,b,c,d])=>square((a+c)/2,(b+d)/2,(c-a)/2,(d-b)/2)),...gammage.beds.map(arc),...gammage.poles.map(k=>square(...around(k,26.9),.12)),...lanterns.map(([x,z])=>square(x,z,.16)),square(802.2,959.35,4.24,2.09),
  // Bulldog Hall: the outside stair on the south side and the two piers under its landing.
  square(991,1255.55,2.4,.75),square(984.4,1256.05,.3),square(988,1256.05,.3),
  // Tooker House: the brick stairwells at the east ends.
  square(919.6,849.65,1.4,2.35),square(918.9,873.75,2.3,.85),
  // Airline headquarters: the low annex and the posts of the shade sail.
- square(329.9,480.8,5.3,9.3),square(360.2,477.4,.1),square(365.4,477.4,.1),square(365.4,487,.1),square(360.2,487,.1)]
+ square(329.9,480.8,5.3,9.3),square(360.2,477.4,.1),square(365.4,477.4,.1),square(365.4,487,.1),square(360.2,487,.1),
+ // Sonesta: the white garden wall on Ash Avenue.
+ square(265.2,736.1,.35,11.5)]

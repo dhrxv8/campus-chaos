@@ -3,31 +3,41 @@ import { CSM } from './cascade.js'
 import { air, airPars, lightDome, solve } from './sky.js'
 import { wet } from './weather.js'
 
-// samples: MSAA on the HDR image. ao: strength. taps: occlusion samples.
-// contact: screen-space shadow steps toward the sun. blooms: glow levels.
-// shafts: light shafts when the sun is on screen.
-// far: how many metres you can see. haze: how thick the air is, so that the end of the view is never sharp.
+// Pixel budgets target 16:9 displays. The scene and the shadow passes have
+// separate budgets so a long view can still keep the shadows near you sharp.
 export const presets = {
-  low: { pixels: 1280 * 720, shadows: 1024, far: 198, haze: 0.009, ao: 0, bloom: 0 },
+  low: {
+    pixels: 1280 * 720, shadows: [896, 512], shadowFar: 43, farShadowFrames: 12,
+    far: 198, haze: 0.009, ao: 0, bloom: 0, terrain: [768, 256], rain: 0.42,
+  },
   medium: {
-    pixels: 1920 * 1080, shadows: 1280, far: 460, haze: 0.0044, ao: 0.85, bloom: 0.05,
-    samples: 4, taps: 6, contact: 0, blooms: 4, shafts: 0, sharpen: 0.16,
+    pixels: 1920 * 1080, shadows: [1152, 768], shadowFar: 58, farShadowFrames: 8,
+    far: 460, haze: 0.0044, ao: 0.85, bloom: 0.05, terrain: [1536, 512], rain: 0.7,
+    samples: 2, shadeScale: 3, taps: 6, contact: 0, blooms: 3, shafts: 0, sharpen: 0.13,
   },
   high: {
-    pixels: 1920 * 1080, shadows: 1536, far: 920, haze: 0.0026, ao: 1, bloom: 0.06,
-    samples: 4, taps: 10, contact: 8, blooms: 5, shafts: 0.5, sharpen: 0.2,
+    pixels: 1920 * 1080, shadows: [1536, 1280], shadowFar: 68, farShadowFrames: 5,
+    far: 920, haze: 0.0026, ao: 1, bloom: 0.06, terrain: [2048, 1024], rain: 1,
+    samples: 4, shadeScale: 2, taps: 8, contact: 6, blooms: 4, shafts: 0.5, sharpen: 0.16,
   },
 }
-// High is the look of the game. Phones start on Medium. `chosen` is what the player or the link asks for.
+
+export const isQuality = (value) => value === 'auto' || Object.hasOwn(presets, value)
 export function chosen() {
+  if (!globalThis.location) return 'auto'
+  const query = new URLSearchParams(location.search).get('quality')
+  if (isQuality(query)) return query
   try {
-    const v = new URLSearchParams(location.search).get('quality') || localStorage.getItem('cc:quality')
-    if (Object.hasOwn(presets, v)) return v
+    const saved = localStorage.getItem('cc:quality')
+    if (isQuality(saved)) return saved
   } catch {}
+  return 'auto'
 }
-export const preference = () => chosen() || (globalThis.matchMedia?.('(pointer: coarse) and (hover: none)').matches ? 'medium' : 'high')
+// Start desktop play on High and touch devices on Medium in Automatic mode.
+export const preference = (mode = chosen()) => mode === 'auto'
+  ? (globalThis.matchMedia?.('(pointer: coarse) and (hover: none)').matches ? 'medium' : 'high') : mode
 // Watches frame times, and answers with the next lower setting after eight slow seconds.
-export function pace(limit = 1 / 27) {
+export function pace(limit = 1 / 48) {
   let time = 0, frames = 0, last
   return (t, quality) => {
     const gap = t - last
@@ -83,7 +93,7 @@ if(airWet.x>.004){
   if(wetUp.y>.96)puddle=smoothstep(.55,.63,wetNoise(wetAt.xz*.5)*.72+wetNoise(wetAt.xz*1.9)*.28)*smoothstep(.96,.99,wetUp.y)*(1.-green)*airWet.x;
   if(puddle>.02){
     vec2 ring=vec2(0.);
-    if(wetFar<20.&&airWet.z>.05)for(int k=0;k<2;k++){
+    if(wetFar<20.*airWet.w&&airWet.z>.05)for(int k=0;k<2;k++){
       vec2 q=wetAt.xz*(2.2+float(k)*1.3)+float(k)*7.3,cell=floor(q),o=fract(q)-.5;
       float seed=wetHash(cell),beat=fract(airWet.y*(.9+seed*.5)+seed*9.),r=length(o)+1e-4;
       ring+=o/r*sin((r-beat*.5)*46.)*smoothstep(.1,.0,abs(r-beat*.5))*(1.-beat)*step(seed,.75);
@@ -153,7 +163,7 @@ uniform vec2 texel,lens;
 uniform float nearPlane,farPlane;
 float depthAt(vec2 p){
  float z=texture2D(zBuffer,p).x;
- return nearPlane*farPlane/(farPlane-z*(farPlane-nearPlane));
+ return nearPlane/(1.-z+z*nearPlane/farPlane);
 }`
 // Half resolution. R: ambient occlusion, G: contact shadow, BA: packed depth.
 const occlude = `${depthPars}
@@ -166,7 +176,8 @@ vec3 at(vec2 p){p=snap(p);return place(p,depthAt(p));}
 void main(){
  vec2 here=snap(st+texel*.25);
  float d=depthAt(here);
- vec2 pack=fract(d/farPlane*vec2(1.,255.));pack.x-=pack.y/255.;
+ // Store linear depth below the AO cutoff to preserve precision on the long view.
+ vec2 pack=fract(min(.9999,d/70.)*vec2(1.,255.));pack.x-=pack.y/255.;
  gl_FragColor=vec4(1.,1.,pack);
  if(d>70.)return;
  vec3 p=place(here,d);
@@ -203,15 +214,15 @@ void main(){
  float fade=smoothstep(42.,70.,d);
  gl_FragColor.rg=vec2(mix(open*open*(3.-2.*open)*.4+open*.6,1.,fade),sunlit);
 }`
-// The 4x4 box cancels the 4x4 sample rotation exactly on one surface.
+// Four-by-four filtering cancels the repeated sample rotation on one surface.
 const smooth4 = `
-varying vec2 st;uniform sampler2D shade;uniform vec2 texel;uniform float farPlane;
+varying vec2 st;uniform sampler2D shade;uniform vec2 shadeTexel;
 void main(){
  vec4 mid=texture2D(shade,st);
- float d=(mid.b+mid.a/255.)*farPlane,w=0.;vec2 sum=vec2(0.);
+ float d=(mid.b+mid.a/255.)*70.,w=0.;vec2 sum=vec2(0.);
  for(int i=0;i<4;i++)for(int j=0;j<4;j++){
-  vec4 s=texture2D(shade,st+(vec2(float(i),float(j))-1.5)*texel*2.);
-  float k=max(1e-4,1.-abs((s.b+s.a/255.)*farPlane-d)/(.05+d*.035));
+  vec4 s=texture2D(shade,st+(vec2(float(i),float(j))-1.5)*shadeTexel);
+  float k=max(1e-4,1.-abs((s.b+s.a/255.)*70.-d)/(.05+d*.035));
   sum+=s.rg*k;w+=k;
  }
  gl_FragColor=vec4(sum/w,mid.ba);
@@ -259,6 +270,7 @@ void main(){
 const compose = `${depthPars}
 uniform sampler2D world,glow,shade,shafts;
 uniform float gain,ao,sharpen,contact;
+uniform vec2 shadeTexel;
 uniform vec3 beam,beamColor;
 float luma(vec3 v){return dot(v,vec3(.2126,.7152,.0722));}
 vec3 tame(vec3 c){return c/(1.+luma(c));}
@@ -274,8 +286,8 @@ void main(){
   // Depth-aware upsample of the half-resolution shading.
   vec2 sum=vec2(0.);float w=0.;
   for(int i=0;i<2;i++)for(int j=0;j<2;j++){
-   vec4 s=texture2D(shade,st+(vec2(float(i),float(j))*2.-1.)*texel*.9);
-   float k=1./(.004+abs((s.b+s.a/255.)*farPlane-d)/d);
+   vec4 s=texture2D(shade,st+(vec2(float(i),float(j))-.5)*shadeTexel);
+   float k=1./(.004+abs((s.b+s.a/255.)*70.-d)/d);
    sum+=s.rg*k;w+=k;
   }
   sum/=w;
@@ -295,7 +307,7 @@ void main(){
  gl_FragColor.rgb+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.;
 }`
 
-export function grading(renderer, scene, camera, sun) {
+export function grading(renderer, scene, camera, sun, initial = preference()) {
   if (!renderer.isWebGLRenderer) return { draw: () => renderer.render(scene, camera), set: () => {} }
   const screen = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1)
   let quality,
@@ -306,12 +318,13 @@ export function grading(renderer, scene, camera, sun) {
     frame = 0
   const anchor = new T.Vector3(),
     orientation = new T.Quaternion(),
-    lastSun = new T.Vector3()
+    lastSun = new T.Vector3(),
+    farSun = new T.Vector3()
   const hdr = renderer.extensions.has('EXT_color_buffer_float')
-  const type = hdr ? T.HalfFloatType : T.UnsignedByteType
+  const gl = renderer.getContext()
+  const maxSamples = hdr ? (gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES)?.[0] ?? 0) : 0
   let world, shadeA, shadeB, shaftMap
-  const chain = [],
-    rise = []
+  const chain = []
   const one = (value) => ({ value })
   const uniforms = {
     world: one(null),
@@ -320,6 +333,7 @@ export function grading(renderer, scene, camera, sun) {
     shafts: one(null),
     zBuffer: one(null),
     texel: one(new T.Vector2()),
+    shadeTexel: one(new T.Vector2()),
     lens: one(new T.Vector2()),
     toLight: one(new T.Vector3()),
     beam: one(new T.Vector3()),
@@ -342,7 +356,7 @@ export function grading(renderer, scene, camera, sun) {
     renderer.setRenderTarget(target)
     renderer.render(scene, screen)
   }
-  const target = (w, h, options) => new T.WebGLRenderTarget(w, h, { type, depthBuffer: false, ...options })
+  const target = (w, h, options) => new T.WebGLRenderTarget(w, h, { type: T.HalfFloatType, depthBuffer: false, ...options })
   function drop() {
     for (const t of [world, shadeA, shadeB, shaftMap, ...chain]) t?.dispose()
     world?.depthTexture?.dispose()
@@ -351,10 +365,10 @@ export function grading(renderer, scene, camera, sun) {
   }
   function allocate(w, h) {
     drop()
-    world = target(w, h, { depthBuffer: true, samples: config.samples })
+    world = target(w, h, { depthBuffer: true, samples: Math.min(config.samples, maxSamples) })
     world.depthTexture = new T.DepthTexture(w, h, T.UnsignedIntType)
-    const hw = Math.ceil(w / 2),
-      hh = Math.ceil(h / 2),
+    const hw = Math.ceil(w / config.shadeScale),
+      hh = Math.ceil(h / config.shadeScale),
       byte = { type: T.UnsignedByteType, minFilter: T.NearestFilter, magFilter: T.NearestFilter }
     shadeA = target(hw, hh, byte)
     shadeB = target(hw, hh, byte)
@@ -366,21 +380,23 @@ export function grading(renderer, scene, camera, sun) {
     uniforms.glow.value = chain[0].texture
     uniforms.shafts.value = shaftMap?.texture ?? null
     uniforms.texel.value.set(1 / w, 1 / h)
+    uniforms.shadeTexel.value.set(1 / hw, 1 / hh)
   }
 
   // ---- Image-based light --------------------------------------------------
   // Six small sky faces, then one filter pass. While the sun creeps along only
   // one of these seven steps runs in a frame; a jump in time does all of them.
-  const dome = lightDome(),
-    cube = new T.WebGLCubeRenderTarget(64, { type: T.HalfFloatType, generateMipmaps: false }),
-    probe = new T.CubeCamera(0.1, 20, cube),
-    filter = new T.PMREMGenerator(renderer)
+  const dome = hdr && lightDome(),
+    cube = hdr && new T.WebGLCubeRenderTarget(64, { type: T.HalfFloatType, generateMipmaps: false }),
+    probe = hdr && new T.CubeCamera(0.1, 20, cube),
+    filter = hdr && new T.PMREMGenerator(renderer)
   let light = null,
     stage = -1
   const lit = new T.Vector3(0, -9, 0)
   function skyProbe(at) {
+    if (!hdr) return
     const moved = lit.distanceTo(at)
-    if (!light || moved > 0.12) {
+    if (!light || moved > 0.24) {
       probe.update(renderer, dome)
       light = filter.fromCubemap(cube.texture, light)
       scene.environment = light.texture
@@ -388,7 +404,7 @@ export function grading(renderer, scene, camera, sun) {
       stage = -1
       return
     }
-    if (stage < 0 && moved > 0.018) {
+    if (stage < 0 && moved > (quality === 'low' ? 0.06 : 0.028)) {
       lit.copy(at)
       stage = 0
     }
@@ -427,6 +443,7 @@ export function grading(renderer, scene, camera, sun) {
   const fit = new T.PerspectiveCamera(56, 1, camera.near, camera.far)
   fit.matrixAutoUpdate = false
   function set(level) {
+    if (level === quality) return
     quality = level
     config = presets[level]
     // Keep one rig across setting changes. Resize its maps without recompiling materials.
@@ -442,21 +459,23 @@ export function grading(renderer, scene, camera, sun) {
         lightNear: 0.5,
         lightFar: 241,
         lightMargin: 68,
-        shadowMapSize: config.shadows,
+        shadowMapSize: config.shadows[0],
         shadowBias: -0.000075,
       })
       split.fade = true
       sun.visible = false
     }
-    split.shadowMapSize = config.shadows
-    split.maxFar = level === 'low' ? 43 : level === 'high' ? 68 : 58
+    split.maxFar = config.shadowFar
     split.lights.forEach((l, i) => {
       l.shadow.normalBias = i ? 0.075 : 0.028
-      l.shadow.mapSize.setScalar(config.shadows)
-      l.shadow.map?.dispose()
-      l.shadow.map = null
+      if (l.shadow.mapSize.x !== config.shadows[i]) {
+        l.shadow.mapSize.setScalar(config.shadows[i])
+        l.shadow.map?.dispose()
+        l.shadow.map = null
+      }
     })
     camera.far = fit.far = config.far
+    camera.updateProjectionMatrix()
     air.airShape.value.z = config.far * 0.83
     uniforms.farPlane.value = camera.far
     uniforms.ao.value = config.ao
@@ -472,7 +491,7 @@ export function grading(renderer, scene, camera, sun) {
     renderer.shadowMap.type = T.PCFSoftShadowMap
     renderer.toneMapping = T.CustomToneMapping
   }
-  set(preference())
+  set(initial)
 
   // Lights made by the view. It writes them every frame, before draw.
   const sky = {}
@@ -501,7 +520,7 @@ export function grading(renderer, scene, camera, sun) {
       const a = air.airAway.value,
         h = air.airHigh.value,
         b = 0.16
-      ambient.intensity = 1
+      ambient.intensity = hdr ? 1 : 1.35
       // Evenings and nights stay readable: soft rose light at sunset, blue after dark.
       const g = sky.glow, n = sky.night * (1 - g)
       ambient.color.setRGB(h.x * 0.7 + a.x * b + g * 0.3 + n * 0.09, h.y * 0.6 + a.y * b + g * 0.4 + n * 0.15, h.z * 0.46 + a.z * b + g * 0.44 + n * 0.24)
@@ -521,14 +540,14 @@ export function grading(renderer, scene, camera, sun) {
   function draw(direction, day, room) {
     camera.updateMatrixWorld()
     const key = balance(direction, day, room)
-    const lens = [50, 69, 88, 110].find((f) => f >= camera.fov) ?? 130
-    if (camera.aspect !== lastAspect || lens !== lastFit) {
+    const lens = camera.fov <= 69 ? 69 : camera.fov <= 88 ? 88 : camera.fov <= 110 ? 110 : 130
+    const refit = camera.aspect !== lastAspect || lens !== lastFit
+    if (refit) {
       lastAspect = fit.aspect = camera.aspect
       lastFit = fit.fov = lens
       split.updateFrustums()
     }
     fit.matrixWorld.copy(camera.matrixWorld)
-    scene.environmentRotation.y = 0
     // A change of weather relights the campus the same way a moving sun does.
     skyProbe(spot.set(sky.sun.x, sky.sun.y, sky.sun.z + sky.veil))
     // Move the caster in small steps so edges do not crawl every frame.
@@ -538,24 +557,29 @@ export function grading(renderer, scene, camera, sun) {
       l.color.copy(key.color)
       l.intensity = key.intensity
     }
-    split.update()
-    // Keep near shadows synchronized with the animated pose. Distant objects
-    // reuse the previous shadow transform until a new depth pass is drawn.
+    // Keep moving characters and the camera in sync with the near map. The
+    // wide map can reuse its transform longer and refresh early on a cut or turn.
+    frame++
+    const near = split.lights[0].shadow
     const far = split.lights[1].shadow
+    const moved = anchor.distanceToSquared(camera.position) > 6.25 ||
+      Math.abs(orientation.dot(camera.quaternion)) < 0.992 || farSun.distanceToSquared(lastSun) > 0.01
     far.autoUpdate = false
-    far.needsUpdate =
-      !far.map ||
-      ++frame % 2 === 0 ||
-      anchor.distanceToSquared(camera.position) > 1 ||
-      Math.abs(orientation.dot(camera.quaternion)) < 0.999
+    far.needsUpdate = refit || moved || !far.map || frame % config.farShadowFrames === 1
+    near.autoUpdate = quality === 'high'
+    near.needsUpdate = refit || moved || !near.map || frame % 2 === 0
+    split.update()
     if (far.needsUpdate) {
       anchor.copy(camera.position)
       orientation.copy(camera.quaternion)
+      farSun.copy(lastSun)
     }
     scene.traverseVisible((o) => {
-      if (o.isMesh) setup(o.material)
+      if (!o.isMesh) return
+      if (Array.isArray(o.material)) o.material.forEach(setup)
+      else setup(o.material)
     })
-    if (quality === 'low') {
+    if (!hdr || !config.ao) {
       renderer.render(scene, camera)
       return
     }

@@ -26,6 +26,7 @@ function tile(i, fill) {
     c.fillRect(0, 0, 512, 512)
   })
   tex.wrapS = tex.wrapT = T.RepeatWrapping
+  tex.anisotropy = 8
   imagePart(surfaces, (img) => {
     const w = img.width / 2,
       h = img.height / 2,
@@ -37,10 +38,10 @@ function tile(i, fill) {
 }
 let items
 function textures() {
-  return (items ??= [tile(0, '#aa5838'), tile(1, '#976847'), tile(2, '#bda893'), tile(3, '#699345')])
+  return (items ??= [tile(0, '#aa5838'), tile(2, '#bda893'), tile(3, '#699345')])
 }
 export function masonry(m) {
-  const [brick, , stone] = textures()
+  const [brick, stone] = textures()
   for (const surf of [m.brick, m.clay]) {
     surf.map = brick
     surf.bumpMap = brick
@@ -70,14 +71,6 @@ export function masonry(m) {
       )
     tex.needsUpdate = true
   })
-}
-export function fiber(mat) {
-  const [, bark] = textures()
-  mat.map = bark
-  bark.repeat.set(1.35, 6.6)
-  mat.bumpMap = bark
-  mat.bumpScale = 0.045
-  mat.color.set(0xb4b0a6)
 }
 export function bays(tex, style) {
   if (style === 3) return
@@ -124,6 +117,7 @@ vec3 natural(vec3 c){
 // Steep natural ground is weathered rock: warm browns in tilted bands with darker clefts.
 vec4 cliff(vec3 c){
   vec3 at=cameraPosition+vAir;
+  if(at.y<=4.||c.r-c.b<.02)return vec4(0.);
   float crag=smoothstep(.03,.12,lean()+(wetNoise(at.xz*.09)-.5)*.07)*smoothstep(4.,11.,at.y)*step(.02,c.r-c.b);
   if(crag<.01)return vec4(0.);
   float bend=wetNoise(at.xz*.05)*6.+wetNoise(at.xz*.4)*.7,tilt=at.y+at.x*.18;
@@ -136,7 +130,7 @@ vec4 cliff(vec3 c){
 `
 export function paving(canvas) {
   const m = new T.MeshStandardMaterial({ map: canvas, roughness: 0.88 })
-  const [, , aggregate, grass] = textures()
+  const [, aggregate, grass] = textures()
   m.onBeforeCompile = (shader) => {
     shader.uniforms.aggregateMap = { value: aggregate }
     shader.uniforms.grassMap = { value: grass }
@@ -151,11 +145,13 @@ export function paving(canvas) {
      diffuseColor.rgb=natural(diffuseColor.rgb);
 #endif
      vec2 tile=vMapUv*42.;
-     float near=1.-smoothstep(.01,.05,fwidth(vMapUv.x)*64.);
+     vec2 footprint=fwidth(vMapUv)*64.;
+     float near=1.-smoothstep(.015,.075,max(footprint.x,footprint.y));
      vec3 stone=texture2D(aggregateMap,tile).rgb;
      float grain=texture2D(aggregateMap,vMapUv*17.3+.37).g-.42;
      // The mask is soft. Cut it to a crisp edge that wobbles a little, like real turf and gravel.
-     float lawn=smoothstep(.022,.04,diffuseColor.g-diffuseColor.r+grain*.03);
+     // The green-blue hard courts keep their painted colour. Only yellow-green ground is grass.
+     float lawn=smoothstep(.022,.04,diffuseColor.g-diffuseColor.r+grain*.03)*step(diffuseColor.b,diffuseColor.r);
      vec3 blades=texture2D(grassMap,vMapUv*33.).rgb,wide=texture2D(grassMap,vMapUv*3.1+.2).rgb;
      float warmth=diffuseColor.b/max(diffuseColor.r,.001);
      // Loose ground: desert gravel, and dark mulch in the planted beds.
@@ -184,10 +180,12 @@ export function paving(canvas) {
        base=mix(base,base*mix(vec3(.84,.8,.78),vec3(1.16,1.13,1.1),tone)*(1.-line*.36),brick*seen);
      }
      // Pebbles: rounded cells, each with its own colour, dark in the gaps.
-     if(loose>.01){
-       vec2 q=vMapUv*1500.,at=floor(q);float best=9.;vec2 id=at;
+     vec2 q=vMapUv*1500.,gravelFootprint=fwidth(q);
+     float fine=1.-smoothstep(.25,.9,max(gravelFootprint.x,gravelFootprint.y));
+     if(loose*fine>.01){
+       vec2 at=floor(q);float best=9.;vec2 id=at;
        for(int a=-1;a<=1;a++)for(int b=-1;b<=1;b++){vec2 c=at+vec2(a,b),o=fract(sin(vec2(dot(c,vec2(127.1,311.7)),dot(c,vec2(269.5,183.3))))*43758.5453);float d=length(c+.2+.6*o-q);if(d<best){best=d;id=c;}}
-       float tone=fract(sin(dot(id,vec2(41.3,289.1)))*43758.5453),fine=1.-smoothstep(.25,.9,fwidth(q.x));
+       float tone=fract(sin(dot(id,vec2(41.3,289.1)))*43758.5453);
        vec3 pebble=mix(vec3(.8,.76,.72),vec3(1.2,1.15,1.1),tone)*(1.08-.34*smoothstep(.3,.7,best));
        base*=mix(vec3(1.),pebble,loose*fine);
      }

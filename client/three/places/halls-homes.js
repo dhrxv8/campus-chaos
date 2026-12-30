@@ -108,17 +108,22 @@ function vista(root, m) {
   }
   return k.build(root)
 }
-// Pale volume with a darker foot and one tall group of paired windows, three floors high.
+// Pale volume with a darker foot and one tall group of paired windows.
 function pairs(k, e, white, taupe) {
-  const H = e.y1 - e.y0, L = e.l, a = L * 0.26, b = L * 0.76, m = (a + b) / 2, at = (f) => e.y0 + H * f, split = at(0.41), top = at(0.83), d = 0.16, dark = 0x4f4d45
+  const H = e.y1 - e.y0, L = e.l, a = L * 0.26, b = L * 0.76, m = (a + b) / 2, at = (f) => e.y0 + H * f
+  // These apartment wings have four storeys. Keep the paired bays on
+  // the same floor lines as the small windows in the adjoining rust returns.
+  const northWing = [256992834, 256992836, 256986555, 256986552].includes(e.id), floors = Math.max(1, Math.round(H / e.floor))
+  const rows = northWing ? Array.from({ length: floors }, (_, j) => [(j + 0.23) / floors, (j + 0.8) / floors]) : [[0.08, 0.25], [0.39, 0.555], [0.67, 0.82]]
+  const split = at(northWing ? 1 / floors : 0.41), top = at(northWing ? rows.at(-1)[1] + 0.015 : 0.83), d = 0.16, dark = 0x4f4d45
   const wall = (u, v, y0, y1) => { if (y0 < split) k.face(e, u, v, y0, Math.min(split, y1), 'stucco', taupe); if (y1 > split) k.face(e, u, v, Math.max(split, y0), y1, 'stucco', white) }
   wall(0, a, e.y0, e.y1); wall(b, L, e.y0, e.y1); wall(a, b, top, e.y1); wall(a, b, e.y0, at(0.05))
   k.face(e, a, b, at(0.05), top, 'paint', 0x74705f, -d)
   for (const u of [a, b]) k.on(e, u, (at(0.05) + top) / 2, -d / 2, 0.02, top - at(0.05), d, white, 'lr')
   k.on(e, m, at(0.05), -d / 2, b - a, 0.02, d, taupe, 't'); k.on(e, m, top, -d / 2, b - a, 0.02, d, white, 'b')
-  for (const [lo, hi] of [[0.08, 0.25], [0.39, 0.555], [0.67, 0.82]]) for (const [u, v] of [[a + 0.12, m - 0.12], [m + 0.12, b - 0.12]]) k.hole(e, u, v, at(lo), at(hi), -d + 0.02, { in: 0.02, cols: 3, frame: dark, tint: 0x8d979c })
+  for (const [lo, hi] of rows) for (const [u, v] of [[a + 0.12, m - 0.12], [m + 0.12, b - 0.12]]) k.hole(e, u, v, at(lo), at(hi), -d + 0.02, { in: 0.02, cols: 3, frame: dark, tint: 0x8d979c })
   k.on(e, m, (at(0.05) + top) / 2, -0.02, 0.13, top - at(0.05), 0.2, 0xb9ac98, 'frl')
-  for (const f of [0.262, 0.567]) k.on(e, (a + b) / 2 - L * 0.03, at(f), 0.1, (b - a) * 1.25, 0.04, 0.22, 0xc9a86a)
+  for (const f of northWing ? rows.slice(0, -1).map(([, hi], j) => (hi + (j + 1.23) / floors) / 2) : [0.262, 0.567]) k.on(e, (a + b) / 2 - L * 0.03, at(f), 0.1, (b - a) * 1.25, 0.04, 0.22, 0xc9a86a)
   for (const u of [L * 0.07, L * 0.93]) k.on(e, u, split - 0.12, 0.09, 0.22, 0.14, 0.18, 0x3a3835)
 }
 // White volume with one column of deep balconies behind yellow rails, on a taupe ground floor.
@@ -229,7 +234,8 @@ function centreHall(k) {
   const row = find(centre)[0]
   if (!row) return
   const rust = 0xcb7752, yellow = 0xe3b21c, green = 0x86a085, white = 0xf3f0e8, dark = 0x3b3736
-  const x0 = 1074.95, x1 = 1095.05, z0 = 1543.9, z1 = 1571.95, g = Math.min(...[[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map((p) => elevation(...p))), top = row[2] / M, ceil = top - 0.75, E = 1092.7, N = 1546.6, r = 3.2
+  // The wide roof is at 12.49 m above datum. The map height included the plant screen.
+  const x0 = 1074.95, x1 = 1095.05, z0 = 1543.9, z1 = 1571.95, g = Math.min(...[[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map((p) => elevation(...p))), ceil = 12.49 - (g + .47) / M, E = 1092.7, N = 1546.6, r = 3.2
   // Round corner between the north and east walls, clockwise from the west.
   const bend = Array.from({ length: 9 }, (_, i) => [E - r + r * Math.sin((i * Math.PI) / 16), N + r - r * Math.cos((i * Math.PI) / 16)])
   const ring = [[1077.2, 1569.6], [1077.2, N], ...bend, [E, 1569.6]]
@@ -351,7 +357,7 @@ function older(root, m) {
   const mu = k.facing([28822637], 760, 1224)
   if (mu) k.entrance(...mu, { name: 'DINING', wide: 7, high: 2.3, frame: steel, canopy: 0x8a2f3a, deep: 1.6, sign: { w: 3, h: 0.44, fg: '#f6efe2', bg: '#6d2430' } })
   k.patio(757.5, 1220, 762, 1228.4, 0xa8323a, { step: 2.4, max: 8 })
-  k.patio(757, 1277.6, 781, 1281, 0xa8323a, { step: 2.7, max: 10 }); k.patio(787, 1201, 798, 1207, 0xa8323a, { step: 2.7, max: 6 })
+  k.patio(756.4, 1277.4, 763.2, 1281, 0xa8323a, { step: 2.3, max: 6 }); k.patio(792.6, 1204, 803.6, 1207.4, 0xa8323a, { step: 2.7, max: 6 })
   return k.build(root)
 }
 export const homes = [vista, adelphi, older]

@@ -80,6 +80,10 @@ export function enrollCrew(g, p, r, slot) {
   const { x, y } = kind(r.i).spawn(r, slot)
   Object.assign(p, { x, y, vx: 0, vy: 0, following: null })
   if (r.stage !== 'lobby') kind(r.i).enter?.(g, r, p)
+  else Object.assign(p.task, {
+    objective: slot ? 'Join the crew' : 'Get the crew ready',
+    hint: slot ? 'Wait for the host to start.' : kind(r.i).meet,
+  })
 }
 export function begin(g, r) {
   const { min, fill = min, spawn, begin } = kind(r.i)
@@ -105,7 +109,7 @@ export function crewTick(g, r, dt) {
     const crew = team(g, r), { min, fill = min, meet } = kind(r.i), short = fill - crew.length
     for (const p of crew) {
       p.task.left = LOBBY - r.opened
-      Object.assign(p.task, { goal: null, hint: p === crew[0] ? meet : 'Waiting for ' + crew[0].name + ' to start' })
+      Object.assign(p.task, { goal: null, objective: p === crew[0] ? 'Get the crew ready' : 'Join the crew', hint: p === crew[0] ? meet : 'Waiting for ' + crew[0].name + ' to start' })
     }
     r.short = Math.max(0, short)
     if (r.opened >= LOBBY || crew.length >= kind(r.i).max) begin(g, r)

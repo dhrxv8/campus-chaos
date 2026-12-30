@@ -87,16 +87,16 @@ export const mod = (p, key, base) => (!p.npc && cast[p.look]?.mods[key]) || base
 export const ranks = ['Lost Freshman', 'Roll Call Rookie', 'Campus Insider', 'Crowd Favorite', 'Campus Legend']
 export const chapters = [
   { mission: 0, title: 'The 8 AM incident',
-    brief: 'Sterling’s runaway scooter enrolled you in an 8 AM. Beat roll call at Murdock Lecture Hall.',
+    brief: 'Sterling’s scooter enrolled everyone in an 8 AM. Get to the doors of Murdock Lecture Hall before roll call.',
     ending: 'Made it. The professor hands you a crumpled speech card. On the back, a handwritten plea from Sterling: “Please tell everyone the 8 AM was a mistake. Also, has anyone seen my podium?”' },
   { mission: 3, title: 'Public service announcement',
-    brief: 'Hang three correction banners at Old Main. Dodge the patrol or bring a distraction.',
+    brief: 'Hang three correction banners on the stands outside Old Main. Wait for the hall monitor to pass or distract him with a dance.',
     ending: 'The banners worked, and your aura is climbing. Unfortunately, the QR code on them leads to your apartment. A hundred students just RSVP’d.' },
   { mission: 1, title: 'Accidental headliner',
-    brief: 'Feed the crowd, get to Union Tempe and keep the party alive. The scooter is bringing a DJ.',
+    brief: 'Pick up snacks at the Memorial Union and tacos at Nacho Professor. Meet outside Union Tempe and keep the DJ’s 30-second set going.',
     ending: 'The room goes wild. Sterling steps up to the mic. “You’ve all earned extra credit!” The scooter hears “extra final.” Everyone is cooked.' },
   { mission: 5, title: 'The extra final',
-    brief: 'Beat the scooter’s three exam phases on Palm Walk. Dodge the Fs. Answer with Z or X. Revive teammates with Space.',
+    brief: 'Answer six true-or-false questions on Palm Walk. Dodge flying Fs between questions, grab coffee to heal, and help fallen teammates back up.',
     ending: 'Sterling finally finds the off switch. It was labeled “off.” The class votes to hang your student ID from the rafters. You still owe the library eleven cents.' },
 ]
 export const chapterIndex = value => Number.isInteger(value) && value >= 0 && value <= chapters.length ? value : 0
@@ -118,7 +118,5 @@ export const duration = beats.end
 export const lessons = [
   { key: 'move', title: 'Walk around', keys: '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>', touch: 'Push the stick', test: s => s.moved > 1 },
   { key: 'look', title: 'Look around', keys: 'Drag the scene, or use the arrow keys', touch: 'Drag the scene', test: s => s.turned > .5 },
-  { key: 'run', title: 'Sprint. You are already late', keys: 'Hold <kbd>Shift</kbd> while walking', touch: 'Push the stick to its edge', test: s => s.sprinted > .6 },
-  { key: 'flex', title: 'Show off your signature move', keys: '<kbd>7</kbd>', touch: 'Tap 7', test: s => s.signed },
-  { key: 'map', title: 'Check the campus map', keys: '<kbd>B</kbd>', touch: 'Tap the small map', test: s => s.mapped },
+  { key: 'run', title: 'Try a sprint', keys: 'Hold <kbd>Shift</kbd> while walking', touch: 'Push the stick to its edge', test: s => s.sprinted > .6 },
 ]

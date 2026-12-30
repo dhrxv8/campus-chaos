@@ -1,4 +1,5 @@
 import { painter, ink, gold, cream } from './pixels.js'
+import { auraOutfits } from '../core/aura-rewards.js'
 export const shirts = [
   '#a51c43',
   '#f9ae27',
@@ -8,6 +9,7 @@ export const shirts = [
   '#e86956',
   '#201e39',
   '#fbf0d8',
+  ...auraOutfits.map((a) => a.color),
 ]
 export const names = ['Maroon', 'Gold', 'Lagoon', 'Lilac', 'Blue', 'Coral', 'Midnight', 'Pearl']
 const skin = ['#f19d61', '#ae5b3e', '#edb27f', '#854634', '#c67543', '#ffc291']

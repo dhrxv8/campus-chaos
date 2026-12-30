@@ -1,0 +1,54 @@
+import { blocked, openWalk } from '../geo/navigation.js'
+import { clamp } from './config.js'
+
+export const callSign = 'Monsoon Courier'
+export const delivery = { strike: 0.24, land: 0.59, ready: 1.16, fly: 1.92, end: 2.55 }
+export const scooterStepTime = 0.33
+export const scooterReach = 1.85
+export const canSummonDuring = (task) => !task || task.i === 2 || (task.i === 1 && task.done < 3)
+export const angleDelta = (to, from) => Math.atan2(Math.sin(to - from), Math.cos(to - from))
+
+export function scooterClear(x, y, heading) {
+  const dx = Math.sin(heading) * 0.33, dy = Math.cos(heading) * 0.33
+  const sx = dy * 0.43, sy = -dx * 0.43
+  return !blocked({ x, y }) &&
+    !blocked({ x: x + dx + sx, y: y + dy + sy }) &&
+    !blocked({ x: x + dx - sx, y: y + dy - sy }) &&
+    !blocked({ x: x - dx + sx, y: y - dy + sy }) &&
+    !blocked({ x: x - dx - sx, y: y - dy - sy }) &&
+    openWalk({ x: x - dx, y: y - dy }, { x: x + dx, y: y + dy }, .105)
+}
+
+export function scooterSweep(x, y, fromX, fromY, heading) {
+  const dx = Math.sin(heading) * 0.33, dy = Math.cos(heading) * 0.33
+  return scooterClear(x, y, heading) &&
+    openWalk({ x: fromX + dx, y: fromY + dy }, { x: x + dx, y: y + dy }, .105) &&
+    openWalk({ x: fromX - dx, y: fromY - dy }, { x: x - dx, y: y - dy }, .105)
+}
+
+export function scooterVelocity(p, input, dt) {
+  const speed = Math.hypot(p.vx, p.vy), fraction = clamp(speed / p.speed, 0, 1)
+  const request = clamp(Math.hypot(input.x, input.y), 0, 1)
+  let heading = p.scooterHeading
+  const target = Math.atan2(input.x, input.y)
+  if (!input.run && request > 0.08) {
+    const turn = angleDelta(target, heading), step = (7.8 - fraction * 4.15) * dt
+    const next = heading + clamp(turn, -step, step)
+    if (scooterClear(p.x, p.y, next)) heading = next
+    p.scooterHeading = angleDelta(heading, 0)
+  }
+  const error = Math.abs(angleDelta(target, heading))
+  const drive = input.run || request < 0.08 ? 0 : request * p.speed * clamp(1 - error / 2.1, 0, 1)
+  const rate = input.run ? 12 : request < 0.08 ? 2.4 : error > 0.6 ? 6.1 : 3.9
+  const speedNow = drive + (speed - drive) * Math.exp(-rate * dt)
+  return speedNow < 0.045 ? [0, 0] : [Math.sin(heading) * speedNow, Math.cos(heading) * speedNow]
+}
+
+export function stepProgress(step, time) {
+  const t = clamp((time - step[0]) / scooterStepTime, 0, 1)
+  return t * t * (3 - 2 * t)
+}
+
+export function ownScooter(state, p) {
+  return state.parked?.find((ride) => ride.owner === p.id && Math.hypot(ride.x - p.x, ride.y - p.y) < scooterReach)
+}

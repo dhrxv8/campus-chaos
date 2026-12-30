@@ -1,11 +1,12 @@
 // Pointer capture supports dragging to steer and pressing talk at the same time.
-export function controls(send, voice, menu, shove) {
+export function controls(send, voice, menu, shove, ridingScooter) {
   const stick = document.querySelector('#stick'),
     nub = stick.firstElementChild
   let touchX = 0,
     touchY = 0,
     held = false,
     climbing = 0,
+    touchBrake = false,
     lastButtons = []
   function axis(e) {
     const box = stick.getBoundingClientRect()
@@ -45,7 +46,8 @@ export function controls(send, voice, menu, shove) {
           send('action')
           break
         case 'Shove':
-          shove()
+          if (ridingScooter()) touchBrake = true
+          else shove()
           break
         case 'Z':
         case 'X':
@@ -55,6 +57,7 @@ export function controls(send, voice, menu, shove) {
     }
     b.onlostpointercapture = () => {
       climbing = 0
+      if (b.dataset.touch === 'Shove') touchBrake = false
       if (b.dataset.touch === 'V') voice.press(false)
     }
   }
@@ -85,6 +88,7 @@ export function controls(send, voice, menu, shove) {
       run:
         keys.has('ShiftLeft') ||
         keys.has('ShiftRight') ||
+        (touchBrake && ridingScooter()) ||
         !!pad?.buttons[5]?.pressed,
     }
   }

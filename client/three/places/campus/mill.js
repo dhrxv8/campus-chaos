@@ -48,7 +48,7 @@ function laird(k) {
   block(k, corner, box(468.2, z + 1.6, 474, 721.9), 8.16, () => [{ mat: 'brick', hex: brick }], { roof: 0xe9e6dd, parapet: { h: 0.55, w: 0.5, out: 0.25, hex: 0x3c4a4a } })
   const n = on(hall, 'N'), m = k.bays(n, { count: 4 })
   for (const i of [0, 3]) { const c = m.m + (i + 0.5) * m.b, r = 1.9 * M, h = (n.y1 - n.y0 - 4.4 * M) / 2, y = n.y0 + 4.4 * M + h + 3.4 * M; arch(k, n, c - r, c + r, y, brick, 'brick', { rise: 0.3, ring: 0x3c4a4a }) }
-  k.sign(n, n.l * 0.55, n.y1 - 0.42, 0.06, 6.2, 0.62, 'VARSITY TAVERN', '#f4efe4', '#4a352c')
+  k.sign(n, n.l * 0.55, n.y1 - 0.42, 0.06, 6.2, 0.62, 'REDSHIRT TAVERN', '#f4efe4', '#4a352c')
   // Corner block with its dark parapet.
   const c = block(k, corner, [[x + 1.2, z], [474, z], [474, 722], [x, 722], [x, z + 1.3]], 6.5, () => [
     { h: 4.1, type: 'open', mat: 'panel', hex: dark, bay: 2.6, rows: 1, margin: 0.2, win: { w: 1.9, h: 3, sill: 0.3, in: 0.2, cols: 2, rows: [0.75], frame: 0x262d2b, tint: 0x9aa3a6 } },

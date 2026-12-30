@@ -262,6 +262,8 @@ export class Voice {
   async message(m) {
     if (m.t === 'welcome') {
       this.id = m.id
+      // Calls run between browsers and outlive a dropped server line, so they are kept.
+      if (m.back) return this.stream ? this.send('voice', { on: true }) : undefined
       this.wanted.clear()
       for (const id of this.people.keys()) this.drop(id)
       if (this.stream) this.send('voice', { on: true })

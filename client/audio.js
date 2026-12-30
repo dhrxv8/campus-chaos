@@ -1,5 +1,5 @@
 let ac,
-  enabled = true
+  enabled = !new URLSearchParams(globalThis.location?.search).has('muted')
 export function sound() {
   return enabled
 }

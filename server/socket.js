@@ -50,9 +50,10 @@ export function serve(http) {
     const spend = allowance()
     ws.on('pong', () => (ws.alive = true))
     ws.on('error', () => ws.terminate())
-    ws.on('close', () => {
+    ws.on('close', (code) => {
       clearTimeout(auth)
-      hub.leave(ws)
+      // 1006 is a line that went dead, 4000 a page that gave up on a silent one. Both come back.
+      hub.drop(ws, code === 1006 || code === 4000)
     })
     ws.on('message', (bytes, binary) => {
       const state = spend()

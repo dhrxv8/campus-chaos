@@ -6,11 +6,50 @@
 <meta name="theme-color" content="#21172f">
 <title>Campus Chaos • Tempe</title>
 <link rel="icon" href="data:,"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./start.css"><link rel="stylesheet" href="./phone.css">
+<script type="importmap">{"imports":{"three":"/vendor/three.module.min.js"}}</script>
 </head>
 <body>
-<section id="loading" role="status"><h1 id="loadingMark">Campus Chaos</h1><div id="loadingBar"><i></i></div><p id="loadingLine">Finding a parking spot</p></section>
+<section id="loading">
+ <h1 id="loadingMark">Campus Chaos</h1>
+ <div id="loadingBar"><i></i></div>
+ <p id="loadingLine" role="status">Loading the Tempe campus…</p>
+ <div id="loadingHelp" hidden>
+  <p id="loadingReason" role="alert"></p>
+  <button type="button" id="retryLoad">Try again</button>
+  <a id="flatLoad">Play in 2D</a>
+ </div>
+</section>
+<script id="startup">
+// This must run even if the main module or one of its imports never loads.
+(() => {
+  const help = document.querySelector('#loadingHelp')
+  const reason = document.querySelector('#loadingReason')
+  const flat = document.querySelector('#flatLoad')
+  const url = new URL(location.href)
+  flat.hidden = url.searchParams.has('flat')
+  url.searchParams.set('flat', '1')
+  flat.href = url.href
+  document.querySelector('#retryLoad').onclick = () => location.reload()
+  function offer(message) {
+    reason.textContent = message
+    help.hidden = false
+  }
+  const timer = setTimeout(() => offer('Campus is taking longer than usual to load.'), 12000)
+  function failed(e) {
+    if (e.target !== window && e.target.tagName !== 'SCRIPT') return
+    clearTimeout(timer)
+    offer('The game couldn’t start. Please try again.')
+  }
+  window.addEventListener('error', failed, true)
+  window.addEventListener('campus-ready', () => {
+    clearTimeout(timer)
+    window.removeEventListener('error', failed, true)
+    help.hidden = true
+  }, { once: true })
+})()
+</script>
 <output id="performance" hidden></output><canvas id="perspective"></canvas><canvas id="labels"></canvas>
-<main id="lobby">
+<main id="lobby" inert>
  <canvas id="scene" width="640" height="360"></canvas>
  <header><div class="status" id="status"><span class="led"></span>Solo campus</div><nav><button data-do="graphics">Graphics</button><button class="square" data-do="sound" aria-label="Toggle sound"></button><button data-do="help"><i data-icon="help"></i>How to play</button></nav></header>
  <section id="title3">
@@ -67,8 +106,23 @@
   <nav id="tools"><button data-do="games" aria-label="Mini games"><i data-icon="pad"></i><span>Games</span></button><button data-do="social" aria-label="Campus life"><i data-icon="people"></i><span>Campus life</span></button><button data-do="missions"><i data-icon="star"></i><span>Missions</span></button><button data-do="bucket" aria-label="Bucket list"><i data-icon="list"></i></button><button data-do="map" aria-label="Map"><i data-icon="map"></i></button><button data-do="pause" aria-label="Menu"><i data-icon="menu"></i></button></nav>
  </header>
  <button id="event" class="dark" data-do="event" hidden></button>
- <div id="aura" class="dark" hidden></div>
- <div id="quest" class="dark" hidden></div>
+ <button id="aura" class="dark" type="button" data-do="aura" aria-label="Aura journal" hidden></button>
+ <section id="quest" class="dark" aria-label="Mission objective" hidden>
+  <div class="quest-meta"><span id="questContext"></span><time id="questClock" aria-label="Time remaining"></time></div>
+  <h2 id="questTitle"></h2>
+  <p id="questWhere"></p>
+  <p id="questHint"></p>
+  <div id="questSteps" class="pips" aria-hidden="true" hidden></div>
+  <p id="questStatus"></p>
+  <p id="questHelp"></p>
+  <button id="questAction" type="button" data-do="missionAction" hidden><span id="questActionText"></span><kbd>Space</kbd></button>
+  <div id="questAnswers" role="group" aria-label="Answer the exam question" hidden>
+   <button type="button" data-do="exam:yes" aria-keyshortcuts="Z">Yes <kbd>Z</kbd></button>
+   <button type="button" data-do="exam:no" aria-keyshortcuts="X">No <kbd>X</kbd></button>
+  </div>
+  <p id="questRace"></p>
+  <p id="questCue" role="status" hidden></p>
+ </section>
  <section id="card" class="dark" hidden role="status"></section>
  <section id="crew" class="dark" hidden aria-live="polite"></section>
  <section id="lesson" class="dark" hidden aria-live="polite"></section>
@@ -76,7 +130,8 @@
  <nav id="comms"><button id="pocket" data-do="phone" aria-label="Phone"><i data-icon="phone"></i><span>Phone</span><em id="pocketBadge" hidden></em></button><button id="campus" data-do="invite"></button><button data-do="people" aria-label="People"><i data-icon="people"></i></button><button id="voice" data-do="voice" aria-label="Voice"><i data-icon="mic"></i><span id="mode">Voice</span></button><button data-do="chat" aria-label="Chat"><i data-icon="chat"></i><span>Chat</span></button></nav>
  <form id="chatbox" hidden><select aria-label="Chat channel" id="channel"><option value="near">Nearby</option><option value="all">Campus</option></select><input id="message" placeholder="Say something nearby…" maxlength="120" autocomplete="off"><button>Send</button></form>
  <div id="touch"><div id="stick"><span></span></div><div id="actions"><button data-touch="Shove" aria-label="Shove">Shove</button><button class="emotes" data-do="emotes" aria-label="Emotes">Y</button><button data-do="signature" aria-label="Signature emote">7</button><button data-touch="V">V</button><button data-touch="E">E</button><button data-touch="Space">Act</button></div>
- <div id="answers" hidden><button data-touch="Z">Yes</button><button data-touch="X">No</button></div></div>
+ </div>
+ <button type="button" id="summon" data-do="summon" aria-keyshortcuts="U" hidden><i aria-hidden="true">ϟ</i><span>Summon scooter</span><kbd>U</kbd></button>
  <output id="speed" hidden></output><div id="hint"></div><div id="feed"></div>
 </main>
 <aside id="map-provider" hidden><img src="./geo/google.svg" alt="Google Maps"><span id="provider-source"></span></aside><aside id="credit"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · USGS 3DEP · Weather: NWS</aside><footer>Unofficial fan project, not affiliated with Arizona State University.</footer>
@@ -84,7 +139,7 @@
 <aside id="phone" aria-label="Phone" hidden></aside>
 <section id="arcade" hidden></section>
 <div id="toast" role="status" hidden></div>
+<div id="signal" role="status" hidden><i></i>Connection lost. Getting you back…</div>
 <dialog id="dialog"><button aria-label="Close" class="square" data-do="close">×</button><h2 id="heading"></h2><div id="content"></div></dialog>
-<script type="importmap">{"imports":{"three":"/vendor/three.module.min.js"}}</script>
 <script type="module" src="./main.js"></script>
 </body></html>

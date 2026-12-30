@@ -12,14 +12,14 @@ export const M = 1 / 1.6
 
 // ---- materials: pale sheets, coloured by the building ----
 const SPAN = {}, mats = {}
-function sheet(name, span, paint, params = {}) {
+export function sheet(name, span, paint, params = {}) {
   SPAN[name] = span * M
   const map = texture(512, 512, (c) => { c.fillStyle = '#f2f0ec'; c.fillRect(0, 0, 512, 512); paint(c, rng(91 + name.length * 13)) })
   map.wrapS = map.wrapT = T.RepeatWrapping; map.anisotropy = 8
   return (mats['wall ' + name] = new T.MeshStandardMaterial({ map, vertexColors: true, roughness: 0.9, ...params }))
 }
-const speck = (c, r, n, a) => { for (let i = 0; i < n; i++) { c.fillStyle = r() > 0.5 ? `rgba(255,250,240,${a})` : `rgba(60,40,30,${a})`; c.fillRect(r() * 512, r() * 512, 1 + r() * 2, 1 + r() * 2) } }
-const course = (nx, ny, joint, spread, shift = 0.5) => (c, r) => {
+export const speck = (c, r, n, a) => { for (let i = 0; i < n; i++) { c.fillStyle = r() > 0.5 ? `rgba(255,250,240,${a})` : `rgba(60,40,30,${a})`; c.fillRect(r() * 512, r() * 512, 1 + r() * 2, 1 + r() * 2) } }
+export const course = (nx, ny, joint, spread, shift = 0.5) => (c, r) => {
   const w = 512 / nx, h = 512 / ny
   c.fillStyle = '#cfc6ba'; c.fillRect(0, 0, 512, 512)
   for (let j = 0; j < ny; j++) for (let i = -1; i < nx; i++) {
@@ -78,11 +78,36 @@ function warm(hex) {
   if (!warmed.has(hex)) { const r = hex >> 16, g = (hex >> 8) & 255, b = hex & 255, t = Math.min(1, Math.max(0, (g / r - 0.52) / 0.12)), f = (v, k) => Math.min(255, Math.round(v * (1 + k * t))); warmed.set(hex, (f(r, 0.05) << 16) | (f(g, 0.12) << 8) | f(b, 0.13)) }
   return warmed.get(hex)
 }
+const shadeOf = new T.Color()
 const roll = (a, b) => { const v = Math.sin(a * 91.7 + b * 47.3) * 43758.5; return v - Math.floor(v) }
 export class Campus extends Kit {
-  constructor(name, m) { super(name, { ...m, ...wallMats() }) }
+  // Buildings such as Old Main register their own sheets while they build.
+  // Keep the live sheet registry available even to the first instance.
+  constructor(name, m) { super(name, Object.assign(Object.create(wallMats()), m)) }
   // Real walls are duller than the film grade makes them, so every colour is calmed here once.
   quad(key, a, b, c, d, hex, uv, shade) { super.quad(key, a, b, c, d, calm(key === 'wall brick' ? warm(hex) : hex), uv, shade) }
+  tri(key, a, b, c, hex, uv, shade = 1) {
+    const q = this.bin(key), u = b.map((v, i) => v - a[i]), v = c.map((w, i) => w - a[i]), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n)
+    if (l < 1e-9) return
+    const first = q.pos.length / 3
+    q.index.push(first, first + 1, first + 2)
+    shadeOf.setHex(calm(key === 'wall brick' ? warm(hex) : hex)).multiplyScalar(shade);
+    [a, b, c].forEach((p, i) => { q.pos.push(...p); q.nor.push(n[0] / l, n[1] / l, n[2] / l); q.uv.push(...uv[i]); q.col.push(shadeOf.r, shadeOf.g, shadeOf.b) })
+  }
+  // Convex piece of a wall from [u, y] corners in units, anticlockwise from the front. Courses stay level.
+  poly(e, pts, mat, hex, w = 0, shade = 1) {
+    const s = SPAN[mat] || 1, key = SPAN[mat] ? 'wall ' + mat : mat, P = pts.map((p) => this.P(e, p[0], p[1], w)), t = pts.map((p) => [p[0] / s, p[1] / s])
+    for (let i = 2; i < P.length; i++) this.tri(key, P[0], P[i - 1], P[i], hex, [t[0], t[i - 1], t[i]], shade)
+  }
+  // Convex roof plane from [x, y, z] corners in any order of turn. Rows run level, up the slope.
+  slope(pts, mat, hex, shade = 1) {
+    const s = SPAN[mat] || 1, key = SPAN[mat] ? 'wall ' + mat : mat, d = (i, j) => pts[i].map((v, k) => v - pts[j][k]), a = d(1, 0), b = d(pts.length - 1, 0)
+    let n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; const l = Math.hypot(...n) || 1
+    n = n.map((v) => v / l)
+    const P = n[1] < 0 ? [...pts].reverse() : pts, up = n[1] < 0 ? n.map((v) => -v) : n, h = Math.hypot(up[0], up[2]) || 1, across = [up[2] / h, 0, -up[0] / h], rise = [-up[0] * up[1] / h, h, -up[2] * up[1] / h]
+    const t = P.map((p) => [across, rise].map((v) => (p[0] * v[0] + p[1] * v[1] + p[2] * v[2]) / s))
+    for (let i = 2; i < P.length; i++) this.tri(key, P[0], P[i - 1], P[i], hex, [t[0], t[i - 1], t[i]], shade)
+  }
   P(e, u, y, w) { return [e.a[0] + e.t[0] * u + e.n[0] * w, y, e.a[1] + e.t[1] * u + e.n[1] * w] }
   // Flat piece of wall, u0..u1 along the side and y0..y1 up, standing w out from the wall line.
   face(e, u0, u1, y0, y1, mat, hex, w = 0, shade = 1) {
@@ -186,7 +211,7 @@ export class Campus extends Kit {
   }
   // Raise a surveyed building. zones(side, level) returns one zone or a list from the ground up;
   // each takes h (metres) or storeys, and exactly one may take neither and fills what is left.
-  tower(row, zones, { roof = 0xd9d3c8, parapet = {}, plant = { mat: 'panel', hex: 0xb9b5ac }, base, main, tiers, plinth = 0x9d9184, storey = 3.9, shafts = true, small = 0.16 } = {}) {
+  tower(row, zones, { roof = 0xd9d3c8, parapet = {}, plant = { mat: 'panel', hex: 0xb9b5ac }, base, main, tiers, plinth = 0x9d9184, storey = 3.9, shafts = true, small = 0.16, deck } = {}) {
     const [id, rings] = row, m = massing[geo.buildings.indexOf(row)], ground = rings.flat().map((p) => elevation(...p))
     const low = Math.min(...ground), high = base ?? Math.max(...ground), area = (r) => Math.abs(r.reduce((s, [x, y], i) => { const [u, v] = r[(i + 1) % r.length]; return s + x * v - u * y }, 0)) / 2
     main ??= m?.[0] ?? high + row[2]; tiers ??= m?.[1] ?? []
@@ -200,7 +225,7 @@ export class Campus extends Kit {
     }
     const out = this.sides(rings)
     for (const e of out) { if (low < high - 0.02) this.face(e, 0, e.l, low - 0.4, high, 'paint', plinth); else this.face(e, 0, e.l, low - 0.4, high, 'paint', plinth); stack(e, high, main, 0) }
-    this.cap(rings, main, roof)
+    this.cap(rings, deck ? this.well(out, main, { hex: roof, ...deck }) : main, roof)
     const levels = [main, ...new Set(tiers.map((t) => t[0]))]
     for (const [top, shape] of tiers) {
       const from = levels[levels.indexOf(top) - 1], cover = area(shape[0]) / area(rings[0]), mech = (cover < small && (shafts || top - from < 8)) || (cover < 0.5 && top - from < 2)
@@ -208,6 +233,20 @@ export class Campus extends Kit {
       this.cap(shape, top, mech ? plant.hex : roof)
     }
     return { id, rings, high, main, low, tiers, edges: out }
+  }
+  // A roof sunk behind tall walls: h is how far (m) it lies below the wall tops, w how thick (m) they are. Returns its level.
+  well(edges, y1, { h, w = 0.4, hex }) {
+    const o = w * M, y = y1 - h * M
+    for (const e of edges) { this.quad('paint', this.P(e, e.l, y, -o), this.P(e, 0, y, -o), this.P(e, 0, y1, -o), this.P(e, e.l, y1, -o), hex); this.quad('paint', this.P(e, 0, y1, 0), this.P(e, e.l, y1, 0), this.P(e, e.l, y1, -o), this.P(e, 0, y1, -o), hex) }
+    return y
+  }
+  // One volume with its roof at a surveyed height: top is in metres above the map's zero level (355 m above the sea).
+  block(id, ring, top, zones, o = {}) { return this.tower([id, [ring], 0, ''], zones, { main: top * M, tiers: [], ...o }) }
+  // A roof plane or slab: four corners of its upper side, counterclockwise seen from above, and its thickness.
+  plate(q, thick, hex, { side = hex, under = side, mat } = {}) {
+    if (mat) this.slope(q, mat, hex); else this.quad('paint', ...q, hex)
+    const low = q.map(([x, y, z]) => [x, y - thick, z]); this.quad('paint', low[3], low[2], low[1], low[0], under)
+    for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; this.quad('paint', low[i], low[j], q[j], q[i], side) }
   }
   // Picture-frame pieces standing 0.35 units proud of a wall: an upright at u, or a full-width beam.
   face2(e, u, w, y0, y1, hex, mat = 'stone', out = 0.35) { this.face(e, u - w / 2, u + w / 2, y0, y1, mat, hex, out); this.on(e, u, (y0 + y1) / 2, out / 2, w, y1 - y0, out - 0.004, hex, 'rltu') }

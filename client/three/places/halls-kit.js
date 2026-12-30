@@ -4,7 +4,7 @@ import * as T from 'three'
 import { geo } from '../../geo/tempe.js'
 import { massing } from '../../geo/massing.js'
 import { canopy } from '../../geo/planting.js'
-import { blocked, contains, elevation, trees, benches, walkLamps } from '../../geo/navigation.js'
+import { Grid, blocked, contains, elevation, trees, benches, walkLamps } from '../../geo/navigation.js'
 import { places } from '../../core/world.js'
 import { mesh, painted, texture } from '../geometry.js'
 import { facade } from '../facades.js'
@@ -64,15 +64,27 @@ export const nameOf = (id) => {
 export const place = (id) => places.find((p) => p.id === id)
 
 // Distance to the nearest mapped path or road edge, so nothing is set down on a route.
-const routes = geo.lines.filter(([, w]) => w > 0)
+// Index segment bounds once instead of testing every street for each post and table.
+let routes
+function nearbyRoutes(x, z, radius) {
+  if (!routes || radius > routes.radius) {
+    const grid = new Grid(), pad = Math.max(radius, 2)
+    for (const [, w, , pts] of geo.lines) if (w > 0) for (let i = 1; i < pts.length; i++) {
+      const ends = [pts[i - 1], pts[i]]
+      grid.add([ends[0], ends[1], w], ends, w / 2 + pad + 0.25)
+    }
+    routes = { grid, radius: pad }
+  }
+  return routes.grid.at(x, z)
+}
 export function clear(x, z, r) {
   for (let i = 0; i < 8; i++) if (blocked({ x: x + r * Math.cos(i * 0.785), y: z + r * Math.sin(i * 0.785) })) return false
   if (blocked({ x, y: z })) return false
   if (trees.some((t) => Math.hypot(t.x - x, t.y - z) < r + 0.5) || benches.some((b) => Math.hypot(b.x - x, b.y - z) < r + 0.8)) return false
   if (canopy.some((t) => Math.abs(t[0] - x) < r + 0.35 && Math.abs(t[1] - z) < r + 0.35)) return false
   if (walkLamps.some(([a, b]) => Math.hypot(a - x, b - z) < r + 0.4) || places.some((s) => Math.hypot(s.x - x, s.y - z) < r + 1.3)) return false
-  for (const [, w, , pts] of routes) for (let i = 1; i < pts.length; i++) {
-    const [a, b] = pts[i - 1], [c, d] = pts[i], reach = w / 2 + r + 0.25
+  for (const [[a, b], [c, d], w] of nearbyRoutes(x, z, r)) {
+    const reach = w / 2 + r + 0.25
     if (Math.min(a, c) - reach > x || Math.max(a, c) + reach < x || Math.min(b, d) - reach > z || Math.max(b, d) + reach < z) continue
     const u = c - a, v = d - b, t = Math.min(1, Math.max(0, ((x - a) * u + (z - b) * v) / (u * u + v * v || 1)))
     if (Math.hypot(x - a - t * u, z - b - t * v) < reach) return false
@@ -90,18 +102,29 @@ const add = (a, b, s = 1) => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s]
 export class Kit {
   constructor(name, m) { this.name = name; this.m = m; this.bins = new Map(); this.edges = [] }
   bin(key) {
-    if (!this.bins.has(key)) this.bins.set(key, { pos: [], nor: [], uv: [], col: [] })
+    if (!this.bins.has(key)) this.bins.set(key, { pos: [], nor: [], uv: [], col: [], index: [] })
     return this.bins.get(key)
   }
-  // Four corners, anticlockwise seen from the front.
+  // Share corners within a face only. Adjacent faces can have different normals and UVs.
   quad(key, a, b, c, d, hex, uv = [0, 0, 1, 1], shade = 1) {
-    const q = this.bin(key), u = add(b, a, -1), v = add(d, a, -1)
-    const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n) || 1
-    for (const p of [a, b, c, a, c, d]) { q.pos.push(p[0], p[1], p[2]); q.nor.push(n[0] / l, n[1] / l, n[2] / l) }
-    const [s, t, S, W] = uv
-    q.uv.push(s, t, S, t, S, W, s, t, S, W, s, W)
+    const q = this.bin(key), first = q.pos.length / 3
+    const u = add(b, a, -1), v = add(d, a, -1)
+    const x = u[1] * v[2] - u[2] * v[1], y = u[2] * v[0] - u[0] * v[2], z = u[0] * v[1] - u[1] * v[0]
+    const length = Math.hypot(x, y, z) || 1
+    q.index.push(first, first + 1, first + 2, first, first + 2, first + 3)
+    q.pos.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2], d[0], d[1], d[2])
+    if (key !== 'paint') {
+      if (uv.length === 8) q.uv.push(...uv)
+      else {
+        const [s, t, S, W] = uv
+        q.uv.push(s, t, S, t, S, W, s, W)
+      }
+    }
     tint.setHex(hex).multiplyScalar(shade)
-    for (let i = 0; i < 6; i++) q.col.push(tint.r, tint.g, tint.b)
+    for (let i = 0; i < 4; i++) {
+      q.nor.push(x / length, y / length, z / length)
+      q.col.push(tint.r, tint.g, tint.b)
+    }
   }
   // Box from a centre and three half axes (right-handed). faces: front, back, right, left, top, bottom.
   brick(o, X, Y, Z, hex, faces = 'fbrltu') {
@@ -160,7 +183,8 @@ export class Kit {
     const shapes = rings.map((r) => r.map(([x, z]) => new T.Vector2(x, z))), all = shapes.flat(), q = this.bin('paint')
     tint.setHex(hex)
     for (const [a, b, c] of T.ShapeUtils.triangulateShape(shapes[0], shapes.slice(1))) for (const i of (all[b].x - all[a].x) * (all[c].y - all[a].y) > (all[b].y - all[a].y) * (all[c].x - all[a].x) ? [a, c, b] : [a, b, c]) {
-      q.pos.push(all[i].x, y, all[i].y); q.nor.push(0, 1, 0); q.uv.push(0, 0); q.col.push(tint.r, tint.g, tint.b)
+      q.index.push(q.pos.length / 3)
+      q.pos.push(all[i].x, y, all[i].y); q.nor.push(0, 1, 0); q.col.push(tint.r, tint.g, tint.b)
     }
   }
   wall(e, y0, y1, style, hex, { base = y0, floor = 2.3, shade = 1 } = {}) {
@@ -310,8 +334,9 @@ export class Kit {
   }
   build(root) {
     let calls = 0, tris = 0
-    for (const [key, { pos, nor, uv, col }] of this.bins) {
+    for (const [key, { pos, nor, uv, col, index }] of this.bins) {
       const g = new T.BufferGeometry(), f = (n, a, k) => g.setAttribute(n, new T.Float32BufferAttribute(a, k))
+      g.setIndex(index)
       f('position', pos, 3); f('normal', nor, 3)
       const wall = /^(skin |wall |win)/.test(key)
       if (key !== 'paint') f('uv', uv, 2)
@@ -320,7 +345,7 @@ export class Kit {
       const o = mesh(root, g, mat, 0, 0, 0)
       o.name = this.name + ' ' + key
       o.castShadow = key === 'paint' || wall
-      calls++; tris += pos.length / 9
+      calls++; tris += index.length / 3
     }
     this.bins.clear()
     return { name: this.name, calls, tris }

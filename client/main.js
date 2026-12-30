@@ -1,9 +1,10 @@
-import { introduction, showCast, silence, quip, speakLine, orientation, chapterMenu, chapterResult, tutorial } from './story-ui.js'
+import { introduction, showCast, silence, quip, speakLine, orientation, chapterMenu, chapterResult, missionHud } from './story-ui.js'
+import { ambience, stopAmbience } from './soundscape.js'
 import { wordmark } from './start.js'
 import { loading } from './loading.js'
 import { hearNpcs, npcHint, shoveHint, ahead } from './npc-ui.js'
 import { down } from './core/falls.js'
-import { ranks } from './core/story.js'
+import { chapters, ranks } from './core/story.js'
 import {benches} from './geo/navigation.js'
 import { crewPanel, cue } from './crew-ui.js'
 import { crewSize } from './core/crew.js'
@@ -11,21 +12,25 @@ import { bucketPanel, cards } from './bucket-ui.js'
 import { items, spotOf, levelAt, vehicleLevels } from './core/bucket.js'
 import { controls } from './controls.js'
 import { invite, communityMenu } from './social-ui.js'
-import { motor, music, beep, toggle, win, radio, shh } from './audio.js'
+import { motor, music, beep, sound, toggle, win, radio, shh } from './audio.js'
+import { summonSounds } from './summon-audio.js'
+import { callSign, canSummonDuring, delivery, ownScooter } from './core/scooter.js'
 import { tourUI } from './three/tour.js'
-import { view } from './three/view.js'
+import { cameraSensitivity, view } from './three/view.js'
 import { Voice } from './voice.js'
 import { emotePanel, EMOTE_KEY } from './emote-ui.js'
 import { title, portrait } from './art/title.js'
 import { renderer, map } from './art/world.js'
 import { connect } from './network.js'
-import { closest, region, sites,places,mapSite } from './core/world.js'
+import { closest, region, sites, findPlaces, mapSite } from './core/world.js'
 import { W, H, TICK, dist, MODES, FLIGHT, seats } from './core/config.js'
 import { options, curb } from './core/streets.js'
 import { missions } from './core/missions.js'
 import { phone, spell } from './phone-ui.js'
 import { camera } from './camera.js'
-import { auraMeter } from './aura-ui.js'
+import { auraMeter, auraPanel } from './aura-ui.js'
+import { auraTrail } from './core/aura.js'
+import { cards as landmarkCards } from './core/facts.js'
 import { arcade } from './arcade-ui.js'
 import { library } from './library.js'
 import { $, initIcons, show, close, hud, btn, toast, escape, icon } from './ui.js'
@@ -37,28 +42,42 @@ const store = (key, v) => {
     return null
   }
 }
-const scene3 = view($('#perspective'), $('#labels'))
+const url = new URLSearchParams(location.search)
+function startView() {
+  if (url.has('flat')) return null
+  try {
+    return view($('#perspective'), $('#labels'))
+  } catch (error) {
+    // Some devices return a WebGL context but fail while creating the renderer.
+    console.warn('Starting the 2D campus because 3D initialization failed', error)
+    return null
+  }
+}
+const scene3 = startView()
 document.body.classList.add(scene3 ? 'three' : 'flat')
-if (scene3) tourUI(scene3, $)
+if (scene3) {
+  scene3.sensitivity(store('cameraSensitivity'))
+  tourUI(scene3, $)
+}
 const keys = new Set(),
   scene = scene3 ? null : title(),
   portraitCtx = $('#student').getContext('2d')
 let station = 1,
   lastRadio = -1
-let look = store('look') ?? 4,
+const savedLook = store('look')
+let look = Number.isInteger(savedLook) && savedLook >= 0 && savedLook < 6 ? savedLook : 4,
   state,
   net,
   draw,
   point,
   lastHud = 0
-const bubbles = new Map(),
-  url = new URLSearchParams(location.search)
+const bubbles = new Map()
 if (url.get('room')) {
   $('#room').value = url.get('room')
   $('#inviteField').hidden = false
   $('#play').textContent = 'Join room'
 }
-if (!scene3) toast('WebGL 2 unavailable. Using the 2D compatibility mode.')
+if (!scene3 && !url.has('flat')) toast('3D unavailable. Using the 2D compatibility mode.')
 if (location.protocol !== 'file:' && !url.has('solo'))
   $('#status').innerHTML = '<span class="led"></span>Multiplayer'
 $('#channel').onchange=()=>{$('#message').placeholder=$('#channel').value==='all'?'Message everyone in this room…':'Say something nearby…'}
@@ -74,6 +93,8 @@ const open = () => $('#dialog').open,
   send = (t, props = {}) => net?.send({ t, ...props })
 const voice = new Voice(send)
 const shove = () => send('shove', scene3 ? { look: ahead(scene3.yaw()) } : {})
+const callScooter = () => send('summon', scene3 ? { look: ahead(scene3.yaw()) } : {})
+const deliverySounds = summonSounds()
 const shushing = library(send)
 const link = (code) => {
   const invite = new URL(location.pathname, location.origin)
@@ -86,7 +107,9 @@ const snaps = camera({
 })
 const games = arcade(scene3, send, { url, toast })
 const pocket = phone({ games, snaps: () => snaps.open(), send, voice, store, menu, share: link, net: () => net, waypoint: (site) => (point = site), clearKeys: () => { keys.clear(); voice.press(false) } })
-const axes = controls(send, voice, menu, shove)
+const axes = controls(send, voice, menu, shove, () => !!state?.me.summonRide)
+const summonButton = $('#summon'), summonLabel = summonButton.querySelector('span')
+const brakeButton = $('#actions [data-touch=Shove]')
 const emotes = emotePanel((i) => (i === 7 ? signature() : send('emote', { i })))
 const meter = auraMeter()
 const guest =
@@ -97,7 +120,7 @@ const nickname = () =>
   ['Bandit', 'Legend', 'Goblin', 'Wizard', 'Scout', 'Shark', 'Hero', 'Fan'][(Math.random() * 8) | 0] +
   Math.floor(Math.random() * 90 + 10)
 initIcons()
-$('[data-do=sound]').innerHTML = icon('sound')
+$('[data-do=sound]').innerHTML = icon(sound() ? 'sound' : 'off')
 $('#nick').value = store('name') || ''
 function choose(i) {
   look = (i + 6) % 6
@@ -105,7 +128,7 @@ function choose(i) {
 }
 choose(look)
 if (scene3) wordmark($('#wordmark'))
-const cover = loading($, scene3)
+const cover = loading($, scene3, look)
 const intro = introduction(scene3, !!(url.get('room') || url.get('party')))
 let lastLook
 let pendingStory=false, nextQuip=0, lesson=null, sprinting=false, lastTask
@@ -119,7 +142,6 @@ function signature() {
   }
   // The room picks the line and sends it back to everyone in earshot.
   send('emote', {i:7})
-  lesson?.note('signed')
 }
 function heard(m) {
   const own = m.id === state?.me.id, prefs = own ? null : voice.settings(m.id)
@@ -139,7 +161,8 @@ function endLesson() {
 function receivePendingStory(){
   if(!pendingStory || !net || !state)return
   pendingStory=false
-  if(state.me.zone||state.me.task)return
+  if(state.me.task)return
+  if (!chapters[state.me.chapter]) return menu('missions')
   if(!state.me.chapter && !store('oriented')) lesson = orientation(scene3)
   else send('story')
 }
@@ -157,16 +180,23 @@ function aim(p) {
 }
 function teach(p) {
   if (!lesson) return
-  // Starting any mission or joining friends ends the tutorial without a fuss.
-  if (p.task || p.zone) return endLesson()
-  if (lesson.tick(p, scene3?.yaw() || 0, sprinting) && !open()) {
-    endLesson()
-    send('story')
-  }
+  if (p.task) return endLesson()
+  if (!open()) lesson.tick(p, scene3?.yaw() || 0, sprinting)
 }
 let champion = null // last month's winning house, marked on campus
+// A small sign while the line is down, and a word once it is back.
+function signal({ up, same }) {
+  $('#signal').hidden = up
+  if (!up) {
+    keys.clear()
+    voice.press(false)
+  } else if (same) toast('You’re back. Same spot, same everything.')
+}
 function receive(m) {
   if (m.t === 'champion') champion = m.id
+  if (m.t === 'line') return signal(m)
+  // Back in the same body after a dropped line: nothing on screen has to start over.
+  if (m.t === 'welcome' && m.back) return void voice.message(m)
   if (m.t === 'welcome') {
     // First arrival, or a move to another campus on the same connection.
     pocket.reset()
@@ -185,7 +215,7 @@ function receive(m) {
   if (m.t === 'state') {
     state = m
     state.yaw = scene3?.yaw() || 0
-    hearNpcs(state, bubbles, document.hidden || !!voice.track?.enabled)
+    hearNpcs(state, bubbles, document.hidden || open() || !!voice.track?.enabled || state.players.some(q => q.speaking && (q.crew && q.crew === state.me.crew || dist(q, state.me) < 10)))
     if (document.hidden) voice.tick(state)
     return
   }
@@ -203,7 +233,16 @@ function receive(m) {
   if (pocket.receive(m)) return
   if (m.t === 'match') return games.message(m)
   if (m.t === 'aura') return meter.change(m)
+  if (m.t === 'auraTrail') {
+    const next = auraTrail[m.step]
+    if (next) {
+      point = landmarkCards.get(next.id)
+      toast(next.clue + ' Follow the gold marker.')
+    } else if (auraTrail.some(({ id }) => point === landmarkCards.get(id))) point = null
+    return
+  }
   if (['offline', 'reject'].includes(m.t)) {
+    $('#signal').hidden = true
     voice.stop()
     close()
     keys.clear()
@@ -214,6 +253,8 @@ function receive(m) {
   if (m.t === 'reject') {
     cover.done()
     motor(null)
+    stopAmbience()
+    silence()
     lesson?.end()
     lesson = null
     state = null
@@ -284,9 +325,12 @@ function receive(m) {
     }
     show(
       m.title,
-      `<strong style="font-size:55px;color:var(--gold);text-align:center">${m.grade}</strong><p>You earned $${m.reward} in flex dollars.</p>` + (m.note ? '<p>' + escape(m.note) + '</p>' : '') +
+      `<div class="mission-result"><strong>${escape(m.grade)}</strong><div><b>${m.ok ? 'Mission complete' : 'Mission ended'}</b><p>$${m.reward} flex dollars` +
+        (m.aura ? ' · ' + (m.aura > 0 ? '+' : '−') + Math.abs(m.aura) + ' Aura' : '') + '</p></div></div>' + (m.note ? '<p>' + escape(m.note) + '</p>' : '') +
+        (m.checkpoint ? '<p class="checkpoint">' + escape(m.checkpoint) + '</p>' : '') +
+        (m.retry ? btn('retryTask', m.checkpoint ? 'Resume from checkpoint' : 'Retry mission', 'primary') : '') +
         (m.again === undefined ? '' : btn('start:' + m.again, 'Play again', 'primary')) +
-        chapterResult(m) + btn('missions', 'More missions',m.story===undefined&&m.again===undefined?'primary':'') +
+        chapterResult(m) + btn('missions', 'More missions') +
         btn('close', 'Back to campus'),
     )
   }
@@ -295,14 +339,18 @@ function save() {
   if (net && !net.online && state) {
     const { aura, chapter, cash, gpa, score, outfit, hair, hat, extra, owned, look, skin, shoes, features, pack } = state.me
     const { points, ...list } = state.bucket
-    store('solo', { list, aura, chapter, cash, gpa, score, look, style: { outfit, hair, hat, extra, owned, skin, shoes, features, pack } })
+    store('solo', { list, aura, auraLog: net.saveAura?.(), chapter, cash, gpa, score, look, style: { outfit, hair, hat, extra, owned, skin, shoes, features, pack } })
   }
 }
 window.addEventListener('pagehide', () => {
   save()
+  stopAmbience()
+  silence()
   voice.stop()
   net?.stop()
 })
+// A page the browser kept in memory comes back with its connection closed, so start it properly.
+window.addEventListener('pageshow', (e) => e.persisted && net && location.reload())
 $('#join').onsubmit = (e) => {
   e.preventDefault()
   if(net)return
@@ -343,7 +391,7 @@ const help = () =>
     'How to play',
     `<p>Hang out on Palm Walk, beat the bell and find your people. Murdock Lecture Hall is west of Palm Walk.</p>
 <div class="tile"><div><kbd>WASD</kbd> Move · <kbd>Shift</kbd> Sprint or brake</div><div><kbd>E</kbd> Enter or leave · <kbd>Space</kbd> Action</div>
-<div><kbd>Q</kbd> Jump · <kbd>F</kbd> Sit on a bench · <kbd>X</kbd> Shove a character</div><div>Drag to look · Arrow keys to orbit · Scroll to zoom · H to reset</div><div><kbd>Enter</kbd> Nearby · Shift + Enter campus chat</div><div><kbd>V</kbd> Talk · <kbd>M</kbd> Mute · <kbd>P</kbd> People</div><div><kbd>C</kbd> Social · <kbd>N</kbd> Notes · <kbd>1–6</kbd> Emotes · <kbd>7</kbd> Signature · <kbd>Y</kbd> All emotes</div><div><kbd>T</kbd> Phone · <kbd>G</kbd> Mini games · <kbd>B</kbd> Map · <kbd>J</kbd> Missions · <kbd>L</kbd> Bucket list · <kbd>Esc</kbd> Menu</div></div><p>Follow the gold marker. Cool off under palms or duck inside when your heat meter fills.</p>` +
+<div><kbd>U</kbd> Summon a scooter outdoors · <kbd>E</kbd> Mount or dismount</div><div><kbd>Q</kbd> Jump · <kbd>F</kbd> Sit on a bench · <kbd>X</kbd> Shove a character</div><div>Drag to look · Arrow keys to orbit · Scroll to zoom · H to reset</div><div><kbd>Enter</kbd> Nearby · Shift + Enter campus chat</div><div><kbd>V</kbd> Talk · <kbd>M</kbd> Mute · <kbd>P</kbd> People</div><div><kbd>C</kbd> Social · <kbd>N</kbd> Notes · <kbd>1–6</kbd> Emotes · <kbd>7</kbd> Signature · <kbd>Y</kbd> All emotes</div><div><kbd>T</kbd> Phone · <kbd>G</kbd> Mini games · <kbd>B</kbd> Map · <kbd>J</kbd> Missions · <kbd>L</kbd> Bucket list · <kbd>Esc</kbd> Menu</div></div><p>Follow the gold marker. Cool off under palms or duck inside when your heat meter fills.</p>` +
       btn('close', 'Got it', 'primary'),
   )
 function people() {
@@ -367,18 +415,39 @@ function people() {
 document.addEventListener('input', (e) => {
   const id = e.target.dataset.volume
   if (id) voice.settings(id).volume = e.target.value / 100
+  if (e.target.id === 'camera-sensitivity' && scene3) {
+    const value = scene3.sensitivity(e.target.valueAsNumber)
+    e.target.setAttribute('aria-valuetext', value + ' percent')
+    $('#camera-sensitivity-value').value = value + '%'
+    store('cameraSensitivity', value)
+  }
 })
 function menu(a) {
   const [cmd, arg] = a.split(':'),
     p = state?.me
   if (a === 'emote:7') { close(); return signature() }
   switch (cmd) {
+    case 'summon':
+      if (!p || open() || games.open() || !$('#chatbox').hidden) return
+      if (p.summonRide || ownScooter(state, p)) send('use')
+      else callScooter()
+      break
     case 'phone':
       pocket.toggle()
       break
     case 'skipLesson':
       endLesson()
       send('story')
+      break
+    case 'missionAction':
+      if (p?.task?.action) send('action')
+      break
+    case 'exam':
+      if (p?.task?.answers) send('answer', { value: arg === 'yes' })
+      break
+    case 'retryTask':
+      close()
+      send('retryTask')
       break
     case 'watch':
       intro.change('cinema')
@@ -395,7 +464,8 @@ function menu(a) {
       break
     case 'story':
       close()
-      send('story')
+      if (p?.chapter === 0 && !store('oriented') && !lesson) lesson = orientation(scene3)
+      else if (!lesson) send('story')
       break
     case 'look':
       choose(+arg)
@@ -424,6 +494,7 @@ function menu(a) {
       break
     case 'sound':
       silence()
+      stopAmbience()
       $('[data-do=sound]').innerHTML = icon(toggle() ? 'sound' : 'off')
       break
     case 'people':
@@ -510,15 +581,27 @@ function menu(a) {
       save()
       location.reload()
       break
-    case 'graphics':
-      if(!scene3) return toast("WebGL is unavailable")
-      if(arg){
-        scene3.preset(arg)
-        try{localStorage.setItem('cc:quality',arg)}catch{}
+    case 'graphics': {
+      if (!scene3) return toast('WebGL is unavailable')
+      if (arg && scene3.preset(arg)) {
+        try { localStorage.setItem('cc:quality', arg) } catch {}
       }
-      show('Graphics', '<p>Render at up to 1920 × 1080. Your choice is saved on this device.</p>'+
-        ['low','medium','high'].map((label,i)=>btn('graphics:'+label,(scene3.quality()===label?'✓  ':'')+['Low · 720p, soft shadows','Medium · 1080p, ambient occlusion, bloom','High · 1080p, sharper shadows, deeper contrast'][i],scene3.quality()===label?'primary':'')).join('')+btn('meter',store('meter')?'Hide frame rate':'Show frame rate')+btn('close','Back'))
+      const mode = scene3.qualityMode(), sensitivity = scene3.sensitivity()
+      const options = [
+        ['auto', 'Automatic'],
+        ['low', 'Low · 720p, soft shadows'],
+        ['medium', 'Medium · 1080p, ambient occlusion'],
+        ['high', 'High · 1080p, sharper shadows and light shafts'],
+      ]
+      show('Graphics', '<p>Automatic adjusts to the device’s frame rate. Settings are saved on this device.</p>' +
+        options.map(([value, name]) => `<button type="button" data-do="graphics:${value}" aria-pressed="${mode === value}" class="${mode === value ? 'primary' : ''}">${name}</button>`).join('') +
+        `<div class="camera-setting">
+          <label for="camera-sensitivity">Camera sensitivity</label>
+          <output id="camera-sensitivity-value" for="camera-sensitivity">${sensitivity}%</output>
+          <input type="range" id="camera-sensitivity" min="${cameraSensitivity.min}" max="${cameraSensitivity.max}" step="5" value="${sensitivity}" aria-valuetext="${sensitivity} percent">
+        </div>` + btn('meter', store('meter') ? 'Hide frame rate' : 'Show frame rate') + btn('close', 'Back'))
       break
+    }
     case 'meter':
       sampleAt=0;$('#performance').textContent='Measuring…'
       store('meter',!store('meter')); $('#performance').hidden=!store('meter'); close()
@@ -531,6 +614,7 @@ function menu(a) {
           btn('games', 'Mini games') +
           btn('missions', 'Missions') +
           btn('bucket', 'ASU bucket list') +
+          btn('aura', 'Aura journal') +
           btn('map', 'Campus map') +
           btn('scores', 'Leaderboards') + (scene3?btn('graphics','Graphics · '+scene3.quality()):'') +
           btn('help', 'How to play') +
@@ -556,9 +640,10 @@ function menu(a) {
           ? '<div class="tile"><b>' +
               missions[p.task.i][0] +
               '</b><p>' +
-              escape(p.task.hint) +
+              escape(p.task.objective || missions[p.task.i][0]) + ' · ' + escape(p.task.hint) +
               '</p></div>' +
               btn('close', 'Back to mission', 'primary') +
+              (p.task.i === 4 && p.task.mark ? btn('retryTask', 'Reset to last gate') : '') +
               btn('cancel', 'Leave mission')
           : chapterMenu(p.chapter) + btn('scores', 'Leaderboards') +
               state.runs
@@ -580,6 +665,13 @@ function menu(a) {
       break
     case 'bucket':
       show('ASU bucket list', bucketPanel(state, arg))
+      break
+    case 'aura':
+      if (p) show('Aura journal', auraPanel(p, state.auraProgress))
+      break
+    case 'auraTrail':
+      close()
+      send('aura', { op: 'trail' })
       break
     case 'go': {
       const a = items.find((a) => a.id === arg)
@@ -604,17 +696,16 @@ function menu(a) {
       close()
       break
     case 'map':
-      lesson?.note('mapped')
       show(
         'Campus map',
-        '<label for="finder">Find a place</label><input id="finder" placeholder="Search 314 locations or building codes" autocomplete="off"><div id="matches"></div><canvas id="big" width="610" height="642"></canvas><p>Dots mark locations. Select one to route to its entrance. ASU University Facilities · © OpenStreetMap contributors.</p>' +
+        '<label for="finder">Find a place</label><input id="finder" placeholder="Search by name or building code" autocomplete="off"><div id="matches"></div><canvas id="big" width="610" height="642"></canvas><p>Dots mark locations. Select one to route to its entrance. ASU University Facilities · © OpenStreetMap contributors.</p>' +
           btn('clear', 'Clear waypoint'),
       )
       map($('#big'), state, true)
       const finder=$('#finder')
       finder.oninput=()=>{
-        const val=finder.value.trim().toLowerCase()
-        const results=val?places.filter(a=>(a.name+' '+a.code).toLowerCase().includes(val)).sort((a,b)=>dist(a,state.me)-dist(b,state.me)).slice(0,8):[]
+        const val=finder.value.trim()
+        const results=findPlaces(val, state.me)
         $('#matches').innerHTML=results.map(a=>'<button data-site="'+escape(a.id)+'">'+escape(a.name)+' · '+Math.round(dist(a,state.me)*1.6)+' m</button>').join('')||(val?'<p>No matches</p>':'')
       }
       $('#matches').onclick=e=>{const s=sites[e.target.dataset.site];if(s){point=s;close();toast(s.name+' · Follow the gold marker')}}
@@ -643,7 +734,12 @@ document.addEventListener('click', (e) => {
     a.blur()
   }
 })
-$('#dialog').addEventListener('close', () => keys.clear())
+// Clear input when the menu takes focus. The asynchronous close event can
+// arrive after a new keydown and swallow the first movement back on campus.
+$('#dialog').addEventListener('focusin', () => {
+  keys.clear()
+  voice.press(false)
+})
 window.addEventListener('blur', () => {
   keys.clear()
   voice.press(false)
@@ -714,6 +810,7 @@ window.addEventListener('keydown', (e) => {
   if(k==='KeyQ')send('jump')
   if(k==='KeyF')send('sit')
   if(k==='KeyH')scene3?.center()
+  if (k === 'KeyU') callScooter()
   if (k === 'KeyE') send('use')
   if (k === 'Space') {
     e.preventDefault()
@@ -743,7 +840,7 @@ setInterval(() => {
 }, 1000 / TICK)
 setInterval(save, 2000)
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) {voice.press(false); motor(null)}
+  if (document.hidden) {voice.press(false); motor(null); stopAmbience(); silence()}
 })
 let sampleAt=0,frameCount=0
 $('#performance').hidden=!store('meter')||!scene3
@@ -756,8 +853,6 @@ function frame(ms) {
     sampleAt=ms;frameCount=0
    }
   }
-  requestAnimationFrame(frame)
-  cover.tick(ms, state)
   const t = ms / 1000
   if (!state) {
     intro.tick(ms)
@@ -766,14 +861,20 @@ function frame(ms) {
       scene(t)
       portrait(portraitCtx, look, t)
     }
+    // A failed first draw must leave the recovery controls available.
+    cover.tick(ms, state)
+    requestAnimationFrame(frame)
     return
   }
+  requestAnimationFrame(frame)
+  cover.tick(ms, state)
   state = net?.sample?.() || state
   receivePendingStory()
   state.bubbles = bubbles
   const p = state.me
   if (point && dist(p, point) < 1.75) point = null
   state.yaw = scene3?.yaw() || 0
+  deliverySounds(state)
   voice.crew(state.crew || [], p.crew)
   voice.tick(state)
   shushing(p.zone, voice)
@@ -796,6 +897,7 @@ function frame(ms) {
           [...voice.people.values()].filter((a) => a.gain).length
     $('#voice').classList.toggle('live', !!voice.track?.enabled)
     motor(open()?null:p)
+    ambience(open() ? null : state, !!voice.track?.enabled)
     music(state.music || (p.vehicle ? station : 0), state.time)
     if (p.vehicle && station && Math.floor(state.time / 18) !== lastRadio) {
       lastRadio = Math.floor(state.time / 18)
@@ -807,12 +909,8 @@ function frame(ms) {
     aim(p)
     crewPanel(state.team)
     pocket.tick(state)
-    meter.show(p)
-    if(p.task?.story!==undefined)$('#quest').innerHTML=tutorial(p)+$('#quest').innerHTML
-    $('#answers').hidden = p.task?.i !== 5
-    if (state.race)
-      $('#quest').innerHTML +=
-        '<div>' + state.race.map((a) => escape(a.name) + ' ' + a.points).join(' · ') + '</div>'
+    meter.show(p, state.auraProgress)
+    missionHud(state, ms)
     map($('#radar'), state)
     if (open() && $('#big')) map($('#big'), state, true)
     $('#location').textContent =
@@ -825,9 +923,27 @@ function frame(ms) {
     const s = closest(p)
     const v = curb(state, p),
       act = options[sites[p.zone]?.job]
-    const passenger = state.players.find((a) => a.vehicle && !a.ride && !(a.alt > 0.6) && state.players.filter((q) => q.ride === a.id).length < seats(a.vehicle) - 1 && dist(a, p) < 1.75)
+    const passenger = state.players.find((a) => a.vehicle && !a.summonRide && !a.ride && !(a.alt > 0.6) && state.players.filter((q) => q.ride === a.id).length < seats(a.vehicle) - 1 && dist(a, p) < 1.75)
+    const deliveryOnItsWay = state.summons?.some((event) => event.owner === p.id && state.time - event.start < delivery.ready)
+    const scooter = ownScooter(state, p)
+    const canCall = !p.zone && canSummonDuring(p.task) && !p.carrying && !p.vehicle && !p.ride && p.seated == null && !down(p, state.time)
+    summonButton.hidden = !!(state.team || state.match || !(canCall || p.summonRide))
+    summonButton.disabled = !!(deliveryOnItsWay || p.scooterStep)
+    const scooterAction = deliveryOnItsWay ? 'Scooter inbound' : p.summonRide ? 'Step off' : scooter ? 'Mount scooter' : 'Summon scooter'
+    if (summonLabel.textContent !== scooterAction) summonLabel.textContent = scooterAction
+    summonButton.lastElementChild.textContent = p.summonRide || scooter ? 'E' : 'U'
+    summonButton.setAttribute('aria-keyshortcuts', p.summonRide || scooter ? 'E' : 'U')
+    const brake = p.summonRide ? 'Brake' : 'Shove'
+    if (brakeButton.textContent !== brake) {
+      brakeButton.textContent = brake
+      brakeButton.setAttribute('aria-label', brake)
+    }
     const seat=closest(p,benches)
-    $('#hint').innerHTML = state.team?'':p.seated!=null?'<kbd>F</kbd> Stand up':!p.zone&&!p.task&&!p.vehicle&&seat&&dist(p,seat)<1.62?'<kbd>F</kbd> Sit on bench':p.zone
+    $('#hint').innerHTML = state.team?'':p.summonRide ? callSign + ' · <kbd>Shift</kbd> Brake · <kbd>E</kbd> Step off'
+      : canCall && scooter ? '<kbd>E</kbd> Mount ' + callSign + ' scooter'
+      : canCall && deliveryOnItsWay ? callSign + ' inbound'
+      : p.task && !p.vehicle ? ''
+      :p.seated!=null?'<kbd>F</kbd> Stand up':!p.zone&&!p.task&&!p.vehicle&&seat&&dist(p,seat)<1.62?'<kbd>F</kbd> Sit on bench':p.zone
       ? '<kbd>E</kbd> Exit ' + region(p) + (act ? ' · <kbd>Space</kbd> ' + act : '') + shoveHint(state)
       : p.vehicle
         ? FLIGHT[p.vehicle] && !p.ride ? MODES[p.vehicle] + ' · <kbd>Space</kbd> Up · <kbd>Shift</kbd> Down' + (p.alt > 0.6 ? '' : ' · <kbd>E</kbd> Leave') : MODES[p.vehicle] + ' · <kbd>E</kbd> Leave · <kbd>R</kbd> Radio · <kbd>Shift</kbd> Brake'
@@ -840,9 +956,7 @@ function frame(ms) {
               ? ' <kbd>E</kbd> Plaza vote · <kbd>J</kbd> Missions · <kbd>C</kbd> Social'
               : dist(p, s) < 2.35 && s.w
                 ? '<kbd>E</kbd> Enter ' + s.name
-                : p.task
-                  ? 'Hold <kbd>Shift</kbd> to sprint'
-                  : dist(p,s)<2.45?'<kbd>E</kbd> '+escape(s.name):'<kbd>WASD</kbd> Move · <kbd>J</kbd> Missions · <kbd>C</kbd> Social'+shoveHint(state)
+                : dist(p,s)<2.45?'<kbd>E</kbd> '+escape(s.name):'<kbd>WASD</kbd> Move · <kbd>J</kbd> Missions · <kbd>C</kbd> Social'+shoveHint(state)
     $('#event').hidden = !state.event
     if (state.event)
       $('#event').textContent =

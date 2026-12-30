@@ -92,7 +92,18 @@ export function blocks(root){
 }
 export const lights=places.filter(a=>a.job||a.id==='GLVCC'||a.id==='GLVA').map(s=>[s.x+1.7,s.y+1.7])
 lights.push(...walkLamps)
+// A waist-high directory beside an entrance can fill a shoulder camera.
+// Test the short eye-to-player segment in world metres (not an infinite ray).
+export function obscuresPlayer(at, eye, focus, padding = 0) {
+  const dx = eye.x - focus.x, dz = eye.z - focus.z
+  const t = Math.max(0, Math.min(1, ((at.x - focus.x)*dx + (at.z - focus.z)*dz) / (dx*dx + dz*dz || 1)))
+  const height = focus.y + .86 + t * (eye.y - focus.y - .86) - at.y
+  if (height < -.2 || height > 2.32) return false
+  const x = focus.x + t*dx - at.x, z = focus.z + t*dz - at.z
+  return x*x + z*z < (1.01 + padding) ** 2
+}
 export function furnishing(root){
+ const signs=[]
  const zones=new Map()
  function furniture(x,z){
   const sector=Math.floor(x/64)+Math.floor(z/64)*64
@@ -121,11 +132,12 @@ export function furnishing(root){
    box(o,0,3.08,0,.34,.14,.34,0xffedbe)
    box(o,0,3.2,0,.46,.08,.46,metal)
  }
- for(const s of places.filter(p=>p.job||['GLVCC','STPV','BYENG','plaza','stage','mill','w544817159','BA','X96','w28740161','w418165470'].includes(p.id))){
+ for(const s of places.filter(p=>p.job||['GLVCC','STPV','BYENG','plaza','stage','mill','HLMK','BA','X96','w28740161','w418165470'].includes(p.id))){
    const a=Math.atan2(s.x-s.cx,s.y-s.cy)
    const o=group(root,s.x+Math.cos(a)*(s.id==="plaza"?2.25:1.52),0,s.y-Math.sin(a)*1.52-(s.id==="plaza"?2.65:0))
    o.position.y=elevation(o.position.x,o.position.z)
    o.rotation.y=a
+   signs.push({ o, at: o.position.clone().multiplyScalar(root.scale.x) })
    box(o,0,.62,0,.91,1.28,.108,maroon);box(o,0,1.275,0,.91,.054,.11,gold)
    const front=s.id==='plaza'?'PALM WALK':s.name.toUpperCase()
    for(let i=0;i<2;i++){
@@ -136,6 +148,9 @@ export function furnishing(root){
    bake(o)
  }
  for(const o of zones.values())bake(o)
+ return (eye, focus) => {
+   for (const { o, at } of signs) o.visible = !eye || !obscuresPlayer(at, eye, focus, o.visible ? 0 : .12)
+ }
 }
 export function lake(root){
  const [,rings]=geo.land.find(([k,,n])=>k==='water'&&n==='Tempe Town Lake')

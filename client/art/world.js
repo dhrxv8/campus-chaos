@@ -1,11 +1,13 @@
-import {guide} from '../geo/walks.js'
+import { guide, guidePoint } from '../geo/walks.js'
 import {drawDistrict} from '../geo/cartography.js'
 import {tram,benches} from '../geo/navigation.js'
 import { W, H, rng, dist, clamp } from '../core/config.js'
-import { sites, places, buildings, trees, path, region, door } from '../core/world.js'
+import { sites, destinations, buildings, trees, path, region, door } from '../core/world.js'
 import { down } from '../core/falls.js'
 import { painter, buffer, palm, star, ink, gold, cream, cactus } from './pixels.js'
 import { avatar } from './avatars.js'
+import { flatScooter, flatSummons } from './summon.js'
+import { stepProgress } from '../core/scooter.js'
 export const T = 24
 function label(c, x, y, str, fg = cream, bg = ink, size = 10) {
   c.save()
@@ -123,6 +125,7 @@ export function renderer(el) {
       c.restore()
       if (o.name) label(c, o.x * T, o.y * T - 12, o.name, gold)
     }
+    if (!p.zone) flatSummons(c, s, T)
     const actors = [p, ...s.players, ...s.npcs]
     actors.sort((a, b) => a.y - b.y)
     for (const q of actors) {
@@ -137,6 +140,12 @@ export function renderer(el) {
       c.translate(Math.round(q.x * T), Math.round(q.y * T))
       const { oval, box: b } = painter(c)
       oval(0, 0, 10, 3, '#250f3180')
+      if (q.summonRide) flatScooter(c, q.scooterHeading)
+      if (q.scooterStep) {
+        const step = q.scooterStep, move = stepProgress(step, s.time)
+        c.translate(step[2] * (1 - move) * T, step[3] * (1 - move) * T - Math.sin(Math.PI * move) * 4)
+      }
+      if (q.summonRide) c.translate(0, -3)
       if (q.kind === 'skater') {
         b(-12, -2, 24, 3, ink)
         b(-10, -2, 20, 1, gold)
@@ -156,7 +165,7 @@ export function renderer(el) {
         c.save()
         c.rotate((Math.sin(q.fellDir) < 0 ? -1 : 1) * Math.min(1, (s.time - q.fellAt) / 0.3) * 1.5)
       }
-      avatar(c, q, t, q.kind === 'cat' ? 0.5 : 1, Math.hypot(q.vx, q.vy) > 0.2)
+      avatar(c, q, t, q.kind === 'cat' ? 0.5 : 1, !q.summonRide && Math.hypot(q.vx, q.vy) > 0.2)
       if (flat) c.restore()
       if (!q.npc || q.kind === 'character' || q.kind === 'cat') label(c, 0, -39, q.name, q === p ? gold : cream)
       const bubble = s.bubbles?.get(q.id)
@@ -170,9 +179,10 @@ export function renderer(el) {
     }
     const goal = p.task?.mark || sites[p.task?.goal] || s.pinpoint
     if (goal && !p.zone) {
-      const a = Math.atan2(goal.y - p.y, goal.x - p.x)
+      const next = p.task ? guidePoint(p, goal) : goal
+      const a = Math.atan2(next.y - p.y, next.x - p.x)
       const d = Math.min(
-        dist(goal, p) * T,
+        dist(next, p) * T,
         (w * 0.35) / Math.abs(Math.cos(a)),
         (h * 0.32) / Math.abs(Math.sin(a)),
       )
@@ -206,7 +216,7 @@ export function renderer(el) {
   }
 }
 let paper
-const labeled=['plaza','mu','hayden','stadium','hill','main','mill','lake','gammage','gym','dorm','GLVCC','eng','lab','w544817159','bar']
+const labeled=['plaza','mu','hayden','stadium','hill','main','mill','lake','gammage','gym','dorm','GLVCC','eng','lab','HLMK','bar']
 export function map(canvas,s,big=false){
  const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height,p=s.me
  if(!paper){
@@ -233,7 +243,7 @@ export function map(canvas,s,big=false){
   c.strokeStyle='#73122f';c.lineWidth=big?5:10;c.stroke()
   c.strokeStyle='#ffda6c';c.lineWidth=big?2.7:5;c.stroke()
  }
- if(big) for(const a of places) dot(a.pinX,a.pinY,1.4,'#f9e6bbad')
+ if(big) for(const a of destinations) dot(a.pinX,a.pinY,1.4,'#f9e6bbad')
  const used=[]
  for(const id of new Set([goal?.id,...Object.keys(s.votes||{}),...labeled])){
    const a=sites[id];if(!a)continue
@@ -241,7 +251,7 @@ export function map(canvas,s,big=false){
    if(x<0||x>w||y<0||y>h)continue
    dot(a.pinX,a.pinY,big?3:6,id===goal?.id?gold:'#ffe9c5')
    if(big){
-     const name=({plaza:'Palm Walk',GLVCC:'Greek Village',gym:'Fitness Complex',hill:'A-Mountain',stadium:'Stadium',eng:'Engineering',lab:'Noble Library',mu:'MU',main:'Old Main',w544817159:'College Ave'}[id]||a.name)+(s.votes?.[id]?' · '+s.votes[id]:'')
+     const name=({plaza:'Palm Walk',GLVCC:'Greek Village',gym:'Fitness Complex',hill:'A-Mountain',stadium:'Stadium',eng:'Engineering',lab:'Noble Library',mu:'MU',main:'Old Main',HLMK:'Helmick'}[id]||a.name)+(s.votes?.[id]?' · '+s.votes[id]:'')
      const px=Math.max(49,Math.min(w-49,x)),width=name.length*3.1+5
      for(const offset of [-8,16,-24,32]){
        const py=y+offset

@@ -119,16 +119,20 @@ function helpers(g, r, dt) {
 }
 function guideCrew(g, r) {
   const o = r.couch
+  const done = r.stage === 'in' ? 3 : r.past ? 2 : r.stage === 'steps' ? 1 : 0
   for (const p of team(g, r)) {
-    const here = p.carrying ? { id: 'door' + r.id, name: 'Move-in door', x: lane(door()), y: door() } : { id: 'couch' + r.id, name: 'The couch', x: o.x, y: o.y }
+    const next = r.past ? door() : steps()
+    const here = p.carrying ? { id: 'delivery' + r.id, name: r.past ? 'Move-in door' : 'Palm Walk stairs', x: lane(next), y: next } : { id: 'couch' + r.id, name: 'The couch', x: o.x, y: o.y }
     Object.assign(p.task, {
-      goal: null, mark: here,
-      hint: !p.carrying ? 'Press E at a corner of the couch'
-        : !lifted(o) ? 'Someone needs to take the other end'
-        : r.stage === 'steps' ? 'Lift together · Space · ' + r.done + '/' + heaves
-        : r.stage === 'door' ? 'Shove when it tips · Space · ' + r.done + '/' + shoves
+      goal: null, mark: here, done, total: 4,
+      objective: !p.carrying ? 'Pick up the couch' : r.stage === 'steps' ? 'Lift the couch up the stairs' : r.stage === 'door' ? 'Squeeze the couch through the door' : 'Carry the couch north',
+      milestone: ['', 'Stairs reached', 'Couch made it up the stairs', 'Couch delivered'][done],
+      hint: !p.carrying ? 'Press E at a corner of the couch.'
+        : !lifted(o) ? 'Wait for a teammate to grab the other end.'
+        : r.stage === 'steps' ? 'Press Space together to lift · ' + r.done + '/' + heaves
+        : r.stage === 'door' ? 'Press Space when it tips into the opening · ' + r.done + '/' + shoves
         : r.stage === 'in' ? 'It fits. Nobody breathe.'
-        : 'Carry it north along Palm Walk',
+        : 'Walk together toward the gold ring on Palm Walk.',
     })
   }
 }

@@ -32,7 +32,7 @@ export async function arena({ shots = false, inside = false, light = false } = {
   return {
     base, browser, errors, drops, hub,
     // Each player has their own cookies, so seats and saves behave as they do for real guests.
-    async player(name, { query = '', width = 1280, height = 800, touch = false, context } = {}) {
+    async player(name, { query = '', width = 1280, height = 800, touch = false, context, rejoin = false } = {}) {
       context ??= await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch })
       const page = await context.newPage()
       page.setDefaultTimeout(60000)
@@ -49,12 +49,17 @@ export async function arena({ shots = false, inside = false, light = false } = {
       })
       page.on('pageerror', (e) => errors.push(name + ': ' + (e.stack || e)))
       page.on('console', (m) => { if (m.type() === 'error' && !/404/.test(m.text())) errors.push(name + ': ' + m.text()) })
-      await page.goto(base + '/' + query)
+      const url = new URL('/' + query, base)
+      url.searchParams.set('muted', '')
+      await page.goto(url.href)
       await page.locator('body.three').waitFor({ state: 'attached' })
       if (!query.includes('room=') && (await page.locator('#bypass').isVisible())) await page.click('#bypass')
       await page.locator('#nick').fill(name)
       await page.click('#play')
-      await page.locator('#campus').filter({ hasText: query.includes('solo') ? 'Solo' : 'online' }).waitFor()
+      // A returning player may already be inside the game, where the campus button is hidden.
+      await page.locator('#campus').filter({ hasText: query.includes('solo') ? 'Solo' : 'online' })
+        .waitFor({ state: rejoin ? 'attached' : 'visible' })
+      if (rejoin) await page.locator('body.gaming').waitFor({ state: 'attached' })
       return page
     },
     room: async (page) => (await page.locator('#campus').innerText()).split(' ')[0],

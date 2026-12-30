@@ -5,31 +5,18 @@
 // AIM    x,z,h   the point it looks at
 // fov=40 vertical degrees, size=1200x800, hour=14, near=60 (also draw every campus building this close, 0 for none)
 // lens=yaw,pitch,roll,f,sx,sy replaces AIM's direction with a fitted camera (radians; f and shift in picture heights)
+// zero=1 counts EYE's height from the map's zero level instead of the ground there
 //   node tools/look.js VIEWS.json   draws many: [{ "out", "names", "eye", "aim", "fov", "size", ... }], values as above
 // Colours are averages of the painted textures, with sun, shadow and a plain sky. Trees and people are left out.
-import { deflateSync } from 'node:zlib'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
 const [first, names, eye, aim, ...rest] = process.argv.slice(2), nums = (s) => s.split(',').map(Number)
 if (!aim && !/\.json$/.test(first ?? '')) { console.log('node tools/look.js OUT.png NAMES x,z,h x,z,h [fov=40 size=1200x800 hour=14 near=60 lens=...]'); process.exit(1) }
 const views = aim ? [{ out: first, names, eye, aim, ...Object.fromEntries(rest.map((s) => s.split('='))) }] : JSON.parse(readFileSync(first, 'utf8'))
 
-// A canvas that swallows every call is enough to load the texture code.
-const pen = new Proxy({}, {
-  get: (t, k) => k in t ? t[k] : k === 'measureText' ? () => ({ width: 10 }) : /^create.*(Gradient|Pattern)$/.test(k) ? () => ({ addColorStop() {} })
-    : k === 'getImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }) : k === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }) : () => {},
-  set: (t, k, v) => { t[k] = v; return true },
-})
-const canvas = () => ({ width: 1, height: 1, style: {}, getContext: () => pen, addEventListener() {} })
-globalThis.document = { createElement: canvas, createElementNS: canvas, addEventListener() {} }
-globalThis.self = globalThis
-globalThis.window ??= globalThis
-
-const T = await import('three'), { Campus } = await import('../client/three/places/campus/kit.js'), { buildings } = await import('../client/three/places/campus/index.js')
-const { find } = await import('../client/three/places/halls-kit.js'), { elevation } = await import('../client/geo/navigation.js'), { coverAt, onPath } = await import('../client/geo/cartography.js')
-const flat = { glass: 0x6d8794, lit: 0xffe0a0, concrete: 0xc9c0b2, brick: 0xb8694a, clay: 0xb8694a, rock: 0xa58a70 }, stock = {}
-const m = new Proxy(stock, { get: (t, k) => (t[k] ??= Object.assign(new T.MeshStandardMaterial({ color: flat[k] ?? 0xcccccc }), { name: String(k) })) })
+const { models, materials: m, png } = await import('./kit-models.js'), T = await import('three')
+const { elevation, lawn } = await import('../client/geo/navigation.js'), { rowAt, heightOn } = await import('../client/geo/levels.js'), { coverAt, onPath } = await import('../client/geo/cartography.js')
 const lin = (h) => { const c = new T.Color(h); return [c.r, c.g, c.b] }, soil = [0xc0a184, 0x6f8a4a, 0x9a7c5c, 0xb8a078, 0xb58a78, 0xcfc6b6].map(lin), walk = lin(0xcbbfae), levels = new Map(), covers = new Map()
 const level = (x, z) => { const k = x * 1e4 + z; if (!levels.has(k)) levels.set(k, elevation(x, z)); return levels.get(k) }
 const covering = (x, z) => { const k = x * 1e4 + z; if (!covers.has(k)) { const c = coverAt(x, z); covers.set(k, c < 1 && onPath(x, z) ? walk : soil[c] ?? soil[0]) } return covers.get(k) }
@@ -40,11 +27,10 @@ const [W0, H0] = (opt.size ?? '1200x800').split('x').map(Number), fov = +(opt.fo
 const root = new T.Group(), eye = nums(eyeText), aim = nums(aimText), report = []
 if (/\.js$/.test(names)) { const M = await import(pathToFileURL(process.cwd() + '/' + names).href); M.build(root, { elevation, m }) } else {
   const want = new RegExp(names, 'i')
-  for (const b of buildings) {
-    const rows = Object.fromEntries(b.ids.map((id) => [id, find(id)])), pts = Object.values(rows).flatMap((r) => r?.[1]?.[0] ?? [])
+  for (const b of models) {
     const mine = want.test(b.name)
-    if (!mine && !(near && pts.some(([x, z]) => Math.hypot(x - aim[0], z - aim[1]) < near))) continue
-    const k = new Campus(b.name, m); b.build(k, rows); const info = k.build(root)
+    if (!mine && !(near && b.points.some(([x, z]) => Math.hypot(x - aim[0], z - aim[1]) < near))) continue
+    const info = b.build(root)
     if (mine) report.push(info)
   }
 }
@@ -74,7 +60,9 @@ const own = kind.length
   // Ground in half-unit squares, coloured by the game's own cover map.
   const id = keys.push(['ground', { side: 2 }]) - 1, S = 0.5, R = 70, x0 = Math.floor(aim[0] - R), z0 = Math.floor(aim[1] - R)
   for (let i = 0; i < (2 * R) / S; i++) for (let j = 0; j < (2 * R) / S; j++) {
-    const x = x0 + i * S, z = z0 + j * S, c = covering(x + S / 2, z + S / 2), a = [x, level(x, z), z], b = [x + S, level(x + S, z), z], d = [x + S, level(x + S, z + S), z + S], e = [x, level(x, z + S), z + S]
+    // Terraces and steps keep their sharp edges: a square takes its heights from the row under its middle.
+    const x = x0 + i * S, z = z0 + j * S, c = covering(x + S / 2, z + S / 2), row = rowAt(x + S / 2, z + S / 2), y = row ? (u, v) => heightOn(row, u, v, lawn) - (row[4] === 'steps' || row[4] === 'corner' ? 0.2 : 0) : level
+    const a = [x, y(x, z), z], b = [x + S, y(x + S, z), z], d = [x + S, y(x + S, z + S), z + S], e = [x, y(x, z + S), z + S]
     add([...a, ...e, ...d], c, id, [0, 0, 0, 0, 0, 0]); add([...a, ...d, ...b], c, id, [0, 0, 0, 0, 0, 0])
   }
 }
@@ -82,7 +70,7 @@ const N = kind.length, P = new Float32Array(pos), bad = P.findIndex((x) => !Numb
 if (bad >= 0) console.log('NOT A NUMBER in', keys[kind[Math.floor(bad / 9)]][0])
 
 // Camera, and a sun that follows the clock.
-const SS = 2, W = W0 * SS, H = H0 * SS, E = new T.Vector3(eye[0], elevation(eye[0], eye[1]) + eye[2] / 1.6, eye[1]), A = new T.Vector3(aim[0], elevation(aim[0], aim[1]) + aim[2] / 1.6, aim[1])
+const SS = 2, W = W0 * SS, H = H0 * SS, E = new T.Vector3(eye[0], (opt.zero ? 0 : elevation(eye[0], eye[1])) + eye[2] / 1.6, eye[1]), A = new T.Vector3(aim[0], elevation(aim[0], aim[1]) + aim[2] / 1.6, aim[1])
 const cam = new T.PerspectiveCamera(fov, W / H, 0.2, 400); cam.position.copy(E); cam.lookAt(A); cam.updateMatrixWorld(true)
 if (opt.lens) {
   const [yaw, pitch, roll, f, sx = 0, sy = 0] = nums(opt.lens), fw = new T.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch))
@@ -139,11 +127,8 @@ raster(view, W, H, true, (i, z, d, weights) => {
 })
 
 // Tone, shrink and write the PNG.
-const raw = Buffer.alloc(H0 * (W0 * 3 + 1)), tone = (x) => { x = (x * (1 + x * 0.12)) / (1 + x * 0.55); return Math.min(255, Math.round((x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055) * 255)) }
-for (let y = 0; y < H0; y++) for (let x = 0; x < W0; x++) for (let j = 0; j < 3; j++) { let s = 0; for (let b = 0; b < SS; b++) for (let c = 0; c < SS; c++) s += img[((y * SS + b) * W + x * SS + c) * 3 + j]; raw[y * (W0 * 3 + 1) + 1 + x * 3 + j] = tone(Math.max(0, s / SS / SS)) }
-const table = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0 }), crc = (b) => { let c = ~0 >>> 0; for (const x of b) c = table[(c ^ x) & 255] ^ (c >>> 8); return ~c >>> 0 }
-const chunk = (name, data) => { const b = Buffer.concat([Buffer.from(name), data]), o = Buffer.alloc(b.length + 8); o.writeUInt32BE(data.length); b.copy(o, 4); o.writeUInt32BE(crc(b), b.length + 4); return o }, head = Buffer.alloc(13)
-head.writeUInt32BE(W0); head.writeUInt32BE(H0, 4); head.set([8, 2, 0, 0, 0], 8)
-writeFileSync(out, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', deflateSync(raw, { level: 6 })), chunk('IEND', Buffer.alloc(0))]))
+const rgb = new Uint8Array(W0 * H0 * 3), tone = (x) => { x = (x * (1 + x * 0.12)) / (1 + x * 0.55); return Math.min(255, Math.round((x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055) * 255)) }
+for (let y = 0; y < H0; y++) for (let x = 0; x < W0; x++) for (let j = 0; j < 3; j++) { let s = 0; for (let b = 0; b < SS; b++) for (let c = 0; c < SS; c++) s += img[((y * SS + b) * W + x * SS + c) * 3 + j]; rgb[(y * W0 + x) * 3 + j] = tone(Math.max(0, s / SS / SS)) }
+png(out, W0, H0, rgb)
 console.log(`${out} ${W0}x${H0}, ${own} model triangles`)
 }

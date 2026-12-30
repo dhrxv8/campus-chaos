@@ -1,9 +1,6 @@
 import { issue } from './identity.js'
 import { weather } from './weather.js'
-import { readFile } from 'node:fs/promises'
-import { resolve, extname } from 'node:path'
-import { fileURLToPath } from 'node:url'
-const root = fileURLToPath(new URL('../client/', import.meta.url))
+import { locate, load, packed, build, page } from './files.js'
 // Extra pages, added once the game server is running.
 export const extra = []
 export async function respond(req, res) {
@@ -21,24 +18,33 @@ export async function respond(req, res) {
       res.setHeader('Content-Type', 'application/json')
       return res.end(JSON.stringify(weather.now()))
     }
-    const vendor = /^\/vendor\/three\.(core|module)\.min\.js$/.test(path)
-    const file = vendor
-      ? resolve(root, '../node_modules/three/build/', path.split('/').at(-1))
-      : resolve(root, '.' + (path === '/' ? '/index.html' : path))
-    const mime = {
-      '.html': 'text/html',
-      '.css': 'text/css',
-      '.js': 'text/javascript',
-      '.svg': 'image/svg+xml',
-    }[extname(file)]
-    if ((!vendor && !file.startsWith(root)) || !mime) throw Error()
-    const data = await readFile(file)
-    if(path==='/'||path==='/index.html') issue(req,res)
-    res.setHeader('Content-Type', mime + '; charset=utf-8')
+    // Scripts and styles are asked for by build, and a browser may keep those for good.
+    const [, name, rest] = /^\/v\/([0-9a-f]{12})(\/.+)$/.exec(path) || [], home = path === '/' || path === '/index.html'
+    const at = locate(home ? '/index.html' : rest || path)
+    if (!at) throw Error()
+    let entry = await load(at.file)
+    res.setHeader('Content-Type', at.type + '; charset=utf-8')
     res.setHeader('Permissions-Policy', 'microphone=(self), camera=()')
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
     res.setHeader('X-Content-Type-Options', 'nosniff')
-    res.end(data)
+    res.setHeader('Vary', 'Accept-Encoding')
+    if (home) {
+      entry = { data: Buffer.from(await page(entry.data.toString())), packed: {} }
+      res.setHeader('Cache-Control', 'no-cache')
+      issue(req, res)
+    } else {
+      const current = rest && name === (await build()).name
+      res.setHeader('Cache-Control', current ? 'public, max-age=31536000, immutable' : 'no-cache')
+      res.setHeader('ETag', '"' + entry.tag + '"')
+      if ((req.headers?.['if-none-match'] || '').includes('"' + entry.tag + '"')) {
+        res.writeHead(304)
+        return res.end()
+      }
+    }
+    const { how, body } = await packed(entry, req.headers?.['accept-encoding'])
+    if (how) res.setHeader('Content-Encoding', how)
+    res.setHeader('Content-Length', body.length)
+    res.end(body)
   } catch {
     res.writeHead(404)
     res.end()

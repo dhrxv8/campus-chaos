@@ -44,7 +44,7 @@ function libraryCourt(k) {
     for (let i = 0; i < N; i++) for (const d of [-0.16, 0.16]) {
       const a = X + s * (2.6 - (2.3 * i) / N), b = X + s * (2.6 - (2.3 * (i + 1)) / N), z = Z + d
       const p = [[a, y + 3.5, z], [b, y + 3.5, z], [b, y + h((i + 1) / N), z], [a, y + h(i / N), z]]
-      k.quad('stone', ...(s * d < 0 ? p : [p[1], p[0], p[3], p[2]]), 0xdca98d)
+      k.quad('wall stone', ...(s * d < 0 ? p : [p[1], p[0], p[3], p[2]]), 0xdca98d)
     }
   }
   k.box(X, y + 3.35, Z, 5.2, 0.34, 0.9, cap); k.box(X, y + 0.02, Z, 4.2, 0.3, 0.9, cap)

@@ -17,7 +17,7 @@ function nineTwentyTwo(k, rows) {
   const lowFront = (e) => long(e) && e.a[1] > 1431
   each([place922], rows, (row) => k.tower(row, (e) => {
     if (lowFront(e)) return [{ type: 'none' }]
-    if (faces(e) === 'W' && e.l > 8 && e.l < 14) return [{ type: 'open', mat: 'concrete', hex: grey, count: 1, storey: 2.95, win: { w: 0.9, h: 1.3, sill: 1, at: -0.3, in: 0.12, frame, tint: blue } }]
+    if (faces(e) === 'W' && e.l > 8 && e.l < 14) return [{ mat: 'render', hex: 0xf0eee8 }] // slot windows below
     if (e.l < 4) return [{ mat: 'concrete', hex: concrete }]
     if (faces(e) === 'W' && e.l > 20) return [{ ...glass, fins: { every: 6, w: 0.55, out: 0.45, hex: concrete } }]
     return [strips]
@@ -29,6 +29,8 @@ function nineTwentyTwo(k, rows) {
     k.on(e, (u0 + u1) / 2, y + 0.12 + h, f, u1 - u0, 0.05, 0.06, hex, 'fbtu')
     for (const u of [u0, u1]) k.on(e, u, y + 0.1 + h / 2, w + out / 2, 0.03, 0.05, out, hex, 'lrtu')
   }
+  // White west end with narrow windows scattered floor by floor, some two floors tall.
+  for (const e of [...k.edges]) if (e.id === place922 && faces(e) === 'W' && e.l > 8 && e.l < 14) for (let y = e.base + 2.4, j = 0; y + 1.6 < e.y1; y += 2.95 * M, j++) for (const [u, tall] of [[[0.3, 0.72], [0.18, 0.55], [0.4, 0.86], [0.24, 0.66]][j % 4][0], [[0.3, 0.72], [0.18, 0.55], [0.4, 0.86], [0.24, 0.66]][j % 4][1]].map((u, i) => [u, (i + j) % 3 === 0])) k.zone(cut(k, e, u * e.l - 0.24, u * e.l + 0.24), y, Math.min(e.y1 - 0.3, y + (tall ? 2.6 : 1.1)), { type: 'curtain', col: 1, rows: tall ? 2 : 1, frame: dark, tint: 0x5c7fa8 }, 0.03)
   for (const e of [...k.edges]) {
     if (e.id !== place922 || !long(e)) continue
     if (!lowFront(e)) continue
@@ -39,7 +41,8 @@ function nineTwentyTwo(k, rows) {
       k.zone(cut(k, e, 0, a), e.base, y(5.6), { type: 'curtain', col: 1.7, lines: [0.68], frame: dark })
       k.zone(cut(k, e, 0, 6), y(5.6), top, { ...strips, hex: tan, mat: 'stucco' }); k.zone(cut(k, e, 6, 14), y(5.6), top, { ...strips, bay: 2.6 })
       k.zone(cut(k, e, 14, a), y(5.6), top, { ...glass, spandrel: { h: 0.7, hex: white } })
-      for (let m = 8.7; m < 22; m += 2.95) balcony(e, 14.3, 17.6, y(m), white, 0.9)
+      k.zone(cut(k, e, 1, 5.6), y(5.6), top, { ...glass, spandrel: { h: 0.4, hex: tan } }, 0.03); for (const u of [0.9, 5.7]) k.on(e, u, (y(5.6) + top) / 2, 0.45, 0.3, top - y(5.6), 0.9, tan, 'frl')
+      for (let m = 5.75; m < 25; m += 2.95) balcony(e, 1.1, 5.5, y(m), white, 1.05)
       // Shops, with an open passage at the east end.
       k.zone(cut(k, e, a, 43 * (L / 51)), e.base, y(5.6), { type: 'curtain', col: 1.7, lines: [0.6], frame: dark })
       const gate = cut(k, e, 43 * (L / 51), L, 2.6); k.face(gate, 0, gate.l, e.base, y(5.6), 'concrete', 0x55585a)

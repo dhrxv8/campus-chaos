@@ -177,6 +177,8 @@ export const tour = {
       else if (here) p.task.look = 1
       Object.assign(p.task, {
         goal: null, mark: { id: 'stop' + r.id + r.stop, name: 'Stop ' + (r.stop + 1) + ' of ' + stops.length, ...r.spot },
+        done: r.stop, total: stops.length, milestone: 'Tour stop ' + r.stop + ' complete',
+        objective: r.stage === 'walk' || !here ? 'Reach the next tour stop' : r.stage === 'pick' ? (mine ? 'Invent a campus fact' : 'Wait for the guide’s story') : (mine ? 'Keep the visitors watching you' : 'Act out the guide’s fact'),
         hint: r.stage === 'walk' ? 'Lead the visitors to the next stop'
           : !here && r.stage === 'pick' ? 'Get to the gold ring'
           : r.stage === 'pick' ? (mine ? 'Pick a fact before they turn around' : 'The guide is making something up')

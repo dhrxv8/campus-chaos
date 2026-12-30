@@ -85,27 +85,27 @@ export function weatherStage(scene) {
   let rain, started = false
   return {
     haze: () => now.haze,
-    tick(w, dt, t, camera, outside) {
+    tick(w, dt, t, camera, outside, detail = 1) {
       const goal = aim(w), k = started ? 1 - Math.exp(-dt * 0.35) : 1
       // The first reading is simply there. Later changes roll in over several seconds.
       if (w) started = true
       for (const key of Object.keys(now)) now[key] = Math.abs(goal[key] - now[key]) < 0.004 ? goal[key] : mix(now[key], goal[key], key === 'wet' && goal.wet < now.wet ? k * 0.12 : k)
       Object.assign(clouds.value, { x: now.shift, y: now.grey, z: now.dust })
-      Object.assign(wet.value, { x: outside ? now.wet : 0, y: t % 1000, z: now.rain })
+      Object.assign(wet.value, { x: outside ? now.wet : 0, y: t % 1000, z: now.rain, w: detail })
       // Far lightning: one soft glow, many seconds apart, and none for people who asked for less motion.
       flash *= Math.exp(-dt * 5)
       if (w?.storm && outside && (strike -= dt) < 0) {
         strike = 14 + Math.random() * 18
         if (!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) flash = 0.7
       }
-      if (now.rain > 0.05 && !rain) scene.add((rain = drops()))
+      if (outside && now.rain > 0.05 && !rain) scene.add((rain = drops()))
       if (!rain) return
       rain.visible = outside && now.rain > 0.05
       const u = rain.material.uniforms
       u.time.value = t % 1000
       u.eye.value.copy(camera.position)
       u.power.value = Math.min(0.8, 0.4 + now.rain * 0.14) * (1 - dark * 0.5)
-      rain.geometry.instanceCount = Math.round(COUNT * Math.min(1, 0.35 + now.rain * 0.24))
+      rain.geometry.instanceCount = Math.round(COUNT * Math.min(1, 0.35 + now.rain * 0.24) * detail)
     },
   }
 }

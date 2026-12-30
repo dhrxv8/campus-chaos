@@ -7,7 +7,7 @@ import { renderPlayer } from '../client/network.js'
 import { blocked, benches, bikeStands, elevation, walkLamps } from '../client/geo/navigation.js'
 import { student } from '../client/three/actors.js'
 import { release } from '../client/three/geometry.js'
-import { approach } from '../client/three/architecture.js'
+import { approach } from '../client/geo/landmark-plans.js'
 import { presets } from '../client/three/grading.js'
 
 test('all avatar meshes have normalized weights, continuous emotes and blend back to idle', () => {
@@ -51,6 +51,9 @@ test('render-only prediction is bounded to one tick, including race starts and r
   assert.ok(Math.abs(a.y - SPAWN.y + 3.45 / (TICK * 2)) < 1e-6)
   assert.ok(Math.abs(b.y - SPAWN.y + 3.45 / TICK) < 1e-6)
   assert.equal(player.y, SPAWN.y)
+  // The race clock starts on GO, so the first gate may have full time left.
+  const racing = { ...player, task: { i: 4, left: TIMERS[4], done: 0, mark: { ...SPAWN, y: SPAWN.y - 10 } } }
+  assert.ok(renderPlayer(racing, go, 1).y < SPAWN.y)
   for (const pose of [
     { ride: 'friend' },
     { task: { i: 4, left: TIMERS[4] } },
@@ -86,11 +89,9 @@ test('intersections remain clear and added furniture participates in the shared 
   assert.ok(!blocked(p))
 })
 test('entrances lift feet onto the visible steps and the presets retain their pixel budgets', () => {
-  for (const [x, z] of [
-    [805, 1031.42],
-    [768.535, 1181.27],
-  ])
-    assert.ok(approach(x, z, elevation) > elevation(x, z) + 0.24)
+  assert.ok(approach(802.1, 1031.4, elevation) > elevation(802.1, 1031.4) + 0.24)
+  // Hayden's main steps are part of the ground itself.
+  assert.ok(elevation(768.4, 1184.6) > elevation(768.4, 1186.6) + 0.45)
   assert.equal(approach(SPAWN.x, SPAWN.y, elevation), elevation(SPAWN.x, SPAWN.y))
   assert.equal(presets.medium.pixels, 1920 * 1080)
   assert.equal(presets.high.pixels, 1920 * 1080)

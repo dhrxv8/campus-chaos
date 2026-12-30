@@ -1,3 +1,5 @@
+import { studyBays } from './facility-plans.js'
+import { playingSurfaces } from './east-courts.js'
 // Corrections to the surveyed trees, read by hand from public-domain USDA NAIP 2025 photography.
 // The lidar trace cannot tell a date palm from a small tree, and it reads roof edges as tall trunks.
 import { canopy as measured } from './landscape.js'
@@ -5,6 +7,9 @@ import { wide, more } from './crowns.js'
 const row = (xs, zs, h, r) => xs.flatMap((x) => zs.map((z) => [x, z, h, r, 1, 'date']))
 const at = (list, h, r, type) => list.map(([x, z]) => [x, z, h, r, 1, type])
 export const planted = [
+  // Novus Place, two short rows edging the lawn and its shaded west end.
+  ...row([1196.6, 1200.6, 1204.6], [798.5, 816.9], 5.6, 1.55),
+  ...at([[1187.6, 798.1], [1187.6, 804.25], [1187.6, 811.1], [1187.6, 817.8], [1210.4, 802.2], [1210.4, 812.7]], 4.85, 1.6, 'date'),
   // Lawn between Hassayampa and Barrett: date palms on all four sides.
   ...at([[1092.2, 1366], [1096.5, 1366], [1101, 1366], [1104.8, 1366], [1109.8, 1366], [1113.3, 1365.6]], 6.4, 1.85, 'date'),
   ...at([[1088.5, 1369.4], [1088.5, 1372.9], [1088.4, 1376.9], [1088.5, 1380.6], [1088.4, 1385.1], [1088.5, 1388.6]], 6.4, 1.85, 'date'),
@@ -39,6 +44,15 @@ export const planted = [
   [667.6, 1247, 7.6, 1.8, 1, 'date'],
   // Grey mesquites in front of the Apache garage.
   [769.6, 1354.2, 5.2, 3, 0, 'fine'], [775.2, 1355.4, 4.6, 2.2, 0, 'fine'], [787.6, 1354.6, 5, 2.8, 0, 'fine'], [794.2, 1355, 4.4, 2.2, 0, 'fine'], [808, 1355, 4, 1.9, 0, 'fine'],
+  // Art Museum drive, paired palms beside the concrete pillars.
+  ...at([[490.7, 1166.9], [495.5, 1167.1], [490.8, 1178], [495.3, 1177.7], [490.6, 1163], [495.1, 1163], [490.8, 1181.6], [495.45, 1181.4]], 8.2, 1.52, 'fan'),
+  // Fan palms in the two planters beside the stair of the School of Human Evolution.
+  [722.3, 1043, 3.1, 1.05, 1, 'fan'], [722.3, 1038.7, 2.3, 1, 1, 'fan'],
+  // Under the solar roof of Orange Mall: a small tree on the round island and a broad mesquite; three in the library's south planter.
+  [738.2, 1198, 3.1, 1.5, 0, 'fine'], [793, 1196.1, 4.8, 4.4, 0, 'fine'], [752.7, 1185, 3.1, 1.8, 0], [756.7, 1184.9, 3.2, 1.9, 0], [761.3, 1185, 3, 1.8, 0],
+  // Round Old Main, from the laser points: date palm and olives in front, conifers at the west corners, tall eucalyptus behind.
+  [814.8, 1030.2, 8.3, 2.3, 1, 'date'], [810.3, 1026.9, 4.6, 3, 0, 'fine'], [792.2, 1026.2, 3, 2.3, 0, 'fine'], [788.7, 1029.8, 6.4, 1.9, 0], [789.3, 1048.6, 10.6, 1.7, 0], [789.2, 1053.6, 9.8, 2, 0, 'fine'],
+  [800.8, 1058.8, 10.9, 2.4, 0, 'fine'], [806.8, 1059.2, 10.1, 2.4, 0, 'fine'], [815, 1060.4, 9.6, 2.5, 0, 'fine'], [788.9, 1023, 5, 2.6, 0, 'fine'], [790, 1019.8, 4.9, 2.2, 0, 'fine'], [789.2, 1016, 4, 2.1, 0, 'fine'], [818, 1022, 7.1, 3.6, 0], [816.8, 1018.4, 6.5, 2.6, 0],
 ]
 // Groves of shade trees where the survey guessed palms: [x0, z0, x1, z1, fine-leaved].
 const groves = [
@@ -51,7 +65,7 @@ const groves = [
   [607, 1300, 645, 1338], [602, 1262, 618, 1270], [624, 1292, 629, 1298], [636, 1280, 642, 1288], // Gammage park
 ]
 // Open lawn and paving, where the survey guessed trees that the photo does not show.
-export const open = [[857, 883, 885, 918], [911, 1044.5, 929, 1057], [509.5, 667, 531, 692], [489, 684.5, 553, 692]]
+export const open = [...playingSurfaces, ...studyBays, [1186,798,1208,818], [1017,699,1031,713], [1190,1120,1202,1131], [857, 883, 885, 918], [911, 1044.5, 929, 1057], [509.5, 667, 531, 692], [489, 684.5, 553, 692]]
 const inside = ([a, b, c, d], x, z) => x > a && x < c && z > b && z < d
 // Rows of date palms along the malls. The palms mapped by College Avenue are fan palms in a garden,
 // so they are listed above instead.

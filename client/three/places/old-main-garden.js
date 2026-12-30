@@ -1,8 +1,8 @@
-// The planted walk up to the Old Main fountain: curbed beds packed with agave, cactus and flowers.
-// The beds and their palms are set dressing. The real walk runs between plain lawns.
+// Detailed garden plants, shared by every planted walk, and the planting in front of Old Main: yellow flowering
+// borders along the brick walk and two weeping mulberries beside the stair, placed from photos and laser points.
 import * as T from 'three'
 import { rng } from '../../core/config.js'
-import { walkBeds } from '../../geo/plazas.js'
+import { oldMain as plan } from '../../geo/landmark-plans.js'
 import { group } from '../geometry.js'
 import { translucent } from '../surfaces.js'
 
@@ -147,12 +147,6 @@ function tussock() {
   }
   return s.geometry()
 }
-// Bark chips and dropped leaves.
-function chip() {
-  const s = new Shape(), w = [1, 1, 1]
-  s.quad([-0.5, 0, -0.16], [0.5, 0.1, -0.2], [0.42, 0.06, 0.2], [-0.46, 0.12, 0.14], [[0, 1, 0], [0.2, 1, 0], [0, 1, 0.2], [0, 1, 0]], [w, w, w, w])
-  return s.geometry()
-}
 // Every garden plant, shared with the other planted walks.
 let kit
 export function garden() {
@@ -165,64 +159,55 @@ export function garden() {
     agaveA: [agave(3), waxy], agaveB: [agave(8), waxy], barrel: [barrel(), waxy], saguaro: [saguaro(), waxy], pearA: [pear(5), waxy], pearB: [pear(21), waxy],
     red: [mound(31, [0xf0523c, 0xff7a45, 0xe23d4e], 0xffd45a, [0x5d8a3c, 0x6d9a46, 0x4d7a36]), soft], yellow: [mound(47, [0xffc62e, 0xffd95c, 0xffae22], 0xb8651c, [0x6a9440, 0x7ba44c, 0x5a8438]), soft],
     pink: [mound(59, [0xf583ad, 0xfbb0c6, 0xe45a92], 0xfff0b0, [0x5c8644, 0x73994f, 0x4f783c]), soft], violet: [mound(73, [0x9a78d8, 0xb79aea, 0x7f5fc4], 0xffe08a, [0x7d9a70, 0x8faa7e, 0x6c8a62]), soft],
-    tussock: [tussock(), soft], chip: [chip(), matte],
+    tussock: [tussock(), soft],
   }
   return (kit = { kinds, matte, time })
 }
+// Weeping mulberry: hanging shoots of broad leaves all the way down, over a dark core.
+function weeper(seed) {
+  const s = new Shape(), r = rng(seed), dark = s.rgb(0x24401f), deep = s.rgb(0x35572a), greens = [0x5d8a38, 0x6f9c44, 0x4f7b31, 0x82ab52]
+  // Outline of the crown: radius at a height between 0 and 1, lumpy like the clipped plant.
+  const wide = (h, a) => (h > 0.82 ? Math.sqrt(Math.max(0, 1 - ((h - 0.82) / 0.18) ** 2)) : 0.9 + 0.1 * Math.sin(h * 3.6)) * (1.32 + 0.12 * Math.sin(a * 3 + seed) + 0.08 * Math.sin(a * 7 + h * 5)), tall = 2.35
+  s.grid(10, 22, (u, v) => { const a = v * 6.28318, R = wide(u, a) * 0.84; return { p: [Math.cos(a) * R, u * tall * 0.95, Math.sin(a) * R], c: mix(dark, deep, u) } }, -1)
+  for (let i = 0; i < 300; i++) {
+    const a = i * 2.39996 + r() * 0.3, top = 0.62 + 0.38 * Math.sqrt(r()), low = Math.max(0.03, top - 0.3 - r() * 0.62), n = Math.round((top - low) * 17) + 3, tone = 0.72 + r() * 0.45
+    for (let k = 0; k < n; k++) {
+      const h = top + ((low - top) * k) / (n - 1), A = a + Math.sin(k * 0.7 + i) * 0.05, R = wide(h, A) * (0.93 + r() * 0.12), l = 0.085 + r() * 0.05, w = l * 0.62, side = (k % 2 ? 1 : -1) * (0.5 + r() * 0.5)
+      const c = [Math.cos(A) * R, h * tall, Math.sin(A) * R], out = [Math.cos(A), 0.45, Math.sin(A)], along = [-Math.sin(A) * side * 0.7 + Math.cos(A) * 0.25, -0.75, Math.cos(A) * side * 0.7 + Math.sin(A) * 0.25], across = [-Math.sin(A) * 0.8, side * 0.45, Math.cos(A) * 0.8]
+      const at = (p, q) => c.map((o, j) => o + along[j] * p + across[j] * q), g = s.rgb(greens[(i + k) % 4], tone * (0.62 + 0.5 * h)), e = g.map((x) => x * 1.22)
+      s.quad(at(-l * 0.4, 0), at(l * 0.4, -w), at(l * 1.3, 0), at(l * 0.4, w), [out, out, out, out], [g, g, e, g])
+    }
+  }
+  return s.geometry()
+}
+// Flower borders in front of Old Main, along the curve of the brick walk, and the two weeping mulberries at the stair.
 export function build(root, { elevation }) {
-  const o = group(root), r = rng(2214), bins = new Map(), d = new T.Object3D(), tone = new T.Color()
+  const o = group(root), r = rng(2214), bins = new Map(), d = new T.Object3D(), tone = new T.Color(), { kinds, time } = garden()
   o.name = 'Old Main garden'
-  const { kinds, matte, time } = garden()
-  const put = (kind, x, y, z, size, turn = r() * 6.283, color = 0xffffff, up = size, tilt = 0) => {
+  const put = (kind, x, z, size, color = 0xffffff, up = size) => {
     if (!bins.has(kind)) bins.set(kind, [])
-    d.position.set(x, y, z); d.rotation.set(tilt, turn, tilt * 0.6); d.scale.set(size, up, size); d.updateMatrix(); bins.get(kind).push([d.matrix.clone(), tone.set(color).clone()])
+    d.position.set(x, elevation(x, z) - 0.02, z); d.rotation.set(0, r() * 6.283, 0); d.scale.set(size, up, size); d.updateMatrix(); bins.get(kind).push([d.matrix.clone(), tone.set(color).clone()])
   }
-  const earth = new Shape(), curb = new Shape()
-  for (const [x0, z0, x1, z1] of walkBeds) {
-    const w = x1 - x0, l = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, y = elevation(cx, cz), side = Math.sign(cx - 802.2), R = Math.min(w, l) * 0.42
-    // Rounded rectangle, walked by angle; inset 0 is the outer face of the curb.
-    const rim = (v, inset) => {
-      const q = ((v % 1) + 1) % 1, a = w / 2 - inset, b = l / 2 - inset, k = R - inset, sides = [2 * (b - k), (k * Math.PI) / 2, 2 * (a - k), (k * Math.PI) / 2], total = 2 * sides.reduce((m, n) => m + n)
-      let t = q * total, f = 1
-      if (t > total / 2) { t -= total / 2; f = -1 }
-      let px, pz
-      if (t < sides[0]) { px = a; pz = -(b - k) + t } else if ((t -= sides[0]) < sides[1]) { const g = t / k; px = a - k + k * Math.cos(g); pz = b - k + k * Math.sin(g) } else if ((t -= sides[1]) < sides[2]) { px = a - k - t; pz = b } else { const g = (t - sides[2]) / k + Math.PI / 2; px = -(a - k) + k * Math.cos(g); pz = b - k + k * Math.sin(g) }
-      return [cx + px * f, cz + pz * f]
+  // The walk's south edge, west and east of the stair: [x, z].
+  const edges = [[[789.8, 1026.1], [792.5, 1026.6], [795.6, 1027.05], [797.9, 1027.2]], [[814.1, 1025.7], [811.9, 1026.15], [808.75, 1026.85], [806.6, 1027.2]]], tint = [0xffffff, 0xf4efdf, 0xfffaf0]
+  edges.forEach((line, east) => {
+    for (let i = 1; i < line.length; i++) {
+      const [a, b] = line[i - 1], [c, e] = line[i], l = Math.hypot(c - a, e - b), n = Math.round(l / 0.4)
+      for (let k = 0; k < n; k++) {
+        const t = (k + r() * 0.5) / n, x = a + (c - a) * t, z = b + (e - b) * t
+        put('yellow', x, z + 0.22, 0.52 + r() * 0.14, tint[k % 3]); put('yellow', x + 0.2, z + 0.62 + r() * 0.12, 0.6 + r() * 0.16, tint[(k + 1) % 3])
+        if (k % 2) put(east ? 'pink' : 'violet', x, z + 1.25 + r() * 0.4, 0.9 + r() * 0.3, tint[k % 3], 1.25 + r() * 0.4)
+        if (k % 3 === 0) put('tussock', x + 0.1, z + 2 + r() * 0.4, 0.8 + r() * 0.3)
+      }
     }
-    const stone = curb.rgb(0xc9bba6), worn = curb.rgb(0xa8957f)
-    // Cast curb with a rounded top.
-    curb.grid(9, 120, (u, v) => {
-      const inset = u < 0.3 ? 0 : u > 0.7 ? 0.17 : ((u - 0.3) / 0.4) * 0.17, h = u < 0.3 ? (u / 0.3) * 0.13 : u > 0.7 ? 0.13 - ((u - 0.7) / 0.3) * 0.1 : 0.13 + 0.035 * Math.sin(((u - 0.3) / 0.4) * Math.PI), [px, pz] = rim(v, inset)
-      return { p: [px, y + h - 0.03, pz], c: mix(worn, stone, Math.min(1, h * 7 + 0.12 * Math.sin(v * 90))) }
-    }, -1)
-    const hill = (x, z) => { const e = Math.min(1, Math.min(w / 2 - Math.abs(x - cx), l / 2 - Math.abs(z - cz)) / 0.75); return y + 0.05 + 0.17 * e * (2 - e) + 0.012 * Math.sin(x * 9 + z * 4) + 0.01 * Math.sin(z * 13) }
-    const soil = earth.rgb(0x7d5641), dark = earth.rgb(0x5d3e30)
-    earth.grid(14, 90, (u, v) => { const [ex, ez] = rim(v, 0.15), k = 1 - u, x = cx + (ex - cx) * k, z = cz + (ez - cz) * k; return { p: [x, hill(x, z), z], c: mix(dark, soil, 0.5 + 0.5 * Math.sin(x * 21 + 3 * Math.sin(z * 17))) } }, -1)
-    const free = [], place = (kind, a, b, size, room, color, up) => {
-      const x = cx + a * side, z = z0 + b
-      const cut = Math.max(0, Math.abs(x - cx) - (w / 2 - R)), end = Math.max(0, Math.abs(z - cz) - (l / 2 - R))
-      if (Math.abs(x - cx) > w / 2 - 0.2 || Math.hypot(cut, end) > R - 0.24 || b < 0.24 || b > l - 0.24 || free.some(([p, q, s]) => Math.hypot(x - p, z - q) < s + room)) return false
-      free.push([x, z, room * 0.72]); put(kind, x, hill(x, z) - 0.02, z, size, undefined, color, up); return true
-    }
-    // Set pieces first, each with room of its own: a is across the bed (negative faces the walk), b along it.
-    for (const [kind, a, b, size, room] of [
-      ['agaveA', -0.36, 1.02, 0.6, 0.4], ['agaveB', 0.42, 1.35, 0.46, 0.34], ['barrel', -0.62, 1.62, 0.34, 0.2], ['barrel', -0.3, 1.98, 0.42, 0.24], ['pearA', 0.36, 2.25, 0.95, 0.44], ['saguaro', 0.6, 3.3, 0.76, 0.3],
-      ['agaveB', -0.5, 3.35, 0.44, 0.34], ['pearB', -0.42, 4.6, 0.74, 0.36], ['tussock', 0.55, 4.45, 0.95, 0.3], ['barrel', -0.66, 5.35, 0.3, 0.18], ['agaveA', 0.42, 5.7, 0.58, 0.42], ['tussock', -0.5, 6.1, 0.8, 0.26], ['saguaro', 0.55, 6.75, 0.62, 0.24], ['agaveB', -0.36, 7.1, 0.5, 0.36],
-    ]) if (b < l) place(kind, a * (w / 2), b, size * (0.94 + r() * 0.12), room, 0xffffff)
-    // Flowers fill what is left, in drifts of one colour.
-    for (let i = 0; i < 2600; i++) {
-      const a = (r() - 0.5) * (w - 0.5), b = 0.24 + r() * (l - 0.48), drift = Math.sin(b * 1.7 + side * 0.9) + 0.7 * Math.sin(a * 2.6 + b * 0.7), size = 0.3 + r() * 0.24
-      place(drift > 0.55 ? 'red' : drift > -0.1 ? 'yellow' : drift > -0.75 ? 'pink' : 'violet', a, b, size, size * 0.27, [0xffffff, 0xf2eee4, 0xfffaf0][i % 3])
-    }
-    for (let i = 0; i < w * l * 60; i++) { const x = cx + (r() - 0.5) * (w - 0.42), z = cz + (r() - 0.5) * (l - 0.42); put('chip', x, hill(x, z) + 0.004, z, 0.04 + r() * 0.05, undefined, [0x7c5038, 0x5e3a2a, 0x96694a, 0x442a20][i % 4], 0.05, (r() - 0.5) * 0.6) }
-    // A few leaves blown onto the walk and the grass.
-    for (let i = 0; i < 26; i++) { const x = cx + (r() - 0.5) * 7, z = z0 - 1 + r() * (l + 2); put('chip', x, elevation(x, z) + 0.03, z, 0.05 + r() * 0.05, undefined, [0xd9a441, 0xb9793a, 0xc9b25a][i % 3], 0.06, (r() - 0.5) * 0.5) }
-  }
-  for (const s of [earth, curb]) { const m = new T.Mesh(s.geometry(), matte); m.receiveShadow = true; m.castShadow = s === curb; o.add(m) }
+  })
+  // Low shrubs under the basement windows.
+  for (const [x0, x1] of [[791, 798.4], [806.2, 815.4]]) for (let x = x0; x < x1; x += 0.95) if (r() > 0.25) put(r() > 0.5 ? 'violet' : 'tussock', x + r() * 0.3, 1032.2 + r() * 0.25, 0.7 + r() * 0.3)
   for (const [kind, items] of bins) {
     const m = new T.InstancedMesh(...kinds[kind], items.length)
     items.forEach(([matrix, color], i) => { m.setMatrixAt(i, matrix); m.setColorAt(i, color) })
-    m.castShadow = !['chip', 'red', 'yellow', 'pink', 'violet'].includes(kind); m.receiveShadow = true; m.computeBoundingSphere(); o.add(m)
+    m.castShadow = false; m.receiveShadow = true; m.computeBoundingSphere(); o.add(m)
   }
-  return (t, day, x, z) => { time.value = t; o.visible = Math.hypot(x - 802, z - 1008) < 75 }
+  plan.mulberries.forEach(([x, z], i) => { const m = new T.Mesh(weeper(7 + i * 12), kinds.yellow[1]); m.position.set(x, elevation(x, z) - 0.03, z); m.rotation.y = i * 2.1; m.castShadow = m.receiveShadow = true; o.add(m) })
+  return (t, day, x, z) => { time.value = t; o.visible = Math.hypot(x - 802, z - 1028) < 80 }
 }

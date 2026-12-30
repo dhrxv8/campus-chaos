@@ -126,10 +126,19 @@ body.three #dialog .goal small{opacity:1;color:#76505a}
 body.three #dialog .tabs .on{background:#7d1532;color:#fff6e2}
 body.three #dialog label{color:#5a1630}
 /* Loading cover. Only transforms move, so it keeps going while the campus is being built. */
-#loading{position:fixed;inset:0;z-index:40;display:grid;place-content:center;justify-items:center;gap:22px;background:radial-gradient(circle at 50% 38%,#b5344f,#6d1430 55%,#3d0a1c);color:#fff8ea;font-family:ui-rounded,'SF Pro Rounded','Arial Rounded MT Bold',Nunito,'Segoe UI',Arial,sans-serif;text-align:center}
+#loading{position:fixed;inset:0;z-index:40;display:grid;place-content:center;align-content:safe center;justify-items:center;gap:22px;overflow:auto;padding:16px;background:radial-gradient(circle at 50% 38%,#b5344f,#6d1430 55%,#3d0a1c);color:#fff8ea;font-family:ui-rounded,'SF Pro Rounded','Arial Rounded MT Bold',Nunito,'Segoe UI',Arial,sans-serif;text-align:center}
 #loading[hidden]{display:none}
-#loadingMark{margin:0;width:min(74vw,460px);transform:rotate(-3deg);filter:drop-shadow(0 10px 18px #1c081470)}
+#loadingMark{margin:0;width:min(74vw,64vh,460px);font-size:clamp(32px,8vw,56px);line-height:1;letter-spacing:-.04em;transform:rotate(-3deg);filter:drop-shadow(0 10px 18px #1c081470)}
 #loadingMark svg{display:block;width:100%;height:auto;overflow:visible}
 #loadingBar{width:min(64vw,320px);height:12px;border-radius:999px;background:#2a0f1e80;overflow:hidden}
 #loadingBar i{display:block;height:100%;border-radius:999px;background:#ffc02e;transform:scaleX(.08);transform-origin:left;transition:transform .5s ease-out}
 #loadingLine{margin:0;min-height:1.4em;font-size:18px;font-weight:700}
+@media(prefers-reduced-motion:no-preference){
+ #loadingBar i:not([style]){animation:campusBusy 1.25s ease-in-out infinite alternate}
+}
+@keyframes campusBusy{from{transform:translateX(0) scaleX(.32)}to{transform:translateX(68%) scaleX(.32)}}
+#loadingHelp{max-width:28em}
+#loadingReason{margin:0 0 12px}
+#loadingHelp :is(button,a){display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border:0;border-radius:999px;box-shadow:none;background:#fff6e2;color:#6d1430;font-weight:800;text-decoration:none}
+#loadingHelp button{background:#ffc02e;color:#4a0d22}
+#loadingHelp :is(button,a):focus-visible{outline:3px solid white;outline-offset:3px}

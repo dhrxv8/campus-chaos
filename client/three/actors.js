@@ -179,13 +179,10 @@ export function student(p) {
   const root = simple(p)
   if (typeof document === 'undefined' || typeof Image === 'undefined') return root
   let over = false
-  // Nobody sees the simple figure unless the detailed one cannot be loaded.
-  const parts = [...root.children]
-  for (const o of parts) o.visible = false
+  // Keep the simple figure visible if a detailed model is slow or unavailable.
   root.userData.free = () => (over = true)
   load(p.look).then(() => {
-    if (over) return
-    if (!ready(p.look)) { for (const o of parts) o.visible = true; return }
+    if (over || !ready(p.look)) return
     const next = person(p)
     for (const o of [...root.children]) {
       o.traverse((n) => { if (n.isSkinnedMesh) { n.geometry.dispose(); n.skeleton.dispose() } })

@@ -1,6 +1,7 @@
 import { clamp, dist } from './config.js'
 import { cards, arrival } from './facts.js'
 import { sites } from './world.js'
+import { discoveryAura, visitAuraTrail } from './aura.js'
 // The bucket list. Each item pays its points once. Points only ever add up, so a level never
 // drops. The same number is paid as aura, which can: aura is your reputation this week, the
 // level is everything you have ever done. Only the server's Game calls this.
@@ -114,7 +115,7 @@ function complete(g, p, a) {
   p.list.done.push(a.id)
   delete p.list.n[a.id]
   const now = level(p)
-  g.aura?.(p, { key: 'bucket ' + a.id, amount: a.points, text: 'Bucket list: ' + a.name })
+  g.aura?.(p, { key: 'bucket ' + a.id, amount: a.points, text: 'Bucket list: ' + a.name }, { unique: 'bucket:' + a.id })
   g.send(p, { t: 'bucket', id: a.id, level: now > before ? now : 0 })
 }
 const open = (p) => items.filter((a) => !p.list.done.includes(a.id))
@@ -163,12 +164,17 @@ function arrive(g, p, m) {
   const spot = arrival(p)
   // Leave a place properly before it can greet you again.
   if (m.here && spot?.id !== m.here && (!spot ? clear(p, m.here) : true)) m.here = null
-  if (!spot || spot.id === m.here || Math.hypot(p.vx, p.vy) > 5) return
+  if (!spot || Math.hypot(p.vx, p.vy) > 5) return
   // Missions have their own screen. The place still counts once the mission is over.
   if (p.task) return
+  visitAuraTrail(g, p, spot.id)
+  if (spot.id === m.here) return
   m.here = spot.id
   const first = !p.list.seen.includes(spot.id)
-  if (first) p.list.seen.push(spot.id)
+  if (first) {
+    p.list.seen.push(spot.id)
+    discoveryAura(g, p, spot.id, cards.get(spot.id).name)
+  }
   const last = m.cards.get(spot.id)
   if (last && g.time - last.at < AGAIN) return
   const n = last ? last.n + 1 : Math.floor(Math.random() * 3)

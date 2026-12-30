@@ -6,6 +6,7 @@ import {readFileSync,writeFileSync,mkdirSync,renameSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {closet} from '../client/core/community.js'
 import {restore} from '../client/core/bucket.js'
+import {restoreAura,saveAura} from '../client/core/aura.js'
 
 export function visitor(req){
  const match=/(?:^|;\s*)tempe_guest=([a-f0-9]{64})(?:;|$)/.exec(req.headers?.cookie || '')
@@ -22,8 +23,7 @@ export function profiles(dir){
  const file=resolve(dir,'guests.json'),active=new Map()
  let db=new Map(),dirty=false
  try{db=new Map(JSON.parse(readFileSync(file,'utf8')))}catch(err){if(err.code!=='ENOENT')throw err}
- // The list is changed in place, so keep a copy to compare the next one with.
- const saved=p=>({...values(p),list:structuredClone(p.list)})
+ const saved=p=>({...values(p),list:structuredClone(p.list),auraLog:saveAura(p)})
  const values=p=>Object.fromEntries(['chapter','look','cash','gpa','score','aura','owned',...Object.keys(closet)].map(k=>[k,p[k]]))
  function commit(id,p){
    const data=saved(p)
@@ -35,7 +35,8 @@ export function profiles(dir){
     const prev=db.get(id)
     if(prev){
       const {look,cash,gpa,score,owned}=prev
-      Object.assign(p,{cash,gpa,score,owned,chapter:chapterIndex(prev.chapter),aura:Number.isFinite(prev.aura)?prev.aura:0,list:restore(prev.list)})
+      Object.assign(p,{cash,gpa,score,owned,chapter:chapterIndex(prev.chapter),list:restore(prev.list)})
+      restoreAura(p,prev.aura,prev.auraLog)
       if(look===p.look)for(const k of Object.keys(closet))if(Number.isInteger(prev[k]))p[k]=prev[k]
     }
     active.set(id,p)

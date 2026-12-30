@@ -6,10 +6,13 @@ import { allow, joinCrew, openHandset, rememberBlock } from '../client/core/phon
 import { catchUp } from '../client/core/surprises.js'
 import { Limiter } from '../client/core/safety.js'
 import { resume, joinMatch } from '../client/core/arcade.js'
+import { bindAura } from '../client/core/aura.js'
 import { pair, voiceMessage } from './voice.js'
 import { randomBytes, randomInt } from 'node:crypto'
 import { Game, idle } from '../client/core/game.js'
 import { CAP, TICK } from '../client/core/config.js'
+// Seconds a player keeps their place after the line drops: same spot, mission, game seat, crew and call.
+export const GRACE = 60
 const unique = () => randomBytes(4).toString('hex')
 // No 0/O or 1/I/L, so a code survives being read out loud. 31^8 is about 850 billion.
 const letters = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
@@ -28,6 +31,7 @@ export class Hub {
     this.bans = new Set()
     this.rooms = new Map()
     this.sessions = new Map()
+    this.tickets = new Map() // from the last welcome, good for getting back in
     this.frame = 0
     this.limiter = new Limiter()
   }
@@ -40,6 +44,7 @@ export class Hub {
       ws.close()
       return
     }
+    if (this.back(ws, data, guest, ip)) return
     const found = this.find(data, guest)
     if (found.text) {
       transmit(ws, { t: 'reject', text: found.text })
@@ -48,12 +53,44 @@ export class Hub {
     }
     this.enter(ws, found, data, guest, ip)
   }
+  // The same person on a new connection. The ticket proves it, and the browser cookie has to agree.
+  back(ws, data, guest, ip) {
+    const s = typeof data.ticket === 'string' ? this.tickets.get(data.ticket) : null
+    if (!s || (s.ws.identity ?? null) !== (ws.identity ?? null) || s.room.bans.has(guest)) {
+      // Whoever starts over while their old self is still waiting must not meet themselves.
+      if (ws.identity) for (const [old, q] of this.sessions) if (q.away && old.identity === ws.identity) this.leave(old)
+      return false
+    }
+    const { p, room, ws: old } = s
+    this.sessions.delete(old)
+    old.terminate?.()
+    // A new line starts with nothing cached, and hears again who is in its call.
+    Object.assign(s, { ws, ip, cache: {}, away: 0, last: this.frame, peers: null })
+    this.sessions.set(ws, s)
+    this.greet(s, true)
+    catchUp(room.g, p)
+    pair(room)
+    return true
+  }
+  greet(s, back) {
+    this.tickets.delete(s.ticket)
+    s.ticket = randomBytes(16).toString('hex')
+    this.tickets.set(s.ticket, s)
+    const { room, p } = s
+    transmit(s.ws, { t: 'welcome', id: p.id, room: room.code, private: room.private, saving: s.saving, champion: this.ballot?.champion(), ticket: s.ticket, back })
+  }
   // Two kinds of campus. Open: matched with whoever is online. Private: only its code gets you in,
   // and it is never offered to anyone else. A crew code leads to the campus that crew is on.
   find(data, guest, current) {
     const code = typeof data.room === 'string' ? data.room.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12) : ''
     if (code) {
       const room = this.rooms.get(code) || [...this.rooms.values()].find((r) => r.g.phone.crews.has(code))
+      // After a restart of the server everyone comes back with the code they had, and meets again.
+      if (!room && data.ticket) {
+        if (data.private !== true || code.length !== 8) return this.find({}, guest)
+        const again = this.open(true, code)
+        return { room: again, crew: code }
+      }
       if (!room) return { text: 'Room not found. Check the code or clear it.' }
       if (room.bans.has(guest)) return { text: 'The host removed you from that campus.' }
       if (room !== current && room.clients.size >= CAP) return { text: 'Room full. Ask your friend to switch campuses.' }
@@ -65,12 +102,9 @@ export class Hub {
     }
     return { room: [...this.rooms.values()].find((r) => !r.private && r.clients.size < CAP && !r.bans.has(guest)) || this.open(false) }
   }
-  open(secret) {
+  open(secret, code) {
     const clients = new Map()
-    let code
-    do {
-      code = secret ? friendCode() : unique().slice(0, 6).toUpperCase()
-    } while (this.rooms.has(code))
+    while (!code || this.rooms.has(code)) code = secret ? friendCode() : unique().slice(0, 6).toUpperCase()
     const room = { code, clients, private: secret, bans: new Set(), g: new Game((p, m) => transmit(clients.get(p.id)?.ws ?? {}, m)) }
     room.g.auraBook = this.auraBook
     room.g.best = this.db?.top
@@ -88,11 +122,17 @@ export class Hub {
   enter(ws, { room, crew }, data, guest, ip, old) {
     const p = room.g.add(unique(), data),
       session = { cache: {}, p, room, ws, guest, ip, last: this.frame }
-    const key = ws.identity ?? data.guest
-    if (typeof key === 'string') room.g.keys.set(p, key)
+    if (typeof guest === 'string' && guest !== ip) room.g.keys.set(p, guest)
     const saving=this.profiles?.attach(ws.identity,p)
-    // Changing campus keeps your progress even when this guest has no saved profile.
-    if (old) for (const k of ['chapter', 'cash', 'gpa', 'score', 'owned', 'energy', 'hunger', 'vibes', ...Object.keys(closet)]) p[k] = old[k]
+    if (old) {
+      // Needs belong to this session. A newly acquired save may be newer than this tab.
+      for (const k of ['energy', 'hunger', 'vibes']) p[k] = old[k]
+      if (!saving) {
+        for (const k of ['chapter', 'cash', 'gpa', 'score', 'owned', ...Object.keys(closet)]) p[k] = old[k]
+        Object.assign(p, { aura: old.aura, auraLog: old.auraLog, list: old.list })
+      }
+    }
+    bindAura(room.g, p)
     // An address can be shared by a whole dorm, so it never stands in for a person here.
     openHandset(room.g, p, guest === ip ? p.id : guest, ws.identity)
     if (old) resumeRest(room.g, p, old.rest)
@@ -100,17 +140,29 @@ export class Hub {
     room.clients.set(p.id, session)
     this.sessions.set(ws, session)
     room.g.host = room.private ? room.host : null
-    transmit(ws, { t: 'welcome', id: p.id, room: room.code, private: room.private, saving:!!saving, champion: this.ballot?.champion() })
+    session.saving = !!saving
+    this.greet(session)
     catchUp(room.g, p)
     if (crew) joinCrew(room.g, p, crew)
     if (resume(room.g, p)) return
     if (typeof data.match === 'string' && data.match) joinMatch(room.g, p, data.match)
     else if (typeof data.party === 'string' && data.party) joinParty(room.g, p, data.party)
   }
+  // The socket closed. Someone who left is gone; someone who was cut off gets a minute to return.
+  drop(ws, cut) {
+    const s = this.sessions.get(ws)
+    if (!s) return
+    const waiting = [...this.sessions.values()].filter((q) => q.away).length
+    if (!cut || waiting >= CAP * 4) return this.leave(ws)
+    s.away = this.frame + 1
+    s.p.input = idle()
+    s.p.speaking = false
+  }
   leave(ws) {
     const s = this.sessions.get(ws)
     if (!s) return
     const { room, p } = s
+    this.tickets.delete(s.ticket)
     this.profiles?.release(ws.identity,p)
     room.g.remove(p)
     room.clients.delete(p.id)
@@ -204,6 +256,7 @@ export class Hub {
         room.g.phone.rev++
         for (const { ws } of room.clients.values()) transmit(ws, { t: 'champion', id: won.id })
       }
+    for (const [ws, s] of this.sessions) if (s.away && this.frame - s.away > GRACE * TICK) this.leave(ws)
     for (const room of this.rooms.values()) {
       room.g.weather = weather
       for (const s of room.clients.values()) if (this.frame - s.last > 8) s.p.input = idle()
@@ -215,8 +268,8 @@ export class Hub {
       // Reuse only public actor fields for this simulation step. Visibility
       // and recipient-specific state are evaluated separately for every guest.
       const publicActors = new Map()
-      for (const { p, ws, cache } of room.clients.values()) {
-        if (ws.bufferedAmount > 256 * 1024) continue
+      for (const { p, ws, cache, away } of room.clients.values()) {
+        if (away || ws.bufferedAmount > 256 * 1024) continue
         const state = room.g.snapshot(p, publicActors)
         transmit(ws, pack({ ...state, host: room.private ? room.host : null, private: room.private, count: room.clients.size }, cache))
       }

@@ -1,3 +1,4 @@
+import {courtLines, playingSurfaces} from './east-courts.js'
 import {geo as g} from './tempe.js'
 import {Grid,within,palmCourt} from './navigation.js'
 import {ground} from './landscape.js'
@@ -18,7 +19,7 @@ for(const [kind,w,name,points,bridge,id] of g.lines)if(bridge)collect(kind,[poin
 for(const [,p,,name] of g.buildings)collect('house',p,0,name)
 for(const [p] of g.walls)collect('wall',[p],.2)
 // Real ground cover under the mapped paths and roads, from 2025 aerial photography.
-const cover=new Grid(),tones={1:'#7f9a55',2:'#7d6c52',3:'#ab9478',4:'#b9846a',5:'#a89d90',6:'#7a7672',7:'#3fa9c4'},layers=[]
+const cover=new Grid(),tones={1:'#7f9a55',2:'#7d6c52',3:'#ab9478',4:'#b9846a',5:'#a89d90',6:'#7a7672',7:'#3fa9c4',8:'#c4b6a2',9:'#b8b4a9'},layers=[]
 // East of Palm Walk and south of Tyler Mall the trace reads reddish decomposed granite as brick. Street
 // photos from 2025 show planted granite there, so only the hand-measured brick stays.
 const granite=r=>r[0].every(([x,y])=>x>882&&y>1040)
@@ -59,7 +60,9 @@ function drawCover(c,x,y,w,h){
  }
 }
 // Topmost surveyed ground class at a point, 0 for open gravel, and whether a road or path is close.
-export function coverAt(x,y){let kind=0,order=-1;for(const f of cover.at(x,y))if(f.order>order&&within(x,y,f)){kind=f.kind;order=f.order}return kind}
+export function coverAt(x,y){
+ if(x>=1142 && y<=802 && playingSurfaces.some(([l,t,r,b])=>x>=l&&x<=r&&y>=t&&y<=b))return 8
+ let kind=0,order=-1;for(const f of cover.at(x,y))if(f.order>order&&within(x,y,f)){kind=f.kind;order=f.order}return kind}
 export function onPath(x,y,r=0){
  if(x>778&&x<827&&y>957&&y<1026){const k=coverAt(x,y);if([[r,0],[-r,0],[0,r],[0,-r]].every(([a,b])=>coverAt(x+a,y+b)===k)&&k<3&&k)return false}
  for(const f of shapes.at(x,y)){
@@ -84,13 +87,10 @@ export function drawDistrict(c,x,y,w,h,map=false){
  if(!map){
    drawCover(c,x,y,w,h)
    c.fillStyle=colors.park
-   c.fillRect(748,1183.76,40,21)
    c.fillRect(785.5,1018.9,39.1,12.2)
    c.fillRect(742,1223,12.8,39.3)
    c.fillStyle='#bcaa97'
    c.fillRect(747.3,1232.8,8.5,16.25)
-   c.fillRect(750.9,1179.3,35.3,4.67)
-   c.fillRect(762.6,1182,19,8.06)
    c.fillRect(802,1021,5.3,12)
  }
  c.lineCap='butt';c.lineJoin='round'
@@ -117,8 +117,15 @@ export function drawDistrict(c,x,y,w,h,map=false){
  if(!map)for(const [kind,ring] of plazas){
   if(ring.every(p=>p[0]<x-1)||ring.every(p=>p[0]>x+w+1)||ring.every(p=>p[1]<y-1)||ring.every(p=>p[1]>y+h+1))continue
   c.beginPath();ring.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.closePath()
-  if(kind!==4&&kind!==3){c.lineWidth=.34;c.strokeStyle='#c0b4a5';c.stroke()}
+  if(kind!==4&&kind!==3&&kind<8){c.lineWidth=.34;c.strokeStyle='#c0b4a5';c.stroke()}
   c.fillStyle=tones[kind];c.fill()
+  if(kind>7){ // joints between the cast slabs
+   const xs=ring.map(p=>p[0]),zs=ring.map(p=>p[1]),x0=Math.max(x,Math.min(...xs)),x1=Math.min(x+w,Math.max(...xs)),z0=Math.max(y,Math.min(...zs)),z1=Math.min(y+h,Math.max(...zs))
+   c.save();c.clip();c.beginPath();c.lineWidth=.07;c.strokeStyle='#8d7f6c5c'
+   for(let a=Math.ceil(x0/1.9)*1.9;a<x1;a+=1.9){c.moveTo(a,z0);c.lineTo(a,z1)}
+   for(let b=Math.ceil(z0/1.9)*1.9;b<z1;b+=1.9){c.moveTo(x0,b);c.lineTo(x1,b)}
+   c.stroke();c.restore()
+  }
  }
+ courtLines(c,x,y,w,h)
 }
-

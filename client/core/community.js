@@ -3,6 +3,7 @@ import { sites, closest, door, privateZone } from './world.js'
 import { clean, visible, voiceLine } from './social.js'
 import { mod } from './story.js'
 import { emotes } from './emotes.js'
+import { auraOutfits, auraPeak, outfitReward } from './aura-rewards.js'
 import { allow, partyNear, sameCrew } from './phone.js'
 export const stations = ['Quiet', 'Desert Disco', 'Library Lo-Fi', 'Mill After Dark']
 export const prompts = [
@@ -17,13 +18,13 @@ export const closet = {
  features:['Classic','Round','Narrow','Freckles'],
  shoes:['Ivory','Maroon','Gold','Onyx','Blue'],
  pack:['Navy','Red','Mustard','Jade','None'],
-  outfit: ['Maroon', 'Gold', 'Lagoon', 'Lilac', 'Cobalt', 'Coral', 'Midnight', 'Pearl'],
+  outfit: ['Maroon', 'Gold', 'Lagoon', 'Lilac', 'Cobalt', 'Coral', 'Midnight', 'Pearl', ...auraOutfits.map((a) => a.name)],
   hat: ['None', 'Cap', 'Gold band', 'Beanie', 'Mascot'],
   hair: ['Espresso', 'Curls', 'Auburn', 'Coils', 'Jet', 'Ginger', 'Honey', 'Plum'],
   extra: ['None', 'Shades', 'Earrings', 'Ocean glasses'],
 }
 export const price = (key, i) =>
-  (key === 'outfit' && i > 5) ||
+  (key === 'outfit' && i > 5 && !outfitReward(key, i)) ||
   (key === 'hat' && i === 4) ||
   (key === 'extra' && i === 3) ||
   (key === 'hair' && i > 5)
@@ -173,6 +174,9 @@ export function community(g, p, a) {
     Number.isInteger(a.i) &&
     closet[a.key][a.i]
   ) {
+    const auraItem = outfitReward(a.key, a.i)
+    if (auraItem && auraPeak(p) < auraItem.peak)
+      return g.tip(p, auraItem.name + ' unlocks at ' + auraItem.peak.toLocaleString('en-US') + ' Aura.')
     const key = a.key + '-' + a.i,
       cost = p.owned.includes(key) ? 0 : price(a.key, a.i)
     if (p.cash < cost) return g.tip(p, 'Earn $45 to unlock that look.')

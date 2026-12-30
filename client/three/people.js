@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { motion } from './motion.js'
 import { wear } from './gear.js'
+import { auraOutfits } from '../core/aura-rewards.js'
 
 // Skinned people. Each file in people/ holds one body with quantised buffers and its texture
 // sheets; hair is shared by all of them. Bones rest with straight arms and identity rotations,
@@ -12,7 +13,10 @@ const sources = [
 ]
 export const tones = [0xb5794f, 0x7f4f35, 0xd6a37e, 0x54331f, 0x9c6240, 0xe9b796, 0xe0aa86]
 const hairs = [0x2c1f1a, 0x1b1614, 0x7a3420, 0x17120f, 0x16151a, 0xb8602c, 0xcf9a4a, 0x5d2f86, 0xd9d4cc]
-const cloths = [0xa4143c, 0xf2ab2c, 0x1a887c, 0x7a5ab5, 0x2f5a90, 0xe65a3a, 0x25242f, 0xf4ead8]
+const cloths = [
+  0xa4143c, 0xf2ab2c, 0x1a887c, 0x7a5ab5, 0x2f5a90, 0xe65a3a, 0x25242f, 0xf4ead8,
+  ...auraOutfits.map((a) => Number.parseInt(a.color.slice(1), 16)),
+]
 // Other students wear the same bodies in jeans, chinos and greys of their own.
 const trousers = [[1, 1, 1], [.55, .62, .85], [1.25, 1.05, .75], [.6, .6, .62], [.85, .7, .6], [.7, .85, .8], [1.2, 1.18, 1.1]].map((c) => new T.Color(...c))
 const soles = [0xf6f1e6, 0x931635, 0xe8a828, 0x24262c, 0x3f74a8]

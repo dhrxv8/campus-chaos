@@ -29,6 +29,13 @@ export const matchOf = (g, p) => g.matches.get(p.match)
 const seatOf = (m, p) => m.seats.findIndex((s) => s.id === p.id)
 const crew = (g, m) => [...g.players.values()].filter((p) => p.match === m.code)
 const humans = (m) => m.seats.filter((s) => s.id)
+const sameGuest = (a, b) => !!a.key && a.key === b.key
+// Only actions that actually change the game count as play. Aiming, skipping an intro,
+// changing bot settings and sending invalid inputs cannot earn a match reward alone.
+const plays = {
+  golf: ['putt'], pong: ['throw', 'swat'], pool: ['shoot'], hoops: ['aim', 'power', 'distract'], mogoff: ['pose'],
+}
+const opposing = (m, a, b) => a !== b && (m.game !== 'pong' || a % 2 !== b % 2)
 
 function code(g) {
   const letters = 'ACDEFGHJKLMNPQRTUVWXY'
@@ -99,6 +106,8 @@ function sit(g, p, m) {
     emit(m, 'back', { seat: m.seats.indexOf(mine) })
     return true
   }
+  const key = g.keys.get(p)
+  if (key && m.seats.some((s) => s.id && s.key === key)) return false
   if (m.phase === 'play') return false
   const max = games[m.game].seats[1],
     spare = m.seats.findIndex((s) => !s.id)
@@ -110,7 +119,7 @@ function sit(g, p, m) {
 function begin(g, m) {
   const game = games[m.game]
   while (m.seats.length < game.seats[0] || (game.even && m.seats.length % 2)) m.seats.push(botSeat(m))
-  for (const s of m.seats) Object.assign(s, { idle: 0, away: false })
+  for (const s of m.seats) Object.assign(s, { idle: 0, away: false, played: false })
   Object.assign(m, { phase: 'play', result: null, again: [], againAt: null, turn: null, play: {}, memo: {}, now: g.time, rounds: m.rounds + 1 })
   game.begin(m)
 }
@@ -119,20 +128,29 @@ function finish(g, m) {
   m.phase = 'done'
   m.turn = null
   for (const i of r.winners) m.seats[i].wins++
-  const social = humans(m).length > 1
   for (const [i, s] of m.seats.entries()) {
     const p = g.players.get(s.id)
-    if (!p) continue
+    if (!p || !s.played || s.away) continue
+    // Guard older or resumed matches as well as the seat admission check.
+    if (m.seats.some((q, j) => j !== i && sameGuest(s, q) && q.id)) continue
+    const rivals = m.seats.filter((q, j) => opposing(m, i, j) && q.id && q.played && !q.away && !sameGuest(s, q))
+    const opponents = m.seats.filter((_, j) => opposing(m, i, j))
+    const practice = !rivals.length && opponents.some((q) => q.bot) && opponents.every((q) => q.bot)
+    if (!rivals.length && !practice) continue
+    const social = rivals.length > 0
     const won = r.winners.includes(i)
     // Bots pay pocket change, so nobody farms the board against them.
     const pay = social ? (won ? 20 : 8) : won ? 5 : 2
     if (social) award(g, p, pay)
     else p.cash += pay
     p.vibes = Math.min(100, p.vibes + (won ? 10 : 5))
-    const rival = m.seats.find((q, j) => q.id && q.id !== p.id && r.winners.includes(j) !== won)
+    const rival = m.seats.find((q, j) => rivals.includes(q) && r.winners.includes(j) !== won)
     const mog = m.game === 'mogoff' && rival
-    if (r.winners.length < m.seats.length)
-      aura(g, p, won ? (mog ? 'mogger' : rival ? 'win' : 'bot win') : mog ? 'mogged' : 'loss', { against: m.game + (rival ? rival.key || rival.id : '') })
+    if (r.winners.length < m.seats.length && (!won || !s.away))
+      aura(g, p, won ? (mog ? 'mogger' : rival ? 'win' : 'bot win') : mog ? 'mogged' : 'loss', {
+        against: m.game + '|' + (rival ? rival.key || rival.id : ''),
+        rival: rival ? rival.key || rival.id : '',
+      })
   }
   m.seats = m.seats.map((s) => (s.id || s.bot ? s : { ...s, bot: true, away: false, key: null }))
 }
@@ -257,8 +275,16 @@ export function matchAction(g, p, a) {
   if (a.op === 'act' && m.phase === 'play') {
     m.now = g.time
     if (i < 0) return games[m.game].watch?.(m, p.id, a)
-    Object.assign(m.seats[i], { idle: 0, away: false })
+    const before = { count: m.count, phase: m.play.phase, stage: m.play.stage, shot: m.play.shot,
+      aim: m.play.aim, balls: m.play.balls, shows: m.play.shows?.length, skip: m.play.skip }
     games[m.game].act(m, i, a)
+    const changed = before.count !== m.count || before.phase !== m.play.phase || before.stage !== m.play.stage ||
+      before.shot !== m.play.shot || before.aim !== m.play.aim || before.balls !== m.play.balls ||
+      before.shows !== m.play.shows?.length || before.skip !== m.play.skip
+    if (changed) {
+      Object.assign(m.seats[i], { idle: 0, away: false })
+      if (plays[m.game]?.includes(a.type)) m.seats[i].played = true
+    }
   }
 }
 export function arcadeTick(g, dt) {
