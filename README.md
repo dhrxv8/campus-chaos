@@ -34,7 +34,7 @@ The fictional President Max Sterling’s runaway orientation scooter sets off th
 | Accidental headliner | **Throw The Party** · Collect food, regroup at Union Tempe and keep the 30-second party going. |
 | The extra final | **Finals Week Boss** · Pass a six-question pop quiz, dodge flying Fs, collect coffee and revive teammates. |
 
-Other missions include Late Night Delivery, Scooter Rampage, Couch Commute, Group Project and Totally Real Campus Tour. Friend missions use shared objectives, with classmates filling eligible empty seats. Play golf, Pong, 8-ball pool, hoops and Mog Off from **G**. Matches support invitations, spectators and bots where available. Use the phone for messages, events, crews, camera and photos. The camera saves game images and silent clips locally in the browser.
+Other missions include Late Night Delivery, Scooter Rampage, Couch Commute, Group Project and Totally Real Campus Tour. Friend missions use shared objectives, with classmates filling eligible empty seats. Play golf, Pong, 8-ball pool, hoops and Frame Check from **G**. Matches support invitations, spectators and bots where available. Use the phone for messages, events, crews, camera and photos. The camera saves game images and silent clips locally in the browser.
 
 Eat, rest, study, work shifts and manage energy, hunger and vibes. Fast driving can attract patrol attention. Characters react to nearby actions, and the lost tour and campus surprises can interrupt free roam.
 

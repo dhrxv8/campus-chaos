@@ -1,11 +1,36 @@
-# Tempe release plan
+# Roadmap
 
-Each phase builds on the same client and authoritative world. Keep solo play available throughout.
+Priorities from where the project stands ([HANDOVER.md](HANDOVER.md)). An item is done when its criteria are met and recorded in [QA_REPORT.md](QA_REPORT.md).
 
-1. **Geographic prototype** — Project WGS84 into local metres. Walk Palm Walk, inspect Hayden, Old Main and Mill, match street bearings and verify hill elevation. Try the scene with the imagery key unset.
-2. **Student movement** — Replay inputs on both ends. Check obstacles, water, benches, stairs, jumping, sprinting, camera clearance and the Hayden interior. Compare a timed walk with the mapped distance.
-3. **Shared campus** — Join a second browser by code, walk and wave, then test nearby and campus chat on opposite ends of the world. Test voice with two headsets. Verify blocking, room limits and reconnection.
-4. **Campus life** — Save a character, meet at a pin, sit, take a tour and play a mission. Review district activity at dusk, landmark labels and low-end rendering.
-5. **Launch** — Exercise bots, moderation, optional tile failure and TLS. Before a general launch validate licensed live imagery and attribution in the target region, real TURN connectivity, independent browsers and phones, storage and backups, production identity controls and host credentials. Verify routes against current closures and accessible entrances in person.
+## Must, before anyone outside plays
 
-An initial guest playtest can run on one Node host. Scale with independent room workers and a room directory before introducing multiple replicas. Move shared durable records to a managed database when operating across hosts. No automated check can certify every façade, temporary path or building entrance.
+| Item | Done when |
+| --- | --- |
+| Finish the new characters | Every player and student uses them; no MakeHuman files are left unused; `npm test` and `npm run test:browser` pass; licences are listed. |
+| Clear the assets | No entry in [ASSET_LICENSES.md](ASSET_LICENSES.md) says origin or licence unknown; the published trailer uses only cleared music. |
+| Choose a code licence | The owner has decided, and the repository says so. |
+| Real devices | The 15 minute checklist passes on one iPhone (Safari), one Android phone, and desktop Chrome, Safari and Firefox. |
+| Frame rate | Measured while walking on a laptop with integrated graphics and on both phones, per preset; Automatic settles at 30 fps or better on each. |
+| Voice across networks | Two devices on different networks talk through the relay, including one restrictive network; mute and block work. |
+| Private preview | With the owner's OK: deployed as in [DEPLOYMENT.md](DEPLOYMENT.md), release checks done, a backup restored once, and a named person reads reports. |
+
+## Should
+
+| Item | Done when |
+| --- | --- |
+| First-time players | Five people who have not seen the game get from the title to finishing chapter 1 without help, on phone and desktop; what stopped them is fixed. |
+| Small faults | The list under "Known faults" in the handover is empty. |
+| Boards | Daily and weekly boards show real scores in the phone and on the web page, or the placeholder is removed. |
+| Faster checks | `npm run test:browser` finishes in under 30 minutes on a 4 core machine without dropping a check, and runs in CI on demand. |
+| Loading on mobile | The campus is playable within 20 s on a mid-range phone on 4G, measured from a cold cache. |
+
+## Later
+
+| Item | Done when |
+| --- | --- |
+| Map accuracy | Sites marked approximate in [docs/TEMPE-52.md](docs/TEMPE-52.md) are checked against current photos; routes and accessible entrances are verified in person. |
+| More than one server | Room workers and a room directory, saves in shared storage; two hosts pass the staging probe and a player can rejoin after either restarts. |
+| Accounts | A returning player keeps progress on a second device without weakening guest privacy. |
+| Optional live imagery | Licensed for the region, attributed on screen, and the game still plays with the key unset. |
+
+Keep solo play working throughout.

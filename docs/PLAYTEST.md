@@ -33,7 +33,7 @@ The friend missions open a crew lobby. The host starts the run and classmates fi
 | Group Project | 4–6 | Space adds slides at a desk. Rotate desks and watch for the freeloader. Vote with 1–5 when the deck is done or time expires. |
 | Totally Real Campus Tour | 2–6 | The guide selects a fact with 1–3. Teammates make it true at the gold ring before visitors turn around. The guide changes at each stop. |
 
-Open G for golf, Pong, pool, hoops and Mog Off. Check invitations, watching and rematches with a second guest. Bots can fill seats where the game allows them. Aura rewards require actual play and respect repeat-opponent limits.
+Open G for golf, Pong, pool, hoops and Frame Check. Check invitations, watching and rematches with a second guest. Bots can fill seats where the game allows them. Aura rewards require actual play and respect repeat-opponent limits.
 
 ## Multiplayer, phone and privacy
 
