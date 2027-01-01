@@ -169,6 +169,7 @@ function endLesson() {
   if (!lesson) return
   lesson.end()
   lesson = null
+  point = null
   store('oriented', true)
 }
 function receivePendingStory(){
@@ -196,6 +197,8 @@ function aim(p) {
 function teach(p) {
   if (!lesson) return
   if (p.task) return endLesson()
+  // Where the lesson is heading shows from the first second, with its distance.
+  if (!p.chapter) point = sites.hall
   if (!open()) lesson.tick(p, scene3?.yaw() || 0, sprinting)
 }
 let champion = null // last month's winning house, marked on campus
@@ -401,10 +404,10 @@ function enterCampus(profile, story) {
     beep(850, 0.08)
   }
   cover.arrive()
+  if (!profile.match && !store('skitSeen')) skit = welcome(scene3, story)
   $('#lobby').hidden = true
   $('#game').hidden = false
   if (!scene3) draw = renderer($('#world'))
-  if (!profile.match && !store('skitSeen')) skit = welcome(scene3, story)
   net = connect(profile, receive)
 }
 if (store('campus') === 'private') $('#pickPrivate').checked = true
@@ -501,8 +504,8 @@ function menu(a) {
       break
     case 'story':
       close()
-      if (p?.chapter === 0 && !store('oriented') && !lesson) lesson = orientation(scene3)
-      else if (!lesson) send('story')
+      // The tutorial is opt-in, from the checkbox on the character screen.
+      if (!lesson) send('story')
       break
     case 'look':
       choose(+arg)
@@ -949,13 +952,13 @@ function frame(ms) {
     hud(p, ranks[p.chapter] + ' · Level ' + levelAt(state.bucket.points))
     cards.tick(ms, open() || !!lesson || !!p.task, p)
     teach(p)
-    aim(p)
-    crewPanel(state.team)
-    pocket.tick(state)
     if (skit && $('#loading').hidden && !opening.active()) {
       store('skitSeen', true)
       if (!skit(ms, p, open() || !!state.match)) skit = null
     }
+    aim(p)
+    crewPanel(state.team)
+    pocket.tick(state)
     meter.show(p, state.auraProgress)
     missionHud(state, ms)
     map($('#radar'), state)

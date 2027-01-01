@@ -2,6 +2,7 @@ import { cast, chapters, ranks, speech, duration, beats, lessons } from './core/
 import { $, btn, icon } from './ui.js'
 import { dist, TIMERS } from './core/config.js'
 import { missions } from './core/missions.js'
+import { guidePoint } from './geo/walks.js'
 import { sites } from './core/world.js'
 import { beep } from './audio.js'
 
@@ -130,7 +131,6 @@ export function chapterResult(m) {
 }
 
 const touch = () => !!globalThis.matchMedia?.('(pointer:coarse)').matches
-let trackedTask, trackedDone = 0, cueUntil = 0
 // Which controls to name. A plugged-in gamepad wins, since somebody plugged it in.
 export const device = () => Array.from(globalThis.navigator?.getGamepads?.() || []).some(Boolean) ? 'pad' : touch() ? 'touch' : 'keys'
 const moving = {
@@ -189,6 +189,7 @@ export function welcome(view, story) {
 const arrows = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖']
 // Which way to walk, as seen by the camera: up is straight ahead.
 export const heading = (p, to, yaw = 0) => arrows[(Math.round((Math.atan2(to.x - p.x, p.y - to.y) + yaw) / (Math.PI / 4)) % 8 + 8) % 8]
+let trackedTask, trackedDone = 0, cueUntil = 0
 function changeText(id, value) {
   const node = $(id)
   if (node.textContent !== value) node.textContent = value
@@ -218,8 +219,9 @@ export function missionHud(state, now) {
   changeText('#questContext', title ? 'Chapter ' + (m.story + 1) + ' of ' + chapters.length + ' · ' + title.title : missions[m.i][0])
   changeText('#questClock', Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0'))
   changeText('#questTitle', m.objective || missions[m.i][0])
-  changeText('#questWhere', mark ? mark.name + (p.zone ? '' : ' · ' + Math.ceil(dist(p, mark) * 1.6) + ' m') : '')
-  changeText('#questHint', m.hint || '')
+  const far = mark && !p.zone ? dist(p, mark) : 0
+  changeText('#questWhere', !mark ? '' : p.zone ? mark.name : heading(p, far > 2 ? guidePoint(p, mark) : mark, state.yaw) + ' ' + mark.name + ' · ' + Math.ceil(far * 1.6) + ' m')
+  changeText('#questHint', buttons(m.hint || ''))
   const progress = $('#questSteps'), total = m.total ?? 0
   progress.hidden = total < 2
   if (!progress.hidden) {
@@ -227,8 +229,12 @@ export function missionHud(state, now) {
     if (progress.innerHTML !== pips) progress.innerHTML = pips
   }
   let help = ''
-  if (m.i === 0) help = touch() ? 'Push the stick to its edge to sprint · Tap the map for the route' : 'Move with WASD · Hold Shift to sprint · B opens the campus map'
-  else if (!p.zone && !p.vehicle && (m.i === 2 || (m.i === 1 && done < 3))) help = touch() ? 'Tap Summon scooter for a ride' : 'Press U to summon a scooter'
+  const kind = device()
+  if (m.i === 0) help = kind === 'pad' ? 'Left stick to walk · Hold RB to sprint' : kind === 'touch' ? 'Push the stick to its edge to sprint · Tap the map for the route' : 'Move with WASD · Hold Shift to sprint · B opens the campus map'
+  else if (!p.zone && !p.vehicle && (m.i === 2 || (m.i === 1 && done < 3))) {
+    // Nobody should find out at minute five that this was never a walk.
+    help = (far > 90 ? 'Too far to walk. ' : '') + (kind === 'keys' ? 'Press U to summon a scooter' : 'Tap Summon scooter for a ride')
+  }
   changeText('#questHelp', help)
   changeText('#questStatus', m.status || '')
   $('#questAction').hidden = !m.action
@@ -256,7 +262,7 @@ export function orientation(view, chapter = 0) {
     }
     $('#lesson').hidden = false
     $('#lesson').innerHTML = '<small>Freshman orientation · '+(index+1)+' of '+steps.length+'</small><b>'+step.title+'</b>'+
-      '<p>'+(touch()?step.touch:step.keys)+'</p><div class="pips">'+steps.map((_, i)=>'<i class="'+(i<index?'done':i===index?'now':'')+'"></i>').join('')+'</div>'+
+      '<p>'+step[device()]+'</p>'+(chapter?'':'<small>Then: roll call at Murdock Lecture Hall. Gold marker.</small>')+'<div class="pips">'+steps.map((_, i)=>'<i class="'+(i<index?'done':i===index?'now':'')+'"></i>').join('')+'</div>'+
       btn('skipLesson', chapter ? 'Skip to the mission' : 'Skip to roll call')
   }
   draw()
