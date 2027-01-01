@@ -1,7 +1,7 @@
 // Solar canopies, carports and walkway shades: OSM outlines at lidar height.
 import * as T from 'three'
 import { shades } from '../../geo/landscape.js'
-import { contains } from '../../geo/navigation.js'
+import { columns, drawnElsewhere } from '../../geo/columns.js'
 import { group, box, bake, texture } from '../geometry.js'
 export function build(root, { elevation }) {
   const panels = texture(256, 256, (c) => {
@@ -23,10 +23,9 @@ export function build(root, { elevation }) {
   for (const [height, sun, ring] of shades) {
     // The detailed models include Skyspace, Novus Place and the Farrington solar stands.
     const [[x, z]] = ring
-    if ((!sun && x === 1190.9 && z === 817.9) || (!sun && x === 1192.8 && z === 1120.7) || (sun && x === 1396.9 && z === 668.9)) continue
-    // PS1 has two tracked arrays on an open steel structure. A second
-    // solid canopy here would fill its slits and run columns through the deck.
-    if (sun && ((x === 762.5 && z === 1391.9) || (x === 762.1 && z === 1362))) continue
+    // The detailed models include Skyspace, Novus Place and the Farrington solar stands. PS1 has two
+    // tracked arrays on an open steel structure, which a second solid canopy here would fill and cross.
+    if (drawnElsewhere(sun, x, z)) continue
     const key = [Math.floor(x / 128), Math.floor(z / 128)].join()
     if (!cells.has(key)) cells.set(key, { o: group(root), pos: [[], []], uv: [[], []] })
     const cell = cells.get(key), points = ring.map(([a, b]) => new T.Vector2(a, b))
@@ -41,15 +40,10 @@ export function build(root, { elevation }) {
       const edge = box(cell.o, (a + c) / 2, y - 0.09, (b + d) / 2, l, 0.2, 0.07, 0x8d8a84)
       edge.rotation.y = -Math.atan2(d - b, c - a)
     })
-    const xs = ring.map((p) => p[0]), zs = ring.map((p) => p[1])
-    const L = Math.min(...xs), R = Math.max(...xs), N = Math.min(...zs), S = Math.max(...zs)
-    const nx = Math.max(1, Math.round((R - L) / 6)), nz = Math.max(1, Math.round((S - N) / 6))
-    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
-      const px = L + ((i + 0.5) * (R - L)) / nx, pz = N + ((j + 0.5) * (S - N)) / nz
-      if (!contains(px, pz, [ring])) continue
+    for (const { x: px, z: pz, beam } of columns.filter((c) => c.roof === ring)) {
       const g = elevation(px, pz)
       box(cell.o, px, (g + y) / 2, pz, 0.16, y - g, 0.16, 0x9b978f)
-      box(cell.o, px, y - 0.16, pz, Math.min(5, (R - L) / nx), 0.16, 0.1, 0x9b978f)
+      box(cell.o, px, y - 0.16, pz, beam, 0.16, 0.1, 0x9b978f)
     }
   }
   for (const { o, pos, uv } of cells.values()) {

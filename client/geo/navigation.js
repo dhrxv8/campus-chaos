@@ -6,6 +6,7 @@ import {obstacles} from './plazas.js'
 import {sites,rowAt,heightOn,walls,closed} from './levels.js'
 import {standing,trunkRadius,undrawn} from './trunks.js'
 import {parked,kindOf,sizes} from './parked.js'
+import {columns} from './columns.js'
 import * as street from './streets-data.js'
 import {unpack} from './unpack.js'
 export const project=(lat,lon)=>({x:(lon-g.west)*g.dx,y:(g.north-lat)*g.dy})
@@ -91,9 +92,10 @@ const smallCells=new Map(),fine=4,smallKey=(i,j)=>i+j*1024
 const cellsAround=(o,fn)=>{for(let i=Math.floor((o.x-o.r)/fine);i<=Math.floor((o.x+o.r)/fine);i++)for(let j=Math.floor((o.y-o.r)/fine);j<=Math.floor((o.y+o.r)/fine);j++)fn(smallKey(i,j))}
 const addSmall=o=>cellsAround(o,id=>{if(!smallCells.has(id))smallCells.set(id,[]);smallCells.get(id).push(o)})
 export const trunks=[]
-const inSmall=(x,y)=>{
+const inSmall=(x,y,boxes)=>{
  const a=smallCells.get(smallKey(Math.floor(x/fine),Math.floor(y/fine)))
  if(a)for(const o of a){
+  if(boxes&&!o.hw)continue
   const dx=x-o.x,dy=y-o.y
   if(dx*dx+dy*dy>=o.r*o.r)continue
   if(!o.hw||(Math.abs(dx*o.c-dy*o.s)<o.hw&&Math.abs(dx*o.s+dy*o.c)<o.hl))return true
@@ -109,6 +111,13 @@ export function clearTrunks(x,y,gap){
   if(k>=0)trunks.splice(k,1)
   cellsAround(o,id=>smallCells.set(id,smallCells.get(id).filter(t=>t!==o)))
  }
+}
+// What a wide ride may not push more of itself into: walls and cars, not a thin post that it would
+// snag its corner on.
+export function broad({x,y}){
+ if(x<.5||x>g.W-.5||y<.5||y>g.H-.5)return true
+ for(const p of collision.at(x,y))if(contains(x,y,p))return true
+ return inSmall(x,y,true)
 }
 export function blocked({x,y}){
  if(x<.5||x>g.W-.5||y<.5||y>g.H-.5)return true
@@ -231,9 +240,9 @@ for(const t of standing){
  trunks.push(o)
  addSmall(o)
 }
-// Lamp posts, signal posts and bins. They stand clear of walls, paths and doorways.
+// Lamp posts, signal posts, bins and the columns of the shade roofs.
 export const posts=[...unpack(street.props.lamp).map(p=>[p,.2]),...unpack(street.props.cobra).map(p=>[p,.2]),...unpack(street.props.bin).map(p=>[p,.3]),
- ...[...street.signals,...street.masts].map(p=>[p,.2])].map(([[x,y],r])=>({x,y,r}))
+ ...[...street.signals,...street.masts].map(p=>[p,.2]),...columns.map(c=>[[c.x,c.z],.22])].map(([[x,y],r])=>({x,y,r}))
 for(const o of posts)addSmall(o)
 // A walker's body adds a little round each car; the gap between two in neighbouring bays stays open.
 export const carBoxes=parked.map(([x,y,a])=>{

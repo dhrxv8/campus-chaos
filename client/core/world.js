@@ -4,7 +4,7 @@ import {clamp,dist,rng,FLIGHT} from './config.js'
 import {inFurniture,reach} from './rooms.js'
 import {geo} from '../geo/tempe.js'
 import {nameOf} from '../geo/names.js'
-import {blocked,safePoint,inShade,path,roofAt,elevation,openWalk,clearTrunks} from '../geo/navigation.js'
+import {blocked,broad,safePoint,inShade,path,roofAt,elevation,openWalk,clearTrunks} from '../geo/navigation.js'
 import { scooterSweep, scooterVelocity } from './scooter.js'
 import '../geo/boulders.js'
 export {blocked,path,trees} from '../geo/navigation.js'
@@ -121,7 +121,7 @@ function stride(p, input, dt) {
 // Half the girth of each ride, indexed like SPEED. Flying ones are measured on the ground.
 const girth = [0, 0.22, 0.2, 0.22, 0.55, 0.6, 0.18, 0, 0.6]
 function scrape(x, y, r) {
-  return blocked({ x: x + r, y }) + blocked({ x: x - r, y }) + blocked({ x, y: y + r }) + blocked({ x, y: y - r })
+  return broad({ x: x + r, y }) + broad({ x: x - r, y }) + broad({ x, y: y + r }) + broad({ x, y: y - r })
 }
 // Steps off a ride onto open ground beside it, so nobody is left standing inside the thing.
 export function alight(p, heading) {
