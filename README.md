@@ -2,7 +2,7 @@
 
 Explore a stylized 3D version of Arizona State University’s Tempe campus. Walk, drive, complete missions, play arcade games, and meet friends in shared or private campuses. Campus Chaos is an unofficial fan project.
 
-[Campus comparison](docs/screens/real-vs-game.jpg) · [Controls](#controls) · [Deployment](docs/DEPLOYMENT.md) · [Credits](CREDITS.md)
+[Campus comparison](docs/screens/real-vs-game.jpg) · [Controls](#controls) · [Deployment](DEPLOYMENT.md) · [Credits](CREDITS.md)
 
 ## Play locally
 
@@ -118,12 +118,14 @@ Original game art and fictional characters are combined with licensed components
 ## Verification and deployment
 
 ```sh
+npm run check
 npm test
+npm run test:browser
 npm run smoke
 node tests/staging-probe.js
 npm run load -- 100 360
 ```
 
-The unit suite covers simulation, missions, profiles, rendering geometry and server behavior. Smoke builds and exercises the offline bundle. The staging probe checks the production server on a temporary loopback port. The load harness measures in-memory simulation and serialization. Optional browser checks use Playwright and may require Chromium and a graphics-capable environment.
+The unit suite covers simulation, missions, profiles, rendering geometry and server behavior. Smoke builds and exercises the offline bundle. The staging probe checks the production server on a temporary loopback port. The load harness measures in-memory simulation and serialization. Browser checks use Playwright and need Chromium; set `PLAYWRIGHT_CHROMIUM` to use one that is already installed. New here? Start with [CLAUDE.md](CLAUDE.md), [ARCHITECTURE.md](ARCHITECTURE.md) and [HANDOVER.md](HANDOVER.md).
 
-See the [playtest and development guide](docs/PLAYTEST.md) for mission walkthroughs, privacy checks, review commands and tuning. See [Deployment](docs/DEPLOYMENT.md) for Render settings, persistent saves, HTTPS, TURN, release checks and rollback. Copy [`.env.example`](.env.example) to `.env` for optional local settings. Keep credentials and player data out of Git.
+See the [playtest and development guide](docs/PLAYTEST.md) for mission walkthroughs, privacy checks, review commands and tuning. See [Deployment](DEPLOYMENT.md) for Render settings, persistent saves, HTTPS, TURN, release checks and rollback. Copy [`.env.example`](.env.example) to `.env` for optional local settings. Keep credentials and player data out of Git.

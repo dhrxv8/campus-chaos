@@ -1,6 +1,6 @@
 # Playtest and development guide
 
-See the [README](../README.md) for setup and controls, and [Deployment](DEPLOYMENT.md) for hosting, durable saves and rollback.
+See the [README](../README.md) for setup and controls, and [Deployment](../DEPLOYMENT.md) for hosting, durable saves and rollback.
 
 ## First campus loop
 
@@ -56,7 +56,7 @@ HOST=0.0.0.0 PORT=3443 TLS_CERT=/path/to/fullchain.pem TLS_KEY=/path/to/privkey.
 1. Join the same instance. Open Voice, review the notice, enable the microphone and grant permission on both clients. Wait for the incoming connection count. Hold V on one side, check the speaking ring, then trade roles. M toggles mute.
 2. Walk from two to twelve tiles apart. Check the fade, camera panning and ordinary doorway filtering. Private study rooms and invited apartments isolate speech. Shared rides and apartments use full-volume links.
 3. Test open mic, mute, block, report and permission denial. Text chat remains available when microphone permission is denied. Avoid open microphones in the same physical room.
-4. Test two networks with a configured TURN relay before public play. Some networks cannot connect directly. See [Deployment](DEPLOYMENT.md) for relay setup and HTTPS.
+4. Test two networks with a configured TURN relay before public play. Some networks cannot connect directly. See [Deployment](../DEPLOYMENT.md) for relay setup and HTTPS.
 
 Voice uses WebRTC and Web Audio. The server exchanges signaling for authorized pairs. A room-wide selection prioritizes shared rides, parties and proximity, with up to eight connections per player. Full volume applies within two tiles and fades to zero at twelve. Ordinary indoor boundaries apply an 850 Hz low-pass filter. The game does not record microphone streams. Peers can learn network addresses, and listeners can independently record what they hear.
 
