@@ -1,10 +1,12 @@
 import { createHmac } from 'node:crypto'
 import { VOICE, dist } from '../client/core/config.js'
 import { audible, shared } from '../client/core/spatial.js'
+// With a relay set up, calls go only through it, so players never learn each other's address.
+export const relayed = () => !!(process.env.TURN_URLS && process.env.TURN_SECRET)
 export function ice() {
   const { TURN_URLS, TURN_SECRET, STUN_URL } = process.env
   const servers = [{ urls: STUN_URL || 'stun:stun.l.google.com:19302' }]
-  if (TURN_URLS && TURN_SECRET) {
+  if (relayed()) {
     const username = Math.floor(Date.now() / 1000 + 14400) + ':campus'
     const credential = createHmac('sha1', TURN_SECRET).update(username).digest('base64')
     servers.push({ urls: TURN_URLS.split(',').map((s) => s.trim()), username, credential })
@@ -38,9 +40,17 @@ export function pair(room) {
     s.peers = ids
   }
 }
+// True once a connection has used up its share for this stretch of seconds.
+function spent(s, name, most, seconds, now = Date.now()) {
+  const use = (s.use ??= {})[name]
+  if (!use || now - use.since > seconds * 1000) return void (s.use[name] = { since: now, count: 1 })
+  return ++use.count > most
+}
 export function voiceMessage(s, m) {
   const { room, p } = s
   if (m.t === 'voice') {
+    // Turning the microphone on and off makes the server redo every call on campus.
+    if (m.on && spent(s, 'switched', 10, 10)) return true
     p.voice = !!m.on
     p.speaking = false
     if (p.voice) room.g.send(p, { t: 'ice', servers: ice() })
@@ -52,6 +62,8 @@ export function voiceMessage(s, m) {
     return true
   }
   if (m.t !== 'signal') return false
+  // A whole campus of new calls needs about two hundred of these.
+  if (spent(s, 'signals', 300, 10)) return true
   const q = room.clients.get(m.to)?.p
   if (
     !q ||

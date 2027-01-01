@@ -7,7 +7,7 @@ import { catchUp } from '../client/core/surprises.js'
 import { Limiter } from '../client/core/safety.js'
 import { resume, joinMatch } from '../client/core/arcade.js'
 import { bindAura } from '../client/core/aura.js'
-import { pair, voiceMessage } from './voice.js'
+import { pair, voiceMessage, relayed } from './voice.js'
 import { guard, report } from './guard.js'
 import { valid } from './validate.js'
 import { moderation } from './moderation.js'
@@ -118,7 +118,7 @@ export class Hub {
     s.ticket = randomBytes(16).toString('hex')
     this.tickets.set(s.ticket, s)
     const { room, p } = s
-    transmit(s.ws, { t: 'welcome', id: p.id, room: room.code, private: room.private, saving: s.saving, champion: this.ballot?.champion(), ticket: s.ticket, back })
+    transmit(s.ws, { t: 'welcome', id: p.id, room: room.code, private: room.private, saving: s.saving, champion: this.ballot?.champion(), ticket: s.ticket, back, relay: relayed() })
   }
   // Two kinds of campus. Open: matched with whoever is online. Private: only its code gets you in,
   // and it is never offered to anyone else. A crew code leads to the campus that crew is on.
