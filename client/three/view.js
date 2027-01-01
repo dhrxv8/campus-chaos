@@ -310,7 +310,8 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
     still = 9, // seconds since the player last steered the camera
     speedup = 1,
     flip = 1,
-    read = 0
+    read = 0,
+    mounted = 0
   const boom = createBoom(), followed = new T.Vector3()
   const lightPools = nightLights(campus)
   const contactMap = glowMap()
@@ -450,6 +451,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
       ctx.setTransform(labelW / w, 0, 0, labelH / h, 0, 0)
     }
     ctx.clearRect(0, 0, w, h)
+    mounted = state?.me.ride ? 0 : state?.me.vehicle || 0
     const p = state?.me,
       zone = p ? p.zone : shot?.zone,
       playing = arcade.sync(state),
@@ -940,5 +942,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
     },
     input: (x, y) => rotateInput(x, y, yaw),
     yaw: () => yaw,
+    // What the player is driving, for the gamepad's triggers.
+    riding: () => mounted,
   }
 }
