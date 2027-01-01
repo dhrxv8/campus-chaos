@@ -2,6 +2,7 @@
 // against recent photos. Edit `checked` as zones are done, then run: node tools/campus-check.js
 import { writeFileSync } from 'node:fs'
 import { geo } from '../client/geo/tempe.js'
+import { floors } from '../client/geo/floors.js'
 import { facilityIds, modelFor, writeFacilities } from './asu-facilities.js'
 writeFacilities()
 // name part: [state, newest street photo used, what is left or could not be confirmed]
@@ -105,7 +106,7 @@ const checked = [
   ['District on Apache', 'matching', 'Nov 2025', 'Only the Apache side seen'], ['777 Tower at Novus', 'surveyed', 'Novus and 3DEP', 'North entrance, upper window rows and roof equipment checked. Rear openings not confirmed'],
   ['Piedmont', 'needs work', 'undated, blurry', 'South-west corner compared; other sides follow it'], ['Vero', 'needs work', 'undated, blurry', 'Seen from a distance only'],
   ['Mira Tempe', 'needs work', 'undated, blurry', 'Rural Road side compared; other sides follow it'], ['Nine20', 'needs work', 'undated, blurry', 'Terrace Road side compared; other sides follow it'],
-  ['Canvas', 'needs work', 'undated, blurry', 'South-west corner compared; height not confirmed'], ['Residence Inn', 'needs work', 'undated, blurry', '5th Street corner compared; garage walls not seen'],
+  ['Canvas', 'needs work', 'undated, blurry', 'South-west corner compared'], ['Residence Inn', 'needs work', 'undated, blurry', '5th Street corner compared; garage walls not seen'],
   ['Physical Science H', 'matching', 'undated, blurry', 'University Drive side and east end'], ['Urban Systems', 'surveyed', 'ASU tour and 3DEP', 'Entrance awning, 651 address and brick fins checked. Rear walls not confirmed'],
   ['Moxy Phoenix', 'matching', 'undated, blurry', 'Rural Road side only'],
   ['Marina Heights Building #2', 'matching', 'undated, blurry', 'Street side'],
@@ -133,6 +134,21 @@ const checked = [
   ['Westin Tempe', 'needs work', 'undated, blurry', 'West end and south side compared; north and east sides not seen'],
   ['Tempe City Hall', 'matching', 'Nov 2025', 'Fenced building work beside it is not in the map'],
 ]
+// Floor counts recorded in OpenStreetMap for buildings that have their own models.
+const recorded = { Canvas: 7, 'Rosewood Hall': 6, 'Willow Hall': 4, 'San Pablo Hall': 1, 'West 6 Apartments': 30, 'Residences on Farmer': 4,
+  'Bridgeview at Hayden Ferry Lakeside': 7, 'Edgewater at Hayden Ferry Lakeside': 7 }
+// The drawn height of every footprint then unchecked or needing work was compared with the raw laser points on
+// 1 January 2027. These are the exceptions: bare ground in 2020–21, or the survey reads differently.
+const unsurveyed = { Vero: 'Built after the survey, height not confirmed', 'Mira Tempe': 'Built after the survey, height not confirmed',
+  'The Marshall': 'Built after the survey, height not confirmed', 'Aiden Tempe': 'Built after the survey, height not confirmed',
+  'CVS Pharmacy': 'Survey reads about 2 m higher than drawn' }
+// What can be said without a photo: the height and any floor count on record.
+function shape(name) {
+  let count = recorded[name]
+  for (const [id, , , other] of geo.buildings) if (other === name) count ??= floors[id]
+  const height = unsurveyed[name] || 'Drawn height agrees with the 2020–21 survey'
+  return height + (count ? `; OpenStreetMap records ${count} floor${count > 1 ? 's' : ''}` : '')
+}
 const zones = [
   ['1 Rural Road and Greek Village', (x, z) => x > 1100 && z > 1000 && z < 1300], ['2 Barrett, Hassayampa and Adelphi', (x, z) => x > 1015 && z >= 1300],
   ['3 Fitness complex, Armstrong and Orange Street east', (x, z) => x > 870 && z > 1040], ['4 Science and engineering, east of Palm Walk', (x, z) => x > 870 && z > 800],
@@ -152,16 +168,20 @@ for (const [id, rings, , name] of geo.buildings) {
   let hit = matches.find(([n]) => n === name) || matches[0]
   if (!hit && (facilityIds.has(id) || model)) hit = [name, 'surveyed', model?.refs?.length ? 'See model references' : 'Map and survey',
     (model?.name || name) + ' model. Individual faces not confirmed']
-  if (!out[i].has(name)) out[i].set(name, `| ${name} | ${hit ? hit[1] : 'to check'} | ${hit ? hit[2] : ''} | ${hit ? hit[3] : ''} |`)
+  // Nothing to compare walls with yet: say what the outline and height rest on.
+  if (!hit) hit = [name, 'shape only', 'OpenStreetMap, USGS; 1 Jan 2027', shape(name) + '. Walls, colours, roof finish and door not compared: no photo yet']
+  else if (hit[1] === 'needs work') hit = [name, hit[1], hit[2], `${hit[3]}. ${shape(name)} (checked 1 Jan 2027)`]
+  if (!out[i].has(name)) out[i].set(name, `| ${name} | ${hit[1]} | ${hit[2]} | ${hit[3]} |`)
 }
 const all = out.flatMap((m) => [...m.values()]), n = (s) => all.filter((r) => r.includes(`| ${s} |`)).length
 writeFileSync('docs/CAMPUS-CHECK.md', `# Campus check, building by building
 
 This checklist covers the named buildings on the map. Matching means the main visible features agree with the references.
 Surveyed means a custom model is present and the plan or survey has been reviewed. Individual faces may be unconfirmed.
+Shape only means the outline and height come from public map and survey data and no photo has been compared.
 The [ASU register](ASU-FACILITIES.md) also covers unnamed footprints and the [model list](BUILDINGS.md) includes sources.
 Photos served as visual references only. The survey includes the public-domain USDA aerial
-photo of June 2025 and USGS lidar from 2020–21. Of ${all.length} buildings, ${n('matching')} match, ${n('surveyed')} are surveyed, ${n('needs work')} need work and ${n('to check')} still need a first check.
+photo of June 2025 and USGS lidar from 2020–21. Of ${all.length} buildings, ${n('matching')} match, ${n('surveyed')} are surveyed, ${n('needs work')} need work and ${n('shape only')} have only their shape checked.
 
 ${zones.map(([t], i) => `## ${t}\n\n| Building | State | Reference | Scope and outstanding checks |\n| --- | --- | --- | --- |\n${[...out[i].values()].sort().join('\n')}`).join('\n\n')}
 `)

@@ -8,6 +8,7 @@ import {facade} from './facades.js'
 import {owned,looks} from './places/index.js'
 import {sites,places} from '../core/world.js'
 import {box,group,cyl,mesh,bake,sign,maroon,metal,gold} from './geometry.js'
+import {floors} from '../geo/floors.js'
 // Landmarks with their own models: Old Main, Hayden, Gammage, stadium, arena, City Hall.
 const models = new Set([30406665,28822655,30407398,15635252,28753079,182798022])
 const area=ring=>Math.abs(ring.reduce((s,[x,y],i)=>{const [u,v]=ring[(i+1)%ring.length];return s+x*v-u*y},0))/2*2.56
@@ -44,7 +45,7 @@ export function blocks(root){
    const [main,tiers]=massing[index]||[high+height,[]]
    const look=finish(id,name,size,(main-low)*1.6,x,y,rings[0].some(([x,y])=>onMill(x,y)),looks)
    const b=batch(x,y,skin(look.style)),r=batch(x,y,flat)
-   const storeys=Math.max(1,Math.round((main-high)/2.3)),floorHeight=Math.max(1.5,(main-high)/storeys)
+   const storeys=floors[id]??Math.max(1,Math.round((main-high)/2.3)),floorHeight=Math.max(1.5,(main-high)/storeys)
    let base=high
    edges(rings,(a,d)=>panel(r,a,d,low-.39,high,0,0,0,look.wall,.72))
    if(look.shop&&main-high>2){
