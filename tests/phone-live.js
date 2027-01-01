@@ -32,6 +32,8 @@ try {
     await shot(page, 'join-' + name)
     await page.click('#play')
     await page.locator('#campus').filter({ hasText: 'online' }).waitFor({ state: 'attached' })
+    // The game takes no keys until the loading cover has gone.
+    await page.locator('#loading').waitFor({ state: 'hidden' })
     return page
   }
   const tap = (p, id) => p.click(`#phone [data-tap="${id}"]`)
