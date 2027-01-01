@@ -101,16 +101,16 @@ export const chapters = [
 ]
 export const chapterIndex = value => Number.isInteger(value) && value >= 0 && value <= chapters.length ? value : 0
 
-// Seconds into the welcome speech, spaced to fit the measured spoken lines. The camera cuts in three/opening.js follow the same marks.
-export const beats = { brag: 7.9, campus: 15.2, scooter: 20.9, crash: 27.9, roll: 36.8, end: 42.4 }
+// Seconds into the welcome speech, spaced to fit the spoken lines. The camera cuts in three/opening.js follow the same marks.
+export const beats = { brag: 5, campus: 12, scooter: 17.6, crash: 23.4, roll: 30.6, end: 34.4 }
 export const speech = [
-  [0, 'Scholars! Legends! People who only came for the free pizza! Welcome to Campus Chaos!'],
+  [0, 'Scholars! Legends! People who only came for the free pizza! Welcome!'],
   [beats.brag, 'I am President Max Sterling. I have nine degrees, four podiums, and more aura than the parking garage.'],
   [beats.campus, 'Here you will make friends, throw parties, and lock in eleven minutes before the deadline.'],
   [beats.scooter, 'And now, the future! Our self-driving orientation scooter. It cannot possibly go wrong.'],
   [beats.crash, 'Hey! That’s my podium! That’s the master schedule!'],
-  [beats.crash + 4.3, 'It enrolled every freshman in an eight AM? Oh, we are so cooked.'],
-  [beats.roll, 'Roll call at Murdock is in ninety seconds! Run, scholars! Run!'],
+  [beats.crash + 3.4, 'It enrolled every freshman in an eight AM? Oh, we are so cooked.'],
+  [beats.roll, 'Roll call at Murdock! Ninety seconds! Run, scholars!'],
 ]
 export const duration = beats.end
 

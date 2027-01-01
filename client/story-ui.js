@@ -42,7 +42,7 @@ export function speakLine(look, index, volume = .88) {
   return text
 }
 export function introduction(view, invited) {
-  let stage, started, lastBeat, lastFrame, elapsed, impact
+  let stage, started, lastBeat, lastFrame, elapsed, impact, chirped
   let preferStory = false
   function change(next, story = false) {
     silence()
@@ -72,6 +72,7 @@ export function introduction(view, invited) {
       elapsed = 0
       lastBeat = -1
       impact = false
+      chirped = 0
       for (const [j,hz] of [220,330,440,554].entries()) beep(hz,j*.14,.46,.033,'triangle')
       tick(started)
     }
@@ -88,6 +89,12 @@ export function introduction(view, invited) {
       $('#line').textContent=speech[i][1]
       say(speech[i][1], sterling)
       lastBeat=i
+    }
+    // Two cheerful beeps from the scooter, then one that is less cheerful.
+    const chirp = elapsed>=beats.crash-1.8 ? 2 : elapsed>=beats.scooter+1.7 ? 1 : 0
+    if (chirp > chirped) {
+      chirped=chirp
+      for(const j of [0,1])beep(chirp>1?190:880,j*.16,chirp>1?.3:.09,.05,chirp>1?'sawtooth':'square')
     }
     if (!impact && elapsed>=beats.crash) {
       impact=true
