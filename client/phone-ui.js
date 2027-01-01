@@ -1,6 +1,6 @@
 // The phone in your hand. The world keeps running behind it: this is never a modal dialog.
 // Rules and data live in core/phone.js. Contacts are made up, and nothing here can dial out.
-import { escape, toast, $ } from './ui.js'
+import { escape, toast, $, returnFocus } from './ui.js'
 import { beep, sound } from './audio.js'
 import { map } from './art/world.js'
 import { sites, places } from './core/world.js'
@@ -60,6 +60,7 @@ export function phone({ send, voice, net, store, waypoint, share, clearKeys, men
   const prefs = { paper: 0, quiet: false, ...store('phone') }
   let root, state, app = '', id = '', data = null, isOpen = false, trail = [], painted = {}, sort = 'hot', sheet = '', dial = null, pinged = null, pingTimer
   const badges = {}, drafts = {}
+  let giveBack
   const op = (name, rest) => send('phone', { op: name, ...rest })
   const save = () => store('phone', prefs)
   const typing = () => isOpen && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) && document.activeElement.type !== 'range' && root.contains(document.activeElement)
@@ -101,6 +102,7 @@ export function phone({ send, voice, net, store, waypoint, share, clearKeys, men
     $('#ping').hidden = true
     if (!isOpen) {
       isOpen = true
+      giveBack = returnFocus()
       root.hidden = false
       document.body.classList.add('phone-up')
       void root.offsetWidth
@@ -117,6 +119,7 @@ export function phone({ send, voice, net, store, waypoint, share, clearKeys, men
     hangUp()
     drafts[app + id] = $('#ph-text').value
     document.activeElement?.blur?.()
+    giveBack?.()
     root.classList.remove('up')
     document.body.classList.remove('phone-up')
     op('close')
@@ -331,7 +334,7 @@ export function phone({ send, voice, net, store, waypoint, share, clearKeys, men
       const flip = (act, label, on) => tap(act, `<span><b>${label}</b></span><i class="ph-switch ${on ? 'on' : ''}"></i>`, 'ph-row', `aria-pressed="${on}"`)
       return ['Settings', `<h4>Wallpaper</h4><div class="ph-papers">${papers.map((n, i) => tap('paper:' + i, n, 'paper-' + i + (prefs.paper === i ? ' on' : ''))).join('')}</div>
         ${flip('quiet', 'Do not disturb', prefs.quiet)}${flip('friendsOnly', 'Messages from friends and crew only', data.friendsOnly)}${flip('noise', 'Game sound', sound())}
-        <h4>Game</h4><div class="ph-line">${document.body.classList.contains('three') ? tap('menu:graphics', 'Graphics', 'ph-chip') : ''}${tap('menu:voice', 'Voice', 'ph-chip')}${tap('menu:help', 'How to play', 'ph-chip')}</div>
+        <h4>Game</h4><div class="ph-line">${tap('menu:settings', 'All settings', 'ph-chip')}${tap('menu:voice', 'Voice', 'ph-chip')}${tap('menu:help', 'How to play', 'ph-chip')}</div>
         ${data.blocked?.length ? '<h4>Blocked</h4>' + data.blocked.map((b) => `<div class="ph-row"><span><b>${escape(b.name)}</b></span>${tap('do:unblock:' + b.i, 'Unblock', 'ph-chip')}</div>`).join('') : ''}
         ${online() && !net().private ? '<h4>Web links</h4>' + tap('unshare', '<span><b>Take my yaps off the web</b><small>Removes every page made from your yaps</small></span>', 'ph-row') : ''}
         <h4>Repairs</h4>${tap('repair', '<span><b>Fix cracked screen</b><small>$899 with student discount</small></span>', 'ph-row')}

@@ -6,8 +6,11 @@ import { $, btn, escape } from './ui.js'
 const n = (value) => value.toLocaleString('en-US')
 const signed = (value) => (value > 0 ? '+' : '−') + n(Math.abs(value))
 const css = `
-#aura{position:absolute;left:24px;top:158px;width:258px;min-height:42px;padding:6px 12px 8px;border-radius:8px;font-size:13px;z-index:3;text-align:left}
+#aura{position:absolute;min-width:64px;min-height:44px;max-width:min(258px,calc(100vw - 32px));padding:5px 13px;border-radius:14px;font-size:13px;z-index:3;text-align:left;display:block}
 #aura:hover,#aura:focus-visible{border-color:#ffd360}
+/* A score until something happens to it, then the rank and progress for a few seconds. */
+#aura :is(small,.progress){display:none}
+#aura:is(.open,:focus-visible,:hover) :is(small,.progress){display:block}
 #aura .summary{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 #aura strong{font-size:18px;font-weight:900;color:#ffd360;font-variant-numeric:tabular-nums;white-space:nowrap}
 #aura.debt strong{color:#aabaff}
@@ -32,9 +35,7 @@ body:has(#arcade-panel.done:not([hidden])) #aura-pops{top:7%}
 .aura-journal li strong{color:var(--gold)}
 .aura-journal li.locked strong{color:#d4cbe3}
 .aura-journal .aura-loss{color:#aabaff}
-@media(max-width:1059px),(max-height:559px),(pointer:coarse){#aura{left:10px;top:auto;bottom:210px;width:190px}}
-@media(max-width:760px){#aura{padding:4px 7px 6px;width:145px;min-height:38px}#aura strong{font-size:15px}#aura small{font-size:10px}#aura .pot{font-size:10px}}
-@media(max-height:520px){#aura{bottom:151px}}
+@media(max-width:760px){#aura strong{font-size:15px}#aura small{font-size:10px}#aura .pot{font-size:10px}}
 @media(prefers-reduced-motion:reduce){#aura-pops .aura-pop{animation:none}}
 `
 
@@ -68,7 +69,7 @@ export function auraPanel(p, { peak = 0, badges = [], trail = -1, history = [] }
   </div>`
 }
 export function auraMeter() {
-  let pops, last
+  let pops, last, fold
   function build() {
     if (pops) return
     const sheet = document.createElement('style')
@@ -93,6 +94,10 @@ export function auraMeter() {
       button.classList.toggle('debt', p.aura < 0)
       button.hidden = false
       button.innerHTML = html
+      button.setAttribute('aria-label', 'Aura ' + n(p.aura || 0) + ', ' + label + '. Open the journal')
+      button.classList.add('open')
+      clearTimeout(fold)
+      fold = setTimeout(() => button.classList.remove('open'), 4000)
     },
     change({ d, total, text, multiplier, earned = [], unlocked = [] }) {
       build()

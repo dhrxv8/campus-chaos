@@ -12,6 +12,8 @@ import { crewSize } from './core/crew.js'
 import { bucketPanel, cards } from './bucket-ui.js'
 import { items, spotOf, levelAt, vehicleLevels } from './core/bucket.js'
 import { controls } from './controls.js'
+import { volume } from './audio.js'
+import { speechVolume } from './dialogue.js'
 import { invite, communityMenu } from './social-ui.js'
 import { motor, music, beep, sound, toggle, win, radio, shh } from './audio.js'
 import { summonSounds } from './summon-audio.js'
@@ -34,7 +36,7 @@ import { auraTrail } from './core/aura.js'
 import { cards as landmarkCards } from './core/facts.js'
 import { arcade } from './arcade-ui.js'
 import { library } from './library.js'
-import { $, initIcons, show, close, hud, btn, toast, escape } from './ui.js'
+import { $, initIcons, show, close, hud, btn, toast, escape, icon, plain, touchy, returnFocus, foldStats, padMenus } from './ui.js'
 const store = (key, v) => {
   try {
     if (v === undefined) return JSON.parse(localStorage.getItem('cc:' + key))
@@ -89,7 +91,9 @@ $('#chatbox').onsubmit = (e) => {
   $('#message').value = ''
   $('#chatbox').hidden = true
   $('#message').blur()
+  chatBack?.()
 }
+let chatBack
 const open = () => $('#dialog').open || opening.active() || !$('#loading').hidden,
   send = (t, props = {}) => net?.send({ t, ...props })
 const voice = new Voice(send)
@@ -121,6 +125,23 @@ const nickname = () =>
   ['Bandit', 'Legend', 'Goblin', 'Wizard', 'Scout', 'Shark', 'Hero', 'Fan'][(Math.random() * 8) | 0] +
   Math.floor(Math.random() * 90 + 10)
 initIcons()
+padMenus()
+const levels = { volume: store('volume') ?? 100, speech: store('speech') ?? 100 }
+volume(levels.volume / 100)
+speechVolume(levels.speech / 100)
+// A finger cannot press keys, so touch hints name the buttons, and drop what has none.
+function touchHint(html, riding) {
+  const thumb = { E: 'Use', Space: 'Act', 2: 'Emote' }
+  return html.replace('<kbd>Shift</kbd> Brake', riding ? '<kbd>Brake</kbd> stops' : '<kbd>Shift</kbd>')
+    .replace('<kbd>Shift</kbd> Down', '<kbd>Shove</kbd> Down').replace('<kbd>X</kbd> Shove', '<kbd>Shove</kbd>')
+    .split(' · ').map((part) => {
+      const key = part.match(/<kbd>(.*?)<\/kbd>/)?.[1]
+      // A bare "Shove" only repeats the button.
+      if (part === '<kbd>Shove</kbd>') return ''
+      if (!key || ['Shove', 'Brake'].includes(key)) return part
+      return thumb[key] ? part.replace('<kbd>' + key + '</kbd>', '<kbd>' + thumb[key] + '</kbd>') : ''
+    }).filter(Boolean).join(' · ').replace(/<(\/?)kbd>/g, '<$1b>')
+}
 function setSound(on) {
   silence()
   stopAmbience()
@@ -132,6 +153,8 @@ $('#nick').value = store('name') || ''
 function choose(i) {
   look = (i + 6) % 6
   showCast(look)
+  // The line button advertises its number key. Phones have none.
+  if (touchy()) $('#signature').innerHTML = $('#signature').innerHTML.replace(/\s*·\s*7$/, '')
 }
 choose(look)
 if (scene3) wordmark($('#wordmark'))
@@ -407,14 +430,45 @@ function enterCampus(profile, story) {
   net = connect(profile, receive)
 }
 if (store('campus') === 'private') $('#pickPrivate').checked = true
-const help = () =>
+const schemes = {
+  keys: ['Keyboard', [['WASD', 'Move'], ['Shift', 'Sprint or brake'], ['E', 'Enter, leave, mount'], ['Space', 'Action'], ['Q / F / X', 'Jump, sit on a bench, shove'], ['U', 'Summon a scooter outdoors'], ['Mouse', 'Drag to look, scroll to zoom'], ['Arrows / H', 'Orbit, reset the camera'], ['Enter', 'Nearby chat (Shift for campus)'], ['V / M / P', 'Talk, mute, people'], ['1–7 / Y', 'Emotes, signature, all emotes'], ['T / G / J', 'Phone, mini games, missions'], ['B / L / C / N', 'Map, bucket list, social, notes'], ['Esc', 'Menu, or close what is open']]],
+  touch: ['Touch', [['Stick', 'Move. Push to the edge to sprint'], ['Drag', 'Look around. Pinch to zoom'], ['Use', 'Enter, leave or ride'], ['Act', 'Talk, work, fly up'], ['Shove', 'Shove, brake a scooter, fly down'], ['Talk', 'Hold to use voice'], ['Emote / Pose', 'All emotes, your signature move'], ['Minimap', 'Open the campus map'], ['Status card', 'Tap for every meter'], ['Menu', 'Everything else']]],
+  pad: ['Gamepad', [['Left stick', 'Move'], ['Right stick', 'Look'], ['A', 'Enter, leave or ride'], ['X', 'Action'], ['Y', 'Missions'], ['RB', 'Sprint or brake'], ['LB', 'Hold to talk'], ['LT / RT', 'Fly down and up'], ['Start', 'Menu'], ['In menus', 'D-pad to move, A to pick, B to go back']]],
+}
+let scheme = touchy() ? 'touch' : 'keys', redraw
+const controlList = () => '<div class="seg three-way">' + Object.entries(schemes).map(([id, [name]]) => `<button type="button" data-do="controls:${id}" aria-pressed="${id === scheme}">${name}</button>`).join('') +
+  '</div><dl class="controls-list">' + schemes[scheme][1].map(([k, what]) => `<dt>${k}</dt><dd>${what}</dd>`).join('') + '</dl>'
+function help() {
+  redraw = help
   show(
     'How to play',
     `<p>Hang out on Palm Walk, beat the bell and find your people. Murdock Lecture Hall is west of Palm Walk.</p>
-<div class="tile"><div><kbd>WASD</kbd> Move · <kbd>Shift</kbd> Sprint or brake</div><div><kbd>E</kbd> Enter or leave · <kbd>Space</kbd> Action</div>
-<div><kbd>U</kbd> Summon a scooter outdoors · <kbd>E</kbd> Mount or dismount</div><div><kbd>Q</kbd> Jump · <kbd>F</kbd> Sit on a bench · <kbd>X</kbd> Shove a character</div><div>Drag to look · Arrow keys to orbit · Scroll to zoom · H to reset</div><div><kbd>Enter</kbd> Nearby · Shift + Enter campus chat</div><div><kbd>V</kbd> Talk · <kbd>M</kbd> Mute · <kbd>P</kbd> People</div><div><kbd>C</kbd> Social · <kbd>N</kbd> Notes · <kbd>1–6</kbd> Emotes · <kbd>7</kbd> Signature · <kbd>Y</kbd> All emotes</div><div><kbd>T</kbd> Phone · <kbd>G</kbd> Mini games · <kbd>B</kbd> Map · <kbd>J</kbd> Missions · <kbd>L</kbd> Bucket list · <kbd>Esc</kbd> Menu</div></div><p>Follow the gold marker. Cool off under palms or duck inside when your heat meter fills.</p>` +
+<section class="settings tile">${controlList()}</section><p>Follow the gold marker. Cool off under palms or duck inside when your heat meter fills.</p>` +
       btn('close', 'Got it', 'primary'),
   )
+}
+const slider = (id, label, value, min, max) => `<div class="camera-setting"><label for="${id}">${label}</label><output id="${id}-value" for="${id}">${value}%</output>
+  <input type="range" id="${id}" min="${min}" max="${max}" step="5" value="${value}" aria-valuetext="${value} percent"></div>`
+// One panel for the lot. Reached from the title screen, the menu and the phone.
+function settings() {
+  redraw = settings
+  const section = (title, body) => `<section class="tile"><h3>${title}</h3>${body}</section>`
+  let graphics = '', camera = ''
+  if (scene3) {
+    const mode = scene3.qualityMode()
+    const levels = [['auto', 'Auto', 'Follows your frame rate.'], ['low', 'Low', '720p, soft shadows.'], ['medium', 'Medium', '1080p, ambient occlusion.'], ['high', 'High', '1080p, sharper shadows and light shafts.']]
+    graphics = section('Graphics', '<div class="seg">' + levels.map(([id, name]) => `<button type="button" data-do="graphics:${id}" aria-pressed="${mode === id}">${name}</button>`).join('') +
+      `</div><p>${levels.find(([id]) => id === mode)?.[2] || ''}</p>` + btn('meter', store('meter') ? 'Hide frame rate' : 'Show frame rate'))
+    camera = section('Camera', slider('camera-sensitivity', 'Camera sensitivity', scene3.sensitivity(), cameraSensitivity.min, cameraSensitivity.max))
+  }
+  show(
+    'Settings',
+    '<div class="settings">' + graphics +
+      section('Sound', btn('sound', sound() ? 'Sound is on. Turn it off' : 'Sound is off. Turn it on') + slider('volume', 'Game volume', levels.volume, 0, 100) + slider('speech', 'Character voices', levels.speech, 0, 100)) +
+      (net ? section('Voice chat', `<p>${!voice.stream ? 'Your microphone is off.' : voice.mute ? 'Microphone muted.' : voice.open ? 'Open mic.' : 'Push to talk.'}</p>` + btn('voice', 'Voice chat settings')) : '') +
+      camera + section('Controls', controlList()) + btn('close', 'Done', 'primary') + '</div>',
+  )
+}
 function people() {
   const cards = state.players
     .map((q) => {
@@ -436,6 +490,13 @@ function people() {
 document.addEventListener('input', (e) => {
   const id = e.target.dataset.volume
   if (id) voice.settings(id).volume = e.target.value / 100
+  if (e.target.id === 'volume' || e.target.id === 'speech') {
+    const value = (levels[e.target.id] = e.target.valueAsNumber)
+    ;(e.target.id === 'volume' ? volume : speechVolume)(value / 100)
+    e.target.setAttribute('aria-valuetext', value + ' percent')
+    $('#' + e.target.id + '-value').value = value + '%'
+    store(e.target.id, value)
+  }
   if (e.target.id === 'camera-sensitivity' && scene3) {
     const value = scene3.sensitivity(e.target.valueAsNumber)
     e.target.setAttribute('aria-valuetext', value + ' percent')
@@ -454,6 +515,7 @@ function menu(a) {
       else callScooter()
       break
     case 'phone':
+      if ($('#dialog').open) close()
       pocket.toggle()
       break
     case 'skipLesson':
@@ -530,7 +592,14 @@ function menu(a) {
       break
     case 'sound':
       setSound(!sound())
-      if ($('#dialog').open) menu('pause')
+      if ($('#dialog').open) settings()
+      break
+    case 'settings':
+      settings()
+      break
+    case 'controls':
+      scheme = arg
+      redraw?.()
       break
     case 'people':
       people()
@@ -577,6 +646,7 @@ function menu(a) {
       close()
       break
     case 'chat':
+      chatBack = returnFocus()
       close()
       keys.clear()
       voice.press(false)
@@ -616,47 +686,27 @@ function menu(a) {
       save()
       location.reload()
       break
-    case 'graphics': {
-      if (!scene3) return toast('WebGL is unavailable')
-      if (arg && scene3.preset(arg)) {
+    case 'graphics':
+      if (arg && scene3?.preset(arg)) {
         try { localStorage.setItem('cc:quality', arg) } catch {}
       }
-      const mode = scene3.qualityMode(), sensitivity = scene3.sensitivity()
-      const options = [
-        ['auto', 'Automatic'],
-        ['low', 'Low · 720p, soft shadows'],
-        ['medium', 'Medium · 1080p, ambient occlusion'],
-        ['high', 'High · 1080p, sharper shadows and light shafts'],
-      ]
-      show('Graphics', '<p>Automatic adjusts to the device’s frame rate. Settings are saved on this device.</p>' +
-        options.map(([value, name]) => `<button type="button" data-do="graphics:${value}" aria-pressed="${mode === value}" class="${mode === value ? 'primary' : ''}">${name}</button>`).join('') +
-        `<div class="camera-setting">
-          <label for="camera-sensitivity">Camera sensitivity</label>
-          <output id="camera-sensitivity-value" for="camera-sensitivity">${sensitivity}%</output>
-          <input type="range" id="camera-sensitivity" min="${cameraSensitivity.min}" max="${cameraSensitivity.max}" step="5" value="${sensitivity}" aria-valuetext="${sensitivity} percent">
-        </div>` + btn('meter', store('meter') ? 'Hide frame rate' : 'Show frame rate') + btn('close', 'Back'))
+      settings()
       break
-    }
     case 'meter':
       sampleAt=0;$('#performance').textContent='Measuring…'
       store('meter',!store('meter')); $('#performance').hidden=!store('meter'); close()
       break
-    case 'pause':
+    case 'pause': {
+      const item = (go, mark, label) => btn(go, icon(mark) + label)
       show(
         'Campus menu',
-        btn('close', 'Resume', 'primary') +
-          btn('social', 'Campus life') +
-          btn('games', 'Mini games') +
-          btn('missions', 'Missions') +
-          btn('bucket', 'ASU bucket list') +
-          btn('aura', 'Aura journal') +
-          btn('map', 'Campus map') +
-          btn('scores', 'Leaderboards') + (scene3?btn('graphics','Graphics · '+scene3.quality()):'') +
-          btn('help', 'How to play') +
-          btn('sound', sound() ? 'Turn sound off' : 'Turn sound on') +
-          btn('quit', 'Leave campus'),
+        '<div class="menu">' + btn('close', 'Resume', 'primary') +
+          '<h3>Play</h3>' + item('games', 'pad', 'Mini games') + item('missions', 'star', 'Missions') + item('bucket', 'list', 'Bucket list') + item('aura', 'bolt', 'Aura journal') +
+          '<h3>Campus</h3>' + item('map', 'map', 'Campus map') + item('social', 'people', 'Campus life') + item('people', 'chat', 'People nearby') + item('invite', 'door', 'Invite friends') + item('phone', 'phone', 'Phone') + item('scores', 'trophy', 'Leaderboards') +
+          '<h3>Game</h3>' + item('graphics', 'gear', 'Settings') + item('help', 'help', 'How to play') + btn('quit', 'Leave campus', 'wide') + '</div>',
       )
       break
+    }
     case 'study':
       send('study', { value: +arg })
       close()
@@ -767,7 +817,8 @@ document.addEventListener('click', (e) => {
   if (a) {
     if (!['sound', 'replay', 'walk'].includes(a.dataset.do)) beep()
     menu(a.dataset.do)
-    a.blur()
+    // Someone using keys or a pad keeps their place.
+    if (e.detail) a.blur()
   }
 })
 // Clear input when the menu takes focus. The asynchronous close event can
@@ -788,6 +839,8 @@ window.addEventListener('keyup', (e) => {
 })
 window.addEventListener('keydown', (e) => {
   if (opening.active()) return opening.key(e)
+  // Enter and Space press the button that has visible focus, not the chat or the game.
+  if ((e.code === 'Enter' || e.code === 'Space') && e.target?.matches?.('button:focus-visible, a:focus-visible')) return
   if (!state && !net && !open() && !$('#lobby').hidden) {
     if(e.code==='Escape' && !e.repeat && intro.stage()!=='cast')intro.change('cast')
     if(intro.stage()==='cast' && e.target?.tagName!=='INPUT'){
@@ -801,6 +854,7 @@ window.addEventListener('keydown', (e) => {
     if (e.code === 'Escape') {
       $('#message').value = ''
       $('#chatbox').hidden = true
+      chatBack?.()
     }
     return
   }
@@ -859,6 +913,7 @@ window.addEventListener('keydown', (e) => {
   if (k === 'KeyJ') menu('missions')
   if (k === 'Escape') {
     e.preventDefault()
+    if ($('#stats').classList.contains('open') && document.activeElement === $('#stats')) return foldStats()
     menu('pause')
   }
 })
@@ -934,10 +989,11 @@ function frame(ms) {
       ? 'Voice'
       : voice.mute
         ? 'Muted'
-        : (voice.open ? 'Live mic' : 'Hold V') +
+        : (voice.open ? 'Live mic' : touchy() ? 'Hold Talk' : 'Hold V') +
           ' · ' +
           [...voice.people.values()].filter((a) => a.gain).length
     $('#voice').classList.toggle('live', !!voice.track?.enabled)
+    $('#voice').classList.toggle('on', !!voice.stream)
     motor(open()?null:p)
     ambience(open() ? null : state, !!voice.track?.enabled)
     if (!opening.active()) music(state.music || (p.vehicle ? station : 0), state.time)
@@ -953,6 +1009,10 @@ function frame(ms) {
     pocket.tick(state)
     meter.show(p, state.auraProgress)
     missionHud(state, ms)
+    if (p.task && touchy()) for (const id of ['#questHint', '#questStatus']) $(id).textContent = plain($(id).textContent)
+    // Screen readers hear a new objective once, not every metre of the way there.
+    const goal = p.task ? $('#questTitle').textContent + '. ' + $('#questWhere').textContent.split(' · ')[0] : ''
+    if ($('#announce').textContent !== goal) $('#announce').textContent = goal
     map($('#radar'), state)
     if (open() && $('#big')) map($('#big'), state, true)
     $('#location').textContent =
@@ -981,7 +1041,7 @@ function frame(ms) {
       brakeButton.setAttribute('aria-label', brake)
     }
     const seat=closest(p,benches)
-    $('#hint').innerHTML = state.team?'':p.summonRide ? callSign + ' · <kbd>Shift</kbd> Brake · <kbd>E</kbd> Step off'
+    const hint = state.team?'':p.summonRide ? callSign + ' · <kbd>Shift</kbd> Brake · <kbd>E</kbd> Step off'
       : canCall && scooter ? '<kbd>E</kbd> Mount ' + callSign + ' scooter'
       : canCall && deliveryOnItsWay ? callSign + ' inbound'
       : p.task && !p.vehicle ? ''
@@ -999,6 +1059,7 @@ function frame(ms) {
               : dist(p, s) < 2.35 && s.w
                 ? '<kbd>E</kbd> Enter ' + s.name
                 : dist(p,s)<2.45?'<kbd>E</kbd> '+escape(s.name):'<kbd>WASD</kbd> Move · <kbd>J</kbd> Missions · <kbd>C</kbd> Social'+shoveHint(state)
+    $('#hint').innerHTML = touchy() ? touchHint(hint, p.summonRide) : hint
     $('#event').hidden = !state.event
     if (state.event)
       $('#event').textContent =

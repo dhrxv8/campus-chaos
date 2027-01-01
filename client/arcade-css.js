@@ -1,14 +1,16 @@
 export const css = `
-#arcade{position:fixed;inset:0;z-index:6;pointer-events:none;font-size:15px}
+#arcade{position:fixed;inset:0 0 var(--strip) 0;z-index:6;pointer-events:none;font-size:15px}
 #arcade button{font:inherit;font-weight:800;color:var(--cream);background:#4a3563;border:0;border-radius:10px;padding:9px 14px;min-height:42px;cursor:pointer;box-shadow:0 3px 0 #0006;transition:transform .08s,filter .12s}
 #arcade button:hover{filter:brightness(1.16)}#arcade button:active{transform:translateY(2px);box-shadow:0 1px 0 #0006}
 #arcade button:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+#arcade :is(#arcade-panel,#arcade-invite) button:focus-visible{outline-color:#7d1532}
 #arcade .hot{background:var(--gold);color:#2a1a12}#arcade .big{width:100%;font-size:19px;padding:13px;margin-top:12px}
 #arcade .x{background:#0005;box-shadow:none}
 #arcade-touch{position:absolute;inset:0;touch-action:none}.gaming #arcade-touch{pointer-events:auto}
 #arcade-hud{position:absolute;inset:0;pointer-events:none}
-.gaming #game>header,.gaming #mini,.gaming #hint,.gaming #quest,.gaming #event,.gaming #touch,.gaming #speed,.gaming #credit,.gaming #map-provider,.gaming>footer{display:none!important}
-.gaming #game{z-index:7;pointer-events:none}.gaming #comms,.gaming #chatbox{pointer-events:auto}
+.gaming #game>header,.gaming #mini,.gaming #hint,.gaming #quest,.gaming #event,.gaming #touch,.gaming #speed,.gaming #map-provider{display:none!important}
+/* The credit and disclaimer strip stays; the match sits above it. */
+.gaming #game{z-index:7;pointer-events:none;height:calc(100% - var(--strip))}.gaming #comms,.gaming #chatbox{pointer-events:auto}
 .clean #arcade-seats,.clean #arcade-hud,.clean #arcade-cheers,.clean #comms,.clean #feed,.clean #arcade-count{opacity:0!important;pointer-events:none!important}
 #arcade-seats{position:absolute;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:6px;align-items:center;max-width:96vw}
 #arcade-seats>div{display:flex;align-items:center;gap:7px;padding:5px 11px 5px 5px;border-radius:999px;background:#17101fd9;border:2px solid transparent;min-width:0}
@@ -56,5 +58,7 @@ export const css = `
 @media(max-width:1360px){#arcade-panel.done{bottom:calc(82px + env(safe-area-inset-bottom));max-height:62dvh}}
 @media(max-width:760px) and (orientation:portrait){#arcade:has(#arcade-panel.done) #arcade-cheers{flex-direction:row;top:150px;right:50%;transform:translateX(50%)}}
 @media(max-width:760px) and (max-height:760px) and (orientation:portrait){#arcade:has(#arcade-panel.done) #arcade-cheers{top:108px}}
+@media(max-width:760px){#arcade-count{top:118px}}
 @media(prefers-reduced-motion:reduce){#arcade-float span,#arcade-panel.done{animation-duration:.01s}}
+@media(pointer:coarse){#arcade button,#arcade #arcade-panel .x,#arcade #arcade-seats .x,#arcade #arcade-cheers button{min-width:44px;min-height:44px}.gaming:not(:has(.pool:not([hidden]))) #comms button{min-width:44px;min-height:44px}}
 `
