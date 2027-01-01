@@ -9,7 +9,7 @@ Explore a stylized 3D version of Arizona State University’s Tempe campus. Walk
 Install Node.js 22 and npm, then run
 
 ```sh
-git clone --branch one-game https://github.com/dhrxv8/campus-chaos.git
+git clone https://github.com/dhrxv8/campus-chaos.git
 cd campus-chaos
 npm ci
 npm run dev

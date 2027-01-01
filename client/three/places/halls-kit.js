@@ -108,7 +108,7 @@ export class Kit {
   // Share corners within a face only. Adjacent faces can have different normals and UVs.
   quad(key, a, b, c, d, hex, uv = [0, 0, 1, 1], shade = 1) {
     const q = this.bin(key), first = q.pos.length / 3
-    const u = add(b, a, -1), v = add(d, a, -1)
+    const u = add(c, a, -1), v = add(d, b, -1)
     const x = u[1] * v[2] - u[2] * v[1], y = u[2] * v[0] - u[0] * v[2], z = u[0] * v[1] - u[1] * v[0]
     const length = Math.hypot(x, y, z) || 1
     q.index.push(first, first + 1, first + 2, first, first + 2, first + 3)
