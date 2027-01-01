@@ -2,6 +2,8 @@
 // Rendering only. Positions come from tools/build_streets.py and nothing here has collision.
 import * as T from 'three'
 import * as data from '../../geo/streets-data.js'
+import { unpack } from '../../geo/unpack.js'
+export { unpack }
 import { texture } from '../geometry.js'
 import { Batch, templates, signal, canopy, mast, bike, LAMP } from './street-kit.js'
 import { cars } from './street-cars.js'
@@ -11,17 +13,6 @@ export const owns = []
 // [name pattern, facade style, wall colour, roof colour?, shop?] tried before finishes.js.
 export const looks = []
 const CELL = 96
-const code = new Map([...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'].map((c, i) => [c, i]))
-// Seven characters for each object: x and z in 1/32 unit, rotation in 1/1024 turn.
-export function unpack(text) {
-  const out = []
-  for (let i = 0; i < text.length; i += 7) {
-    const v = [...text.slice(i, i + 7)].map((c) => code.get(c))
-    const x = v[0] * 1024 + v[1] * 16 + (v[2] >> 2), z = (v[2] & 3) * 16384 + v[3] * 256 + v[4] * 4 + (v[5] >> 4)
-    out.push([x / 32, z / 32, (((v[5] & 15) * 64 + v[6]) / 1024) * Math.PI * 2])
-  }
-  return out
-}
 export function polyline(q) {
   let x = q[0], z = q[1]
   const out = [[x / 20, z / 20]]

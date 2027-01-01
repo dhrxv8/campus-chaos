@@ -4,6 +4,7 @@ import './landmark-plans.js'
 import {geo as g} from './tempe.js'
 import {obstacles} from './plazas.js'
 import {sites,rowAt,heightOn,walls,closed} from './levels.js'
+import {standing,trunkRadius,undrawn} from './trunks.js'
 export const project=(lat,lon)=>({x:(lon-g.west)*g.dx,y:(g.north-lat)*g.dy})
 export const coordinates=({x,y})=>({lat:g.north-y/g.dy,lon:g.west+x/g.dx})
 const cell = 16
@@ -63,7 +64,13 @@ export const cityHallSolids=(()=>{
  return [[turned(-s,s,-s,s)],[turned(-w-.15,w+.15,near-.15,far+.15)]]
 })()
 export const replacedSolids=g.solids.filter(p=>contains(cityHall.x,cityHall.y,p))
-for(const p of g.solids)if(!replacedSolids.includes(p))collision.add(p,p[0])
+// A small outline round a mapped tree that is not drawn is a post nobody can see.
+const unseen=new Set(g.solids.filter(([ring])=>{
+ const xs=ring.map(p=>p[0]),ys=ring.map(p=>p[1]),l=Math.min(...xs),t=Math.min(...ys),w=Math.max(...xs)-l,h=Math.max(...ys)-t
+ return w<1.2&&h<1.2&&undrawn.some(o=>o.x>l&&o.x<l+w&&o.y>t&&o.y<t+h)
+}))
+for(const p of g.solids)if(!replacedSolids.includes(p)&&!unseen.has(p))collision.add(p,p[0])
+export const unseenSolids=unseen.size
 for(const p of cityHallSolids)collision.add(p,p[0])
 for(const p of obstacles)collision.add([p],p)
 for(let i=0;i<g.triangles.length;i+=3){
@@ -75,10 +82,25 @@ for(const t of trees)shade.add(t,[[t.x,t.y]],2)
 for (const [l,t,r,b] of studyBays) shade.add({l,t,r,b},[[l,t],[r,b]])
 export const inShade=p=>shade.at(p.x,p.y).some(t=>t.l===undefined ? (p.x-t.x)**2+(p.y-t.y)**2<3 : p.x>=t.l&&p.x<=t.r&&p.y>=t.t&&p.y<=t.b)
 export const path=(x,y)=>nav.at(x,y).some(t=>contains(x,y,t))
+// Tree trunks are many and small, so they are circles in a finer grid of their own.
+const trunkCells=new Map(),fine=4,trunkKey=(i,j)=>i+j*1024
+const trunkAt=(x,y)=>trunkCells.get(trunkKey(Math.floor(x/fine),Math.floor(y/fine)))
+const cellsAround=(t,fn)=>{for(let i=Math.floor((t.x-t.r)/fine);i<=Math.floor((t.x+t.r)/fine);i++)for(let j=Math.floor((t.y-t.r)/fine);j<=Math.floor((t.y+t.r)/fine);j++)fn(trunkKey(i,j))}
+export const trunks=[]
+const inTrunk=(x,y)=>{const a=trunkAt(x,y);if(a)for(const t of a)if((x-t.x)*(x-t.x)+(y-t.y)*(y-t.y)<t.r*t.r)return true;return false}
+// A doorway or a meeting spot must never have a trunk in it.
+export function clearTrunks(x,y,gap){
+ const found=new Set()
+ cellsAround({x,y,r:gap+1},id=>{for(const t of trunkCells.get(id)||[])if(Math.hypot(t.x-x,t.y-y)<t.r+gap)found.add(t)})
+ for(const t of found){
+  trunks.splice(trunks.indexOf(t),1)
+  cellsAround(t,id=>trunkCells.set(id,trunkCells.get(id).filter(o=>o!==t)))
+ }
+}
 export function blocked({x,y}){
  if(x<.5||x>g.W-.5||y<.5||y>g.H-.5)return true
  for(const p of collision.at(x,y))if(contains(x,y,p))return true
- return false
+ return inTrunk(x,y)
 }
 // From an open point, a walk can enter a solid only by crossing a wall edge.
 // Compare the two segments on the coordinate axes and on both normals.
@@ -101,6 +123,15 @@ export function openWalk(a, b, margin = 0.04) {
       }
     }
   }
+  // Trunks: how close the straight walk passes to each one nearby.
+  const len = dx * dx + dy * dy || 1
+  for (let u = Math.floor(l / fine); u <= Math.floor(r / fine); u++) for (let v = Math.floor(t / fine); v <= Math.floor(bottom / fine); v++)
+    for (const o of trunkCells.get(trunkKey(u, v)) || []) {
+      const k = Math.max(0, Math.min(1, ((o.x - a.x) * dx + (o.y - a.y) * dy) / len))
+      // Whoever starts right against a trunk may still walk away from it.
+      const keep = Math.min(o.r + margin, Math.max(o.r, Math.hypot(a.x - o.x, a.y - o.y) - 1e-6))
+      if (Math.hypot(a.x + dx * k - o.x, a.y + dy * k - o.y) < keep) return false
+    }
   return true
 }
 // Things placed later that stop walkers, as rings of points.
@@ -161,6 +192,14 @@ for(const t of palmCourt){
    bikeStands.push({x,y})
    footprint(x,y,.51,.62)
  }
+}
+// Trunks go in last, so street furniture is where it has always been.
+for(const t of standing){
+ if(t[4]===2)continue
+ const o={x:t[0],y:t[1],r:trunkRadius(t)}
+ if(blocked(o))continue
+ trunks.push(o)
+ cellsAround(o,id=>{if(!trunkCells.has(id))trunkCells.set(id,[]);trunkCells.get(id).push(o)})
 }
 // Bilinear sampling of pixel-centred DEM. Height in simulation units relative to NAVD88 355 m.
 // The dining court west of Hayden Library lies one storey below the lawn, down two flights of steps.

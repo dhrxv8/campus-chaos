@@ -1,10 +1,9 @@
 // Trees where the lidar survey saw them, at their measured height and crown width.
 // Rendering only. Instances are refilled around the player at three levels of detail.
 import * as T from 'three'
-import { canopy, inMall } from '../../geo/planting.js'
+import { inMall } from '../../geo/planting.js'
+import { standing } from '../../geo/trunks.js'
 import { trees } from '../../core/world.js'
-import { frame } from '../landmarks/stadium.js'
-import { cleared, palmRows, millTrees } from '../../geo/plazas.js'
 import { rng } from '../../core/config.js'
 import { group, cyl, rod, bake, texture } from '../geometry.js'
 import { glowThrough } from '../surfaces.js'
@@ -264,26 +263,7 @@ function soften(material, time, sway) {
 }
 const greens = [0x9fc46a, 0x86b058, 0x74a04f, 0xa9bd66, 0x93b86a, 0x6b9a50], olives = [0xb9c886, 0xa5b978, 0xc4c67c, 0x9fb584]
 export function build(root, { elevation }) {
-  // Mapped trees the survey did not match still stand, at an ordinary size.
-  const known = new Set(canopy.map(([x, y]) => Math.round(x * 2) + ',' + Math.round(y * 2)))
-  const close = (x, y) => [-1, 0, 1].some((i) => [-1, 0, 1].some((j) => known.has(Math.round(x * 2) + i + ',' + (Math.round(y * 2) + j))))
-  // Old Main lawn: the palm rows stand where they are mapped, and trees that are gone stay away.
-  const inRow = (x, y) => y > 956 && y < 1001 && palmRows.find(([a, b]) => x > a && x < b)
-  // Nothing grows inside the football bowl.
-  const bowl = (x, y) => { const c = Math.cos(frame.turn), s = Math.sin(frame.turn), a = x - frame.x, b = y - frame.z; return Math.abs(a * c - b * s) < 43 && Math.abs(a * s + b * c) < 60 }
-  // The mapped palm rows are drawn on their own, so the survey's copies of them are skipped.
-  const rows = trees.filter(inMall), twin = (x, y) => rows.some((t) => Math.abs(t.x - x) < 1.7 && Math.abs(t.y - y) < 1.7)
-  const all = canopy.filter(([x, y]) => !inRow(x, y) && !twin(x, y) && !bowl(x, y) && !cleared.some(([a, b, c, d]) => x > a && x < c && y > b && y < d))
-  for (const { x, y, row } of trees) {
-    const palm = inRow(x, y)
-    if (palm) all.push([x, y, palm[2] * (0.93 + 0.14 * Math.abs(Math.sin(y))), palm[2] > 9 ? 1.6 : 1.3, 1])
-    else if (!row && !close(x, y)) all.push([x, y, 3.6, 1.9, 0])
-  }
-  // Young street trees between Barrett and Rural Road, spaced as in the 2025 aerial.
-  for (let z = 1318; z < 1405; z += 4.1) if (z < 1359 || z > 1371) if (!close(1238.6, z)) if (Math.abs(z - 1364.7) > 3) all.push([1238.6, z, 2.5 + (z % 3) * 0.2, 0.8, 0])
-  const nearMill = (x, y) => x > 440 && x < 462 && y > 585 && y < 890 && millTrees.some((t) => Math.hypot(t[0] - x, t[1] - y) < 4)
-  for (let i = all.length - 1; i >= 0; i--) if (nearMill(all[i][0], all[i][1])) all.splice(i, 1)
-  all.push(...millTrees)
+  const all = standing
   const cells = new Map()
   all.forEach((t, i) => {
     const key = Math.floor(t[0] / 32) + Math.floor(t[1] / 32) * 100, r = rng(i * 7 + 13)

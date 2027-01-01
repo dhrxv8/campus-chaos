@@ -4,6 +4,7 @@ import { playingSurfaces } from './east-courts.js'
 // The lidar trace cannot tell a date palm from a small tree, and it reads roof edges as tall trunks.
 import { canopy as measured } from './landscape.js'
 import { wide, more } from './crowns.js'
+import { offPath } from './pathside.js'
 const row = (xs, zs, h, r) => xs.flatMap((x) => zs.map((z) => [x, z, h, r, 1, 'date']))
 const at = (list, h, r, type) => list.map(([x, z]) => [x, z, h, r, 1, type])
 export const planted = [
@@ -73,8 +74,10 @@ export const inMall = (t) => t.row && t.x > 700
 // Crowns at their real width, and the trees between them that the first survey missed.
 const surveyed = [...measured.map(([x, z, h, r, kind], i) => (wide[i] ? [x, z, h, wide[i] / 10, 0] : [x, z, h, r, kind])), ...more.map(([x, z, h, r]) => [x / 10, z / 10, h / 10, r / 10, 0])]
 export const canopy = [
-  ...surveyed.filter(([x, z]) => !open.some((b) => inside(b, x, z)) && !planted.some((p) => Math.abs(p[0] - x) < 2.3 && Math.abs(p[1] - z) < 2.3)).map(([x, z, h, r, kind]) => {
-    const g = kind < 2 && groves.find((b) => inside(b, x, z))
+  ...surveyed.filter(([x, z]) => !open.some((b) => inside(b, x, z)) && !planted.some((p) => Math.abs(p[0] - x) < 2.3 && Math.abs(p[1] - z) < 2.3)).map(([sx, sz, h, r, kind], i) => {
+    // A trunk in the middle of a walk or a road steps to its side. Shrubs stay where they were seen.
+    const [x, z] = kind === 2 ? [sx, sz] : offPath(sx, sz, i % 2)
+    const g = kind < 2 && groves.find((b) => inside(b, sx, sz))
     if (g) { kind = 0; r = Math.max(r, 1.5) }
     // A broad tree is never a pole: its height follows from its crown.
     if (kind === 0) h = Math.min(h, 3.2 + 2.2 * r)

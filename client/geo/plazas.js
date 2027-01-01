@@ -97,6 +97,8 @@ export const plazas=[
  ...sites.flatMap(({rows,floor=8})=>rows.slice().reverse().filter(r=>r[4]!=='beside'&&r[4]!=='pit').map(([a,b,c,d,k])=>slab(a,b,c,d,k==='bed'?2:k==='flat'?floor:8))),
 ]
 // The lawn area where the 2010s lidar saw trees that the 2025 photo no longer has, and the palm rows.
+// The football bowl, as a turned rectangle. Nothing grows inside it.
+export const bowlFrame={x:885.46,z:635.74,turn:-.244}
 export const cleared=[[791.7,957,813.4,1024],[785,957,820.3,1001],[798.4,1026.5,800.6,1029.4],[804.2,1027.6,807.2,1030]]
 export const palmRows=[[779.5,783.8,12.4],[820.4,824.4,12.4],[826,828,5.6]]
 // Lantern posts beside the two long walks.

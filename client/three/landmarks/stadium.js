@@ -3,10 +3,11 @@ import { group, box, cyl, rod, mesh, texture, maroon, gold } from '../geometry.j
 import { finish, lettering } from '../materials.js'
 import { rng } from '../../core/config.js'
 import { Sheet, seating, plaster, mix, blend } from './kit.js'
+import { bowlFrame } from '../../geo/plazas.js'
 // Mountain America Stadium, fitted to the 2020-21 lidar survey and the June 2025 aerial photo.
 // Everything is laid out in the field's own frame: origin on the 50 yard line, +x towards the
 // east stand, +z towards the south end, y in game units above the map datum.
-export const frame = { x: 885.46, z: 635.74, turn: -0.244 }
+export const frame = bowlFrame
 const FIELD = 3.08, RIM = 10.62
 const chair = 0x596069, chair2 = 0x4f565f, bench = 0xc3c4c0, bench2 = 0xb5b7b4
 const cast = 0xc6b9a5, castDark = 0xa89a86, tan = 0xcfb492, cream = 0xe3d6bb, bronze = 0x4a3f38, dark = 0x2c2826, rail = 0x6d6a66

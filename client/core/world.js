@@ -4,7 +4,7 @@ import {clamp,dist,rng,FLIGHT} from './config.js'
 import {inFurniture,reach} from './rooms.js'
 import {geo} from '../geo/tempe.js'
 import {nameOf} from '../geo/names.js'
-import {blocked,safePoint,inShade,path,roofAt,elevation,openWalk} from '../geo/navigation.js'
+import {blocked,safePoint,inShade,path,roofAt,elevation,openWalk,clearTrunks} from '../geo/navigation.js'
 import { scooterSweep, scooterVelocity } from './scooter.js'
 import '../geo/boulders.js'
 export {blocked,path,trees} from '../geo/navigation.js'
@@ -52,6 +52,7 @@ export function mapSite(x, y) {
   return destinations.reduce((best, a) => d(a)<d(best)?a:best)
 }
 export const sites = Object.fromEntries(places.map((s) => [s.id, s]))
+for (const s of places) clearTrunks(s.x, s.y, 0.9)
 export const buildings = places.filter((p) => p.w)
 export const closest = (p, list = places) =>
   list.reduce((a, b) => (!a || dist(p, b) < dist(p, a) ? b : a), null)
