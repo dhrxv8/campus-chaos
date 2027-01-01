@@ -1,0 +1,126 @@
+// The camera goes everywhere a player can, and is never inside anything. Also: it behaves the
+// same at any frame rate, and stops short of people and parked trucks.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { createBoom, floor, hit, roomFor, solid } from '../client/three/boom.js'
+import { glide } from '../client/three/view.js'
+import { blocked, roofAt, trees } from '../client/geo/navigation.js'
+import '../client/geo/boulders.js'
+import { geo } from '../client/geo/tempe.js'
+import { unit } from '../client/three/geometry.js'
+import { sites } from '../client/core/world.js'
+import { plans, planOf, reach } from '../client/core/rooms.js'
+import { palm, main } from '../client/geo/bridge-decks.js'
+import { deckHeight } from '../client/three/places/bridges.js'
+import { rng } from '../client/core/config.js'
+
+const r = rng(77), dt = 1 / 60
+const open = (x, y) => !blocked({ x, y })
+// Open spots of one kind, looked for near seeds all over the map.
+function find(n, seeds, wants, spread = 2) {
+  const out = []
+  for (let i = 0; out.length < n && i < n * 200; i++) {
+    const [x, y] = seeds[(r() * seeds.length) | 0], at = { x: x + (r() - 0.5) * spread, y: y + (r() - 0.5) * spread }
+    if (open(at.x, at.y) && wants(at)) out.push(at)
+  }
+  return out
+}
+const walls = geo.buildings.flatMap((b) => b[1][0])
+const dirs = [[1, 0], [0, 1], [-1, 0], [0, -1]]
+const near = (p, d) => dirs.filter(([a, b]) => !open(p.x + a * d, p.y + b * d))
+const spots = {
+  'against walls': find(160, walls, (p) => near(p, 0.4).length > 0),
+  alleys: find(80, walls, (p) => (!open(p.x - 1.2, p.y) && !open(p.x + 1.2, p.y)) || (!open(p.x, p.y - 1.2) && !open(p.x, p.y + 1.2)), 5),
+  'arcades and porches': find(60, walls, (p) => roofAt(p.x, p.y) > 2, 4),
+  doorways: find(80, Object.values(sites).map((s) => [s.x, s.y]), () => true, 1),
+  'under and on bridges': find(60, [...palm.points, ...main.points, [875.95, 942], [1165.6, 944]], () => true, 8),
+  'by trees': find(60, trees.map((t) => [t.x, t.y]), () => true, 2),
+  anywhere: find(120, walls, () => true, 60),
+}
+
+function settle(p, yaw, pitch, wanted, room, height = 0, extras = []) {
+  const boom = createBoom(), focus = { x: p.x * unit, y: height, z: p.y * unit }
+  let arm
+  for (let i = 0; i < 4; i++) arm = boom.place({ focus, eye: 1.18, shoulder: 0.347, yaw, pitch, wanted, dt, room, extras })
+  return arm
+}
+const where = (p, yaw, pitch) => p.x.toFixed(2) + ',' + p.y.toFixed(2) + ' yaw ' + yaw.toFixed(2) + ' pitch ' + pitch.toFixed(2)
+
+test('hundreds of places outdoors, every way round: the camera is never in a wall, trunk or the ground', (t) => {
+  let shots = 0, total = 0
+  const open = { n: 0, short: 0 }
+  for (const [kind, list] of Object.entries(spots)) {
+    assert.ok(list.length >= 30, kind + ' only ' + list.length)
+    for (const p of list) for (let k = 0; k < 4; k++) {
+      const yaw = (k * Math.PI) / 2 + r(), pitch = [-0.08, 0.125, 0.5, 1.1][(r() * 4) | 0]
+      const feet = deckHeight('cam' + ++shots, p.x, p.y, floor(p.x * unit, p.y * unit) / unit) * unit
+      const arm = settle(p, yaw, pitch, 4.4, null, feet)
+      // Right against a wall there may be no arm at all. The lens is then at the player's own shoulder.
+      if (arm.back > 0.05) assert.ok(!hit(arm.x, arm.y, arm.z, 0.05), kind + ': inside something at ' + where(p, yaw, pitch))
+      assert.ok(arm.y > floor(arm.x, arm.z) + 0.15, kind + ': underground at ' + where(p, yaw, pitch))
+      total += arm.back
+      // With nothing near the player the arm should be long nearly every time.
+      if (!near(p, 1.2).length) {
+        open.n++
+        if (arm.back < 2) open.short++
+      }
+    }
+  }
+  t.diagnostic(shots + ' shots, mean arm ' + (total / shots).toFixed(2) + ', ' + open.short + ' of ' + open.n + ' in the open under 2')
+  assert.ok(total / shots > 2.8, 'the camera is crowding the player: ' + total / shots)
+  assert.ok(open.n > 100 && open.short < open.n * 0.1, open.short + ' of ' + open.n + ' crowded with nothing near')
+})
+test('indoors it stays in the room, off the furniture and under the ceiling', () => {
+  const zones = Object.keys(sites).filter((id) => sites[id].w)
+  let shots = 0
+  for (const zone of [...zones, 'party:1', 'study:1']) {
+    const s = sites[zone] || (zone.startsWith('study') ? sites.hayden : sites.loft), [w, d] = reach(zone)
+    assert.ok(plans[planOf(zone)])
+    for (let i = 0; i < 20; i++) {
+      const p = { x: s.x + (r() - 0.5) * w * 2, y: s.y + (r() - 0.5) * d * 2, zone }, room = roomFor(p)
+      const yaw = r() * 6.3, arm = settle(p, yaw, 0.2 + r() * 0.8, 3.4, room)
+      if (arm.back > 0.05) assert.ok(!solid(arm.x, arm.y, arm.z, 0.05, room), zone + ' at ' + where(p, yaw, 0))
+      assert.ok(Math.abs(arm.x / unit - s.x) <= w + 1.2 && Math.abs(arm.z / unit - s.y) <= d + 1.2 && arm.y < 4.6, zone)
+      shots++
+    }
+  }
+  assert.ok(shots > 200)
+})
+test('walking past things, the arm pulls in at once and eases back out without jitter', () => {
+  let worst = 0
+  for (const start of spots['against walls'].slice(0, 25)) {
+    const boom = createBoom(), yaw = r() * 6.3
+    let x = start.x, last = null
+    for (let i = 0; i < 180; i++) {
+      if (open(x + 0.03, start.y)) x += 0.03
+      const arm = boom.place({ focus: { x: x * unit, y: floor(x * unit, start.y * unit), z: start.y * unit }, eye: 1.18, shoulder: 0.347, yaw, pitch: 0.125, wanted: 4.4, dt })
+      if (arm.back > 0.05) assert.ok(!hit(arm.x, arm.y, arm.z, 0.04), 'inside while walking at ' + where({ x, y: start.y }, yaw, 0))
+      if (last != null) worst = Math.max(worst, arm.back - last)
+      last = arm.back
+    }
+  }
+  assert.ok(worst < 0.4, 'snapped out by ' + worst + ' in one frame')
+})
+test('it stops short of a person or a truck standing where it would go', () => {
+  const p = { x: 802.2, y: 985 }, y = floor(p.x * unit, p.y * unit), free = settle(p, 0, 0.125, 4.4, null, y)
+  assert.equal(free.back, 4.4)
+  for (const o of [{ r: 0.36, h: 1.9 }, { r: 1.35, h: 1.9 }]) {
+    const at = { x: free.x, y, z: free.z, ...o }, arm = settle(p, 0, 0.125, 4.4, null, y, [at])
+    assert.ok(arm.back < 4.4 && Math.hypot(arm.x - at.x, arm.z - at.z) > o.r, 'inside, at ' + arm.back)
+  }
+})
+test('the follow and the arm do the same at 30, 60, 144 frames a second and with uneven frames', () => {
+  const uneven = rng(5), rates = [() => 1 / 30, () => 1 / 60, () => 1 / 144, () => 0.005 + uneven() * 0.05]
+  const runs = rates.map((next) => {
+    const boom = createBoom(), path = (t) => 802.2 * unit + Math.min(t, 2) * 6.5
+    let t = 0, x = path(0), arm
+    while (t < 2.4 - 1e-9) {
+      const step = Math.min(next(), 2.4 - t), goal = path(t)
+      t += step
+      x = glide(x, goal, path(t), 28, step)
+      arm = boom.place({ focus: { x, y: floor(x, 985 * unit), z: 985 * unit }, eye: 1.18, shoulder: 0.347, yaw: 0.4, pitch: 0.125, wanted: 4.4, dt: step })
+    }
+    return [x, arm.x, arm.y, arm.z]
+  })
+  for (const run of runs) run.forEach((v, i) => assert.ok(Math.abs(v - runs[1][i]) < 0.02, 'differs by ' + Math.abs(v - runs[1][i])))
+})

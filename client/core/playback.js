@@ -45,6 +45,8 @@ export class Playback {
     this.from = a
     this.to = b || a
     this.f = b ? clamp((this.head - a.time) / (b.time - a.time), 0, 1) : 0
+    // Past the newest news, people carry on the way they were going for a moment.
+    this.over = b ? 0 : clamp(this.head - a.time, 0, 0.35)
   }
   // One person or object where the playhead is. Doors, teleports and first sightings show at once.
   place(q) {
@@ -52,6 +54,7 @@ export class Playback {
     // Mounts already move the rider relative to its final position. Feeding
     // an older origin to that animation applies the offset twice.
     if (q.scooterStep || a?.scooterStep || b?.scooterStep) return q
+    if (this.over && a && a.zone === q.zone && (a.vx || a.vy)) return { ...q, x: a.x + a.vx * this.over, y: a.y + a.vy * this.over }
     if (!a || !b || a.zone !== q.zone || b.zone !== q.zone) return q
     if (dist(a, b) > 3) return { ...q, x: a.x, y: a.y }
     const at = { ...q, x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f }

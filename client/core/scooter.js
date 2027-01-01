@@ -27,21 +27,38 @@ export function scooterSweep(x, y, fromX, fromY, heading) {
 }
 
 export function scooterVelocity(p, input, dt) {
-  const speed = Math.hypot(p.vx, p.vy), fraction = clamp(speed / p.speed, 0, 1)
-  const request = clamp(Math.hypot(input.x, input.y), 0, 1)
   let heading = p.scooterHeading
+  // Negative while walking it backwards out of a corner.
+  const back = p.vx * Math.sin(heading) + p.vy * Math.cos(heading) < -0.05
+  const speed = (back ? -1 : 1) * Math.hypot(p.vx, p.vy), fraction = clamp(Math.abs(speed) / p.speed, 0, 1)
+  const request = clamp(Math.hypot(input.x, input.y), 0, 1)
   const target = Math.atan2(input.x, input.y)
+  let pinned = false
   if (!input.run && request > 0.08) {
     const turn = angleDelta(target, heading), step = (7.8 - fraction * 4.15) * dt
     const next = heading + clamp(turn, -step, step)
     if (scooterClear(p.x, p.y, next)) heading = next
+    else {
+      // A wheel against a wall would pin the bars for good, so shuffle clear and then turn.
+      pinned = true
+      for (const way of [next + Math.PI, next + Math.PI / 2, next - Math.PI / 2, heading + Math.PI]) {
+        const x = p.x + Math.sin(way) * 0.08, y = p.y + Math.cos(way) * 0.08
+        if (!scooterClear(x, y, next) || blocked({ x, y })) continue
+        Object.assign(p, { x, y })
+        heading = next
+        pinned = false
+        break
+      }
+    }
     p.scooterHeading = angleDelta(heading, 0)
   }
-  const error = Math.abs(angleDelta(target, heading))
-  const drive = input.run || request < 0.08 ? 0 : request * p.speed * clamp(1 - error / 2.1, 0, 1)
+  const off = angleDelta(target, heading), error = Math.abs(off)
+  let drive = input.run || request < 0.08 ? 0 : request * p.speed * clamp(1 - error / 2.1, 0, 1)
+  // No room to swing round: paddle it forwards or back until there is.
+  if (pinned) drive = Math.cos(off) > 0.2 ? 0.9 : -0.9
   const rate = input.run ? 12 : request < 0.08 ? 2.4 : error > 0.6 ? 6.1 : 3.9
   const speedNow = drive + (speed - drive) * Math.exp(-rate * dt)
-  return speedNow < 0.045 ? [0, 0] : [Math.sin(heading) * speedNow, Math.cos(heading) * speedNow]
+  return Math.abs(speedNow) < 0.045 ? [0, 0] : [Math.sin(heading) * speedNow, Math.cos(heading) * speedNow]
 }
 
 export function stepProgress(step, time) {

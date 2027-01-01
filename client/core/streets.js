@@ -2,7 +2,7 @@ import { barred, swapCoffee } from './surprises.js'
 import { mod } from './story.js'
 import {safePoint} from '../geo/navigation.js'
 import { SPEED, MODES, FLIGHT, seats, LAWN, clamp, dist } from './config.js'
-import { closest, move, sites, blocked, clearance } from './world.js'
+import { alight, closest, move, sites, blocked, clearance } from './world.js'
 import { leaveRoom } from './community.js'
 import { visible } from './social.js'
 import { report, canRide, vehicleLevels } from './bucket.js'
@@ -59,7 +59,7 @@ export function drop(g, p) {
   if (p.alt > 0 && blocked(p)) Object.assign(p, safePoint(p.x, p.y))
   p.alt = p.climb = 0
   if (p.rental) {
-    g.parked.push({ ...p.rental, x: p.x, y: p.y, angle: Math.atan2(p.vx, p.vy) })
+    g.parked.push({ ...p.rental, x: p.x, y: p.y, angle: p.rideHeading ?? Math.atan2(p.vx, p.vy) })
     p.rental = null
   }
   p.vehicle = p.speed = p.vx = p.vy = 0
@@ -68,7 +68,10 @@ export function interact(g, p) {
   if (p.task?.i === 4) return g.tip(p, 'Finish the race or leave it with J.')
   if (p.ride || p.vehicle) {
     if (p.alt > 0.6) return g.tip(p, clearance(p) > 0 ? 'You are on a roof. The stairs are locked, so fly down first.' : 'It is a long way down. Land first.')
+    // The jetpack comes off your back where you stand. Anything bigger is stepped out of.
+    const ride = p.vehicle !== 6 && { mode: p.vehicle, angle: p.rideHeading ?? 0 }
     drop(g, p)
+    if (ride && !(p.alt > 0) && !p.zone) alight(p, ride)
     return
   }
   if (p.zone) {
@@ -84,6 +87,7 @@ export function interact(g, p) {
     p.vehicle = ride.mode
     p.speed = SPEED[p.vehicle]
     p.gas = 1
+    p.rideHeading = ride.angle
     return g.tip(p, FLIGHT[p.vehicle] ? MODES[p.vehicle] + ' • Hold Space to go up, Shift to come down. E to get off on the ground.' : MODES[p.vehicle] + ' • E to get off. R changes the radio.')
   }
   const host = closest(

@@ -4,7 +4,7 @@ import { community, socialTick, initSocial, leaveRoom, socialState, daily } from
 import { nickname, visible, chat } from './social.js'
 import { VIEW, DAY, SPAWN, LAWN, clamp, dist } from './config.js'
 import { initNpcs, npcTick, npcsFor, talk } from './npcs.js'
-import { shove } from './shove.js'
+import { bump, shove } from './shove.js'
 import { down } from './falls.js'
 import { sites, move, closest, shaded } from './world.js'
 import { garage, interact, activity, traffic, drop, study } from './streets.js'
@@ -29,6 +29,13 @@ import { discardSummon, summon, summonState, summonTick, useSummon } from './sum
 export const idle = () => ({ x: 0, y: 0, run: false })
 // A stick position. Anything that is not a number counts as centred.
 const axis = (v) => (typeof v === 'number' && v ? clamp(v, -1, 1) : 0)
+function jump(g, p) {
+  if (p.carrying || p.ride || p.vehicle || p.seated != null || p.energy <= 3 || g.time - (p.jumpAt ?? -1) <= 0.8) return false
+  p.jumpAt = g.time
+  p.energy -= 2
+  delete p.hop
+  return true
+}
 export class Game {
   constructor(send) {
     this.players = new Map()
@@ -124,7 +131,8 @@ export class Game {
     // Flat on the floor. Steering and talking still work, the rest waits.
     if(down(p,this.time)&&['jump','sit','use','action','emote'].includes(a.t))return
     if(a.t==='shove')return shove(this,p,typeof a.look==='number'?a.look:undefined)
-    if(a.t==='jump' && !p.carrying&&!p.ride&&!p.vehicle&&p.seated==null&&p.energy>3&&this.time-(p.jumpAt??-1)>.8){p.jumpAt=this.time;p.energy-=2}
+    // A press just before landing is remembered, so the next hop is not swallowed.
+    if(a.t==='jump'&&!jump(this,p)&&this.time-(p.jumpAt??-1)>.5)p.hop=this.time+.35
     if(a.t==='sit'){
       if(p.seated!=null){p.seated=null;return}
       if(p.zone||p.ride||p.vehicle||p.task||this.time-(p.jumpAt??-1)<.75)return
@@ -177,6 +185,8 @@ export class Game {
     for (const p of this.players.values()) {
       const locked = (p.task?.i === 4 && this.runs.get(p.task.id)?.elapsed < 9) || p.task?.hp === 0 || down(p, this.time)
       move(p, locked ? idle() : socialTick(this, p), dt)
+      bump(this, p)
+      if (p.hop && (this.time > p.hop || down(p, this.time) || jump(this, p))) delete p.hop
       p.heat = clamp(
         p.heat + dt * (shaded(p) ? -4 : this.hour > 7 && this.hour < 19 ? 0.48 * heatRate(this.weather) : -1),
         0,

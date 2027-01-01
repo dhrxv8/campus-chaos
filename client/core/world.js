@@ -4,7 +4,7 @@ import {clamp,dist,rng,FLIGHT} from './config.js'
 import {inFurniture,reach} from './rooms.js'
 import {geo} from '../geo/tempe.js'
 import {nameOf} from '../geo/names.js'
-import {blocked,safePoint,inShade,path,roofAt} from '../geo/navigation.js'
+import {blocked,safePoint,inShade,path,roofAt,elevation,openWalk} from '../geo/navigation.js'
 import { scooterSweep, scooterVelocity } from './scooter.js'
 import '../geo/boulders.js'
 export {blocked,path,trees} from '../geo/navigation.js'
@@ -81,6 +81,66 @@ export const door = (z) => sites[z] || (library(z) ? sites.hayden : sites.loft)
 // Acceleration, lift-off, corner grip and braking rates in inverse seconds.
 // Indexed like SPEED. Longboards coast and cars take time to change direction.
 export const handling=[null,[4.5,3.9,8,9],[3.6,1.7,5.1,6],[3.2,2.5,7.1,8],[2.6,3.4,5.5,7.5],[1.87,2.1,3.75,6.2],[2.2,1.5,2.4,3],[1.1,.8,1.5,1.6],[2.5,2,4.2,6.6]]
+// Feet, in tiles (1.6 m) a second: a 1.4 m/s walk, a 3 m/s jog and a 6.5 m/s sprint.
+export const GAIT = { walk: 0.875, jog: 1.9, sprint: 4.1, indoors: 1.45 }
+// Pushing off, winding up into the sprint and stopping, in tiles a second each second. Then how
+// fast the direction of travel comes round, at a jog and flat out, in radians a second.
+const PUSH = 11, WIND = 3.5, BRAKE = 18, PIVOT = 13, SWING = 7
+// A light push on the stick walks, a full one (or a key) jogs, Shift or the rim of a touch stick sprints.
+export function gait(p, input) {
+  const tilt = Math.min(1, Math.hypot(input.x, input.y))
+  if (tilt < 0.01) return 0
+  if (p.zone) return tilt * GAIT.indoors
+  if (input.run && p.energy > 2 && p.hunger !== 0) return GAIT.sprint
+  return tilt <= 0.5 ? tilt * 2 * GAIT.walk : GAIT.walk + (tilt - 0.5) * 2 * (GAIT.jog - GAIT.walk)
+}
+// Quick to answer but never instant. p.pace is the speed the legs are making, which a wall
+// under your shoulder does not take away.
+function stride(p, input, dt) {
+  const want = gait(p, input), now = Math.hypot(p.vx, p.vy)
+  // A crawl has no direction worth keeping.
+  let pace = now > 0.05 ? Math.max(now, p.pace || 0) : 0, way = Math.atan2(p.vx, p.vy)
+  const to = want ? Math.atan2(input.x, input.y) : way
+  if (now <= 0.05) way = to
+  const turn = Math.atan2(Math.sin(to - way), Math.cos(to - way))
+  const rate = PIVOT + (SWING - PIVOT) * clamp((pace - GAIT.jog) / (GAIT.sprint - GAIT.jog), 0, 1)
+  // Doubling back brakes to a jog and plants a foot, instead of swinging wide in a circle.
+  const back = Math.abs(turn) > 2.6
+  if (!back) way += clamp(turn, -rate * dt, rate * dt)
+  else if (pace <= GAIT.jog) way = to
+  if (back && pace > GAIT.jog) pace = Math.max(GAIT.jog, pace - BRAKE * dt)
+  else if (want < pace) pace = Math.max(want, pace - BRAKE * dt)
+  else if (pace < GAIT.jog) pace = Math.min(want, GAIT.jog, pace + PUSH * dt)
+  else pace = Math.min(want, pace + WIND * dt)
+  p.pace = pace
+  // Dead straight stays dead straight.
+  const clean = (v) => (Math.abs(v) < 1e-9 ? 0 : v)
+  return [clean(Math.sin(way) * pace), clean(Math.cos(way) * pace)]
+}
+// Half the girth of each ride, indexed like SPEED. Flying ones are measured on the ground.
+const girth = [0, 0.22, 0.2, 0.22, 0.55, 0.6, 0.18, 0, 0.6]
+function scrape(x, y, r) {
+  return blocked({ x: x + r, y }) + blocked({ x: x - r, y }) + blocked({ x, y: y + r }) + blocked({ x, y: y - r })
+}
+// Steps off a ride onto open ground beside it, so nobody is left standing inside the thing.
+export function alight(p, heading) {
+  const wide = heading.mode >= 4 ? 0.95 : 0.6
+  for (const reach of [wide, wide + 0.35])
+    for (const a of [Math.PI / 2, -Math.PI / 2, Math.PI, 0, Math.PI / 4, -Math.PI / 4]) {
+      const x = p.x + Math.sin(heading.angle + a) * reach, y = p.y + Math.cos(heading.angle + a) * reach
+      if (blocked({ x, y }) || !openWalk(p, { x, y }, 0.08) || Math.abs(elevation(x, y) - elevation(p.x, p.y)) > 0.25) continue
+      Object.assign(p, { x, y })
+      return true
+    }
+  return false
+}
+// Faces of the butte steeper than anybody walks. Judged half a tile ahead, so kerbs and stairs pass.
+function cliff(x, y, dx, dy) {
+  const k = 0.5 / (Math.hypot(dx, dy) || 1)
+  return Math.abs(elevation(x + dx * k, y + dy * k) - elevation(x, y)) > 0.9
+}
+// Ways to turn a step that a surface refused, gentlest first.
+const slides = [0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.42, -1.42, 1.52, -1.52]
 // How high a rider must be to pass over this spot, in tiles above the ground. Nothing flies off the map.
 export function clearance(p) {
   if (!blocked(p)) return 0
@@ -108,8 +168,10 @@ export function move(p, input, dt) {
   if (p.scooterStep) return
  if(p.seated!=null){if(!input.x&&!input.y)return; p.seated=null}
   const mag = Math.max(1, Math.hypot(input.x, input.y))
+  // Students, cats and patrol keep their steady pace. Players have weight.
+  const player = !!p.input && !p.npc
   const speed = p.zone
-    ? 1.45
+    ? GAIT.indoors
     : p.vehicle
       ? p.speed
       : input.run && p.energy > 2 && p.hunger !== 0
@@ -132,30 +194,69 @@ export function move(p, input, dt) {
     vx=nx*drive+(p.vx-forward*nx)*retain
     vy=ny*drive+(p.vy-forward*ny)*retain
     if((!desired||braking)&&Math.hypot(vx,vy)<.04)vx=vy=0
-  }
+  } else if (player) [vx, vy] = stride(p, input, dt)
   p.vx = vx
   p.vy = vy
   const flying = !!FLIGHT[p.vehicle] && !p.zone
   if (flying) hover(p, input, dt)
   if (Math.abs(vx) > 0.25) p.face = Math.sign(vx)
+  // A ride left standing keeps pointing the way it was last going.
+  if (p.vehicle && Math.hypot(vx, vy) > 0.4) p.rideHeading = Math.round(Math.atan2(vx, vy) * 100) / 100
   const d = door(p.zone), room = reach(p.zone)
+  const grounded = !(flying && p.alt > 0)
+  // Put somebody who ended up inside something (a teleport, a landing) back on open ground.
+  if (player && !p.zone && grounded && blocked(p)) Object.assign(p, safePoint(p.x, p.y))
   // Whoever starts inside a table, say after a teleport, may walk out of it.
   const stuck = !!p.zone && hitsFurniture(p)
-  const steps=Math.max(1,Math.ceil(Math.max(Math.abs(vx),Math.abs(vy))*dt/.18)); for(let i=0;i<steps;i++)for (const a of ['x', 'y']) {
-    const v = a === 'x' ? 'vx' : 'vy',
-      old = p[a]
-    if (p.summonRide && Math.abs(p[v]) < 0.000001) continue
-    p[a] += p[v] * dt /steps
-    if (p.zone) p[a] = clamp(p[a], d[a] - room[a === 'x' ? 0 : 1], d[a] + room[a === 'x' ? 0 : 1])
-    const collision = p.zone ? !stuck && hitsFurniture(p)
-      : flying && p.alt > 0 ? clearance(p) > p.alt
-        : p.summonRide ? !scooterSweep(p.x, p.y, a === 'x' ? old : p.x, a === 'y' ? old : p.y, p.scooterHeading) : blocked(p)
-    if (collision) {
-      if (p.summonRide) p.scooterBlocked = true
-      p[a] = old
-      p[v] = 0
+  const r = player && p.vehicle && !p.summonRide && grounded ? girth[p.vehicle] : 0
+  // Takes the step if nothing is there. A ride may not push more of itself into a wall than it already has.
+  const step = (x, y, heading) => {
+    if (p.zone) {
+      x = clamp(x, d.x - room[0], d.x + room[0])
+      y = clamp(y, d.y - room[1], d.y + room[1])
     }
+    const old = { x: p.x, y: p.y }
+    if (player && !p.zone && grounded && cliff(old.x, old.y, x - old.x, y - old.y)) return false
+    if (p.zone) { if (!stuck && hitsFurniture({ zone: p.zone, x, y })) return false }
+    else if (!grounded) { if (clearance({ x, y }) > p.alt) return false }
+    else if (p.summonRide) { if (!scooterSweep(x, y, old.x, old.y, heading)) return false }
+    else if (blocked({ x, y }) || (r && scrape(x, y, r) > scrape(old.x, old.y, r))) return false
+    p.x = x
+    p.y = y
+    return true
   }
+  const n = Math.max(1, Math.ceil(Math.max(Math.abs(vx), Math.abs(vy)) * dt / 0.1))
+  for (let i = 0; i < n && (p.vx || p.vy); i++) {
+    const h = dt / n
+    if (step(p.x + p.vx * h, p.y + p.vy * h, p.scooterHeading)) continue
+    if (p.summonRide) p.scooterBlocked = true
+    // Slide along whatever is in the way, and round its corners. Indoor furniture is all square.
+    const slid = player && !p.zone && slides.some((a) => {
+      // Turned steps lose speed with the angle, but never crawl.
+      const c = Math.cos(a), s = Math.sin(a), k = Math.max(c, 0.25), u = (p.vx * c + p.vy * s) * k, v = (p.vy * c - p.vx * s) * k
+      // A scooter turns its nose along the wall, unless it is rolling backwards.
+      const forward = p.summonRide && u * Math.sin(p.scooterHeading) + v * Math.cos(p.scooterHeading) >= 0
+      const heading = p.summonRide ? (forward ? Math.atan2(u, v) : p.scooterHeading) : undefined
+      if (!step(p.x + u * h, p.y + v * h, heading)) return false
+      p.vx = u
+      p.vy = v
+      if (p.summonRide) p.scooterHeading = heading
+      return true
+    })
+    if (slid) continue
+    // Dead on a post or the last few centimetres of a corner: step round it.
+    if (player && !p.zone && !p.summonRide) {
+      const len = Math.hypot(p.vx, p.vy), dx = p.vx / len, dy = p.vy / len
+      const side = [1, -1].find((k) => {
+        const x = p.x - k * dy * 0.12, y = p.y + k * dx * 0.12
+        return !blocked({ x, y }) && [0, 0.7, -0.7].some((a) => !blocked({ x: x + (dx * Math.cos(a) + dy * Math.sin(a)) * 0.12, y: y + (dy * Math.cos(a) - dx * Math.sin(a)) * 0.12 }))
+      })
+      if (side && step(p.x - side * dy * len * h, p.y + side * dx * len * h)) continue
+    }
+    if (!step(p.x + p.vx * h, p.y, p.scooterHeading)) p.vx = 0
+    if (!step(p.x, p.y + p.vy * h, p.scooterHeading)) p.vy = 0
+  }
+  if (!p.vx && !p.vy) delete p.pace
 }
 export const shaded=p=>p.zone||inShade(p)
 export const students = [

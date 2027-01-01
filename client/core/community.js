@@ -190,7 +190,7 @@ export function community(g, p, a) {
 export function socialTick(g, p) {
   if (p.poseEnd <= g.time) p.emote = 0
   // The long ones need the whole body, so running or riding ends them.
-  if (p.emote > 7 && (p.vehicle || p.ride || p.seated != null || Math.hypot(p.vx, p.vy) > 1.6)) p.emote = 0
+  if (p.emote > 7 && (p.vehicle || p.ride || p.seated != null || (p.input.run && (p.input.x || p.input.y)) || Math.hypot(p.vx, p.vy) > 1.6)) p.emote = 0
   const leader = g.players.get(p.following)
   if (
     !leader?.guide ||
