@@ -15,7 +15,7 @@ No recordings and no outside material. The code is the asset, so it carries the 
 | Mini game sounds | `client/arcade-audio.js` |
 
 ## Recordings: source not recorded yet
-These were already in the repository. Nothing in it says who or what made them, or under which licence, so check this before a public release. The files are MP3 audio stored as text.
+These were already in the repository. All five arrived in one commit, e669a3e (2026-12-29), and nothing in that commit or anywhere else in the project says who or what made them, or under which licence. Whoever added them needs to answer this before a public release: a person's voice needs their permission, and a generated voice needs the generator's terms to allow it. The files are MP3 (mono, 24 kHz) stored as text.
 
 | What | File | Source and licence |
 |---|---|---|
