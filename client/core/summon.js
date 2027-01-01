@@ -111,7 +111,8 @@ export function useSummon(g, p) {
       return true
     }
     const floor = elevation(p.x, p.y)
-    const to = [1, -1, 2].map((side) => shift(p, angle + side * Math.PI / 2, .63))
+    // Either side, then behind or ahead, then a longer stride if the kerbside is crowded.
+    const to = [.63, .95].flatMap((reach) => [1, -1, 2, 0].map((side) => shift(p, angle + side * Math.PI / 2, reach)))
       .find((q) => !blocked(q) && openWalk(p, q, 0.085) && !occupied(g, q, p, 0.45) &&
         Math.abs(elevation(q.x, q.y) - floor) <= 0.2 && !crossesBridgeDeck(p, q))
     if (!to) {

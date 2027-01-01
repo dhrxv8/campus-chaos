@@ -4,7 +4,7 @@ import {clamp,dist,rng,FLIGHT} from './config.js'
 import {inFurniture,reach} from './rooms.js'
 import {geo} from '../geo/tempe.js'
 import {nameOf} from '../geo/names.js'
-import {blocked,safePoint,inShade,path,roofAt,elevation} from '../geo/navigation.js'
+import {blocked,safePoint,inShade,path,roofAt,elevation,openWalk} from '../geo/navigation.js'
 import { scooterSweep, scooterVelocity } from './scooter.js'
 import '../geo/boulders.js'
 export {blocked,path,trees} from '../geo/navigation.js'
@@ -122,6 +122,18 @@ const girth = [0, 0.22, 0.2, 0.22, 0.55, 0.6, 0.18, 0, 0.6]
 function scrape(x, y, r) {
   return blocked({ x: x + r, y }) + blocked({ x: x - r, y }) + blocked({ x, y: y + r }) + blocked({ x, y: y - r })
 }
+// Steps off a ride onto open ground beside it, so nobody is left standing inside the thing.
+export function alight(p, heading) {
+  const wide = heading.mode >= 4 ? 0.95 : 0.6
+  for (const reach of [wide, wide + 0.35])
+    for (const a of [Math.PI / 2, -Math.PI / 2, Math.PI, 0, Math.PI / 4, -Math.PI / 4]) {
+      const x = p.x + Math.sin(heading.angle + a) * reach, y = p.y + Math.cos(heading.angle + a) * reach
+      if (blocked({ x, y }) || !openWalk(p, { x, y }, 0.08) || Math.abs(elevation(x, y) - elevation(p.x, p.y)) > 0.25) continue
+      Object.assign(p, { x, y })
+      return true
+    }
+  return false
+}
 // Faces of the butte steeper than anybody walks. Judged half a tile ahead, so kerbs and stairs pass.
 function cliff(x, y, dx, dy) {
   const k = 0.5 / (Math.hypot(dx, dy) || 1)
@@ -188,6 +200,8 @@ export function move(p, input, dt) {
   const flying = !!FLIGHT[p.vehicle] && !p.zone
   if (flying) hover(p, input, dt)
   if (Math.abs(vx) > 0.25) p.face = Math.sign(vx)
+  // A ride left standing keeps pointing the way it was last going.
+  if (p.vehicle && Math.hypot(vx, vy) > 0.4) p.rideHeading = Math.round(Math.atan2(vx, vy) * 100) / 100
   const d = door(p.zone), room = reach(p.zone)
   const grounded = !(flying && p.alt > 0)
   // Put somebody who ended up inside something (a teleport, a landing) back on open ground.

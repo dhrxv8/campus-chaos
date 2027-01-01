@@ -78,6 +78,16 @@ function payback(g, p, n) {
     },
   }, [n])
 }
+// Ride into somebody at any speed and they go over, and you lose most of yours.
+export function bump(g, p) {
+  const speed = Math.hypot(p.vx, p.vy)
+  if (!p.vehicle || p.ride || p.alt > 0.5 || speed < 2.2) return
+  const n = around(g, p, 0.6).find((n) => !down(n, g.time) && byId[n.who]?.role !== 'cat' && (n.x - p.x) * p.vx + (n.y - p.y) * p.vy > 0)
+  if (!n) return
+  topple(g, n, heading(p, n))
+  p.vx *= 0.35
+  p.vy *= 0.35
+}
 // A moment later somebody nearby has an opinion.
 export function gossip(g, p, m) {
   const w = m.witness

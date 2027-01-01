@@ -4,7 +4,7 @@ import { community, socialTick, initSocial, leaveRoom, socialState, daily } from
 import { nickname, visible, chat } from './social.js'
 import { VIEW, DAY, SPAWN, LAWN, clamp, dist } from './config.js'
 import { initNpcs, npcTick, npcsFor, talk } from './npcs.js'
-import { shove } from './shove.js'
+import { bump, shove } from './shove.js'
 import { down } from './falls.js'
 import { sites, move, closest, shaded } from './world.js'
 import { garage, interact, activity, traffic, drop, study } from './streets.js'
@@ -183,6 +183,7 @@ export class Game {
     for (const p of this.players.values()) {
       const locked = (p.task?.i === 4 && this.runs.get(p.task.id)?.elapsed < 9) || p.task?.hp === 0 || down(p, this.time)
       move(p, locked ? idle() : socialTick(this, p), dt)
+      bump(this, p)
       if (p.hop && (this.time > p.hop || down(p, this.time) || jump(this, p))) delete p.hop
       p.heat = clamp(
         p.heat + dt * (shaded(p) ? -4 : this.hour > 7 && this.hour < 19 ? 0.48 * heatRate(this.weather) : -1),
