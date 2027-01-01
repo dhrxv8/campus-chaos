@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { fine } from './detail.js'
 export const unit = 1.6
 const palette = new Map(),
   boxGeo = new T.BoxGeometry(1, 1, 1),
@@ -173,7 +174,7 @@ export function sign(o, text, x, y, z, w, h, bg = '#65142b', fg = '#ffdea0') {
       c.fillText(text, W / 2, 87, 480)
       c.fillRect(14, 8, W - 28, 4)
       c.fillRect(14, H - 12, W - 28, 4)
-    })
+    }, fine())
     map.userData.final = true
     signs.set(key, new T.MeshBasicMaterial({ map, side: T.DoubleSide }))
   }

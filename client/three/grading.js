@@ -8,16 +8,16 @@ import { wet } from './weather.js'
 export const presets = {
   low: {
     pixels: 1280 * 720, shadows: [896, 512], shadowFar: 43, farShadowFrames: 12,
-    far: 198, haze: 0.009, ao: 0, bloom: 0, terrain: [768, 256], rain: 0.42,
+    far: 198, tiny: 3.5, haze: 0.009, ao: 0, bloom: 0, terrain: [768, 256], rain: 0.42,
   },
   medium: {
     pixels: 1920 * 1080, shadows: [1152, 768], shadowFar: 58, farShadowFrames: 8,
-    far: 460, haze: 0.0044, ao: 0.85, bloom: 0.05, terrain: [1536, 512], rain: 0.7,
+    far: 460, tiny: 2.5, haze: 0.0044, ao: 0.85, bloom: 0.05, terrain: [1536, 512], rain: 0.7,
     samples: 2, shadeScale: 3, taps: 6, contact: 0, blooms: 3, shafts: 0, sharpen: 0.13,
   },
   high: {
     pixels: 1920 * 1080, shadows: [1536, 1280], shadowFar: 68, farShadowFrames: 5,
-    far: 920, haze: 0.0026, ao: 1, bloom: 0.06, terrain: [2048, 1024], rain: 1,
+    far: 920, tiny: 1.5, haze: 0.0026, ao: 1, bloom: 0.06, terrain: [2048, 1024], rain: 1,
     samples: 4, shadeScale: 2, taps: 8, contact: 6, blooms: 4, shafts: 0.5, sharpen: 0.16,
   },
 }
@@ -33,24 +33,61 @@ export function chosen() {
   } catch {}
   return 'auto'
 }
-// Start desktop play on High and touch devices on Medium in Automatic mode.
-export const preference = (mode = chosen()) => mode === 'auto'
-  ? (globalThis.matchMedia?.('(pointer: coarse) and (hover: none)').matches ? 'medium' : 'high') : mode
-// Watches frame times, and answers with the next lower setting after eight slow seconds.
-export function pace(limit = 1 / 48) {
-  let time = 0, frames = 0, last
-  return (t, quality) => {
+// Automatic's steps from best to lowest: a setting and a share of its pixels. The last one is the
+// floor; nothing below it still looks right.
+export const ladder = [['high', 1], ['high', 0.72], ['medium', 1], ['medium', 0.72], ['low', 1], ['low', 0.8]]
+function remembered() {
+  try { const i = JSON.parse(localStorage.getItem('cc:auto')); return ladder[i] ? i : null } catch { return null }
+}
+// Start desktop play on High and touch devices on Medium in Automatic mode, or where it settled last time.
+export const preference = (mode = chosen()) => {
+  if (mode !== 'auto') return mode
+  const last = remembered()
+  if (last !== null) return ladder[last][0]
+  return globalThis.matchMedia?.('(pointer: coarse) and (hover: none)').matches ? 'medium' : 'high'
+}
+// Watches frame times in Automatic mode and answers with a new step when one is due, else nothing.
+// Eight seconds under 48 frames a second go one step down (four, if under 30). Half a minute of a
+// steady 60 tries one step up; a step that then fails is left alone twice as long each time.
+export function pace(quality, from = remembered()) {
+  let rung = from !== null && ladder[from]?.[0] === quality ? from : ladder.findIndex(([q]) => q === quality)
+  let time = 0, frames = 0, late = 0, slow = 0, fast = 0, clock = 0, last, tried = null
+  const barred = ladder.map(() => ({ until: 0, wait: 120 }))
+  const move = (to) => {
+    rung = to; slow = fast = 0; clock = 0
+    try { localStorage.setItem('cc:auto', to) } catch {}
+    return { quality: ladder[to][0], scale: ladder[to][1] }
+  }
+  let now = 0
+  const step = (t) => {
     const gap = t - last
     last = t
-    // A hidden tab or a loading pause says nothing about speed.
+    // A hidden tab or a loading pause says nothing about speed, and nor do the first few seconds.
     if (!(gap > 0 && gap < 0.25)) return
-    time += gap
-    frames++
-    if (time < 8) return
-    const slow = time / frames > limit
-    time = frames = 0
-    if (slow) return { high: 'medium', medium: 'low' }[quality]
+    now += gap
+    if ((clock += gap) < 5) return
+    time += gap; frames++
+    if (gap > 1 / 45) late++
+    if (time < 4) return
+    const mean = time / frames, jerky = late / frames
+    time = frames = late = 0
+    if (mean > 1 / 48) {
+      fast = 0
+      if ((++slow >= 2 || mean > 1 / 30) && rung < ladder.length - 1) {
+        // A step up that did not hold is not tried again for a while.
+        if (tried === rung) { barred[rung].until = now + barred[rung].wait; barred[rung].wait *= 2 }
+        tried = null
+        return move(rung + 1)
+      }
+    } else {
+      slow = 0
+      if (mean < 1 / 57 && jerky < 0.03) fast++
+      else fast = 0
+      if (fast >= 8 && rung > 0 && now >= barred[rung - 1].until) { tried = rung - 1; return move(rung - 1) }
+    }
   }
+  step.scale = () => ladder[rung][1]
+  return step
 }
 
 
