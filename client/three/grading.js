@@ -557,11 +557,11 @@ export function grading(renderer, scene, camera, sun, initial = preference()) {
       const a = air.airAway.value,
         h = air.airHigh.value,
         b = 0.16
-      ambient.intensity = hdr ? 1 : 1.35
+      ambient.intensity = (hdr ? 1 : 1.35) * (1 + 0.45 * day)
       // Evenings and nights stay readable: soft rose light at sunset, blue after dark.
       const g = sky.glow, n = sky.night * (1 - g)
       ambient.color.setRGB(h.x * 0.7 + a.x * b + g * 0.3 + n * 0.09, h.y * 0.6 + a.y * b + g * 0.4 + n * 0.15, h.z * 0.46 + a.z * b + g * 0.44 + n * 0.24)
-      ambient.groundColor.setRGB(0.17, 0.125, 0.09).multiplyScalar(0.12 + day + g * 0.9)
+      ambient.groundColor.setRGB(0.4, 0.29, 0.19).multiplyScalar(0.12 + day + g * 0.9)
     }
     if (fill) {
       // Portrait light on the select screen, a trace of bounce elsewhere.

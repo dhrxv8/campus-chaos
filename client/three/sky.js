@@ -135,7 +135,7 @@ export function solve(direction, day, state = {}) {
   const lit = Math.max(0, up) * force
   put(
     inner.bounce.value,
-    [0.36, 0.27, 0.2].map((a, i) => a * ((lit * key[i]) / Math.PI + high[i] * 0.9 + back[i] * 0.25)),
+    [0.5, 0.39, 0.29].map((a, i) => a * ((lit * key[i]) / Math.PI + high[i] * 0.9 + back[i] * 0.25)),
   )
   // Shadow caster: the sun while it matters, then the moon.
   const lunar = up < -0.045
