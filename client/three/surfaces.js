@@ -198,6 +198,15 @@ export function paving(canvas) {
 #endif
      float mow=.94+.16*(wide.g-.4)+grain*.22;
      vec3 turf=mix(vec3(.116,.186,.05),vec3(.172,.232,.066),smoothstep(.3,.62,wide.g))*mow*mix(vec3(1.),blades*vec3(2.5,1.9,2.6)+.32,.42);
+#ifdef USE_FOG
+     // Nothing outdoors is one even tone: broad patches, thirsty grass, and the mower's stripes on lawns.
+     vec2 spot=(cameraPosition+vAir).xz;
+     float broad=wetNoise(spot*.09)*.65+wetNoise(spot*.31)*.35-.5;
+     float stripe=clamp(sin(spot.x*1.96)*4.,-1.,1.)*(1.-smoothstep(1.,2.6,fwidth(spot.x)*1.96));
+     turf=mix(turf,turf*vec3(1.4,1.16,.75),smoothstep(.0,.3,wetNoise(spot*.17+7.)-.5)*.9);
+     turf*=1.+broad*.5+stripe*.09;
+     base*=1.+broad*.13;
+#endif
      diffuseColor.rgb=mix(base,turf,lawn);
    `,
       )
