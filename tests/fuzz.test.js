@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Hub } from '../server/hub.js'
-import { types } from '../server/validate.js'
+import { types, valid } from '../server/validate.js'
 import { rng } from '../client/core/config.js'
 import { socket } from './socket.js'
 
@@ -95,4 +95,22 @@ test('a handler or a campus that breaks only costs its own sender or campus', ()
   })
   // Said once per place, not once per failure.
   assert.equal(errors.filter((e) => e.startsWith('Fault in campus tick')).length, 1)
+})
+test('what the game itself sends gets through the door', () => {
+  // The shapes each screen builds, including the spare and empty fields JSON leaves in them.
+  const sent = [
+    { t: 'join', name: 'A', look: 2, room: '', guest: '0f8b7c2e-1111-2222-3333-444455556666', party: null, private: false, match: null, start: 'lawn' },
+    { t: 'input', x: 0.7, y: -0.7, run: false, up: 2, seq: 9 },
+    { t: 'chat', text: 'hi', global: true }, { t: 'shove', look: 1.2 }, { t: 'summon' }, { t: 'answer', value: true }, { t: 'study', value: 12 },
+    { t: 'emote', i: 7 }, { t: 'friend', id: 'ab12cd34', phone: true }, { t: 'crew', id: 'stall' }, { t: 'campus', room: 'ABC123' },
+    { t: 'dress', id: 'hat-2', site: 'hat-2', key: 'hat', i: 2 }, { t: 'vote', id: 'palm', site: 'palm', i: null },
+    { t: 'phone', op: 'host', title: 'Study break', site: 'home', wait: 5 }, { t: 'phone', op: 'vote', id: '3', v: -1 },
+    { t: 'phone', op: 'yapReport', id: '3', reply: '4', i: null }, { t: 'phone', op: 'call', to: 'patrol', why: 'noise' }, { t: 'phone', op: 'snap', selfie: false },
+    { t: 'match', op: 'option', key: 'level', i: 1 }, { t: 'match', op: 'act', type: 'shoot', id: 10000, angle: 1, power: 0.5, side: 0, follow: 0, pocket: -1 },
+    { t: 'match', op: 'act', type: 'pose', beat: 3, pose: 1, offset: -0.02 }, { t: 'match', op: 'act', type: 'throw', x: 0.1, p: 0.8, at: 12.5 },
+    { t: 'voice', on: true }, { t: 'talk', on: false }, { t: 'signal', to: 'ab12cd34', tag: '0f8b7c2e-1111-2222-3333-444455556666', reset: true },
+    { t: 'signal', to: 'ab12cd34', tag: 'x', ice: { candidate: 'candidate:1 1 udp 1 192.0.2.1 9 typ host', sdpMid: '0', sdpMLineIndex: 0, usernameFragment: null } },
+    { t: 'signal', to: 'ab12cd34', tag: 'x', sdp: { type: 'offer', sdp: 'v=0\r\n'.repeat(900) } },
+  ]
+  for (const m of sent) assert.ok(valid(JSON.parse(JSON.stringify(m))), JSON.stringify(m).slice(0, 80))
 })

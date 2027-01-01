@@ -7,13 +7,14 @@ const flag = (v) => typeof v === 'boolean'
 const key = (v) => num(v) || str(200)(v)
 const shape = (spec) => (v) =>
   typeof v === 'object' && !Array.isArray(v) && Object.entries(v).every(([k, x]) => x == null || (Object.hasOwn(spec, k) && spec[k](x)))
+const plain = (v) => flag(v) || num(v) || str(200)(v)
 const none = {}
 const target = { id: key }
 // Buttons in the social panels send all of these together, used or not.
 const social = { id: key, site: str(200), key: str(64), i: num, text: str(2000), phone: flag }
 export const types = {
   join: { name: str(200), look: num, room: str(64), guest: str(100), party: str(64), private: flag, match: str(64), start: str(16), ticket: str(64) },
-  input: { x: num, y: num, up: num, run: flag, seq: num },
+  input: { x: num, y: num, up: num, run: plain, seq: num },
   campus: { room: str(64), private: flag, crew: flag },
   voice: { on: flag },
   talk: { on: flag },
@@ -41,7 +42,6 @@ export const types = {
 }
 // Fields a handler cannot do without.
 const needs = { input: ['x', 'y'] }
-const plain = (v) => flag(v) || num(v) || str(200)(v)
 export function valid(m) {
   if (typeof m !== 'object' || !m || typeof m.t !== 'string' || !Object.hasOwn(types, m.t)) return false
   const spec = types[m.t]
