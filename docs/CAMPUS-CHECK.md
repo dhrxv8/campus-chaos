@@ -2,9 +2,10 @@
 
 This checklist covers the named buildings on the map. Matching means the main visible features agree with the references.
 Surveyed means a custom model is present and the plan or survey has been reviewed. Individual faces may be unconfirmed.
+Shape only means the outline and height come from public map and survey data and no photo has been compared.
 The [ASU register](ASU-FACILITIES.md) also covers unnamed footprints and the [model list](BUILDINGS.md) includes sources.
 Photos served as visual references only. The survey includes the public-domain USDA aerial
-photo of June 2025 and USGS lidar from 2020–21. Of 360 buildings, 133 match, 120 are surveyed, 29 need work and 78 still need a first check.
+photo of June 2025 and USGS lidar from 2020–21. Of 360 buildings, 133 match, 120 are surveyed, 29 need work and 78 have only their shape checked.
 
 ## 1 Rural Road and Greek Village
 
@@ -13,25 +14,25 @@ photo of June 2025 and USGS lidar from 2020–21. Of 360 buildings, 133 match, 1
 | Biodesign Institute Building A | matching | Oct 2025 |  |
 | Biodesign Institute Building B | matching | Oct 2025 |  |
 | Biodesign Institute Building C | matching | undated, blurry | Window pattern of the back sides |
-| Canvas | needs work | undated, blurry | South-west corner compared; height not confirmed |
-| Choice Auto Repair | to check |  |  |
+| Canvas | needs work | undated, blurry | South-west corner compared. Drawn height agrees with the 2020–21 survey; OpenStreetMap records 7 floors (checked 1 Jan 2027) |
+| Choice Auto Repair | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
 | Combined Heat & Power Facility | matching | Oct 2025 | East side not seen |
-| Devereux Golf Office | to check |  |  |
-| Dutch Bros. Coffee | to check |  |  |
-| Elias-Rodriguez House | to check |  |  |
-| Fil-Am Dental Inc | to check |  |  |
+| Devereux Golf Office | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
+| Dutch Bros. Coffee | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
+| Elias-Rodriguez House | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
+| Fil-Am Dental Inc | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
 | Greek Leadership Village - BLDG C | matching | Nov 2025 | Chapter names are fictional on purpose |
 | Greek Leadership Village A | matching | Nov 2025 | Chapter names are fictional on purpose |
 | Greek Leadership Village B | matching | Nov 2025 | Chapter names are fictional on purpose |
 | Greek Leadership Village Community Center | matching | Nov 2025 | Chapter names are fictional on purpose |
 | Greek Leadership Village D | matching | Nov 2025 | Chapter names are fictional on purpose |
 | Interdisciplinary Science and Technology Building (ISTB) 4 | matching | Apr 2013 |  |
-| Nine20 Tempe | needs work | undated, blurry | Terrace Road side compared; other sides follow it |
+| Nine20 Tempe | needs work | undated, blurry | Terrace Road side compared; other sides follow it. Drawn height agrees with the 2020–21 survey (checked 1 Jan 2027) |
 | Rural Road Parking Structure | matching | Oct 2025 |  |
 | Skyspace Ramada | matching | ASU design dimensions | Opening, frame and suspended plate checked. Internal lighting not confirmed |
 | The Wedge | surveyed | See model references | The Wedge model. Individual faces not confirmed |
 | Tyler Street Parking Structure | matching | Oct 2025 | West side |
-| Vertex Apartments | needs work | undated, at dusk | Colours read from one dusk photo |
+| Vertex Apartments | needs work | undated, at dusk | Colours read from one dusk photo. Drawn height agrees with the 2020–21 survey (checked 1 Jan 2027) |
 | Verve Tempe | matching | undated, during construction | Terrace Road sides; 15 storeys from published plans, street level was unfinished |
 
 ## 2 Barrett, Hassayampa and Adelphi
@@ -43,50 +44,50 @@ photo of June 2025 and USGS lidar from 2020–21. Of 360 buildings, 133 match, 1
 | Acourtia Hall | matching | Nov 2025 on Apache, Apr 2013 inside | Courtyards seen only from the air |
 | Agave Hall | matching | Nov 2025 on Apache, Apr 2013 inside | Garden sides |
 | Agricultural Chemical Storage | surveyed | Map and survey | Agricultural Chemical Storage model. Individual faces not confirmed |
-| Array | to check |  |  |
+| Array | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
 | Arroyo Hall | matching | Nov 2025 on Apache, Apr 2013 inside | Courtyards seen only from the air |
-| Ascent on Spence | to check |  |  |
-| CVS Pharmacy | to check |  |  |
+| Ascent on Spence | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
+| CVS Pharmacy | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Survey reads about 2 m higher than drawn; OpenStreetMap records 1 floor. Walls, colours, roof finish and door not compared: no photo yet |
 | Central Plant South | matching | Nov 2025 | Only the north side seen |
 | Cereus Hall | matching | undated, blurry | No sharp photo |
 | Chuparosa Hall | matching | Nov 2025 on Apache, Apr 2013 inside | Courtyards seen only from the air |
-| Cortez Palms Apartments | to check |  |  |
-| Cottonwood Hall | needs work | Apr 2013 | Same walls as its neighbours, own window pattern not checked |
-| Filibertos | to check |  |  |
+| Cortez Palms Apartments | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
+| Cottonwood Hall | needs work | Apr 2013 | Same walls as its neighbours, own window pattern not checked. Drawn height agrees with the 2020–21 survey (checked 1 Jan 2027) |
+| Filibertos | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
 | Grounds Maintenance Facility | matching | Nov 2025 | Behind a wall, only the roof and wall tops seen |
-| Hawaiian Bros Island Grill | to check |  |  |
+| Hawaiian Bros Island Grill | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
 | Honors Hall | matching | Nov 2025 on Apache, Apr 2013 inside | Courtyards seen only from the air |
-| Jerry's Liquors | to check |  |  |
+| Jerry's Liquors | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
 | Jojoba Hall | matching | Nov 2025 on Apache, Apr 2013 inside | Courtyards seen only from the air |
 | Juniper Hall | matching | undated, blurry | No sharp photo |
-| Kenneth Place Townhomes | to check |  |  |
+| Kenneth Place Townhomes | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
 | Material Services | matching | Nov 2025 | Seen from across its car park |
 | McDonald's | matching | undated, may be old | Rural Road side |
 | Mesquite Outdoor Room | surveyed | ASU News 2020, Jun 2025 aerial | Roof panels and heights checked. Desk, chair and fan positions inferred |
 | Mohave Hall | matching | Nov 2025 on Apache, Apr 2013 inside | Courtyards seen only from the air |
 | Moxy Phoenix Tempe | matching | undated, blurry | Rural Road side only |
 | Nexa Apartments | matching | undated, blurry | Apache Boulevard side |
-| Pete's Fish and Chips | to check |  |  |
-| Potbelly | to check |  |  |
-| Rosewood Hall | needs work | Apr 2013 | Same walls as its neighbours, own window pattern not checked |
-| Safeway | to check |  |  |
-| Sage Hall | needs work | Apr 2013 | Same walls as its neighbours, own window pattern not checked |
-| Someburros | to check |  |  |
+| Pete's Fish and Chips | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
+| Potbelly | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
+| Rosewood Hall | needs work | Apr 2013 | Same walls as its neighbours, own window pattern not checked. Drawn height agrees with the 2020–21 survey; OpenStreetMap records 6 floors (checked 1 Jan 2027) |
+| Safeway | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
+| Sage Hall | needs work | Apr 2013 | Same walls as its neighbours, own window pattern not checked. Drawn height agrees with the 2020–21 survey (checked 1 Jan 2027) |
+| Someburros | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
 | Sonora Annex | matching | Jun 2024, aerial Jun 2025 | Garden wall on the west side, window positions |
 | Sonora Center | matching | Jun 2024, aerial Jun 2025 | Garden wall on the west side, window positions |
-| Spence Garden Community Penthouse | to check |  |  |
-| Spence Garden Community | to check |  |  |
-| Staples | to check |  |  |
-| Starbucks | to check |  |  |
-| Taco Bell | to check |  |  |
-| Thai Basil | to check |  |  |
-| ThaiTini | to check |  |  |
-| The Carmin | needs work | undated, blurry | No sharp photo of any side |
+| Spence Garden Community Penthouse | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
+| Spence Garden Community | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
+| Staples | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
+| Starbucks | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
+| Taco Bell | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
+| Thai Basil | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
+| ThaiTini | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
+| The Carmin | needs work | undated, blurry | No sharp photo of any side. Drawn height agrees with the 2020–21 survey (checked 1 Jan 2027) |
 | The District on Apache | matching | Nov 2025 | Only the Apache side seen |
-| The Marshall | needs work | undated, under construction | Finished front not seen in any photo yet |
-| University Gardens | to check |  |  |
+| The Marshall | needs work | undated, under construction | Finished front not seen in any photo yet. Built after the survey, height not confirmed (checked 1 Jan 2027) |
+| University Gardens | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
 | University Services | matching | Feb 2019 | Only the north side seen |
-| University Valley Apartments | to check |  |  |
+| University Valley Apartments | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey; OpenStreetMap records 4 floors. Walls, colours, roof finish and door not compared: no photo yet |
 | Vista del Sol B | surveyed | ASU Housing and 3DEP | Roof levels checked. Window rows follow the adjoining walls. Exact placement and entrance details not confirmed |
 | Vista del Sol C | surveyed | ASU Housing and 3DEP | Roof levels checked. Window rows follow the adjoining walls. Exact placement and entrance details not confirmed |
 | Vista del Sol Community Center | surveyed | Jun 2025 aerial and 3DEP | Wide roof at 12.49 m above datum. Courtyard openings inferred |
@@ -100,8 +101,8 @@ photo of June 2025 and USGS lidar from 2020–21. Of 360 buildings, 133 match, 1
 | Vista del Sol K | matching | undated, blurry | Courtyard sides |
 | Vista del Sol Pavilion | surveyed | See model references | Vista del Sol pool pavilion and cabana model. Individual faces not confirmed |
 | Vista del Sol Trash Compaction | surveyed | Map and survey | Vista del Sol Trash Compaction model. Individual faces not confirmed |
-| Voodoo Doughnut | to check |  |  |
-| Willow Hall | needs work | Apr 2013 | Same walls as its neighbours, own window pattern not checked |
+| Voodoo Doughnut | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
+| Willow Hall | needs work | Apr 2013 | Same walls as its neighbours, own window pattern not checked. Drawn height agrees with the 2020–21 survey; OpenStreetMap records 4 floors (checked 1 Jan 2027) |
 | Zero Waste Office | surveyed | See model references | Zero Waste Office model. Individual faces not confirmed |
 
 ## 3 Fitness complex, Armstrong and Orange Street east
@@ -113,14 +114,14 @@ photo of June 2025 and USGS lidar from 2020–21. Of 360 buildings, 133 match, 1
 | Engineering Annex | surveyed | Jun 2025 aerial and 3DEP | Roof checked. Street-level doors and windows not confirmed |
 | Engineering Center A-Wing | matching | Apr 2025 | North court |
 | Engineering Center B-Wing | matching | Mar 2017 | East end not seen from the street |
-| Engineering Center C-Wing | needs work | Mar 2017 | Only the edge of the covered walk seen |
+| Engineering Center C-Wing | needs work | Mar 2017 | Only the edge of the covered walk seen. Drawn height agrees with the 2020–21 survey (checked 1 Jan 2027) |
 | Engineering Center D-Wing | matching | Mar 2017 | East end not seen from the street |
-| Engineering Center E-Wing | needs work | Mar 2017 | Only the edge of the covered walk seen |
+| Engineering Center E-Wing | needs work | Mar 2017 | Only the edge of the covered walk seen. Drawn height agrees with the 2020–21 survey (checked 1 Jan 2027) |
 | Engineering Center F-Wing | surveyed | ASU tour and 3DEP | Raised centre above the 6.1 m roof. Eastern wall and roof transitions not confirmed |
 | Engineering Center G-Wing | matching | Mar 2017 | North side |
 | Engineering Research Center | matching | Apr 2025 | East side |
 | Institute of Religion - The Church of Jesus Christ of Latter-day Saints | matching | Apr 2013 | No newer sharp photo |
-| Interdisciplinary Science and Technology Building (ISTB) 1 | needs work | Apr 2025 | South and south-east sides match; the lane side was not seen |
+| Interdisciplinary Science and Technology Building (ISTB) 1 | needs work | Apr 2025 | South and south-east sides match; the lane side was not seen. Drawn height agrees with the 2020–21 survey (checked 1 Jan 2027) |
 | Noble Science and Engineering Library | matching | Apr 2025 |  |
 | Physical Education East | matching | undated, blurry | Bulldog Hall: north porch, south and east sides compared, west side behind trees |
 | Psychology Building | matching | undated, blurry | Stair towers |
@@ -131,7 +132,7 @@ photo of June 2025 and USGS lidar from 2020–21. Of 360 buildings, 133 match, 1
 | Sun Devil Fitness Complex | matching | Apr 2013, aerial Jun 2025 | West and south fronts |
 | The Crêpe Club | surveyed | See model references | Tyler Mall Cantina model. Individual faces not confirmed |
 | Thermal Energy Storage | surveyed | Map and survey | Thermal Energy Storage model. Individual faces not confirmed |
-| University Lutheran Church | to check |  |  |
+| University Lutheran Church | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
 | Villas @ Vista Del Sol | surveyed | Map and survey | Villas @ Vista Del Sol model. Individual faces not confirmed |
 | Wexler Hall | matching | Mar 2017 | North side |
 
@@ -140,18 +141,18 @@ photo of June 2025 and USGS lidar from 2020–21. Of 360 buildings, 133 match, 1
 | Building | State | Reference | Scope and outstanding checks |
 | --- | --- | --- | --- |
 | 777 Tower at Novus | surveyed | Novus and 3DEP | North entrance, upper window rows and roof equipment checked. Rear openings not confirmed |
-| Arizona National Guard Recruiting | to check |  |  |
-| Bindaas Indian Street Food Cafe | to check |  |  |
+| Arizona National Guard Recruiting | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
+| Bindaas Indian Street Food Cafe | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
 | Blanco | surveyed | Novus Place and Dig Studio | Patio, roof and lawn. Post-survey heights inferred |
-| Chevron | to check |  |  |
-| Den Mart | to check |  |  |
+| Chevron | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
+| Den Mart | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
 | Flower Child | surveyed | Novus Place and Dig Studio | Patio, roof and lawn. Post-survey heights inferred |
 | Goldwater Center | matching | Mar 2017 and Apr 2025 | West side |
-| Houston TX Hot Chicken | to check |  |  |
+| Houston TX Hot Chicken | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
 | Interdisciplinary Science and Technology Building (ISTB) 2 | matching | Oct 2025 | West end assumed to mirror the east |
 | Interdisciplinary Science and Technology Building (ISTB) 5 | matching | Apr 2025 | Real door not found |
 | Manzanita Hall | matching | Oct 2025 | North side |
-| McAlister's Deli | to check |  |  |
+| McAlister's Deli | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
 | Northern Chiller Plant | matching | Feb 2019 |  |
 | Novus Parking Structure | matching | undated, blurry | University Drive side |
 | Palo Verde East | matching | Apr 2013 | North side |
@@ -166,10 +167,10 @@ photo of June 2025 and USGS lidar from 2020–21. Of 360 buildings, 133 match, 1
 | Physical Sciences C Outdoor Room | surveyed | ASU News 2020, Jun 2025 aerial | Roof panels and heights checked. Desk, chair and fan positions inferred |
 | Psychology North | matching | Mar 2017 | North stair placed from the air |
 | Raising Cane's | matching | undated, from a distance | University Drive side |
-| San Pablo Hall | needs work | undated, blurry | No sharp photo |
+| San Pablo Hall | needs work | undated, blurry | No sharp photo. Drawn height agrees with the 2020–21 survey; OpenStreetMap records 1 floor (checked 1 Jan 2027) |
 | San Pablo Residence Hall | matching | Apr 2013 | North and west sides |
 | The Bodhi | surveyed | See model references | Manzy Cafe model. Individual faces not confirmed |
-| The Piedmont | needs work | undated, blurry | South-west corner compared; other sides follow it |
+| The Piedmont | needs work | undated, blurry | South-west corner compared; other sides follow it. Drawn height agrees with the 2020–21 survey (checked 1 Jan 2027) |
 | Tooker House C | matching | undated, blurry | East end; south front from published photos only |
 | Tooker House Dining | matching | Apr 2025 | East side only |
 | Tooker House Service Block | surveyed | Jun 2025 aerial | Separate north block checked. Roller doors and glazing not confirmed |
@@ -177,7 +178,7 @@ photo of June 2025 and USGS lidar from 2020–21. Of 360 buildings, 133 match, 1
 | University Center B | matching | Jul 2018 | North side hidden by solar roofs |
 | University Center C | matching | Jul 2018 | North side hidden by solar roofs |
 | Urban Systems Engineering | surveyed | ASU tour and 3DEP | Entrance awning, 651 address and brick fins checked. Rear walls not confirmed |
-| Vero | needs work | undated, blurry | Seen from a distance only |
+| Vero | needs work | undated, blurry | Seen from a distance only. Built after the survey, height not confirmed (checked 1 Jan 2027) |
 | Walton Center for Planetary Health | matching | Oct and Nov 2025 | Railway side not seen from the street |
 | Wexler Hall | matching | Mar 2017 | North side |
 
@@ -192,21 +193,21 @@ photo of June 2025 and USGS lidar from 2020–21. Of 360 buildings, 133 match, 1
 | BBTS | surveyed | Map and survey | Band storage and restrooms model. Individual faces not confirmed |
 | Bro Softball Hitting Facility | surveyed | See model references | Farrington Softball Stadium model. Individual faces not confirmed |
 | Desert Financial Arena | matching | Apr 2025 east, Apr 2013 south | South steps and planter walls missing |
-| Holiday Inn Express & Suites Phoenix-Tempe | to check |  |  |
-| Hundred Mile Brewing Company | to check |  |  |
-| In-N-Out Burger | to check |  |  |
+| Holiday Inn Express & Suites Phoenix-Tempe | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
+| Hundred Mile Brewing Company | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
+| In-N-Out Burger | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
 | Locker Annex | surveyed | See model references | Packard Stadium and batting tunnels model. Individual faces not confirmed |
-| Macayo's Mexican Food | to check |  |  |
-| Marina Heights Building #3 | needs work | undated, blurry | Same system as its neighbours, own sides only partly seen |
+| Macayo's Mexican Food | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
+| Marina Heights Building #3 | needs work | undated, blurry | Same system as its neighbours, own sides only partly seen. Drawn height agrees with the 2020–21 survey (checked 1 Jan 2027) |
 | Marina Heights Building #4 | matching | undated, blurry | Street side |
-| Marina Heights Building #5 | needs work | undated, blurry | Same system as its neighbours, own sides only partly seen |
-| Mira Tempe | needs work | undated, blurry | Rural Road side compared; other sides follow it |
+| Marina Heights Building #5 | needs work | undated, blurry | Same system as its neighbours, own sides only partly seen. Drawn height agrees with the 2020–21 survey (checked 1 Jan 2027) |
+| Mira Tempe | needs work | undated, blurry | Rural Road side compared; other sides follow it. Built after the survey, height not confirmed (checked 1 Jan 2027) |
 | Mountain America Stadium | surveyed | Map and survey | Mountain America Stadium model. Individual faces not confirmed |
 | Mullett Arena | matching | Oct 2022 | Only the south side seen in a photo |
 | Norte Town Lake Apartments | matching | undated, blurry | Scottsdale Road side |
 | North Italia | surveyed | Novus Place and Dig Studio | Patio, roof and lawn. Post-survey heights inferred |
 | North Locker | surveyed | Jun 2025 aerial and 3DEP | Roof and pale canopy checked. Doors not confirmed |
-| North Shore | to check |  |  |
+| North Shore | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
 | Packard South Parking Structure | matching | Mar 2018 | South side |
 | Packard Stadium Shed | surveyed | Jun 2025 aerial | Small shed beside the ballpark. Openings not confirmed |
 | Packard Stadium | surveyed | Jun 2025 aerial and 3DEP | Retained seating and cleared field. Current site changes not confirmed |
@@ -215,14 +216,14 @@ photo of June 2025 and USGS lidar from 2020–21. Of 360 buildings, 133 match, 1
 | Recreation Storage Building | surveyed | See model references | Recreation field facilities model. Individual faces not confirmed |
 | Recreation and Sports Fields Restroom | surveyed | See model references | Recreation field facilities model. Individual faces not confirmed |
 | South Storage | surveyed | See model references | Hobbs House and South Storage model. Individual faces not confirmed |
-| Starbucks | to check |  |  |
+| Starbucks | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
 | Student Athlete Facility | surveyed | Map and survey | Student Athlete Facility model. Individual faces not confirmed |
 | Sun Angel Stadium | surveyed | Jun 2025 aerial and 3DEP | Grandstand and track. Aisles and rail spacing inferred |
 | Sun Devil Sports Performance | surveyed | ASU Athletics, Jun 2025 aerial and 3DEP | Roof profile checked. Ground floor behind hedges not confirmed |
 | Ten01 | matching | undated, blurry | West side; lake side not seen |
 | The Watermark Tempe | matching | undated, blurry | South and east sides |
-| U-Haul | to check |  |  |
-| Vela Apartments Parking | to check |  |  |
+| U-Haul | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
+| Vela Apartments Parking | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey; OpenStreetMap records 6 floors. Walls, colours, roof finish and door not compared: no photo yet |
 | Verde Dickey Dome | matching | Nov 2025 |  |
 | Weatherup Center | matching | undated, builder | Only the south side seen in a photo |
 | Women's Gymnastics Training Facility | matching | Feb 2019 and 3DEP | East and north sides, roof ridge and eaves. Rear openings not confirmed |
@@ -241,7 +242,7 @@ photo of June 2025 and USGS lidar from 2020–21. Of 360 buildings, 133 match, 1
 | Business Administration C Wing | matching | undated, blurry | Rooftop details |
 | Business Administration | matching | undated, blurry | Hedge island and gate house west of the stairs |
 | Central Plant | surveyed | See model references | Central Plant model. Individual faces not confirmed |
-| Community Christian Church | to check |  |  |
+| Community Christian Church | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
 | Danforth Chapel | surveyed | See model references | Danforth Chapel model. Individual faces not confirmed |
 | Discovery Hall | matching | ASU tour, undated | Round entrance and terrace checked. Rear openings unconfirmed |
 | Dixie Gammage Hall | matching | ASU tour, undated | Rear windows unconfirmed |
@@ -283,7 +284,7 @@ photo of June 2025 and USGS lidar from 2020–21. Of 360 buildings, 133 match, 1
 | All Saints Catholic Newman Center | surveyed | See model references | All Saints Catholic Newman Center model. Individual faces not confirmed |
 | Atmosphere Tempe | surveyed | See model references | Student high-rises model. Individual faces not confirmed |
 | Center for Family Studies | surveyed | See model references | Center for Family Studies model. Individual faces not confirmed |
-| City of Tempe Transportation Center | to check |  |  |
+| City of Tempe Transportation Center | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
 | College Ave. Market | surveyed | See model references | College Avenue Market Place model. Individual faces not confirmed |
 | College Avenue Commons | surveyed | ASU virtual tour and architect | Now Paul C. Helmick Center. North glazing and entry checked |
 | Cowden Family Resources | surveyed | See model references | Cowden Family Resources model. Individual faces not confirmed |
@@ -301,7 +302,7 @@ photo of June 2025 and USGS lidar from 2020–21. Of 360 buildings, 133 match, 1
 | Postino Annex | surveyed | See model references | The Annex model. Individual faces not confirmed |
 | Stadium Parking Structure | matching | Apr 2013 |  |
 | Student Health Services Building | surveyed | See model references | Student Health Services model. Individual faces not confirmed |
-| Studios 5c | to check |  |  |
+| Studios 5c | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
 | Tattooed Planet | surveyed | See model references | Forest Avenue shops model. Individual faces not confirmed |
 | The Chuckbox | surveyed | Tempe History Museum, 3DEP | Timber walls and double slopes. Shop lettering adapted for the game |
 | Tooker House A | matching | Feb 2019 | South front from published photos only |
@@ -329,7 +330,7 @@ photo of June 2025 and USGS lidar from 2020–21. Of 360 buildings, 133 match, 1
 | Neeb Hall | surveyed | See model references | Neeb Hall model. Individual faces not confirmed |
 | Nelson Fine Arts Center | surveyed | ASU tour, Commons and 3DEP | Museum stair, gates, playhouse arcade and theatre roof checked. Rear openings not confirmed |
 | Stauffer Communication Arts | surveyed | ASU tour, Commons and 3DEP | A and B entrances, east columns, fluted walls, mast and roof checked. Far sides not confirmed |
-| Subway | to check |  |  |
+| Subway | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
 | Tempe District Utility Plant | surveyed | ASU Facilities, Jun 2025 aerial | Separate plant with two glazed floors. Post-survey height and mechanical details inferred |
 | University Gateway Building | surveyed | ASU and DFDG | Mill Avenue entrance and canopy. Details on the garage side not confirmed |
 
@@ -338,75 +339,75 @@ photo of June 2025 and USGS lidar from 2020–21. Of 360 buildings, 133 match, 1
 | Building | State | Reference | Scope and outstanding checks |
 | --- | --- | --- | --- |
 | AC Hotel | matching | undated, blurry | Street sides |
-| AMC Centerpoint 11 | to check |  |  |
-| Aiden Tempe | needs work | undated, blurry | Newer than the laser survey, height by eye |
-| Arizona Distilling Co. | to check |  |  |
+| AMC Centerpoint 11 | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
+| Aiden Tempe | needs work | undated, blurry | Newer than the laser survey, height by eye. Built after the survey, height not confirmed (checked 1 Jan 2027) |
+| Arizona Distilling Co. | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
 | Art Warehouse | surveyed | See model references | Art Warehouse model. Individual faces not confirmed |
-| Brakes Plus | to check |  |  |
+| Brakes Plus | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
 | Brickyard Artisan Courtyard | surveyed | ASU virtual tour, 3DEP | Curved balcony and Myrtle Avenue ramp. Rear details not confirmed |
 | Brickyard Engineering | matching | Nov 2025 | Two rear buildings still to compare |
-| Bridgeview at Hayden Ferry Lakeside | needs work | undated, blurry | Street tower compared; lake side not seen |
-| CVS Pharmacy | to check |  |  |
-| Cabin Tempe | to check |  |  |
-| Café Zupas | to check |  |  |
+| Bridgeview at Hayden Ferry Lakeside | needs work | undated, blurry | Street tower compared; lake side not seen. Drawn height agrees with the 2020–21 survey; OpenStreetMap records 7 floors (checked 1 Jan 2027) |
+| CVS Pharmacy | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Survey reads about 2 m higher than drawn; OpenStreetMap records 1 floor. Walls, colours, roof finish and door not compared: no photo yet |
+| Cabin Tempe | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
+| Café Zupas | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
 | Canopy | matching | undated, blurry | University Drive side |
-| Centerpoint | to check |  |  |
-| Chase | to check |  |  |
-| Chick-fil-A | needs work | undated, from a distance | University Drive side |
-| Chili's | to check |  |  |
-| Chipotle | to check |  |  |
-| Circle K | to check |  |  |
+| Centerpoint | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
+| Chase | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey; OpenStreetMap records 4 floors. Walls, colours, roof finish and door not compared: no photo yet |
+| Chick-fil-A | needs work | undated, from a distance | University Drive side. Drawn height agrees with the 2020–21 survey (checked 1 Jan 2027) |
+| Chili's | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
+| Chipotle | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
+| Circle K | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
 | College of Design North | surveyed | See model references | College of Design model. Individual faces not confirmed |
 | College of Design South | surveyed | See model references | College of Design model. Individual faces not confirmed |
-| Cox James Architects | to check |  |  |
-| Culinary Dropout | needs work | June 2025 aerial, blurry street photo | White metal sheds; street front not seen up close |
-| Edgewater at Hayden Ferry Lakeside | needs work | undated, blurry | Same style as its neighbour, own walls not seen |
+| Cox James Architects | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
+| Culinary Dropout | needs work | June 2025 aerial, blurry street photo | White metal sheds; street front not seen up close. Drawn height agrees with the 2020–21 survey (checked 1 Jan 2027) |
+| Edgewater at Hayden Ferry Lakeside | needs work | undated, blurry | Same style as its neighbour, own walls not seen. Drawn height agrees with the 2020–21 survey; OpenStreetMap records 7 floors (checked 1 Jan 2027) |
 | Emerson Mill Avenue | matching | undated, blurry | Maple Avenue side |
 | Encore On Farmer | matching | undated, blurry | Farmer Avenue side |
-| First Watch | to check |  |  |
-| Former First Congregational Church Tempe | to check |  |  |
-| Gadzooks Enchiladas and Soup | to check |  |  |
-| Governor Benjamin B. Moeur House | to check |  |  |
-| Hayden Ferry Lakeside Parking Garage | to check |  |  |
+| First Watch | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
+| Former First Congregational Church Tempe | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
+| Gadzooks Enchiladas and Soup | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
+| Governor Benjamin B. Moeur House | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
+| Hayden Ferry Lakeside Parking Garage | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey; OpenStreetMap records 4 floors. Walls, colours, roof finish and door not compared: no photo yet |
 | Hayden Flour Mill | matching | published photos | Mill Avenue side |
 | Hayden Silos | matching | published photos | Mill Avenue side |
 | Hayden Square Condominiums | surveyed | See model references | Hayden Square model. Individual faces not confirmed |
-| Islamic Community Center | to check |  |  |
+| Islamic Community Center | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
 | Jack in the Box | matching | undated, blurry | Mill Avenue side |
 | Laymoon Cafe | surveyed | See model references | Forest Avenue café model. Individual faces not confirmed |
-| Little Szechuan | to check |  |  |
-| Marina Heights Building #1 | needs work | undated, blurry | Same system as its neighbours, own sides only partly seen |
+| Little Szechuan | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
+| Marina Heights Building #1 | needs work | undated, blurry | Same system as its neighbours, own sides only partly seen. Drawn height agrees with the 2020–21 survey (checked 1 Jan 2027) |
 | Marina Heights Building #2 | matching | undated, blurry | Street side |
-| Mary O'Connor Memorial Bus Shelter | to check |  |  |
+| Mary O'Connor Memorial Bus Shelter | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
 | Mirabella at ASU | matching | undated, blurry | University Drive side and west end; south end from published photos |
-| Mrs Rita's Spiritual Awakening Center | to check |  |  |
+| Mrs Rita's Spiritual Awakening Center | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
 | Omni Tempe Hotel at ASU | matching | undated, blurry | All four sides compared; heights from photos, newer than the laser survey |
 | Orchidhouse | surveyed | ASU tour, NAIP and 3DEP | Main roof and entrance revised. Upper terraces, all sides and window counts still need photos |
-| Oregano's | to check |  |  |
-| Perfect Pear Bistro | to check |  |  |
-| Pita Jungle | to check |  |  |
-| Residence Inn Tempe Downtown | needs work | undated, blurry | 5th Street corner compared; garage walls not seen |
-| Residences on Farmer | needs work | undated, blurry | North end of the front only |
+| Oregano's | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
+| Perfect Pear Bistro | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
+| Pita Jungle | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
+| Residence Inn Tempe Downtown | needs work | undated, blurry | 5th Street corner compared; garage walls not seen. Drawn height agrees with the 2020–21 survey (checked 1 Jan 2027) |
+| Residences on Farmer | needs work | undated, blurry | North end of the front only. Drawn height agrees with the 2020–21 survey; OpenStreetMap records 4 floors (checked 1 Jan 2027) |
 | Skywater at Town Lake | matching | undated, blurry | 1st Street end |
-| Snakes & Lattes | to check |  |  |
+| Snakes & Lattes | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
 | Sonesta Select Tempe Downtown | matching | undated, blurry | Ash Avenue side and roof |
 | Stadium Ice Production | surveyed | Map and survey | Stadium Ice Production model. Individual faces not confirmed |
-| T-Mobile | to check |  |  |
-| TCR Photo Imaging Center | to check |  |  |
-| Tempe Camera Repair Inc | to check |  |  |
+| T-Mobile | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
+| TCR Photo Imaging Center | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
+| Tempe Camera Repair Inc | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
 | Tempe City Hall | matching | Nov 2025 | Fenced building work beside it is not in the map |
-| Tempe Community Council | to check |  |  |
-| Tempe Fire Station 6 | to check |  |  |
+| Tempe Community Council | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
+| Tempe Fire Station 6 | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
 | Tempe Mission Palms | matching | Jan 2021 | Only the 5th Street side seen; other sides from the aerial |
-| Tempe Police Department | needs work | undated, blurry | 5th Street side only |
+| Tempe Police Department | needs work | undated, blurry | 5th Street side only. Drawn height agrees with the 2020–21 survey (checked 1 Jan 2027) |
 | Tempe Towne Centre | matching | undated, blurry | University Drive side; may be an older photo |
-| The Lodge Sasquatch Kitchen | to check |  |  |
-| The Silver Fox Gallery Tempe | to check |  |  |
-| The Westin Tempe | needs work | undated, blurry | West end and south side compared; north and east sides not seen |
+| The Lodge Sasquatch Kitchen | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
+| The Silver Fox Gallery Tempe | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
+| The Westin Tempe | needs work | undated, blurry | West end and south side compared; north and east sides not seen. Drawn height agrees with the 2020–21 survey (checked 1 Jan 2027) |
 | US Airways | matching | undated, blurry | All but the west side; low annex heights by eye |
 | Union Tempe North Tower | matching | undated, blurry | Seen from Forest Avenue |
 | Union Tempe South Tower | matching | undated, blurry | Forest Avenue side; other sides from older photos |
 | United States Post Office | surveyed | See model references | Tempe Hardware, Goodwin and corner shop model. Individual faces not confirmed |
 | University Inn | matching | undated, blurry | Mill Avenue side |
-| West 6 Apartments | needs work | undated, from a distance | Glass and white bands read from one far photo |
+| West 6 Apartments | needs work | undated, from a distance | Glass and white bands read from one far photo. Drawn height agrees with the 2020–21 survey; OpenStreetMap records 30 floors (checked 1 Jan 2027) |
 | ōLiv Tempe | surveyed | See model references | Student high-rises model. Individual faces not confirmed |

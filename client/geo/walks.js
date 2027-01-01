@@ -25,8 +25,17 @@ function build(){
   nodes.push(node)
   grid.add(node,verts,4)
  }
+ // Which pieces of sidewalk join up, so a search for somewhere cut off ends at once.
+ let piece=0
+ for(const first of nodes){
+  if(first.piece!==undefined)continue
+  first.piece=++piece
+  for(const queue=[first];queue.length;)for(const {other} of queue.pop().links)if(other.piece===undefined){other.piece=piece;queue.push(other)}
+ }
  return grid
 }
+// Corners of the sidewalk graph looked at by the last search, for callers that share out time.
+export let searched=0
 function clear(a,b){
  const steps=Math.ceil(dist(a,b)/.14)
  for(let k=1;k<steps;k++){
@@ -67,15 +76,17 @@ function pop(heap){
  }
  return root
 }
-export function walkRoute(start,end){
+export function walkRoute(start,end,limit=Infinity){
+ searched=0
  if(!end||blocked(start)||blocked(end))return []
  if(!network)network=build()
  const from=closestTri(start),to=closestTri(end)
- if(!from||!to)return []
+ if(!from||!to||from.piece!==to.piece)return []
  const heap=[{n:from,cost:0,estimate:0}],best=new Map([[from,0]])
  while(heap.length){
   const item=pop(heap),{n,cost}=item
   if(best.get(n)<cost)continue
+  if(++searched>limit)return []
   if(n===to){
     const path=[{x:end.x,y:end.y}]
     for(let p=item;p;p=p.prev){

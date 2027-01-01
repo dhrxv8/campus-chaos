@@ -1,12 +1,12 @@
 // A seeded walker bumps into things all over campus: walls, benches, planters, palms, lamps, boulders,
-// stairs, bridges and doorways. Nobody who keeps pushing may get caught on a corner or a post, end up
+// tree trunks, parked cars, posts, stairs, bridges and doorways. Nobody who keeps pushing may get caught on a corner or a post, end up
 // trapped, inside something, through the ground or thrown up in the air. On foot and on a scooter.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { geo } from '../client/geo/tempe.js'
 import { move, sites } from '../client/core/world.js'
 import { scooterClear } from '../client/core/scooter.js'
-import { benches, bikeStands, blocked, elevation, palmCourt, walkLamps } from '../client/geo/navigation.js'
+import { benches, bikeStands, blocked, carBoxes, elevation, palmCourt, posts, trunks, walkLamps } from '../client/geo/navigation.js'
 import { solidRocks } from '../client/geo/boulders.js'
 import { sites as built } from '../client/geo/levels.js'
 import { main, north, palm, south } from '../client/geo/bridge-decks.js'
@@ -22,6 +22,9 @@ const kinds = {
   stairs: built.flatMap((s) => s.rows.filter((row) => ['steps', 'ramp'].includes(row[4])).map((row) => [(row[0] + row[2]) / 2, (row[1] + row[3]) / 2])),
   bridges: [palm, main, north, south].flatMap((p) => p.points),
   doorways: Object.values(sites).map((s) => [s.x, s.y]),
+  trunks: trunks.map((t) => [t.x, t.y]),
+  cars: carBoxes.map((c) => [c.x, c.y]),
+  posts: posts.map((c) => [c.x, c.y]),
 }
 
 const walker = (at, extra) => ({ x: at.x, y: at.y, vx: 0, vy: 0, energy: 100, hunger: 80, zone: '', vehicle: 0, input: {}, ...extra })

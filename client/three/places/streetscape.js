@@ -1,27 +1,21 @@
 // Kerbs, lane paint, signals, signs, lamps, rail stations, parked cars and small furniture.
 // Rendering only. Positions come from tools/build_streets.py and nothing here has collision.
+import { fine } from '../detail.js'
+import { slim } from '../slim.js'
 import * as T from 'three'
 import * as data from '../../geo/streets-data.js'
+import { unpack } from '../../geo/unpack.js'
+export { unpack }
 import { texture } from '../geometry.js'
 import { Batch, templates, signal, canopy, mast, bike, LAMP } from './street-kit.js'
 import { cars } from './street-cars.js'
 import { bays } from '../../geo/bays.js'
+import { parked, hash, kindOf } from '../../geo/parked.js'
 // OSM building ids whose walls and roof this file draws itself. blocks() skips them.
 export const owns = []
 // [name pattern, facade style, wall colour, roof colour?, shop?] tried before finishes.js.
 export const looks = []
 const CELL = 96
-const code = new Map([...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'].map((c, i) => [c, i]))
-// Seven characters for each object: x and z in 1/32 unit, rotation in 1/1024 turn.
-export function unpack(text) {
-  const out = []
-  for (let i = 0; i < text.length; i += 7) {
-    const v = [...text.slice(i, i + 7)].map((c) => code.get(c))
-    const x = v[0] * 1024 + v[1] * 16 + (v[2] >> 2), z = (v[2] & 3) * 16384 + v[3] * 256 + v[4] * 4 + (v[5] >> 4)
-    out.push([x / 32, z / 32, (((v[5] & 15) * 64 + v[6]) / 1024) * Math.PI * 2])
-  }
-  return out
-}
 export function polyline(q) {
   let x = q[0], z = q[1]
   const out = [[x / 20, z / 20]]
@@ -56,7 +50,6 @@ export function paint(c, x, y, w, h) {
   }
   c.restore()
 }
-const hash = (x, z) => { const v = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return v - Math.floor(v) }
 const small = new Set(['rack', 'bin', 'bollard', 'planter', 'callbox', 'hydrant', 'meter', 'bench'])
 
 export function build(root, { geo, elevation }) {
@@ -72,20 +65,7 @@ export function build(root, { geo, elevation }) {
   for (const s of data.plates) cell(s[0], s[1]).plates.push(s)
   for (const [ring, name, covers, tram] of data.platforms) { const p = polyline(ring); cell(...p[0]).platforms.push([p, name, covers, tram]) }
   for (const [kind, text] of Object.entries(data.arrows)) for (const [x, z, a] of unpack(text)) cell(x, z).arrows.push([kind, x, z, a])
-  // A car near painted bays stands in the closest free one. Parked cars have no collision, so nothing else moves.
-  const free = new Map(), near = (x, z) => Math.floor(x / 4) * 5000 + Math.floor(z / 4)
-  for (const [x, z, deg, n, step] of bays) for (let i = 0; i < n; i++) {
-    const a = deg * Math.PI / 180, c = Math.cos(a), d = Math.sin(a), X = x + c * step * (i + .5) - d * 1.6, Z = z + d * step * (i + .5) + c * 1.6, k = near(X, Z)
-    if (!free.has(k)) free.set(k, [])
-    free.get(k).push({ x: X, z: Z, yaw: Math.atan2(-d, c), used: false })
-  }
-  for (const car of unpack(data.cars)) {
-    let best = null, reach = 2.2
-    for (const dx of [-4, 0, 4]) for (const dz of [-4, 0, 4]) for (const b of free.get(near(car[0] + dx, car[1] + dz)) ?? []) { const l = Math.hypot(b.x - car[0], b.z - car[1]); if (l < reach) { reach = l; best = b } }
-    if (best?.used) continue
-    if (best) { best.used = true; car[2] = best.yaw + (Math.cos(best.yaw - car[2]) < 0 ? Math.PI : 0); car[0] = best.x; car[1] = best.z }
-    cell(car[0], car[1]).cars.push(car)
-  }
+  for (const car of parked) cell(car[0], car[1]).cars.push(car)
   // Cut every line into short steps so that it follows the terrain and lands in its own cell.
   function steps(row, max, fn, on = 0, off = 0) {
     const p = polyline(row); let run = 0
@@ -164,7 +144,8 @@ export function build(root, { geo, elevation }) {
       c.strokeStyle = '#f4f4ee'; c.lineWidth = 3; c.strokeRect(x + 4, y + 4, 504, 56)
       c.fillStyle = '#fbfbf5'; c.font = 'bold 42px Arial, sans-serif'; c.fillText(name, x + 256, y + 34, 480)
     })
-  })
+  }, fine())
+  sheet.userData.final = true
   const signs = new T.MeshStandardMaterial({ map: sheet, alphaTest: .5, roughness: .5, vertexColors: true })
   function board(b, u0, v0, u1, v1, x, y, z, w, h, a, off = 0, both = true) {
     const uv = [[u0 / 1024, 1 - v1 / tall], [u1 / 1024, 1 - v1 / tall], [u1 / 1024, 1 - v0 / tall], [u0 / 1024, 1 - v0 / tall]]
@@ -277,7 +258,7 @@ export function build(root, { geo, elevation }) {
     },
     cars(q) {
       const kinds = [[], [], []]
-      for (const c of q.cars) { const r = hash(c[0], c[1]); kinds[r < .42 ? 0 : r < .84 ? 1 : 2].push(c) }
+      for (const c of q.cars) kinds[kindOf(c[0], c[1])].push(c)
       return kinds.map((list, k) => {
         if (!list.length) return [null]
         const o = new T.InstancedMesh(cars[k][1], body, list.length)
@@ -300,6 +281,7 @@ export function build(root, { geo, elevation }) {
       o.castShadow = !!shade; o.receiveShadow = mat !== glow && mat !== pool; o.name = 'Streets ' + name
       if (night) o.renderOrder = 2
       root.add(o); q.layers.push({ o, far, night })
+      if (!o.isInstancedMesh) slim(o)
     }
   }
   function refresh(x, z, budget) {

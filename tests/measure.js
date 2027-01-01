@@ -1,0 +1,68 @@
+// Loading time, memory and draw work of the real page, per graphics setting. Not a pass or fail check.
+// node tests/measure.js [low medium high]    Frame rates mean nothing without a graphics card.
+import { readFileSync, readdirSync } from 'node:fs'
+import { arena } from './arcade-kit.js'
+
+const MBIT = +(process.env.MBIT || 20), SIZE = { width: 1920, height: 1080 }
+const levels = process.argv.slice(2).length ? process.argv.slice(2) : ['low', 'medium', 'high']
+const run = await arena({ shots: true })
+
+// Memory of every process this browser started, by what the process is for.
+function processes(root) {
+  const parent = new Map(), info = new Map()
+  for (const pid of readdirSync('/proc').filter((p) => /^\d+$/.test(p))) {
+    try {
+      const status = readFileSync(`/proc/${pid}/status`, 'utf8'), cmd = readFileSync(`/proc/${pid}/cmdline`, 'utf8')
+      parent.set(+pid, +/PPid:\s+(\d+)/.exec(status)[1])
+      info.set(+pid, { mb: +(/VmRSS:\s+(\d+)/.exec(status)?.[1] || 0) / 1024, kind: /--type=([\w-]+)/.exec(cmd)?.[1] || 'browser' })
+    } catch {}
+  }
+  const out = {}
+  for (const [pid, { mb, kind }] of info) {
+    let at = pid
+    while (at > 1 && at !== root) at = parent.get(at)
+    if (at === root) out[kind] = Math.max(out[kind] || 0, Math.round(mb))
+  }
+  return out
+}
+
+for (const quality of levels) {
+  const context = await run.browser.newContext({ viewport: SIZE })
+  const page = await context.newPage()
+  page.setDefaultTimeout(240000)
+  const errors = []
+  page.on('pageerror', (e) => errors.push(String(e.stack || e)))
+  await page.addInitScript((q) => localStorage.setItem('cc:quality', q), quality)
+  const cdp = await context.newCDPSession(page)
+  await cdp.send('Network.enable')
+  let bytes = 0
+  cdp.on('Network.loadingFinished', (e) => (bytes += e.encodedDataLength))
+  await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 40, downloadThroughput: (MBIT * 1e6) / 8, uploadThroughput: 1e6 })
+  const heap = async () => {
+    await cdp.send('HeapProfiler.collectGarbage')
+    const { usedSize, backingStorageSize } = await cdp.send('Runtime.getHeapUsage')
+    return { heap: Math.round(usedSize / 1048576), buffers: Math.round((backingStorageSize || 0) / 1048576) }
+  }
+  let began = Date.now()
+  await page.goto(run.base + '/?stats&muted&solo')
+  await page.locator('body.three').waitFor({ state: 'attached' })
+  await page.locator('#loading').waitFor({ state: 'hidden' })
+  const menu = Date.now() - began, menuBytes = bytes
+  if (await page.locator('#bypass').isVisible()) await page.click('#bypass')
+  await page.locator('#nick').fill('Meter')
+  began = Date.now()
+  await page.click('#play')
+  await page.locator('#loading').waitFor({ state: 'hidden' })
+  await page.locator('body.gaming, #campus:visible').first().waitFor({ state: 'attached' })
+  const playing = Date.now() - began
+  await page.waitForTimeout(+(process.env.SETTLE || 20000))
+  const stats = await page.evaluate(() => window.ccStats?.())
+  const memory = await heap()
+  const server = await run.browser.newBrowserCDPSession(), { processInfo } = await server.send('SystemInfo.getProcessInfo')
+  const rss = processes(processInfo.find((p) => p.type === 'browser').id)
+  const round = (o) => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [k, typeof v === 'number' ? +v.toFixed(k === 'triangles' || k === 'calls' ? 0 : 1) : v]))
+  console.log(JSON.stringify({ quality, mbit: MBIT, menuMs: menu, menuMB: +(menuBytes / 1e6).toFixed(2), playMs: playing, totalMB: +(bytes / 1e6).toFixed(2), ...memory, rss, stats: round(stats), errors }))
+  await context.close()
+}
+await run.close()
+process.exit(0)

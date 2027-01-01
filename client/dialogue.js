@@ -5,6 +5,7 @@ import { takes } from './dialogue-takes.js'
 // response must never start talking over a new line or after a mute.
 let generation = 0, pending = false, current, npc = false, level = 1
 export function speechVolume(v) { level = v }
+export const speechLevel = () => level
 const synth = globalThis.speechSynthesis
 synth?.getVoices()
 export function silence() {

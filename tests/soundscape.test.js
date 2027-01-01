@@ -1,7 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { byId, studentDialogue } from '../client/core/npc-cast.js'
-import { stride, surface, ambience } from '../client/soundscape.js'
+import { stride, surface, ambience, scene, inside, occluded } from '../client/soundscape.js'
+import { SURFACES } from '../client/sound-kit.js'
+import { kindFor, KINDS } from '../client/dialogue-sounds.js'
+import { sites, fountain } from '../client/core/world.js'
+import { roofAt } from '../client/geo/navigation.js'
+import { LAWN } from '../client/core/config.js'
 import { takes } from '../client/dialogue-takes.js'
 import { audible, hushCrowd, npcVoice, pronounce, say, silence, speaking } from '../client/dialogue.js'
 import { sound, toggle } from '../client/audio.js'
@@ -44,7 +49,7 @@ test('alternating footsteps follow travel and reset after a seat, ride, jump, fa
   }
   for (const t of [11, 12]) assert.equal(stride(f, p, t).distance, 0)
   assert.notDeepEqual(surface(1), surface(6))
-  assert.notDeepEqual(surface(3), surface(3, true))
+  assert.notDeepEqual(surface(3), surface(3, 'mu'))
 })
 
 test('a stale decode cannot speak after a mute, a new line, or a switch to voice chat', async t => {
@@ -101,4 +106,61 @@ test('a stale decode cannot speak after a mute, a new line, or a switch to voice
   await call
   assert.ok(!speaking())
   assert.deepEqual(events, ['start', 'stop'])
+})
+
+test('each ground and floor has its own footstep', () => {
+  assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8].map((c) => surface(c)), ['grass', 'dirt', 'gravel', 'brick', 'concrete', 'asphalt', 'water', 'court'])
+  assert.equal(surface(0), 'concrete')
+  assert.equal(surface(1, 'hayden'), 'carpet')
+  assert.equal(surface(1, 'mu'), 'tile')
+  assert.equal(surface(1, 'party:abc'), 'wood')
+  for (const name of [...[0, 1, 2, 3, 4, 5, 6, 7, 8].map((c) => surface(c)), 'wood', 'tile', 'carpet']) assert.ok(SURFACES[name], name)
+})
+
+test('the campus sounds different by place, hour and weather', () => {
+  const at = (x, y, hour, extra) => scene({ me: { id: 'me', x, y, zone: '' }, hour, ...extra })
+  const noon = at(LAWN.x, LAWN.y, 13), night = at(LAWN.x, LAWN.y, 23), morning = at(LAWN.x, LAWN.y, 7)
+  assert.ok(noon.cicadas > 0.5 && noon.crickets === 0)
+  assert.ok(night.crickets > 0.5 && night.cicadas === 0 && night.birds === 0)
+  assert.equal(morning.birds, 1)
+  assert.ok(at(fountain.x + 3, fountain.z, 13).fountain > 0.8)
+  assert.equal(at(fountain.x + 60, fountain.z, 13).fountain, 0)
+  assert.ok(at(sites.mill.x, sites.mill.y, 22).street > 0.9)
+  assert.equal(at(LAWN.x, LAWN.y, 22).street, 0)
+  assert.ok(at(sites.palm.x, sites.palm.y, 13).wind > noon.wind)
+  const wet = at(LAWN.x, LAWN.y, 13, { weather: { rain: 0.8, temp: 70 } })
+  assert.ok(wet.rain > 0.5 && wet.cicadas === 0 && wet.birds === 0)
+  assert.equal(at(LAWN.x, LAWN.y, 13, { weather: { temp: 60 } }).cicadas, 0)
+  const crowd = Array.from({ length: 8 }, (_, i) => ({ id: 'n' + i, x: LAWN.x + i * 0.5, y: LAWN.y }))
+  assert.ok(at(LAWN.x, LAWN.y, 13, { npcs: crowd }).murmur > 0.9)
+  assert.equal(noon.murmur, 0)
+})
+
+test('indoors the outside goes away, and the library hushes', () => {
+  const room = (zone) => scene({ me: { id: 'me', x: sites.mu.x, y: sites.mu.y, zone }, hour: 13 })
+  assert.equal(inside('hayden'), 'library')
+  assert.equal(inside('mu'), 'food')
+  assert.equal(inside('party:x'), 'party')
+  assert.equal(inside(''), null)
+  assert.ok(room('hayden').murmur < 0.1 && room('mu').murmur >= 0.6)
+  for (const zone of ['hayden', 'mu', 'gym', 'party:x']) {
+    const r = room(zone)
+    assert.equal(r.cicadas + r.crickets + r.wind + r.rain + r.birds + r.palms, 0, zone)
+  }
+})
+
+test('a building between two people is heard', () => {
+  let b
+  for (let x = sites.mu.x - 40; !b && x < sites.mu.x + 40; x++) if (roofAt(x, sites.mu.y + 23) > 4) b = { x, y: sites.mu.y + 23 }
+  assert.ok(occluded({ x: b.x - 5, y: b.y }, { x: b.x + 5, y: b.y }))
+  assert.ok(!occluded({ x: LAWN.x - 3, y: LAWN.y }, { x: LAWN.x + 3, y: LAWN.y }))
+})
+
+test('short noises fit what was said', () => {
+  assert.equal(kindFor('Oof. You good?'), 'oof')
+  assert.equal(kindFor('Is this the way to Wexler?'), 'huh')
+  assert.equal(kindFor('AAAAH! AGAIN! AGAIN!'), 'gasp')
+  assert.equal(kindFor('And THAT’S the curve! HA!'), 'laugh')
+  assert.equal(kindFor('Wave received.'), 'hm')
+  for (const text of ['Okay.', 'Oh! Hi!', 'Hey, you! Person!']) assert.ok(KINDS.includes(kindFor(text)))
 })

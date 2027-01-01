@@ -138,7 +138,7 @@ export class Game {
       if(p.zone||p.ride||p.vehicle||p.task||this.time-(p.jumpAt??-1)<.75)return
       const seat=closest(p,benches)
       if(!seat||dist(p,seat)>1.62)return this.tip(p,'Stand beside a bench to sit.')
-      if([...this.players.values()].some(a=>a.seated===seat.index))return this.tip(p,'That seat is taken.')
+      if([...this.players.values(),...this.npcs].some(a=>a.seated===seat.index))return this.tip(p,'That seat is taken.')
       const side=p.y<seat.y?-1:1
       if(blocked({x:seat.x,y:seat.y+side*.392}))return this.tip(p,'Try the other side.')
       Object.assign(p,{x:seat.x,y:seat.y+side*.392,vx:0,vy:0,seated:seat.index,sitSide:side,following:null})

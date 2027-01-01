@@ -1,5 +1,6 @@
 // Building kit for the residence halls. Walls take a style per side, and all solid detail is
 // written straight into merged buffers, one mesh per material and complex.
+import { fine } from '../detail.js'
 import * as T from 'three'
 import { geo } from '../../geo/tempe.js'
 import { massing } from '../../geo/massing.js'
@@ -44,7 +45,10 @@ const SLOTS = 256
 export const labels = new Map()
 let board
 function label(text, fg, bg) {
-  board ??= new T.MeshBasicMaterial({ map: texture(2048, 4096, (c) => { c.fillStyle = '#333'; c.fillRect(0, 0, 2048, 4096) }) })
+  if (!board) {
+    board = new T.MeshBasicMaterial({ map: texture(2048, 4096, (c) => { c.fillStyle = '#333'; c.fillRect(0, 0, 2048, 4096) }, fine()) })
+    board.map.userData.final = true
+  }
   const key = text + fg + bg
   if (!labels.has(key)) {
     if (labels.size >= SLOTS) throw new Error('No room left on the sign sheet for ' + text)

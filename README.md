@@ -109,6 +109,7 @@ Player voice uses WebRTC with server-authorized signaling and browser microphone
 ## Map sources and limits
 
 - © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Adapted OSM geographic data is available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+- [Microsoft ML Building Footprints](https://github.com/microsoft/GlobalMLBuildingFootprints), ODbL 1.0, through [Overture Maps](https://docs.overturemaps.org/attribution/), supply a few outlines OpenStreetMap lacks (`client/geo/infill.js`).
 - The [ASU facilities directory](https://gis.m.asu.edu/server/rest/services/FDM/UniversityFacilities/MapServer/0) supplies names and approximate centres. [USGS 3DEP](https://registry.opendata.aws/usgs-lidar/) supplies survey heights and [USDA NAIP](https://naip-usdaonline.hub.arcgis.com/) supplies aerial reference imagery. [NOAA GEOID18](https://geodesy.noaa.gov/) informs the local height conversion.
 - Building finishes, entrances, vegetation and some newer structures are approximations. See [building references](docs/BUILDINGS.md), [central exterior review](docs/TEMPE-CENTRAL.md), [Tempe support review](docs/TEMPE-SUPPORT.md), [Tempe 52](docs/TEMPE-52.md) and [extended QA](docs/ULTRA-QA.md). This map is unsuitable for real-world directions.
 - Optional Google 3D Tiles require an eligible account, restricted key and [provider attribution](https://developers.google.com/maps/documentation/tile/policies). The bundled offline map uses open-data geometry.

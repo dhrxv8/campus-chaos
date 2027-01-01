@@ -5,23 +5,31 @@ import { chosen, pace, preference, presets } from '../client/three/grading.js'
 import { terrain } from '../client/three/terrain.js'
 import { geo } from '../client/geo/tempe.js'
 
-function play(gap, seconds, quality) {
-  const sample = pace()
-  for (let t = 0; t < seconds; t += gap) {
-    const lower = sample(t, quality)
-    if (lower) return lower
+// Feeds a steady frame time for a while and returns every step taken.
+function play(sample, gap, seconds, from = 0) {
+  const steps = []
+  for (let t = from; t < from + seconds; t += gap) {
+    const step = sample(t)
+    if (step) steps.push(step.quality + ' ' + step.scale)
   }
+  return steps
 }
 
 test('computers start on High', () => assert.equal(preference(), 'high'))
-test('slow computers step down one setting and quick ones never do', () => {
-  assert.equal(play(1 / 20, 10, 'high'), 'medium')
-  assert.equal(play(1 / 20, 10, 'medium'), 'low')
-  assert.equal(play(1 / 20, 10, 'low'), undefined)
-  assert.equal(play(1 / 40, 6, 'high'), undefined, 'a short drop does not count')
-  assert.equal(play(1 / 40, 10, 'high'), 'medium')
-  assert.equal(play(1 / 60, 60, 'high'), undefined)
-  assert.equal(play(1, 60, 'high'), undefined, 'loading pauses do not count')
+test('slow computers step down to a floor, fewer pixels first', () => {
+  assert.deepEqual(play(pace('high'), 1 / 20, 120), ['high 0.72', 'medium 1', 'medium 0.72', 'low 1', 'low 0.8'])
+  assert.deepEqual(play(pace('medium'), 1 / 40, 18), ['medium 0.72'])
+  assert.deepEqual(play(pace('low'), 1 / 20, 120), ['low 0.8'])
+  assert.deepEqual(play(pace('high'), 1 / 40, 10), [], 'a short drop does not count')
+  assert.deepEqual(play(pace('high'), 1, 60), [], 'loading pauses do not count')
+})
+test('a steady computer tries a step up, and leaves a step that fails alone for longer', () => {
+  assert.deepEqual(play(pace('high'), 1 / 60, 120), [], 'there is nothing above the top')
+  const sample = pace('medium')
+  assert.deepEqual(play(sample, 1 / 60, 45), ['high 0.72'])
+  assert.deepEqual(play(sample, 1 / 30, 15, 45), ['medium 1'], 'it did not hold')
+  assert.deepEqual(play(sample, 1 / 60, 60, 60), [], 'not tried again at once')
+  assert.deepEqual(play(sample, 1 / 60, 90, 120), ['high 0.72'])
 })
 
 test('a valid quality selection survives an invalid URL override', () => {

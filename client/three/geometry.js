@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { fine } from './detail.js'
 export const unit = 1.6
 const palette = new Map(),
   boxGeo = new T.BoxGeometry(1, 1, 1),
@@ -147,11 +148,14 @@ export function release(group) {
   })
   group.removeFromParent()
 }
-export function texture(w, h, paint) {
+// `scale` shrinks the canvas while the painting keeps its own units.
+export function texture(w, h, paint, scale = 1) {
   const el = document.createElement('canvas')
-  el.width = w
-  el.height = h
-  paint(el.getContext('2d'), w, h)
+  el.width = Math.round(w * scale)
+  el.height = Math.round(h * scale)
+  const ctx = el.getContext('2d')
+  if (scale !== 1) ctx.scale(scale, scale)
+  paint(ctx, w, h)
   const map = new T.CanvasTexture(el)
   map.colorSpace = T.SRGBColorSpace
   map.anisotropy = 4
@@ -170,7 +174,8 @@ export function sign(o, text, x, y, z, w, h, bg = '#65142b', fg = '#ffdea0') {
       c.fillText(text, W / 2, 87, 480)
       c.fillRect(14, 8, W - 28, 4)
       c.fillRect(14, H - 12, W - 28, 4)
-    })
+    }, fine())
+    map.userData.final = true
     signs.set(key, new T.MeshBasicMaterial({ map, side: T.DoubleSide }))
   }
   return mesh(o, new T.PlaneGeometry(w, h), signs.get(key), x, y, z)

@@ -1,0 +1,301 @@
+import test, { beforeEach } from 'node:test'
+import assert from 'node:assert/strict'
+import { Game } from '../client/core/game.js'
+import { dist, rng, LAWN } from '../client/core/config.js'
+import { blocked, sites } from '../client/core/world.js'
+import { benches, tram } from '../client/geo/navigation.js'
+import { walkRoute, searched } from '../client/geo/walks.js'
+import { npcTick, relocate, recall } from '../client/core/npcs.js'
+import { band, head, release, route, queueSpots, seatSide, freeBench, crowdTarget, reason, inWave, onlookers, PACE } from '../client/core/campus-life.js'
+import { topple } from '../client/core/falls.js'
+import { lifeLines } from '../client/core/npc-cast.js'
+
+beforeEach((t) => {
+  t.mock.method(Math, 'random', rng(7))
+})
+
+const dt = 0.05
+const advance = (g, seconds, each) => {
+  for (let i = 0; i < Math.round(seconds / dt); i++) {
+    g.time += dt
+    npcTick(g, dt)
+    each?.()
+  }
+}
+// A player who is there to keep people awake, with the crowd and the jokes switched off.
+function scene(at = LAWN) {
+  const g = new Game(() => {}), p = g.add('a', {})
+  Object.assign(p, { x: at.x, y: at.y })
+  const m = recall(g, p)
+  Object.assign(m, { nextGreet: Infinity, nextIdle: Infinity, fresh: false })
+  g.npc.nextLook = g.npc.nextShow = g.npc.life.nextWave = Infinity
+  g.npc.tour.guide.zone = 'away'
+  g.hour = 12
+  return { g, p }
+}
+const pool = (g) => g.npcs.filter((n) => n.kind === 'student' && n.zone === 'away' && !n.who)
+function student(g, at, far = 5) {
+  const n = pool(g)[0]
+  relocate(g, n, at)
+  Object.assign(n, { far, nextRoute: Infinity, mood: 'chill', stride: 1 })
+  return n
+}
+
+test('how many are about depends on the hour, the walk and the class change', () => {
+  const { g } = scene()
+  const at = (hour, place) => ((g.hour = hour), crowdTarget(g, place))
+  assert.ok(at(3, sites.palm) < at(7, sites.palm))
+  assert.ok(at(7, sites.palm) < at(13, sites.palm))
+  assert.ok(at(13, sites.dorm) < at(13, sites.palm))
+  const calm = at(13, sites.palm)
+  g.npc.life.waveUntil = g.time + 10
+  assert.ok(crowdTarget(g, sites.palm) >= calm + 3)
+  assert.equal(reason(g), 'class')
+  // Never a crowd, even between classes on Palm Walk.
+  assert.ok(crowdTarget(g, sites.palm) <= 10)
+})
+
+test('a walk follows the mapped paths around buildings, and a search never runs away', () => {
+  const way = route(sites.mu, sites.hayden)
+  assert.ok(way.length > 0)
+  assert.ok(way.every((q) => !blocked(q)))
+  assert.deepEqual(walkRoute(sites.palm, sites.mill, 50), [])
+  assert.ok(searched <= 51)
+})
+
+test('friends walk side by side, and nobody is left behind', () => {
+  const { g } = scene({ x: 877, y: 1190 })
+  const lead = student(g, { x: 876.5, y: 1196 }), b = student(g, { x: 877.5, y: 1197 }), c = student(g, { x: 876, y: 1197.5 })
+  band(g, [lead, b, c])
+  lead.route = [{ x: 877, y: 1170 }]
+  let widest = 0
+  advance(g, 20, () => {
+    widest = Math.max(widest, dist(lead, b), dist(lead, c))
+    for (const n of [lead, b, c]) assert.ok(!blocked(n))
+  })
+  assert.ok(lead.y < 1184, 'got to ' + lead.y)
+  assert.ok(widest < 5, 'spread out to ' + widest.toFixed(1))
+})
+
+test('a student sits on a real bench, holds the seat against a player, and gets up again', () => {
+  const { g, p } = scene()
+  const bench = freeBench(g, LAWN, 400)
+  assert.ok(bench)
+  const n = student(g, { x: bench.x, y: bench.y + seatSide(bench) * 1.2 })
+  head(g, n, { why: 'bench', bench: bench.index, x: bench.x, y: bench.y + seatSide(bench) * 0.392 })
+  assert.notEqual(freeBench(g, bench, 0.1)?.index, bench.index)
+  n.route = [{ x: n.trip.x, y: n.trip.y }]
+  advance(g, 4)
+  assert.equal(n.seated, bench.index)
+  assert.ok(n.sitSide === 1 || n.sitSide === -1)
+  Object.assign(p, { x: bench.x, y: bench.y - seatSide(bench) * 0.9, zone: '', vehicle: 0 })
+  g.action(p, { t: 'sit' })
+  assert.notEqual(p.seated, bench.index)
+  n.activity.until = g.time
+  advance(g, 0.1)
+  assert.equal(n.seated, undefined)
+  assert.ok(!g.npc.life.seats.has(bench.index))
+})
+
+test('a line forms at a food door and moves up as people are served', () => {
+  const site = sites.mu, spots = queueSpots(site)
+  assert.ok(spots.length >= 2)
+  assert.ok(spots.every((q) => !blocked(q)))
+  const { g } = scene(site)
+  const people = spots.map((q) => {
+    const n = student(g, { x: q.x, y: q.y })
+    head(g, n, { why: 'queue', site: 'mu', x: site.x, y: site.y })
+    return n
+  })
+  // They walk up one behind the other.
+  for (const n of people) n.route = [{ x: n.x + 0.2, y: n.y }]
+  advance(g, 3)
+  const line = () => g.npc.life.queues.get('mu')
+  assert.equal(line().length, people.length)
+  const first = people.find((n) => n.id === line()[0]), second = people.find((n) => n.id === line()[1])
+  advance(g, 16)
+  assert.ok(!line().includes(first.id))
+  assert.ok(line()[0] === second.id || !line().includes(second.id))
+})
+
+test('a cyclist keeps rolling, walkers step out of the way, and a shove puts the rider on foot', () => {
+  const { g } = scene({ x: 883, y: 1186 })
+  const walker = student(g, { x: 877, y: 1186 }), rider = student(g, { x: 877, y: 1196 })
+  Object.assign(rider, { mount: 'bike', vehicle: 3, route: [{ x: 877, y: 1170 }] })
+  let dodged = false, fastest = 0, nearest = Infinity
+  advance(g, 6, () => {
+    dodged ||= walker.yielding?.end > g.time
+    fastest = Math.max(fastest, Math.hypot(rider.vx, rider.vy))
+    nearest = Math.min(nearest, dist(rider, walker))
+    assert.ok(!blocked(rider) && Number.isFinite(rider.x))
+  })
+  assert.ok(dodged, 'nobody moved')
+  assert.ok(fastest > PACE.bike - 0.5, 'top speed ' + fastest)
+  assert.ok(nearest > 0.4, 'passed at ' + nearest)
+  // Somebody who does not look round is steered round.
+  const deaf = student(g, { x: 877, y: rider.y - 5 })
+  deaf.script = { move: () => {} }
+  let closest = Infinity
+  advance(g, 3, () => (closest = Math.min(closest, dist(rider, deaf))))
+  assert.ok(rider.y < deaf.y - 0.5, 'stuck behind them at ' + rider.y)
+  assert.ok(closest > 0.4, 'rode into them, ' + closest)
+  topple(g, rider, 0)
+  advance(g, 0.1)
+  assert.equal(rider.vehicle, 0)
+  assert.equal(rider.mount, null)
+  advance(g, 3)
+  assert.ok(Number.isFinite(rider.x) && Number.isFinite(rider.y))
+})
+
+test('people look round when somebody goes over, and one of them films it', () => {
+  const { g } = scene()
+  const victim = student(g, { x: LAWN.x, y: LAWN.y })
+  const near = [2, -2.4, 3].map((dx) => student(g, { x: LAWN.x + dx, y: LAWN.y + 0.5 }))
+  onlookers(g, victim)
+  for (const n of near) {
+    assert.ok(Math.abs(n.heading - Math.atan2(victim.x - n.x, victim.y - n.y)) < 0.02)
+    assert.ok(n.actEnd > g.time)
+  }
+  assert.equal(near.filter((n) => n.act === 22).length, 1)
+})
+
+test('nobody stands on the track while the light rail comes through', () => {
+  const { g } = scene()
+  // A stretch with room on both sides.
+  g.time = 5
+  const car = tram(g.time + 0.5), ahead = tram(g.time + 0.9)
+  Object.assign(g.players.get('a'), { x: ahead.x + 10, y: ahead.y + 10 })
+  const n = student(g, { x: ahead.x, y: ahead.y })
+  advance(g, 0.4)
+  assert.ok(n.yielding?.end > g.time || dist(n, ahead) > 0.5)
+})
+
+test('somebody at a stop only boards where no one can see', () => {
+  const { g, p } = scene()
+  const stop = { x: LAWN.x + 3, y: LAWN.y, a: 0, rail: true }
+  const n = student(g, { x: stop.x, y: stop.y })
+  Object.assign(n, { stop, activity: { why: 'stop', until: g.time + 1000 } })
+  stop.x = tram(g.time).x
+  stop.y = tram(g.time).y
+  Object.assign(n, { x: stop.x, y: stop.y })
+  Object.assign(p, { x: n.x + 3, y: n.y })
+  advance(g, 0.1)
+  assert.ok(!n.boarded, 'vanished in front of a player')
+  Object.assign(p, { x: n.x + 42, y: n.y })
+  n.stop = stop
+  n.activity = { why: 'stop', until: g.time + 1000 }
+  const now = tram(g.time + dt)
+  Object.assign(stop, { x: now.x, y: now.y })
+  advance(g, dt)
+  assert.ok(n.boarded)
+})
+
+test('friends stop to say something, then carry on', () => {
+  const { g } = scene({ x: 883, y: 1190 })
+  const lead = student(g, { x: 876.5, y: 1196 }), b = student(g, { x: 877.5, y: 1196.5 })
+  const group = band(g, [lead, b])
+  lead.route = [{ x: 877, y: 1150 }]
+  group.nextTalk = g.time + 2
+  advance(g, 2.5)
+  assert.ok(group.talkUntil > g.time)
+  assert.ok(lead.conversation || lead.actEnd > g.time)
+  const stopped = lead.y
+  advance(g, 2)
+  assert.ok(Math.abs(lead.y - stopped) < 0.2, 'walked on while talking')
+  advance(g, 16)
+  assert.ok(lead.y < stopped - 3, 'never carried on')
+})
+
+test('classes change every couple of minutes, in teaching hours only', () => {
+  const { g } = scene()
+  g.npc.life.nextWave = 0
+  advance(g, dt)
+  assert.ok(inWave(g))
+  advance(g, 41)
+  assert.ok(!inWave(g))
+  g.npc.life.nextWave = 0
+  g.hour = 22
+  advance(g, dt)
+  assert.ok(!inWave(g))
+})
+
+test('heads turn for somebody flying past, and talking by a bench gets a shush', () => {
+  const { g, p } = scene()
+  const n = student(g, { x: LAWN.x + 3, y: LAWN.y })
+  Object.assign(p, { vehicle: 6, alt: 4 })
+  advance(g, 1)
+  assert.ok(Math.abs(n.heading - Math.atan2(p.x - n.x, p.y - n.y)) < 0.02)
+  // Not every pass is worth a comment, but a few passes are.
+  const said = []
+  advance(g, 60, () => said.push(n.line))
+  assert.ok(said.some((line) => lifeLines.flying.includes(line)))
+  Object.assign(p, { vehicle: 0, alt: 0, speaking: true })
+  Object.assign(n, { until: 0, quiet: 0, activity: { why: 'bench', until: g.time + 30 } })
+  advance(g, 0.6)
+  assert.ok(lifeLines.shush.includes(n.line), 'said ' + n.line)
+})
+
+test('a crowd asking for directions at once is answered a few at a time', () => {
+  const { g } = scene()
+  const people = Array.from({ length: 30 }, () => {
+    const n = student(g, LAWN, 10)
+    n.trip = { why: 'class', x: sites.hayden.x, y: sites.hayden.y }
+    n.nextRoute = 0
+    return n
+  })
+  advance(g, dt)
+  const first = people.filter((n) => n.route.length).length
+  assert.ok(first > 0 && first < people.length, first + ' routed in one tick')
+  advance(g, 3)
+  assert.ok(people.every((n) => n.route.length || n.activity || dist(n, LAWN) > 2))
+})
+
+test('people far from everybody take fewer, longer steps and still arrive', () => {
+  const { g, p } = scene({ x: 877, y: 1190 })
+  Object.assign(p, { x: 907, y: 1190 })
+  const n = student(g, { x: 877, y: 1196 })
+  n.route = [{ x: 877, y: 1170 }]
+  let moves = 0, last = n.y
+  advance(g, 4, () => {
+    if (n.y !== last) moves++
+    last = n.y
+  })
+  assert.ok(moves > 20 && moves <= 41, moves + ' steps in 80 ticks')
+  assert.ok(n.y < 1193, 'only got to ' + n.y)
+})
+
+test('everything somebody was holding is given back when they leave', () => {
+  const { g } = scene()
+  const bench = freeBench(g, LAWN, 400)
+  const n = student(g, { x: bench.x, y: bench.y + seatSide(bench) * 0.5 }), friend = student(g, LAWN)
+  head(g, n, { why: 'bench', bench: bench.index, x: n.x, y: n.y })
+  band(g, [n, friend])
+  Object.assign(n, { mount: 'scooter', vehicle: 1 })
+  release(g, n)
+  assert.equal(g.npc.life.seats.size, 0)
+  assert.equal(g.npc.life.groups.size, 0)
+  assert.equal(friend.group, null)
+  assert.equal(n.vehicle, 0)
+  assert.ok(benches.length > 50)
+})
+
+test('over a few minutes people are seen doing things, and the first look is never a crowd', () => {
+  const seen = new Set()
+  for (const id of ['palm', 'mu', 'hayden']) {
+    const g = new Game(() => {}), p = g.add('a', {})
+    Object.assign(p, { x: sites[id].x + 2, y: sites[id].y + 2 })
+    for (let i = 0; i < 20 * 200; i++) {
+      g.tick(dt)
+      if (i % 20) continue
+      const near = g.npcs.filter((n) => !n.zone && dist(n, p) < 26)
+      assert.ok(near.length <= 13, id + ' had ' + near.length)
+      if (i <= 200) assert.ok(near.length <= 9, id + ' started with ' + near.length)
+      for (const n of near) {
+        if (n.activity) seen.add(n.activity.why)
+        if (n.group) seen.add('group')
+        if (n.mount) seen.add(n.mount)
+      }
+    }
+  }
+  for (const kind of ['group', 'bench', 'jog']) assert.ok(seen.has(kind), kind + ' never seen, only ' + [...seen])
+})

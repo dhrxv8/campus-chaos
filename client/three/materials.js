@@ -254,6 +254,7 @@ export function lettering(o, text, x, y, z, w, h, col = '#f8f0e0', background = 
     c.font = serif ? 'bold 109px Georgia, serif' : 'bold 104px Arial, sans-serif'
     c.fillText(text, W / 2, 85, W - 34)
   })
+  map.userData.final = true
   const mat = new T.MeshBasicMaterial({
     map,
     transparent: true,

@@ -17,9 +17,9 @@ import { rng } from '../client/core/config.js'
 const r = rng(77), dt = 1 / 60
 const open = (x, y) => !blocked({ x, y })
 // Open spots of one kind, looked for near seeds all over the map.
-function find(n, seeds, wants, spread = 2) {
+function find(n, seeds, wants, spread = 2, tries = 200) {
   const out = []
-  for (let i = 0; out.length < n && i < n * 200; i++) {
+  for (let i = 0; out.length < n && i < n * tries; i++) {
     const [x, y] = seeds[(r() * seeds.length) | 0], at = { x: x + (r() - 0.5) * spread, y: y + (r() - 0.5) * spread }
     if (open(at.x, at.y) && wants(at)) out.push(at)
   }
@@ -31,7 +31,9 @@ const near = (p, d) => dirs.filter(([a, b]) => !open(p.x + a * d, p.y + b * d))
 const spots = {
   'against walls': find(160, walls, (p) => near(p, 0.4).length > 0),
   alleys: find(80, walls, (p) => (!open(p.x - 1.2, p.y) && !open(p.x + 1.2, p.y)) || (!open(p.x, p.y - 1.2) && !open(p.x, p.y + 1.2)), 5),
-  'arcades and porches': find(60, walls, (p) => roofAt(p.x, p.y) > 2, 4),
+  // Rare: about one try in 400 lands under a roof, so this search is given longer. It stops at 32, as many as
+  // the old search usually found: more of them would change the mix that the crowding limit below was set on.
+  'arcades and porches': find(32, walls, (p) => roofAt(p.x, p.y) > 2, 4, 1000),
   doorways: find(80, Object.values(sites).map((s) => [s.x, s.y]), () => true, 1),
   'under and on bridges': find(60, [...palm.points, ...main.points, [875.95, 942], [1165.6, 944]], () => true, 8),
   'by trees': find(60, trees.map((t) => [t.x, t.y]), () => true, 2),

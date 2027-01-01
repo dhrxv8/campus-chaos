@@ -1,7 +1,7 @@
 import test, { beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { Game } from '../client/core/game.js'
-import { characters, crowdLines, dodged, roomLines, gags } from '../client/core/npc-cast.js'
+import { characters, crowdLines, dodged, roomLines, gags, lifeLines, studentDialogue, moreDialogue, studentMore, grunts, spent } from '../client/core/npc-cast.js'
 import { REPEAT, readingTime } from '../client/core/npcs.js'
 import { clean } from '../client/core/social.js'
 import { crowd, sites, buildings, blocked, hitsFurniture } from '../client/core/world.js'
@@ -32,7 +32,7 @@ const seen = (g, p) => g.snapshot(p).npcs
 const every = (o) => Object.values(o).flatMap((v) => (typeof v === 'string' ? v : every(v)))
 
 test('every joke passes the chat filter and comes in more than one version', () => {
-  for (const line of [...characters.flatMap((c) => Object.values(c.lines).flat()), ...every(crowdLines), ...dodged, ...every(roomLines), ...every(gags)]) {
+  for (const line of [...characters.flatMap((c) => Object.values(c.lines).flat()), ...every(crowdLines), ...dodged, ...every(roomLines), ...every(gags), ...every(lifeLines), ...every(studentDialogue), ...every(moreDialogue), ...every(studentMore), ...grunts, ...spent]) {
     assert.equal(clean(line), line)
     assert.ok(line.length <= 84, line)
   }

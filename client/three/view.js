@@ -15,6 +15,7 @@ import { weatherStage } from './weather.js'
 import { arcadeStage } from './arcade.js'
 import { readingRoom } from './reading-room.js'
 import { wipe } from './wipe.js'
+import { meter } from './meter.js'
 import { roomStage, sunWindow, hush, SUN } from './rooms.js'
 import { createBoom, roomFor, settle } from './boom.js'
 import { approach } from '../geo/landmark-plans.js'
@@ -24,6 +25,9 @@ import { sites, door } from '../core/world.js'
 import { dist, clamp, EMOTES } from '../core/config.js'
 import { group, unit, release, texture } from './geometry.js'
 import { buildCampus, elevation } from './campus.js'
+import { batch } from './batch.js'
+import { culler } from './cull.js'
+import { slim } from './slim.js'
 import { student, vehicle } from './actors.js'
 import { lens as sight } from './people.js'
 import { cat } from './cat.js'
@@ -243,13 +247,16 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
   })
   if (!webgl) return null
   const renderer = createRenderer({ canvas, context: webgl, antialias: true })
+  // Asking after every shader stalls the first frame. The checks, which drive the page, still ask.
+  if (renderer.debug) renderer.debug.checkShaderErrors = !!globalThis.navigator?.webdriver
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFShadowMap
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(42, 1, 0.055, 390)
-  let slower = pace()
   let mode = chosen(),
     quality = preference(mode),
+    steer = pace(quality, mode === 'auto' ? undefined : null),
+    scale = mode === 'auto' ? steer.scale() : 1,
     sensitivity = cameraSensitivity.initial,
     fov = 56,
     zoom = cameraSettings.distance
@@ -269,10 +276,14 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
   scene.add(sun, sun.target, ambient, fill)
   scene.fog = new T.FogExp2(0xe5decf, 0.0058)
   const grade = grading(renderer, scene, camera, sun, quality)
+  const gauge = meter(renderer, scene)
   let shot = null,
     reading
   const { root: campus, update } = buildCampus(scene),
     rooms = roomStage(scene)
+  batch(campus)
+  slim(campus)
+  const cull = culler(campus, camera)
   const partyLight = new T.PointLight(0xc723ff, 0, 15)
   scene.add(partyLight)
   const hearing = ring(0x81ffbf, 1, 0.008),
@@ -413,11 +424,19 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
   const framed = []
   const arcade = arcadeStage(scene, (x, z) => approach(x, z, elevation) * unit, camera, () => { shake = 0.2 })
   const cover = wipe()
-  let entered, canvasW, canvasH, canvasRatio
+  let entered, canvasW, canvasH, canvasRatio, lost = false
+  // The card forgot everything and the page keeps no second copy (see slim.js), so start afresh.
+  canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault()
+    lost = true
+    window.dispatchEvent(new Event('campus-graphics-lost'))
+  })
   function draw(state, t, look, keys) {
+    if (lost) return
+    gauge.begin(t)
     trail.visible = false
-    const lower = mode === 'auto' && state && slower(t, quality)
-    if (lower) grade.set((quality = lower))
+    const step = mode === 'auto' && state && steer(t)
+    if (step) { scale = step.scale; if (step.quality !== quality) grade.set((quality = step.quality)) }
     const dt = clamp(t - prev, 0, 0.1)
     prev = t
     if (!(t - read < 0.5 && t >= read)) {
@@ -433,7 +452,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
         cameraSettings.maxDPR,
         Math.sqrt(presets.high.pixels / (w * h)),
       ),
-      ratio = Math.min(labelRatio, Math.sqrt(presets[quality].pixels / (w * h)))
+      ratio = Math.min(labelRatio, Math.sqrt(presets[quality].pixels / (w * h))) * Math.sqrt(scale)
     if (w !== canvasW || h !== canvasH || ratio !== canvasRatio) {
       if (renderer.setDrawingBufferSize) renderer.setDrawingBufferSize(w, h, ratio)
       else {
@@ -890,11 +909,15 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
 
     streamTiles(!insideRoom && !playing && !!(p || shot) && !document.querySelector?.('#big'), campus)
     if (!p || playing) sight.copy(camera.position)
+    cull(lightDir, presets[quality].tiny, canvas.height)
     grade.draw(lightDir, brightness, mood)
+    gauge.end()
   }
   return {
     draw,
     arcade,
+    // Frame cost and what the scene holds. Walking the scene takes a few ms, so ask now and then.
+    stats: (options) => ({ ...gauge.read(options), quality, scale, width: canvas.width, height: canvas.height }),
     cinematic: elapsed => {intro = elapsed},
     // A one-off piece of scenery in front of a new arrival.
     runaway: () => { skit = runaway(scene) },
@@ -905,7 +928,8 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
       if (!isQuality(q)) return false
       mode = q
       quality = preference(q)
-      slower = pace()
+      steer = pace(quality, q === 'auto' ? undefined : null)
+      scale = q === 'auto' ? steer.scale() : 1
       grade.set(quality)
       return true
     },

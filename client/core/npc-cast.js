@@ -152,13 +152,13 @@ export const characters = [
     id: 'unc', name: 'Professor Unc', mood: 'funny', role: 'loiter', home: 'hall',
     style: { look: 5, outfit: 1, hat: 0, hair: 6, pack: 3, shoes: 3, extra: 3 },
     lines: {
-      shoved: ['Oof! As you youths say: I am so back on the floor.', 'My hip! It has tenure!', 'I’ve been “yeeted.” Finally.', 'This will be on the final. YOU will be on the final.'],
-      greet: ['Greetings, fellow youths. Is it still “six seven”?', 'Your essay had negative rizz. My wife taught me that.', 'I am what the kids call “skibidi.” Please don’t correct me.', 'Ah! A student! In sunlight!'],
+      shoved: ['Oof! As you youths say: I am so back on the floor.', 'My hip! It has tenure!', 'I have been this low before. It was a sabbatical.', 'This will be on the final. YOU will be on the final.'],
+      greet: ['Greetings, fellow youths. Is it still the same semester?', 'Your essay had negative rizz. My wife taught me that.', 'I was young once. It was a Tuesday.', 'Ah! A student! In sunlight!'],
       talk: ['The syllabus is lit. Page nine is on fire. Literally.', 'I don’t curve. I bend, emotionally.', 'My office hours are 5 to 5:04 AM.', 'I’ve been told I am “washed.” Thank you. I shower daily.', 'I assigned my own book. I haven’t read it.'],
-      jump: ['Yeet! Am I using that right? I’m told no.'],
+      jump: ['Is jumping allowed? I will check the syllabus.'],
       emote: ['Is this the dab? I have been practicing the dab.'],
       still: ['Pondering? Or did the Wi-Fi drop?'],
-      zoom: ['NO CAP ON THAT SPEED! OR IS IT “YES CAP”?'],
+      zoom: ['SLOW DOWN! I WRITE AT WALKING PACE!'],
       trouble: ['I’ll write you a letter of recommendation! To the judge!'],
       night: ['I’m grading. By which I mean weeping.'],
       idle: ['Has anyone seen my other glasses? I’m wearing three.'],
@@ -324,6 +324,65 @@ export const studentDialogue = {
   sprint: ['Class starts in two minutes, huh?', 'Hey, on your left.'],
   scooter: ['Whoa, watch it!', 'Easy. Some of us are walking.'],
   bump: ['Oof. You good?', 'Ow. A little room, please.'],
+}
+
+// Exchanges with no recording: bubbles only.
+export const moreDialogue = {
+  walk: [
+    ['Where did you even park?', 'Technically, another city.'],
+    ['Are you going to the review session?', 'I’m going to the part with snacks.'],
+    ['I thought you dropped that class.', 'I tried. The form is a class.'],
+    ['How was the exam?', 'We have agreed not to talk about it.'],
+    ['Is this the way to Wexler?', 'It’s a way. We’ll see about the Wexler.'],
+    ['You walk so fast.', 'I’m not fast. I’m late.'],
+  ],
+  study: [
+    ['How many pages do you have?', 'A title. A very confident title.'],
+    ['Did you start the project?', 'I made the folder. Big day.'],
+    ['Can I borrow your charger?', 'Only if I can borrow your notes. Forever.'],
+    ['What chapter are we on?', 'Emotionally, the appendix.'],
+    ['Wanna take a break?', 'We just sat down. Yes.'],
+  ],
+  food: [
+    ['Is this line even moving?', 'A guy up there has been deciding since Monday.'],
+    ['You got meal swipes left?', 'I have one, and I’m saving it for an emergency.'],
+    ['What are you getting?', 'Whatever costs less than my dignity.'],
+    ['That’s your third coffee.', 'That’s your third comment.'],
+    ['Want the rest of this?', 'You took one bite.'],
+  ],
+  night: [
+    ['Did you finish the thing?', 'It’s due at midnight. There’s loads of time.'],
+    ['Mill or home?', 'Home. Through Mill. Slowly.'],
+    ['I’m not staying out late.', 'You said that at the last late.'],
+    ['Do you hear bagpipes?', 'Every night. Nobody knows.'],
+    ['Why is it still this warm?', 'The sidewalk is returning the day.'],
+  ],
+}
+export const chats = Object.fromEntries(Object.entries(moreDialogue).map(([topic, list]) => [topic, [...studentDialogue[topic], ...list]]))
+
+// What a student says after the recorded line has already been heard.
+export const studentMore = {
+  wave: ['Hi! Do I owe you money?', 'Hey, you! Person!', 'Oh! I was just leaving. Hi.', 'Wave received.'],
+  dance: ['Is this for a grade?', 'Teach me that after finals.', 'Careful, someone’s filming.', 'Bold choice for a sidewalk.'],
+  sprint: ['What are we running from?', 'It’s too hot for that.', 'The class isn’t going anywhere.', 'Somebody got a parking ticket.'],
+  scooter: ['Sidewalk! Heard of it?', 'My life flashed. It was mostly homework.', 'You signal like a pigeon.', 'Brakes! They’re included!'],
+  bump: ['That was my good shoulder.', 'Sorry. No, wait. You.', 'We’re friends now, legally.', 'Watch the coffee.'],
+}
+// A noise, not a line, for a shove when there is nothing new to say.
+export const grunts = ['Oof!', 'Ow.', 'HEY.', '...wow.', 'Hnngh!']
+// A named character who has run out of material.
+export const spent = ['...', '*shrugs*', '*checks phone*']
+
+// Said while doing something, to nobody in particular.
+export const lifeLines = {
+  study: ['One more page. Then a break. Then another break.', 'Why is the reading longer than the class?', 'I highlighted the whole page. Now it’s just a yellow page.', 'Okay. Focus. What was I focusing on?', 'My tabs have tabs.'],
+  served: ['That’s my number! I think. It’s somebody’s number.', 'Extra sauce. I’ve had a week.', 'Do you take meal swipes? Do you take feelings?', 'I waited all that for one napkin.', 'Yes, I’d like the thing everyone else is getting.'],
+  missed: ['I’ll get the next one.', 'That one looked full. Of people. Rude.', 'I blinked and the train left.', 'It didn’t even slow down for me.'],
+  gaveUp: ['I’ll walk. It’s only forty minutes.', 'The app said two minutes. For twenty minutes.', 'Fine. Legs it is.', 'I live at this stop now. No, never mind.'],
+  flying: ['Is that a person? IN THE SKY?', 'Somebody’s skipping the stairs.', 'That cannot be street legal. Or air legal.', 'Look up! Never mind. Don’t.', 'I pay tuition and they get to FLY?'],
+  revving: ['We heard it. We all heard it.', 'It’s a campus, not a qualifying lap.', 'Somebody’s parents bought the loud one.', 'There goes my train of thought.'],
+  down: ['You good?', 'That looked expensive.', 'I’d give that a seven.', 'Walk it off. I’m not a doctor.', 'Do you want help, or privacy?'],
+  shush: ['Some of us are studying over here.', 'Can you be loud a little further away?', 'I can hear your whole group chat.', 'Shh. I’m on the good paragraph.'],
 }
 
 // Small surprises. Each happens to one player at most once every ten minutes.

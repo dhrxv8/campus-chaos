@@ -1,0 +1,542 @@
+// What ordinary students are doing. Each one is on the way somewhere for a reason that fits the hour,
+// alone or with friends, and does something when they get there. npcs.js decides who is on stage and
+// when; this file only decides what they do there. Shared by solo play and the server.
+//
+// Nothing here is sent separately. A student on a bench has `seated`, a rider has `vehicle`, and
+// everything else is position and an ordinary pose, so any renderer already draws most of it.
+import { dist, LAWN } from './config.js'
+import { sites, destinations, blocked } from './world.js'
+import { benches, openWalk, safePoint, tram } from '../geo/navigation.js'
+import { walkRoute, searched } from '../geo/walks.js'
+import { coverAt } from '../geo/cartography.js'
+import { props, platforms } from '../geo/streets-data.js'
+import { chats, lifeLines } from './npc-cast.js'
+import { movePedestrian, pedestrianClear, npcPose } from './npc-motion.js'
+import { chat, pose, face, stand, crowded, spot, unseen, lifestyle, socialStop, pausing, startConversation, stopConversation, SEEN } from './npcs.js'
+import { down } from './falls.js'
+
+// Tiles a second. A walk is lifestyle pace, about one.
+export const PACE = { jog: 2, skater: 2.4, bike: 3.6, scooter: 4.3 }
+const RIDES = { bike: 3, scooter: 1 } // vehicle numbers the renderer draws
+// Route searches are shared out: corners of the sidewalk graph per tick, and the most one walk may use.
+const WAVE_EVERY = 150, WAVE_FOR = 40, SEARCH_PER_TICK = 600, LONGEST = 1500
+
+export function initLife(g) {
+  g.npc.life = { nextWave: 75, waveUntil: 0, seats: new Map(), queues: new Map(), waiting: new Map(), groups: new Set(), budget: SEARCH_PER_TICK, groupCount: 0 }
+}
+const hourOf = (g) => g.hour ?? 12
+export const inWave = (g) => g.time < g.npc.life.waveUntil
+const night = (h) => h >= 23 || h < 6
+
+// ---- How many ----------------------------------------------------------------------
+// The walks everybody uses. A player near one sees more people.
+let hubs
+const busyness = () => (hubs ??= [sites.palm, sites.plaza, sites.mu, sites.hayden, sites.main, LAWN])
+export function crowdTarget(g, p) {
+  const h = hourOf(g), busy = busyness().some((q) => dist(p, q) < 45), mill = dist(p, sites.mill) < 60
+  if (night(h)) return mill ? 4 : 2
+  const base = h < 8 || h >= 21 ? 3 : 4
+  return base + (busy || (mill && h >= 18) ? 1 : 0) + (inWave(g) ? (busy ? 4 : 2) : 0)
+}
+
+// ---- Places to be -------------------------------------------------------------------
+const code = new Map([...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'].map((c, i) => [c, i]))
+// Seven characters a sign, as client/three/places/streetscape.js reads them.
+function marks(text) {
+  const out = []
+  for (let i = 0; i < text.length; i += 7) {
+    const v = [...text.slice(i, i + 7)].map((c) => code.get(c))
+    out.push([(v[0] * 1024 + v[1] * 16 + (v[2] >> 2)) / 32, ((v[2] & 3) * 16384 + v[3] * 256 + v[4] * 4 + (v[5] >> 4)) / 32, (((v[5] & 15) * 64 + v[6]) / 1024) * Math.PI * 2])
+  }
+  return out
+}
+let stopList
+export function stops() {
+  return (stopList ??= [
+    ...platforms.flatMap(([, name, spots]) => spots.map(([x, y, a]) => ({ x, y, a, rail: true, name }))),
+    ...marks(props.busstop).map(([x, y, a]) => ({ x: x + Math.sin(a) * 0.5, y: y + Math.cos(a) * 0.5, a, rail: false })),
+  ].filter((q) => !blocked(q)))
+}
+// A line starts at the door and runs whichever way is open.
+const lines = new Map()
+export function queueSpots(site) {
+  let spots = lines.get(site.id)
+  if (spots) return spots
+  spots = []
+  for (let i = 0; i < 12 && spots.length < 3; i++) {
+    const a = i * Math.PI / 6, row = [1, 2, 3, 4, 5].map((k) => ({ x: site.x + Math.sin(a) * (0.5 + k * 0.8), y: site.y + Math.cos(a) * (0.5 + k * 0.8) }))
+    const open = []
+    for (const q of row) if (!blocked(q) && openWalk(open.at(-1) || site, q, 0.25)) open.push(q)
+      else break
+    if (open.length > spots.length) spots = open
+  }
+  lines.set(site.id, spots)
+  return spots
+}
+export const seatSide = (bench) => [1, -1].find((side) => !blocked({ x: bench.x, y: bench.y + side * 0.392 }))
+const seatAt = (bench, side) => ({ x: bench.x, y: bench.y + side * 0.392 })
+const taken = (g, i) => g.npc.life.seats.has(i) || [...g.players.values()].some((p) => p.seated === i)
+export function freeBench(g, at, far, near = 0) {
+  const list = benches.filter((b) => dist(b, at) < far && dist(b, at) >= near && !taken(g, b.index) && seatSide(b))
+  return list[g.npc.int(list.length)]
+}
+function lawnSpot(g, at) {
+  return spot(g, at, 3, 16, (q) => coverAt(q.x, q.y) === 1 && coverAt(q.x + 0.8, q.y) === 1 && coverAt(q.x - 0.8, q.y) === 1)
+}
+
+// ---- Getting there ------------------------------------------------------------------
+// The mapped sidewalks, with the needless corners taken out and each walker keeping their own side.
+export function route(from, to, lane = 0) {
+  if (dist(from, to) < 20 && openWalk(from, to, 0.3)) return [{ x: to.x, y: to.y }]
+  const path = walkRoute(from, to, LONGEST), out = []
+  for (let i = 0; i < path.length - 1; ) {
+    let next = i + 1
+    for (let k = i + 2; k < path.length && k <= i + 16 && dist(path[i], path[k]) < 12; k++) if (openWalk(path[i], path[k], 0.35)) next = k
+    const q = path[(i = next)], before = out.at(-1) || from, d = dist(before, q) || 1
+    const moved = { x: q.x - ((q.y - before.y) / d) * lane, y: q.y + ((q.x - before.x) / d) * lane }
+    out.push(lane && next < path.length - 1 && !blocked(moved) ? moved : { x: q.x, y: q.y })
+  }
+  return out
+}
+function planRoute(g, n, goal) {
+  const life = g.npc.life
+  if (life.budget <= 0) return false
+  n.route = route(n, goal, n.lane || 0)
+  // A short hop costs a little too.
+  life.budget -= 60 + searched
+  return n.route.length > 0
+}
+
+// ---- Why ------------------------------------------------------------------------------
+// [reason, weight] by hour. The first row whose hour has not passed applies.
+const days = [
+  [6, [['club', 4], ['home', 4], ['study', 1]]],
+  [11, [['class', 10], ['coffee', 4], ['study', 2], ['stop', 2], ['gym', 2], ['bench', 2]]],
+  [14, [['food', 7], ['class', 6], ['bench', 4], ['lawn', 3], ['study', 2], ['stop', 1]]],
+  [18, [['class', 6], ['study', 4], ['gym', 3], ['food', 2], ['coffee', 2], ['bench', 3], ['lawn', 2], ['stop', 3]]],
+  [23, [['food', 5], ['gym', 3], ['bench', 3], ['club', 4], ['home', 4], ['study', 2], ['stop', 2]]],
+  [24, [['club', 4], ['home', 4], ['study', 1]]],
+]
+export function reason(g) {
+  const h = hourOf(g)
+  if (inWave(g)) return 'class'
+  const mix = days.find(([until]) => h < until)[1]
+  let roll = g.npc.r() * mix.reduce((a, [, w]) => a + w, 0)
+  return mix.find(([, w]) => (roll -= w) < 0)?.[0] || mix[0][0]
+}
+const jobs = { food: ['food'], coffee: ['coffee'], gym: ['gym'], home: ['rest'], club: ['dance', 'party'] }
+const notClass = new Set(['food', 'coffee', 'dance', 'party', 'rest', 'gym'])
+const notBuildings = new Set(['stadium', 'lake', 'hill', 'palm', 'plaza', 'mill'])
+const within = (g, n, list, near, far) => {
+  const found = list.filter((q) => { const d = dist(n, q); return d > near && d < far && q.id !== n.lastSite })
+  return found[g.npc.int(found.length)]
+}
+// Where somebody goes next: { why, x, y, site?, bench?, stop? }, or nothing if the place is full.
+export function destination(g, n, why = reason(g)) {
+  if (why === 'bench') {
+    const bench = freeBench(g, n, 40, 3)
+    return bench ? { why, bench: bench.index, side: seatSide(bench), ...seatAt(bench, seatSide(bench)) } : destination(g, n, 'class')
+  }
+  if (why === 'lawn') {
+    const at = lawnSpot(g, n)
+    return at ? { why, ...at } : destination(g, n, 'bench')
+  }
+  if (why === 'stop') {
+    const waiting = g.npc.life.waiting
+    const stop = within(g, n, stops().filter((q) => !(waiting.get(q)?.size >= 2)), 4, 60)
+    return stop ? { why, stop, x: stop.x, y: stop.y } : destination(g, n, 'class')
+  }
+  let site
+  if (why === 'study') site = dist(n, sites.hayden) > 5 && dist(n, sites.hayden) < 110 && g.npc.r() < 0.6 ? sites.hayden : null
+  if (jobs[why]) site = within(g, n, destinations.filter((q) => jobs[why].includes(q.job)), 4, 120)
+  site ||= within(g, n, destinations.filter((q) => !notClass.has(q.job) && !notBuildings.has(q.id)), 14, 75)
+  if (!site) return
+  const food = site.job === 'food' || site.job === 'coffee'
+  const at = blocked(site) ? safePoint(site.x, site.y) : { x: site.x, y: site.y }
+  return { why: food && (why === 'food' || why === 'coffee') ? 'queue' : why, site: site.id, ...at }
+}
+
+// ---- Coming and going ----------------------------------------------------------------
+// Forgets everything somebody was doing, when they leave the stage or a joke borrows them.
+export function release(g, n) {
+  const life = g.npc.life
+  if (n.seat_ != null && life.seats.get(n.seat_) === n.id) life.seats.delete(n.seat_)
+  if (n.queue) life.queues.set(n.queue, (life.queues.get(n.queue) || []).filter((id) => id !== n.id))
+  if (n.stop) life.waiting.get(n.stop)?.delete(n.id)
+  if (n.group) leaveGroup(g, n)
+  if (n.mount) n.vehicle = 0
+  Object.assign(n, { seat_: null, seated: undefined, sitSide: undefined, queue: null, stop: null, trip: null, activity: null, mount: null })
+}
+function leaveGroup(g, n) {
+  const group = n.group
+  n.group = null
+  if (!group) return
+  group.members = group.members.filter((q) => q !== n)
+  if (group.members.length < 2) {
+    for (const q of group.members) q.group = null
+    g.npc.life.groups.delete(group)
+  }
+}
+export function band(g, members) {
+  const group = { id: ++g.npc.life.groupCount, members, trail: [], nextTalk: g.time + 9 + g.npc.r() * 16, talkUntil: 0 }
+  for (const n of members) n.group = group
+  g.npc.life.groups.add(group)
+  return group
+}
+// A share of newcomers jog, ride or come with friends. `bring` puts each friend beside the first.
+export function company(g, n, pool, bring) {
+  const h = hourOf(g), roll = g.npc.r()
+  n.lane = (g.npc.r() - 0.5) * 1.8
+  if (n.kind === 'skater') return
+  if (!night(h) && roll < (h < 9 || h >= 17 ? 0.09 : 0.04)) {
+    n.mount = 'jog'
+    return
+  }
+  if (roll > 0.9) {
+    n.mount = roll > 0.95 ? 'bike' : 'scooter'
+    n.vehicle = RIDES[n.mount]
+    return
+  }
+  const size = Math.min(pool.length, roll > 0.84 ? 2 : roll > 0.68 ? 1 : 0)
+  if (!size) return
+  const friends = Array.from({ length: size }, () => pool.splice(g.npc.int(pool.length), 1)[0])
+  for (const q of friends) {
+    bring(q)
+    q.lane = n.lane
+  }
+  band(g, [n, ...friends])
+}
+// Something to do within sight of a player, so that not everybody only passes through.
+export function errand(g, p) {
+  const at = { x: p.x, y: p.y }, choices = [], { queues, waiting } = g.npc.life
+  const bench = freeBench(g, at, 26, 4)
+  if (bench) choices.push({ why: 'bench', bench: bench.index, ...seatAt(bench, seatSide(bench)) })
+  const food = destinations.find((q) => (q.job === 'food' || q.job === 'coffee') && dist(p, q) < 34 && (queues.get(q.id)?.length || 0) < 3 && !blocked(q))
+  if (food) choices.push({ why: 'queue', site: food.id, x: food.x, y: food.y })
+  const stop = stops().find((q) => dist(p, q) < 30 && dist(p, q) > 4 && !(waiting.get(q)?.size >= 2))
+  if (stop) choices.push({ why: 'stop', stop, x: stop.x, y: stop.y })
+  const lawn = choices.length < 2 && lawnSpot(g, at)
+  if (lawn) choices.push({ why: 'lawn', x: lawn.x, y: lawn.y })
+  return choices[g.npc.int(choices.length)]
+}
+// The seat is theirs from the moment they set off for it.
+export function head(g, n, trip) {
+  giveUp(g, n)
+  n.trip = trip
+  if (trip?.why === 'bench') {
+    n.seat_ = trip.bench
+    g.npc.life.seats.set(trip.bench, n.id)
+  }
+}
+function giveUp(g, n) {
+  if (n.seat_ != null && n.seated == null) {
+    if (g.npc.life.seats.get(n.seat_) === n.id) g.npc.life.seats.delete(n.seat_)
+    n.seat_ = null
+  }
+  n.trip = null
+}
+// Already sitting or queueing when somebody first looks, so a place is not only people passing through.
+export function settled(g, n, bench) {
+  const side = seatSide(bench)
+  g.npc.life.seats.set(bench.index, n.id)
+  Object.assign(n, { seat_: bench.index, seated: bench.index, sitSide: side, ...seatAt(bench, side), vx: 0, vy: 0, passed: false })
+  n.activity = { why: 'bench', until: g.time + 25 + g.npc.r() * 40 }
+}
+
+// ---- Arriving -------------------------------------------------------------------------
+function arrive(g, n) {
+  const trip = n.trip, life = g.npc.life
+  n.trip = null
+  stand(n)
+  if (trip.site) n.lastSite = trip.site
+  if (n.mount || n.kind === 'skater') return
+  if (trip.why === 'bench') {
+    // A player sat down in it first.
+    const bench = benches[trip.bench]
+    if (dist(n, bench) > 1.4 || [...g.players.values()].some((p) => p.seated === trip.bench)) {
+      n.trip = trip
+      return giveUp(g, n)
+    }
+    settled(g, n, bench)
+    return
+  }
+  if (trip.why === 'lawn') {
+    n.activity = { why: 'lawn', until: g.time + 16 + g.npc.r() * 30 }
+    return
+  }
+  if (trip.why === 'stop') {
+    n.stop = trip.stop
+    if (!life.waiting.has(trip.stop)) life.waiting.set(trip.stop, new Set())
+    life.waiting.get(trip.stop).add(n.id)
+    n.heading = Math.round(trip.stop.a * 100) / 100
+    n.activity = { why: 'stop', until: g.time + 30 + g.npc.r() * 30 }
+    return
+  }
+  if (trip.why === 'queue') {
+    const spots = queueSpots(sites[trip.site]), line = life.queues.get(trip.site) || []
+    if (line.length >= spots.length) return
+    life.queues.set(trip.site, [...line, n.id])
+    n.queue = trip.site
+    n.activity = { why: 'queue', until: Infinity }
+    return
+  }
+  // A door. A moment with the phone, then somewhere else.
+  n.activity = { why: 'door', until: g.time + 2 + g.npc.r() * 4 }
+  if (trip.x !== n.x) face(n, trip)
+}
+
+// ---- Being there ----------------------------------------------------------------------
+const glance = (g, n, emote, chance, seconds = 2.4) => {
+  if (!(n.actEnd > g.time) && g.npc.r() < chance) pose(g, n, emote, seconds)
+}
+const near = (g, n, r) => [...g.players.values()].some((p) => !p.zone && dist(p, n) < r)
+export function remark(g, n, list, reach = 10, chance = 0.5) {
+  if (n.quiet > g.time || n.until > g.time || g.npc.r() > chance || !near(g, n, reach) || crowded(g, n, 1)) return false
+  return chat(g, n, list)
+}
+function busyAt(g, n, dt, neighbors) {
+  const a = n.activity, life = g.npc.life
+  if (a.why === 'bench') {
+    stand(n)
+    glance(g, n, n.id.length % 2 ? npcPose.check : npcPose.listen, dt * 0.8, 4)
+    if (g.time % 9 < dt) remark(g, n, lifeLines.study, 7, 0.25)
+    if (g.time > a.until) {
+      life.seats.delete(n.seat_)
+      Object.assign(n, { seat_: null, seated: undefined, sitSide: undefined, activity: null, quiet: 0 })
+    }
+    return
+  }
+  if (a.why === 'lawn') {
+    stand(n)
+    glance(g, n, npcPose.lounge, 1, 3)
+    if (g.time > a.until) n.activity = null
+    return
+  }
+  if (a.why === 'queue') {
+    const site = sites[n.queue], line = life.queues.get(n.queue) || [], place = line.indexOf(n.id)
+    const goal = queueSpots(site)[place]
+    if (place < 0 || !goal) {
+      release(g, n)
+      return
+    }
+    if (dist(n, goal) > 0.3) return void movePedestrian(n, goal, 0.25, dt, 0.8, neighbors)
+    stand(n)
+    face(n, place ? queueSpots(site)[place - 1] : site)
+    if (place) return glance(g, n, npcPose.check, dt * 0.25, 2.6)
+    // At the counter.
+    n.servedAt ||= g.time + 4 + g.npc.r() * 6
+    if (g.time < n.servedAt) return glance(g, n, npcPose.explain, dt, 2)
+    n.servedAt = 0
+    remark(g, n, lifeLines.served, 9, 0.5)
+    release(g, n)
+    head(g, n, destination(g, n, g.npc.r() < 0.6 ? 'bench' : 'class'))
+    return
+  }
+  if (a.why === 'stop') {
+    stand(n)
+    glance(g, n, npcPose.check, dt * 0.3, 2.8)
+    const car = n.stop.rail && tram(g.time)
+    if (car && dist(car, n.stop) < 4) {
+      // Only ever boards where nobody is looking.
+      if (unseen(g, n)) {
+        release(g, n)
+        n.boarded = true
+        return
+      }
+      if (!n.missed) n.missed = remark(g, n, lifeLines.missed, 9, 1)
+    }
+    if (g.time > a.until) {
+      remark(g, n, lifeLines.gaveUp, 9, 0.6)
+      release(g, n)
+      head(g, n, destination(g, n, 'class'))
+    }
+    return
+  }
+  stand(n)
+  glance(g, n, npcPose.check, 1, 2.2)
+  if (g.time > a.until) n.activity = null
+}
+
+// ---- Moving ---------------------------------------------------------------------------
+// Wheels do not sidestep. A rider follows the route, brakes late behind anybody in the way, so
+// that they have heard it coming, and steers round whoever has not moved.
+function ride(g, n, goal, dt, pace, neighbors) {
+  const d = dist(n, goal)
+  if (d <= 0.6) return true
+  const u = (goal.x - n.x) / d, v = (goal.y - n.y) / d
+  let slow = 1, dodge = 0
+  for (const q of neighbors) {
+    const x = q.x - n.x, y = q.y - n.y, ahead = x * u + y * v, off = x * v - y * u
+    if (ahead > 0 && ahead < 1.7 && Math.abs(off) < 0.9) {
+      slow = Math.min(slow, Math.max(0.3, (ahead - 0.5) / 1.2))
+      dodge ||= Math.abs(off) > 0.05 ? Math.sign(off) : n.slot % 2 ? 1 : -1
+    }
+  }
+  const speed = Math.hypot(n.vx || 0, n.vy || 0)
+  const now = speed + Math.max(-8 * dt, Math.min(2.5 * dt, pace * slow - speed))
+  const step = Math.min(d, now * dt), size = dodge ? Math.SQRT2 : 1
+  const hx = (u - v * dodge) / size, hy = (v + u * dodge) / size
+  const next = { x: n.x + hx * step, y: n.y + hy * step }
+  if (blocked(next)) {
+    n.jam = (n.jam || 0) + dt
+    stand(n)
+    return false
+  }
+  Object.assign(n, { x: next.x, y: next.y, vx: hx * now, vy: hy * now })
+  return false
+}
+function travel(g, n, dt, neighbors) {
+  if (!n.route?.length) {
+    stand(n)
+    if (n.nextRoute > g.time) return
+    if (n.trip) {
+      // Routes are shared out a few to a tick.
+      if (planRoute(g, n, n.trip)) return
+      if (g.npc.life.budget <= 0) return
+      giveUp(g, n)
+    }
+    n.nextRoute = g.time + 0.6 + g.npc.r()
+    head(g, n, destination(g, n, n.mount ? 'class' : undefined))
+    return
+  }
+  // The back of a line is further out than the door.
+  if (n.trip?.why === 'queue' && dist(n, n.trip) < 1.6 + 0.8 * (g.npc.life.queues.get(n.trip.site)?.length || 0)) {
+    n.route = []
+    n.passed = true
+    return arrive(g, n)
+  }
+  // Corners are cut as soon as the next stretch is open.
+  if (n.route.length > 1 && dist(n, n.route[0]) < 0.7 && pedestrianClear(n, n.route[1])) n.route.shift()
+  const goal = n.route[0], before = dist(n, goal)
+  // Going nowhere for a few seconds, whatever the reason: think again.
+  if (!n.mark || dist(n, n.mark) > 0.5) Object.assign(n, { mark: { x: n.x, y: n.y }, still: 0 })
+  else if ((n.still += dt) > 5) {
+    n.route = []
+    n.mark = null
+    return giveUp(g, n)
+  }
+  const rolling = n.mount === 'bike' || n.mount === 'scooter'
+  const pace = PACE[n.mount] || (n.kind === 'skater' ? PACE.skater : lifestyle(n).pace * (n.stride || 1) * (inWave(g) && n.trip?.why === 'class' ? 1.15 : 1))
+  let there = rolling ? ride(g, n, goal, dt, pace, neighbors) : movePedestrian(n, goal, 0.28, dt, pace, neighbors)
+  // Near enough to a crowded spot counts.
+  if (!there && n.trip && n.route.length === 1 && dist(n, goal) < 0.65) there = true
+  if (there) {
+    n.route.shift()
+    n.jam = 0
+    if (!n.route.length) {
+      n.passed = true
+      if (n.trip && dist(n, n.trip) < 2) arrive(g, n)
+      else if (!n.trip && g.npc.r() < lifestyle(n).stops && !n.mount) socialStop(g, n, 2.1 + g.npc.r() * 6.2, lifestyle(n).idle)
+    }
+    return
+  }
+  n.jam = dist(n, goal) < before - dt * 0.13 ? Math.max(0, (n.jam || 0) - dt * 2) : (n.jam || 0) + dt
+  if (n.jam > 2.5) { n.route = []; giveUp(g, n); n.jam = 0 }
+  else if (!rolling && !n.mount) glance(g, n, npcPose.check, dt * 0.025, 3)
+}
+// Friends walk beside whoever knows the way, and stop when there is something to say.
+function tagAlong(g, n, dt, neighbors) {
+  const group = n.group, lead = group.members[0], i = group.members.indexOf(n)
+  const speed = Math.hypot(lead.vx, lead.vy), d = dist(n, lead)
+  if (lead.activity?.why === 'lawn' && d < 2.6) {
+    stand(n)
+    face(n, lead)
+    return glance(g, n, npcPose.lounge, 1, 3)
+  }
+  if (group.talkUntil > g.time || speed < 0.1) {
+    if (d > 2.1) return void movePedestrian(n, lead, 1.5, dt, 1.2, neighbors)
+    stand(n)
+    face(n, lead)
+    // Standing by a friend who has sat down is still company.
+    if (lead.activity) glance(g, n, [npcPose.explain, npcPose.nod, npcPose.check][g.npc.int(3)], dt * 0.35)
+    return
+  }
+  const u = lead.vx / speed, v = lead.vy / speed, side = i === 1 ? 0.8 : -0.8
+  let goal = { x: lead.x - v * side - u * 0.15, y: lead.y + u * side - v * 0.15 }
+  // Walls and narrow doors: fall in behind.
+  if (d > 4 || !pedestrianClear(n, goal)) goal = group.trail[Math.max(0, group.trail.length - 2 * i)] || lead
+  const gap = dist(n, goal)
+  if (gap < 0.15) return stand(n)
+  movePedestrian(n, goal, 0.1, dt, Math.min(2.1, speed * (gap > 1 ? 1.4 : 1.05) + gap * 0.25), neighbors)
+  // Nobody is ever left behind for good.
+  if (d > 14) leaveGroup(g, n)
+}
+
+// One student, one tick.
+export function live(g, n, dt, neighbors) {
+  if (n.conversation || (n.until > g.time && n.lineTo) || n.emote === 2) return stand(n)
+  if (n.activity) return busyAt(g, n, dt, neighbors)
+  if (pausing(g, n)) return stand(n)
+  if (n.group && n.group.members[0] !== n) return tagAlong(g, n, dt, neighbors)
+  if (n.group) {
+    if (n.group.talkUntil > g.time) return stand(n)
+    const trail = n.group.trail
+    if (!trail.length || dist(trail.at(-1), n) > 0.6) {
+      trail.push({ x: n.x, y: n.y })
+      if (trail.length > 12) trail.shift()
+    }
+    // Waits for anybody who has fallen behind.
+    if (n.group.members.some((q) => q !== n && dist(q, n) > 5 && dist(q, n) < 14)) return stand(n)
+  }
+  travel(g, n, dt, neighbors)
+}
+
+// ---- Once a tick ------------------------------------------------------------------------
+function groupTalk(g, group) {
+  const [lead] = group.members
+  if (g.time < group.nextTalk || lead.activity || lead.far > SEEN) return
+  group.nextTalk = g.time + 16 + g.npc.r() * 20
+  if (group.members.some((q) => q.script || down(q, g.time) || dist(q, lead) > 3)) return
+  group.talkUntil = g.time + 5 + g.npc.r() * 5
+  const other = group.members[1]
+  face(lead, other)
+  for (const q of group.members.slice(1)) face(q, lead)
+  const topic = inWave(g) ? 'walk' : hourOf(g) >= 19 ? 'night' : g.npc.r() < 0.3 ? 'food' : 'walk'
+  if (!near(g, lead, 11) || crowded(g, lead, 1) || !startConversation(g, lead, other, chats[topic])) {
+    pose(g, lead, npcPose.explain, 2.5)
+    pose(g, other, npcPose.nod, 2)
+  }
+}
+// The light rail does not stop for anybody standing on the track.
+function clearTrack(g, people) {
+  const car = tram(g.time), u = Math.cos(car.angle), v = -Math.sin(car.angle)
+  for (const n of people) {
+    const x = n.x - car.x, y = n.y - car.y
+    if (Math.abs(x) > 8 || Math.abs(y) > 8 || n.activity || n.script) continue
+    const ahead = x * u + y * v, side = y * u - x * v
+    if (ahead < -1 || ahead > 6 || Math.abs(side) > 1.3) continue
+    // Off on the near side, or the far one if there is a wall there.
+    const goal = (side >= 0 ? [1, -1] : [-1, 1]).map((k) => ({ x: n.x - v * k * 1.6, y: n.y + u * k * 1.6 })).find((q) => pedestrianClear(n, q))
+    if (!(n.yielding?.end > g.time) && goal) n.yielding = { end: g.time + 1.4, event: 'scooter', goal }
+  }
+}
+export function lifeTick(g, awake) {
+  const life = g.npc.life
+  // Nothing saved up from quiet ticks, and a long search is paid off over the next ones.
+  life.budget = Math.min(SEARCH_PER_TICK, life.budget + SEARCH_PER_TICK)
+  if (g.time >= life.nextWave) {
+    life.nextWave = g.time + WAVE_EVERY
+    if (hourOf(g) >= 8 && hourOf(g) < 18) life.waveUntil = g.time + WAVE_FOR
+  }
+  for (const group of life.groups) {
+    // Whoever a joke or a shove has taken out of the walk stops leading it.
+    for (const q of [...group.members]) if (q.script || q.zone) leaveGroup(g, q)
+    if (group.members.length) groupTalk(g, group)
+  }
+  clearTrack(g, awake)
+}
+// Somebody went over. People nearby look round, and one of them gets their phone out.
+export function onlookers(g, victim) {
+  let filming = false, looked = 0
+  for (const n of g.npcs) {
+    if (n === victim || n.zone !== (victim.zone || '') || dist(n, victim) > 6 || n.who || n.tour || n.script || n.vehicle || down(n, g.time) || n.conversation) continue
+    face(n, victim)
+    stopConversation(n.conversation)
+    if (!filming && dist(n, victim) > 1.5) {
+      pose(g, n, npcPose.check, 3.2)
+      filming = true
+    } else pose(g, n, dist(n, victim) < 2 ? npcPose.brace : npcPose.listen, 1.8)
+    if (!n.activity) socialStop(g, n, 1.4 + g.npc.r() * 1.8, npcPose.check)
+    if (++looked >= 4) break
+  }
+}

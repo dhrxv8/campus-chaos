@@ -236,3 +236,16 @@ test('the song clock and the band wake up in the present after 60 seconds', asyn
   for (let i = 0; i < 120; i++) { step(1 / 60); bar() }
   assert.ok(played.length > 6, 'and the groove goes on')
 })
+
+test('the beat follows the Music slider, and a scratch stays a game sound', async () => {
+  const { band } = await import('../client/three/games/mogoff/music.js')
+  globalThis.AudioContext ??= class { state = 'running'; currentTime = 0; outputLatency = 0 }
+  const game = [], tune = [], into = (list) => ({ tone: () => list.push('tone'), hiss: () => list.push('hiss') })
+  let t = 10
+  const music = band({ time: () => t, ...into(game), music: into(tune) })
+  for (let i = 0; i < 60; i++, t += 1 / 60) music.play({ key: 'b', song: t, origin: 10, spb: 0.5, part: () => ({ kick: true, hat: true, bass: true }) })
+  assert.ok(tune.length > 4, 'the beat plays')
+  assert.equal(game.length, 0)
+  music.flinch()
+  assert.ok(game.length > 0)
+})
