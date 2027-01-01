@@ -72,7 +72,7 @@ try {
   assert.match(await page.locator('#questWhere').textContent(), /Murdock Lecture Hall/)
   assert.match(await page.locator('#questClock').textContent(), /^[01]:\d{2}$/)
   assert.equal(await page.locator('#lesson').isVisible(), false)
-  await page.getByRole('button', { name: 'Map', exact: true }).click()
+  await page.keyboard.press('b')
   await page.locator('#heading').filter({ hasText: 'Campus map' }).waitFor()
   await page.locator('#big[data-gold-route="shown"]').waitFor()
   await dismiss(page, page.getByRole('button', { name: 'Close', exact: true }))

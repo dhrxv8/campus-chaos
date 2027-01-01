@@ -237,8 +237,14 @@ test('dismount leaves another parked scooter clear and avoids a steep step', () 
   update(g, scooterStepTime + dt)
   Object.assign(p, { x: other.x, y: other.y, vx: 0, vy: 0 })
   use(g, p)
-  assert.equal(p.summonRide, own.id)
-  assert.match(tips.at(-1), /clear spot/)
+  // Stopped right on top of a friend's scooter: the player still gets off, and theirs is nudged clear.
+  assert.equal(p.summonRide, null)
+  const left = g.summons.get(p.id).ride
+  assert.ok(dist(left, other) >= 1.35 && dist(left, other) < 2, 'parked ' + dist(left, other) + ' away')
+  update(g, scooterStepTime + dt)
+  Object.assign(p, { x: left.x, y: left.y })
+  use(g, p)
+  update(g, scooterStepTime + dt)
   assert.deepEqual(g.snapshot(p).parked.filter((ride) => ride.summoned), [other])
 
   // Both side landings cross steps in Hayden's north court. The rear landing stays level.

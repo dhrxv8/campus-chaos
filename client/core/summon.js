@@ -100,16 +100,19 @@ export function useSummon(g, p) {
       return true
     }
     const angle = p.scooterHeading
-    const parked = { ...ride, x: round(p.x), y: round(p.y), angle }
-    if (crossesBridgeDeck(p, parked)) {
+    if (crossesBridgeDeck(p, p)) {
       g.tip(p, 'Ride clear of the bridge before stepping off.')
       return true
     }
+    // The scooter stays where it stopped, or is nudged to the nearest clear ground beside that.
     const nearby = parkedRides(g, p)
-    if (!scooterClear(parked.x, parked.y, angle) || nearby.some((q) => dist(parked, q) < parkingGap)) {
+    const spot = [p, ...[.5, 1, 1.5].flatMap((reach) => [0, 1, 2, 3, 4, 5, 6, 7].map((k) => shift(p, angle + k * Math.PI / 4, reach)))]
+      .find((q) => scooterClear(q.x, q.y, angle) && !nearby.some((r) => dist(q, r) < parkingGap) && (q === p || (openWalk(p, q, .085) && !crossesBridgeDeck(p, q))))
+    if (!spot) {
       g.tip(p, 'Pull into a clear spot before stepping off.')
       return true
     }
+    const parked = { ...ride, x: round(spot.x), y: round(spot.y), angle }
     const floor = elevation(p.x, p.y)
     // Either side, then behind or ahead, then a longer stride if the kerbside is crowded.
     const to = [.63, .95].flatMap((reach) => [1, -1, 2, 0].map((side) => shift(p, angle + side * Math.PI / 2, reach)))
