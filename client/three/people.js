@@ -174,7 +174,7 @@ export function person(p) {
   root.userData.bones = Object.fromEntries(bones.map((b) => [b.name, b]))
   const skeleton = new T.Skeleton(bones, inverse)
   // Passers-by mostly keep the clothes they were photographed in.
-  const shirt = p.kind ? null : p.npc ? casual[p.outfit] : cloths[p.outfit]
+  const shirt = p.kind ? null : p.npc ? casual[p.outfit - 5] : cloths[p.outfit]
   const number = parseInt(String(p.id).slice(3)) || 0
   const leg = p.npc && !p.kind ? trousers[number % trousers.length] : trousers[0]
   const base = (k) => new T.Vector3(...model.base[k])
