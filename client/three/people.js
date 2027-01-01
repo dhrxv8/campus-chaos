@@ -9,7 +9,12 @@ import { bodies } from '../core/bodies.js'
 // trousers, shoes, skin and hair. Bones rest with straight arms and identity rotations, so poses
 // written for the simple rig (shoulder1, elbow1, hip1 ...) mean the same thing here.
 const sources = {
-  m04: () => import('./people/b_m04.js'),
+  m04: () => import('./people/b_m04.js'), m01: () => import('./people/b_m01.js'), sm04: () => import('./people/b_sm04.js'), f12: () => import('./people/b_f12.js'),
+  f05: () => import('./people/b_f05.js'), m17: () => import('./people/b_m17.js'), m03: () => import('./people/b_m03.js'), m06: () => import('./people/b_m06.js'),
+  m09: () => import('./people/b_m09.js'), m10: () => import('./people/b_m10.js'), m12: () => import('./people/b_m12.js'), m16: () => import('./people/b_m16.js'),
+  m18: () => import('./people/b_m18.js'), m20: () => import('./people/b_m20.js'), f01: () => import('./people/b_f01.js'), f03: () => import('./people/b_f03.js'),
+  f06: () => import('./people/b_f06.js'), f08: () => import('./people/b_f08.js'), f13: () => import('./people/b_f13.js'), f17: () => import('./people/b_f17.js'),
+  fp02: () => import('./people/b_fp02.js'), sf02: () => import('./people/b_sf02.js'), sec: () => import('./people/b_sec.js'),
 }
 // Wardrobe colours. Clothes keep their own cloth, folds and prints; only the dye changes.
 const cloths = [

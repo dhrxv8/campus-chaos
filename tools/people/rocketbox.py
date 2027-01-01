@@ -17,9 +17,9 @@ BODIES={
  'm06':(A+'Male_Adult_06','m',{}),'m09':(A+'Male_Adult_09','m',{}),'m10':(A+'Male_Adult_10','m',{}),
  'm12':(A+'Male_Adult_12','m',{}),'m16':(A+'Male_Adult_16','m',{}),'m18':(A+'Male_Adult_18','m',{}),
  'm20':(A+'Male_Adult_20','m',{}),
- 'f01':(A+'Female_Adult_01','f',{}),'f03':(A+'Female_Adult_03','f',{}),'f06':(A+'Female_Adult_06','f',{}),
+ 'f01':(A+'Female_Adult_01','f',{}),'f03':(A+'Female_Adult_03','f',{}),'f06':(A+'Female_Adult_06','f',{'nohair':True,'covered':True}),
  'f08':(A+'Female_Adult_08','f',{}),'f13':(A+'Female_Adult_13','f',{}),'f17':(A+'Female_Adult_17','f',{}),
- 'fp02':(A+'Female_Party_02','f',{}),'sf02':(P+'Sports_Female_02','f',{}),
+ 'fp02':(A+'Female_Party_02','f',{'quality':60}),'sf02':(P+'Sports_Female_02','f',{}),
  'sec':(P+'Security_Male_01','m',{}),
 }
 EYE,SOLID,CARD=0,1,2
@@ -164,7 +164,7 @@ NONE,SHIRT,TROUSERS,SHOES,SKIN,HAIR=range(6)
 CODE=np.array([(0,0,0),(255,0,0),(0,255,0),(255,255,0),(0,0,255),(255,0,255)],np.uint8)
 def chroma(a):
     a=a.astype(np.float32)+4;s=a.sum(-1,keepdims=True);return (a/s)[...,:2],s[...,0]/3
-def masks(mesh,ix,skel,body,head,opts):
+def masks(mesh,ix,skel,body,head,opts,hairref):
     """Which pixels of each half are what. Pieces of cloth are judged whole, skin pixel by pixel."""
     names=[b['n'] for b in skel];pos={b['n']:b['pos'] for b in skel}
     hips=pos['hips'][1];ankle=pos['ankle1'][1]
@@ -182,7 +182,7 @@ def masks(mesh,ix,skel,body,head,opts):
     c3=co[tri[hsel]];front=(c3[...,1].mean(1)>ey-.07)&(c3[...,1].mean(1)<ey+.01)&(c3[...,2].mean(1)>co[tri[hsel]][...,2].max()-.045)&(np.abs(c3[...,0].mean(1))<.05)
     px=(uvs(hsel[front]).mean(1)*size).astype(int).clip(0,size-1)
     ref=np.median(np.asarray(head)[px[:,1],px[:,0]],0);rc,rl=chroma(ref)
-    def skinlike(im,tol=.035):
+    def skinlike(im,tol=.046):
         c,l=chroma(np.asarray(im));return (np.linalg.norm(c-rc,axis=-1)<tol)&(l>rl*.45)&(l<rl*1.9)
     # ---- body half
     out=np.zeros((size,size),np.uint8);covered=np.zeros((size,size),bool);skin=skinlike(body)
@@ -198,14 +198,23 @@ def masks(mesh,ix,skel,body,head,opts):
         out[done]=kind
         if kind in(SHIRT,TROUSERS):
             bare=done&skin&np.asarray(Image.fromarray((skin*255).astype(np.uint8)).filter(ImageFilter.MinFilter(5))).astype(bool)
-            # Only where skin can show: neck, chest, arms and legs, never a whole garment of that colour.
-            if bare.sum()<done.sum()*opts.get('bare',.6):out[bare]=SKIN
+            if not opts.get('covered'):out[bare]=SKIN  # a garment of skin colour says so itself
     bodymask,bodydone=out,covered
     # ---- head half: hair where the skull's texture is hair coloured, skin elsewhere
     m,done=raster(size,uvs(hsel),co[tri[hsel]].astype(np.float32))
     a=np.asarray(head);c,l=chroma(a);skin=(np.linalg.norm(c-rc,axis=-1)<.05)&(l>rl*.55)
     face=(m[...,2]>m[done][:,2].max()-.07)&(m[...,1]<ey+.035)&(np.abs(m[...,0])<.062)
-    hairy=done&~skin&~face&(m[...,1]>pos['head'][1]-.06)&(l<opts.get('hairlight',255))
+    hairy=done&~skin&~face&(m[...,1]>pos['head'][1]-.06)
+    if hairref is not None:
+        # Fair hair is skin coloured: nearer the strands' own colour than the cheeks' also counts.
+        f=a.astype(np.float32);near=np.linalg.norm(f-hairref,axis=-1)<np.linalg.norm(f-ref,axis=-1)*.85
+        hairy|=done&near&~face&(m[...,1]>ey-.02)
+    for isl in islands(mesh,'head'):  # teeth, tongue and the lining of the mouth and eyes are inside
+        v=tri[isl].reshape(-1);c3=co[v].mean(0)
+        if abs(c3[0])<.04 and c3[1]<ey+.03 and c3[2]>pos['head'][2]+.02:
+            inside=raster(size,uvs(isl),np.ones((len(isl),3,1),np.float32))[1]
+            if inside.sum()<done.sum()*.15:hairy&=~inside
+    if opts.get('nohair'):hairy[:]=False
     head_out=np.where(done,SKIN,NONE).astype(np.uint8);head_out[hairy]=HAIR
     clean=lambda x:np.asarray(Image.fromarray(x).filter(ImageFilter.ModeFilter(5)))
     mask=np.concatenate([clean(bodymask),clean(head_out)],1)
@@ -240,7 +249,9 @@ def vertices(meshes,eyes):
                     kind=CARD if mat=='opacity' else EYE if eyes(m,v) else SOLID
                     tint.append(kind)
                     u=min(max(float(u),0),1);vv=1-min(max(float(vv),0),1)
-                    uu.append((u,vv) if mat=='opacity' else (u/2+(.5 if mat=='head' else 0),vv))
+                    # Sheets sit side by side: body, head and, for a uniform, its equipment.
+                    cols=3 if (m['mat']=='equipment').any() or eyes.cols==3 else 2
+                    uu.append((u,vv) if mat=='opacity' else ((u+{'head':1,'equipment':2}.get(mat,0))/cols,vv))
                 ids.append(i)
             (cards if mat=='opacity' else solid).append(ids)
     return dict(co=np.array(co),n=np.array(nn),uv=np.array(uu),w=np.array(ww),tint=np.array(tint),src=np.array(src),
@@ -289,6 +300,8 @@ def build(repo,name,dest):
     parts={}
     B=Bin()
     eyes=lambda m,v:m is full and bool(ball[v])
+    gear=tga(repo,folder,'equipment_color')
+    eyes.cols=3 if gear else 2
     near=vertices([full],eyes)
     # Hair cards are lit as one round head of hair, not as the flat strips they are.
     crown=(src['LEye'][1]+src['REye'][1])/2+[0,.02,-.085]
@@ -304,26 +317,34 @@ def build(repo,name,dest):
     # ---- pictures
     body=tga(repo,folder,'body_color').convert('RGB').resize((1024,1024),Image.LANCZOS)
     head=tga(repo,folder,'head_color').convert('RGB').resize((1024,1024),Image.LANCZOS)
-    mask,bd,hd,ref=masks(full,ix,skel,body,head,opts)
+    cut=tga(repo,folder,'opacity_color');hairref=None
+    if cut is not None:
+        small=np.asarray(cut.convert('RGBA').resize((256,256))).astype(np.float32);strands=small[...,3]>200
+        if strands.sum()>100:hairref=np.median(small[strands][:,:3],0)
+    mask,bd,hd,ref=masks(full,ix,skel,body,head,opts,hairref)
     mask=edits(mask,opts)
-    for file,(mw,poly,col) in [(None,x) for x in []]:pass
     body=bleed(body,bd);head=bleed(head,hd)
-    atlas=Image.new('RGB',(2048,1024));atlas.paste(body,(0,0));atlas.paste(head,(1024,0))
+    sheets=[('body_normal',bd),('head_normal',hd)]
+    atlas=Image.new('RGB',(1024*eyes.cols,1024));atlas.paste(body,(0,0));atlas.paste(head,(1024,0))
+    if gear:
+        eq=full['mat']=='equipment'
+        done=raster(1024,np.c_[full['uv'][eq][...,0].reshape(-1),1-full['uv'][eq][...,1].reshape(-1)].reshape(-1,3,2),np.ones((eq.sum(),3,1),np.float32))[1]
+        atlas.paste(bleed(gear.convert('RGB').resize((1024,1024),Image.LANCZOS),done),(2048,0))
+        mask=np.concatenate([mask,np.zeros((1024,1024),np.uint8)],1);sheets.append(('equipment_normal',done))
     for poly,col in opts.get('cover',[]):  # paint over anything that reads as a brand or flag
         retouch(atlas,poly,col)
-    norm=Image.new('RGB',(1024,512))
-    for i,(w,done) in enumerate((('body_normal',bd),('head_normal',hd))):
+    norm=Image.new('RGB',(512*eyes.cols,512))
+    for i,(w,done) in enumerate(sheets):
         im=tga(repo,folder,w).convert('RGB').resize((512,512),Image.LANCZOS)
         small=np.asarray(Image.fromarray(done.astype(np.uint8)*255).resize((512,512))).astype(bool)
         norm.paste(bleed(im,small,4),(i*512,0))
-    cut=tga(repo,folder,'opacity_color')
     cutdata=None
     if cut is not None and len(near['cards']):
         cut=cut.convert('RGBA').resize((512,512),Image.LANCZOS)
         a=np.asarray(cut).copy();rgb=bleed(Image.fromarray(a[...,:3]),a[...,3]>20,12)
         cutdata=data(Image.fromarray(np.dstack([np.asarray(rgb),a[...,3]])),'WEBP',quality=80,alpha_quality=85,method=6)
     # ---- what shaders and gear need to know
-    rgb=np.asarray(atlas.resize((1024,512))).astype(np.float32)/255
+    rgb=np.asarray(atlas.resize((512*eyes.cols,512))).astype(np.float32)/255
     lin=np.where(rgb<=.04045,rgb/12.92,((rgb+.055)/1.055)**2.4)
     base={}
     for k,n in((SHIRT,'shirt'),(TROUSERS,'trousers'),(SHOES,'shoes'),(HAIR,'hair')):
