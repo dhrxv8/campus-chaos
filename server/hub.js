@@ -26,7 +26,10 @@ export function transmit(ws, m) {
   if (ws.readyState === 1 && ws.bufferedAmount < 512 * 1024) ws.send(JSON.stringify(m))
 }
 export class Hub {
-  constructor(report = () => {}, db, profiles, { ballot, shared } = {}) {
+  constructor(report = () => {}, db, profiles, { ballot, shared, maxRooms = 100, roomsPerAddress = 6 } = {}) {
+    // A campus costs memory and a share of every tick, so there is a limit to how many can run.
+    this.maxRooms = maxRooms
+    this.roomsPerAddress = roomsPerAddress
     this.ballot = ballot
     this.shared = shared
     this.profiles=profiles
@@ -50,7 +53,7 @@ export class Hub {
       return
     }
     if (this.back(ws, data, guest, ip)) return
-    const found = this.find(data, guest)
+    const found = this.find(data, guest, undefined, ip)
     if (found.text) {
       transmit(ws, { t: 'reject', text: found.text })
       ws.close()
@@ -86,26 +89,33 @@ export class Hub {
   }
   // Two kinds of campus. Open: matched with whoever is online. Private: only its code gets you in,
   // and it is never offered to anyone else. A crew code leads to the campus that crew is on.
-  find(data, guest, current) {
+  find(data, guest, current, ip) {
     const code = typeof data.room === 'string' ? data.room.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12) : ''
     if (code) {
       const room = this.rooms.get(code) || [...this.rooms.values()].find((r) => r.g.phone.crews.has(code))
       // After a restart of the server everyone comes back with the code they had, and meets again.
       if (!room && data.ticket) {
-        if (data.private !== true || code.length !== 8) return this.find({}, guest)
-        const again = this.open(true, code)
-        return { room: again, crew: code }
+        if (data.private !== true || code.length !== 8) return this.find({}, guest, current, ip)
+        return this.fresh(true, code, ip)
       }
       if (!room) return { text: 'Room not found. Check the code or clear it.' }
       if (room.bans.has(guest)) return { text: 'The host removed you from that campus.' }
       if (room !== current && room.clients.size >= CAP) return { text: 'Room full. Ask your friend to switch campuses.' }
       return { room, crew: room.g.phone.crews.has(code) || room.private ? code : '' }
     }
-    if (data.private === true) {
-      const room = this.open(true)
-      return { room, crew: room.code }
-    }
-    return { room: [...this.rooms.values()].find((r) => !r.private && r.clients.size < CAP && !r.bans.has(guest)) || this.open(false) }
+    if (data.private === true) return this.fresh(true, '', ip)
+    const open = [...this.rooms.values()].find((r) => !r.private && r.clients.size < CAP && !r.bans.has(guest))
+    return open ? { room: open } : this.fresh(false, '', ip)
+  }
+  // A new campus, if there is room on the server for one more. Only private ones count against an
+  // address: open campuses fill up before another starts, and a dorm shares one address.
+  fresh(secret, code, ip) {
+    if (this.rooms.size >= this.maxRooms) return { text: 'The server is full. Try again in a few minutes.' }
+    if (secret && ip && [...this.rooms.values()].filter((r) => r.by === ip).length >= this.roomsPerAddress)
+      return { text: 'Too many private campuses from your network. Join one with its code.' }
+    const room = this.open(secret, code)
+    if (secret) room.by = ip
+    return { room, crew: secret ? room.code : '' }
   }
   open(secret, code) {
     const clients = new Map()
@@ -254,7 +264,7 @@ export class Hub {
       return
     }
     if (!msg.room && msg.private !== true && !room.private) return oops('You’re already on the open campus.')
-    const found = this.find(msg, guest, room)
+    const found = this.find(msg, guest, room, ip)
     if (found.text) return oops(found.text)
     if (found.room === room) {
       if (!found.crew) oops('You’re already on that campus.')

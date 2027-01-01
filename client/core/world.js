@@ -180,7 +180,13 @@ export const students = [
 const strollers=[[802.2,1013.6],[801.5,1009.4],[796,1006.4],[795.4,1010.6],[808.6,1007],[808.2,1011.8],[804.4,1015.4],[798.6,1001.3],[806.6,1000.8],[802.8,1006.6],
  // and on Palm Walk.
  [875.6,1112],[878.4,1108],[876.4,1104],[878,1099.4],[875.2,1096],[877,1090],[878.6,1126],[876,1130],[877.6,1136],[875.4,1142]]
+// Where everyone stands never changes, and finding the spots takes about a fifth of a second,
+// so it is done once. Each campus gets its own copies to move around.
+let placed
 export function crowd() {
+  return (placed ??= place()).map((p) => ({ ...p, home: { ...p.home } }))
+}
+function place() {
   const r = rng(2026)
 const anchors=['plaza','palm','mu','hayden','main','stage','mill','bar','pizza','GLVCC','GLVA','dorm','stadium','gym','hill','lake','hall','eng','lab','HLMK','gammage','taco','loft']
  return Array.from({length:238+strollers.length},(_,i)=>{
