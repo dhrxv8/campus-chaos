@@ -11,6 +11,9 @@ const server = TLS_KEY
   ? https({ key: readFileSync(TLS_KEY), cert: readFileSync(TLS_CERT) }, respond)
   : http(respond)
 serve(server)
+// A slow or silent caller doesn't get to hold a connection open.
+server.headersTimeout = 15000
+server.requestTimeout = 30000
 server.listen(Number(PORT), HOST, () => {
   console.log(
     'Campus Chaos • ' + (TLS_KEY ? 'https' : 'http') + '://localhost:' + server.address().port,

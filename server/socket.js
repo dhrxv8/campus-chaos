@@ -33,10 +33,19 @@ export function serve(http) {
   const save=()=>{for(const file of [db,guests,votes,shared,mod])guard('save',()=>file.persist())}
   setInterval(save, 2500).unref()
   process.on('exit', flush)
-  process.on('SIGTERM', () => {
-    flush()
-    process.exit(0)
-  })
+  // Stopping: save, tell every player to come back (1012, which they retry), then leave.
+  let stopping = false
+  const stop = () => {
+    if (stopping) return
+    stopping = true
+    guard('save', flush)
+    http.close?.()
+    for (const ws of wss.clients) guard('close', () => ws.close(1012))
+    // Saving again on the way out covers whoever left in between.
+    setTimeout(() => process.exit(0), wss.clients.size ? 500 : 0)
+  }
+  process.on('SIGTERM', stop)
+  process.on('SIGINT', stop)
   const wss = new WebSocketServer({
     server: http,
     path: '/play',

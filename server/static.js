@@ -1,4 +1,5 @@
 import { issue } from './identity.js'
+import { security, refuse, policy } from './headers.js'
 import { weather } from './weather.js'
 import { createReadStream } from 'node:fs'
 import { stat } from 'node:fs/promises'
@@ -49,6 +50,8 @@ export const setBook = (b) => (book = b)
 export const extra = []
 export async function respond(req, res) {
   try {
+    security(req, res)
+    if (refuse(req, res)) return
     const path = new URL(req.url, 'http://localhost').pathname
     if (path === '/health') return res.end('ok')
     if (extra.some((page) => page(req, res))) return
@@ -66,11 +69,10 @@ export async function respond(req, res) {
     const [, name, rest] = /^\/v\/([0-9a-f]{12})(\/.+)$/.exec(path) || [], home = path === '/' || path === '/index.html'
     const at = locate(home ? '/index.html' : rest || path)
     if (!at) throw Error()
-    res.setHeader('Permissions-Policy', 'microphone=(self), camera=()')
-    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
-    res.setHeader('X-Content-Type-Options', 'nosniff')
     if (at.stream) return await video(at, req, res)
     let entry = await load(at.file)
+    // An SVG opened on its own is a document, so it gets no script.
+    if (at.type === 'image/svg+xml') res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'")
     res.setHeader('Content-Type', at.type + '; charset=utf-8')
     res.setHeader('Vary', 'Accept-Encoding')
     if (home) {
@@ -86,6 +88,7 @@ export async function respond(req, res) {
         return res.end()
       }
     }
+    if (at.type === 'text/html') res.setHeader('Content-Security-Policy', policy(entry.data.toString()))
     const { how, body } = await packed(entry, req.headers?.['accept-encoding'])
     if (how) res.setHeader('Content-Encoding', how)
     res.setHeader('Content-Length', body.length)
