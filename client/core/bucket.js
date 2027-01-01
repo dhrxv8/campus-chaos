@@ -96,8 +96,29 @@ export const level = (p) => levelAt(total(p.list))
 // is open to everyone. The helicopter and the sports car
 // are the prizes for working through the list.
 export const vehicleLevels = { 7: 4, 8: 2 }
+// ---- Today's errand ----
+// One small job a day, the same for everybody, turning over at midnight in Phoenix. It is mostly
+// things from the list above, done again; only the mini game is its own.
+export const errands = [
+  ...['coffee', 'taco', 'lift', 'mic', 'gig', 'nap', 'photo', 'palm-face', 'mission', 'see-gammage', 'see-hayden', 'see-CHAPL', 'see-mill', 'see-lake', 'see-hill', 'see-X62'].map((id) => byId.get(id)),
+  { id: 'game', name: 'Somebody has to lose', how: 'Finish any mini game', site: '', rule: { on: { what: 'game' } } },
+]
+export const errandDay = (now = Date.now()) => Math.floor((now - 7 * 3600000) / 86400000)
+// Seven steps at a time, so tomorrow's is never the neighbour of today's.
+export const errandOf = (day) => errands[(((day * 7) % errands.length) + errands.length) % errands.length]
+export const errandPay = { aura: 60, cash: 10 }
+// A streak survives until a whole day goes by without the errand.
+export const streakOf = (list, day) => (list.daily?.day >= day - 1 ? list.daily.streak : 0)
+function errand(g, p, test) {
+  const day = errandDay(), a = errandOf(day)
+  if (p.list.daily.day === day || !test(a.rule)) return
+  p.list.daily = { day, streak: streakOf(p.list, day) + 1 }
+  p.cash += errandPay.cash
+  g.aura?.(p, { key: 'daily errand', amount: errandPay.aura, text: 'Today’s errand: ' + a.name })
+  g.send(p, { t: 'bucket', id: 'daily', name: a.name, streak: p.list.daily.streak })
+}
 export const canRide = (p, mode) => level(p) >= (vehicleLevels[mode] || 1)
-export const freshList = () => ({ done: [], n: {}, seen: [], rides: [] })
+export const freshList = () => ({ done: [], n: {}, seen: [], rides: [], daily: { day: 0, streak: 0 } })
 // Saved lists come back through here, so an old or edited save can only hold real entries.
 export function restore(saved) {
   const list = freshList(), only = (a, ok) => (Array.isArray(a) ? [...new Set(a)].filter(ok) : [])
@@ -105,6 +126,8 @@ export function restore(saved) {
   list.seen = only(saved?.seen, (id) => cards.has(id))
   list.rides = only(saved?.rides, (i) => Number.isInteger(i) && i > 0 && i < 5)
   for (const [k, v] of Object.entries(saved?.n || {})) if (byId.get(k)?.rule.act?.times > v && v > 0) list.n[k] = Math.floor(v)
+  const { day, streak } = saved?.daily || {}
+  if (Number.isInteger(day) && Number.isInteger(streak) && day > 0 && streak > 0) list.daily = { day, streak }
   return list
 }
 const memory = new WeakMap()
@@ -126,6 +149,7 @@ export function acted(g, p, a, was) {
   const job = a.t === 'action' && p.cooldown !== was.cooldown && sites[p.zone]?.job
   // A shift, a snack or a coffee only counts if it went through.
   const worked = job && (job === 'gig' ? p.nextGig !== was.gig : ['food', 'coffee'].includes(job) ? p.cash < was.cash : true)
+  errand(g, p, (r) => (r.job && worked && r.job === job) || (r.act?.type === a.t && r.act.ok(p, a, was)))
   for (const item of open(p)) {
     const { act, job: wanted } = item.rule
     if (wanted && worked && wanted === job) complete(g, p, item)
@@ -139,6 +163,7 @@ export function acted(g, p, a, was) {
   }
 }
 export function report(g, p, what, e = {}) {
+  errand(g, p, (r) => r.on?.what === what && (!r.on.ok || r.on.ok(e)))
   for (const a of open(p)) if (a.rule.on?.what === what && (!a.rule.on.ok || a.rule.on.ok(e))) complete(g, p, a)
 }
 // Twice a second for each player, spread over the ticks.
@@ -168,6 +193,7 @@ function arrive(g, p, m) {
   // Missions have their own screen. The place still counts once the mission is over.
   if (p.task) return
   visitAuraTrail(g, p, spot.id)
+  errand(g, p, (r) => r.see === spot.id)
   if (spot.id === m.here) return
   m.here = spot.id
   const first = !p.list.seen.includes(spot.id)
@@ -182,7 +208,8 @@ function arrive(g, p, m) {
   g.send(p, { t: 'arrive', id: spot.id, n, first })
 }
 const clear = (p, id) => dist(p, cards.get(id)) > 14
-export const listState = (p) => ({ ...p.list, points: total(p.list) })
+// `today` is the server's day, so a wrong clock on a phone cannot show yesterday's errand.
+export const listState = (p) => ({ ...p.list, points: total(p.list), today: errandDay() })
 // What to suggest next: the closest unfinished thing with a place on the map, easiest first.
 export function suggest(list, p) {
   const left = items.filter((a) => a.group < 4 && !list.done.includes(a.id) && (cards.has(a.site) || sites[a.site]))

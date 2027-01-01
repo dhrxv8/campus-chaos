@@ -93,30 +93,30 @@ export const chapters = [
     brief: 'Hang three correction banners on the stands outside Old Main. Wait for the hall monitor to pass or distract him with a dance.',
     ending: 'The banners worked, and your aura is climbing. Unfortunately, the QR code on them leads to your apartment. A hundred students just RSVP’d.' },
   { mission: 1, title: 'Accidental headliner',
-    brief: 'Pick up snacks at the Memorial Union and tacos at Nacho Professor. Meet outside Union Tempe and keep the DJ’s 30-second set going.',
+    brief: 'Summon a scooter, because it is over a kilometre. Pick up snacks at the Memorial Union and tacos at Nacho Professor. Meet outside Union Tempe and keep the DJ’s 30-second set going.',
     ending: 'The room goes wild. Sterling steps up to the mic. “You’ve all earned extra credit!” The scooter hears “extra final.” Everyone is cooked.' },
   { mission: 5, title: 'The extra final',
-    brief: 'Answer six true-or-false questions on Palm Walk. Dodge flying Fs between questions, grab coffee to heal, and help fallen teammates back up.',
+    brief: 'Pass a six-question pop quiz on Palm Walk. Dodge flying Fs between questions, grab coffee to heal, and help fallen teammates back up.',
     ending: 'Sterling finally finds the off switch. It was labeled “off.” The class votes to hang your student ID from the rafters. You still owe the library eleven cents.' },
 ]
 export const chapterIndex = value => Number.isInteger(value) && value >= 0 && value <= chapters.length ? value : 0
 
-// Seconds into the welcome speech, spaced to fit the measured spoken lines. The camera cuts in three/opening.js follow the same marks.
-export const beats = { brag: 7.9, campus: 15.2, scooter: 20.9, crash: 27.9, roll: 36.8, end: 42.4 }
+// Seconds into the welcome speech, spaced to fit the spoken lines. The camera cuts in three/opening.js follow the same marks.
+export const beats = { brag: 5, campus: 12, scooter: 17.6, crash: 23.4, roll: 30.6, end: 34.4 }
 export const speech = [
-  [0, 'Scholars! Legends! People who only came for the free pizza! Welcome to Campus Chaos!'],
+  [0, 'Scholars! Legends! People who only came for the free pizza! Welcome!'],
   [beats.brag, 'I am President Max Sterling. I have nine degrees, four podiums, and more aura than the parking garage.'],
   [beats.campus, 'Here you will make friends, throw parties, and lock in eleven minutes before the deadline.'],
   [beats.scooter, 'And now, the future! Our self-driving orientation scooter. It cannot possibly go wrong.'],
   [beats.crash, 'Hey! That’s my podium! That’s the master schedule!'],
-  [beats.crash + 4.3, 'It enrolled every freshman in an eight AM? Oh, we are so cooked.'],
-  [beats.roll, 'Roll call at Murdock is in ninety seconds! Run, scholars! Run!'],
+  [beats.crash + 3.4, 'It enrolled every freshman in an eight AM? Oh, we are so cooked.'],
+  [beats.roll, 'Roll call at Murdock! Ninety seconds! Run, scholars!'],
 ]
 export const duration = beats.end
 
 // Each step finishes when the player really does it. `test` reads the live progress record.
 export const lessons = [
-  { key: 'move', title: 'Walk around', keys: '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>', touch: 'Push the stick', test: s => s.moved > 1 },
-  { key: 'look', title: 'Look around', keys: 'Drag the scene, or use the arrow keys', touch: 'Drag the scene', test: s => s.turned > .5 },
-  { key: 'run', title: 'Try a sprint', keys: 'Hold <kbd>Shift</kbd> while walking', touch: 'Push the stick to its edge', test: s => s.sprinted > .6 },
+  { key: 'move', title: 'Walk around', keys: '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>', touch: 'Push the stick', pad: 'Push the left stick', test: s => s.moved > 1 },
+  { key: 'look', title: 'Look around', keys: 'Drag the scene, or use the arrow keys', touch: 'Drag the scene', pad: 'Move the right stick', test: s => s.turned > .5 },
+  { key: 'run', title: 'Try a sprint', keys: 'Hold <kbd>Shift</kbd> while walking', touch: 'Push the stick to its edge', pad: 'Hold RB while walking', test: s => s.sprinted > .6 },
 ]

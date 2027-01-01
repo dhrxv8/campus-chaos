@@ -21,7 +21,7 @@ The four story chapters advance when the matching mission succeeds. Other missio
 | Be On Time | Reach the Murdock Lecture Hall entrance before the clock expires. |
 | Rivalry Week Prank | Hang three correction banners at Old Main. Wait for the monitor to move away or distract them from the side path. |
 | Throw The Party | Collect snacks at Memorial Union and tacos at Nacho Professor. Regroup at Union Tempe. Dance and fix interruptions during the 30-second set, ending with at least 45% party vibes. |
-| Finals Week Boss | Stay in the plaza, dodge red Fs, collect coffee and answer six true-or-false questions with Z or X. Use Space near a fallen teammate to revive them. |
+| Finals Week Boss | Stay in the plaza, dodge red Fs, collect coffee and answer six questions (Z or X, or 1 to 3). Use Space near a fallen teammate to revive them. |
 | Late Night Delivery | Pick up tacos at Nacho Professor and carry them to the ring outside Tooker House B. Hand the bag to a nearby teammate when prompted. |
 | Scooter Rampage | Pass the five checkpoints in order. Placements use progress and remaining time. |
 

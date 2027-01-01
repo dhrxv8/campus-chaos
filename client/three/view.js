@@ -1,7 +1,7 @@
 import { propStage } from './props.js'
 import { rise } from '../core/carry.js'
-import { GAIT, library as isLibrary } from '../core/world.js'
-import {opening} from './opening.js'
+import { GAIT, clearance, library as isLibrary } from '../core/world.js'
+import {opening, runaway} from './opening.js'
 import { lobby, lobbyHour } from './lobby.js'
 import {cast} from '../core/story.js'
 import { chosen, grading, isQuality, pace, preference, presets } from './grading.js'
@@ -409,7 +409,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
       visible: point.z >= -1 && point.z <= 1 && Math.abs(point.x) < 1 && Math.abs(point.y) < 1,
     }
   }
-  let intro=null, stage, previewEnd=0, lens=null, faceYaw=0
+  let intro=null, stage, skit, previewEnd=0, lens=null, faceYaw=0
   const framed = []
   const arcade = arcadeStage(scene, (x, z) => approach(x, z, elevation) * unit, camera, () => { shake = 0.2 })
   const cover = wipe()
@@ -750,6 +750,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
           )
         }
       }
+      if (skit && !insideRoom && !skit(t, p, yaw, height)) skit = null
       for (const [id, a] of rigs)
         if (!visited.has(id)) {
           release(a.root)
@@ -895,6 +896,8 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
     draw,
     arcade,
     cinematic: elapsed => {intro = elapsed},
+    // A one-off piece of scenery in front of a new arrival.
+    runaway: () => { skit = runaway(scene) },
     preview: () => { previewEnd = performance.now()/1000 + 2.5 },
     quality: () => quality,
     qualityMode: () => mode,

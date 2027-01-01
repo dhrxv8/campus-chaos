@@ -28,6 +28,34 @@ export function verdict({ people, selfie, stars, vehicle, hour, zone }) {
   return pick(shutter[kind])
 }
 
+// ---- Bragging ----
+// A link that puts a friend on this campus. A private party's code stays private.
+export function roomLink(net) {
+  if (!globalThis.location?.protocol.startsWith('http')) return ''
+  const url = new URL(location.pathname, location.origin)
+  if (net?.online && net.room && !net.private) url.searchParams.set('room', net.room)
+  return url.href
+}
+export async function brag(text, net) {
+  const url = roomLink(net)
+  if (navigator.share) {
+    try { return await navigator.share(url ? { text, url } : { text }) } catch (e) { if (e.name === 'AbortError') return }
+  }
+  const all = url ? text + ' ' + url : text, show = () => window.prompt('Copy this', all)
+  if (navigator.clipboard) await navigator.clipboard.writeText(all).then(() => toast('Copied. Paste it somewhere regrettable.'), show)
+  else show()
+}
+export const missionBrag = (title, grade) => pick([
+  `I survived “${title}” in Campus Chaos, grade ${grade}. My parents remain unconvinced.`,
+  `Grade ${grade} on “${title}”. Putting Campus Chaos on my resume.`,
+  `“${title}”: done, grade ${grade}. Your turn, unless you’re scared of a scooter.`,
+])
+export const gameBrag = (title) => pick([
+  `I just won ${title} in Campus Chaos. Come lose to me.`,
+  `Undefeated at ${title} for almost a whole minute. Come fix that.`,
+  `Won ${title}. I will be insufferable about this until someone beats me.`,
+])
+
 // ---- Storage ----
 const box = new Map()
 let ready
@@ -163,18 +191,21 @@ export function camera({ canvas, lens, send, gallery, clearKeys }) {
       c.fillRect(0, 0, w, h)
     }
     c.globalCompositeOperation = 'source-over'
-    const strip = 46 * k
+    const strip = 58 * k, home = globalThis.location?.host || ''
     c.fillStyle = '#1a1020b8'
     c.fillRect(0, h - strip, w, strip)
     c.textBaseline = 'middle'
     c.fillStyle = '#fff8ee'
     c.font = `700 ${21 * k}px Arial, sans-serif`
     c.textAlign = 'left'
-    c.fillText('Campus Chaos  ·  ' + region(state.me) + '  ·  ' + clock(state.hour), 18 * k, h - strip / 2)
-    c.font = `500 ${15 * k}px Arial, sans-serif`
+    c.fillText('Campus Chaos  ·  ' + region(state.me) + '  ·  ' + clock(state.hour), 18 * k, h - strip / 2, w * 0.6)
     c.textAlign = 'right'
+    // The game's address, so a picture that travels brings people back.
+    c.font = `700 ${17 * k}px Arial, sans-serif`
+    c.fillText(home, w - 16 * k, h - strip * 0.68, w * 0.34)
     // The buildings and paths come from OpenStreetMap, so its credit travels with the picture.
-    c.fillText('© OpenStreetMap contributors', w - 16 * k, h - strip / 2)
+    c.font = `500 ${15 * k}px Arial, sans-serif`
+    c.fillText('© OpenStreetMap contributors', w - 16 * k, h - strip * (home ? 0.28 : 0.5), w * 0.34)
     return target
   }
   const people = () => {

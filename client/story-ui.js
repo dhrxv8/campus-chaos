@@ -1,7 +1,8 @@
 import { cast, chapters, ranks, speech, duration, beats, lessons } from './core/story.js'
-import { $, btn, icon } from './ui.js'
+import { $, btn, icon, escape } from './ui.js'
 import { dist, TIMERS } from './core/config.js'
 import { missions } from './core/missions.js'
+import { guidePoint } from './geo/walks.js'
 import { sites } from './core/world.js'
 import { beep } from './audio.js'
 
@@ -42,7 +43,7 @@ export function speakLine(look, index, volume = .88) {
   return text
 }
 export function introduction(view, invited) {
-  let stage, started, lastBeat, lastFrame, elapsed, impact
+  let stage, started, lastBeat, lastFrame, elapsed, impact, chirped
   let preferStory = false
   function change(next, story = false) {
     silence()
@@ -72,6 +73,7 @@ export function introduction(view, invited) {
       elapsed = 0
       lastBeat = -1
       impact = false
+      chirped = 0
       for (const [j,hz] of [220,330,440,554].entries()) beep(hz,j*.14,.46,.033,'triangle')
       tick(started)
     }
@@ -88,6 +90,12 @@ export function introduction(view, invited) {
       $('#line').textContent=speech[i][1]
       say(speech[i][1], sterling)
       lastBeat=i
+    }
+    // Two cheerful beeps from the scooter, then one that is less cheerful.
+    const chirp = elapsed>=beats.crash-1.8 ? 2 : elapsed>=beats.scooter+1.7 ? 1 : 0
+    if (chirp > chirped) {
+      chirped=chirp
+      for(const j of [0,1])beep(chirp>1?190:880,j*.16,chirp>1?.3:.09,.05,chirp>1?'sawtooth':'square')
     }
     if (!impact && elapsed>=beats.crash) {
       impact=true
@@ -123,6 +131,66 @@ export function chapterResult(m) {
 }
 
 const touch = () => !!globalThis.matchMedia?.('(pointer:coarse)').matches
+// Which controls to name. A plugged-in gamepad wins, since somebody plugged it in.
+export const device = () => Array.from(globalThis.navigator?.getGamepads?.() || []).some(Boolean) ? 'pad' : touch() ? 'touch' : 'keys'
+const moving = {
+  keys: '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · <kbd>Shift</kbd> run · <kbd>J</kbd> missions',
+  touch: 'Push the stick to walk, all the way to run · Missions is up top',
+  pad: 'Left stick walks · RB runs · Y opens missions',
+}
+// Mission hints are written for a keyboard. Say the button the player actually has.
+export function buttons(text, kind = device()) {
+  if (kind === 'keys') return text
+  const act = kind === 'pad' ? 'X' : 'Act', use = kind === 'pad' ? 'A' : 'E', press = kind === 'pad' ? 'Press ' : 'Tap '
+  return text.replace(/\b(Press|press|Use) (Space|E)\b/g, (m, verb, key) => (verb === 'press' ? press.toLowerCase() : press) + (key === 'E' ? use : act)).replace(/\bSpace\b/g, act)
+}
+const lines = {
+  walk: [[0, 'Stop that scooter! It has my podium AND the master schedule!'], [4.2, 'Freshmen: if a podium passes you, you did not see a podium.']],
+  story: [[0, 'Stop that scooter! It just enrolled you in an 8 AM!'], [4.2, 'Run to class. I will run after whatever that is.']],
+}
+// Sterling’s shout over the live campus, then how to move, until the player has actually moved.
+export function welcome(view, story) {
+  let box, name, says, help, began, from, shown, chased = false
+  return (ms, p, busy) => {
+    if (busy) {
+      if (box) box.hidden = true
+      return true
+    }
+    if (!box) {
+      box = document.createElement('div')
+      box.id = 'skit'
+      box.className = 'dark'
+      box.setAttribute('role', 'status')
+      ;[name, says, help] = ['b', 'p', 'small'].map((tag) => document.createElement(tag))
+      name.textContent = 'President Sterling'
+      box.append(name, says, help)
+      $('#game').append(box)
+    }
+    began ??= ms
+    from ??= { x: p.x, y: p.y }
+    const age = (ms - began) / 1000
+    if (age > 1 && !chased) {
+      chased = true
+      view?.runaway?.()
+    }
+    const line = age < 1 || age >= 9 ? '' : lines[story ? 'story' : 'walk'].findLast(([at]) => age - 1 >= at)[1]
+    if (line !== shown) {
+      shown = line
+      says.textContent = line
+      name.hidden = says.hidden = !line
+      if (line) beep(520, 0, .07, .03, 'triangle')
+    }
+    const walked = Math.hypot(p.x - from.x, p.y - from.y) > 4, keys = walked || story ? '' : moving[device()]
+    if (help.innerHTML !== keys) help.innerHTML = keys
+    box.hidden = !line && !keys
+    const over = age >= 9 && (walked || story || age > 40)
+    if (over) box.remove()
+    return !over
+  }
+}
+const arrows = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖']
+// Which way to walk, as seen by the camera: up is straight ahead.
+export const heading = (p, to, yaw = 0) => arrows[(Math.round((Math.atan2(to.x - p.x, p.y - to.y) + yaw) / (Math.PI / 4)) % 8 + 8) % 8]
 let trackedTask, trackedDone = 0, cueUntil = 0
 function changeText(id, value) {
   const node = $(id)
@@ -153,8 +221,9 @@ export function missionHud(state, now) {
   changeText('#questContext', title ? 'Chapter ' + (m.story + 1) + ' of ' + chapters.length + ' · ' + title.title : missions[m.i][0])
   changeText('#questClock', Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0'))
   changeText('#questTitle', m.objective || missions[m.i][0])
-  changeText('#questWhere', mark ? mark.name + (p.zone ? '' : ' · ' + Math.ceil(dist(p, mark) * 1.6) + ' m') : '')
-  changeText('#questHint', m.hint || '')
+  const far = mark && !p.zone ? dist(p, mark) : 0
+  changeText('#questWhere', !mark ? '' : p.zone ? mark.name : heading(p, far > 2 ? guidePoint(p, mark) : mark, state.yaw) + ' ' + mark.name + ' · ' + Math.ceil(far * 1.6) + ' m')
+  changeText('#questHint', buttons(m.hint || ''))
   const progress = $('#questSteps'), total = m.total ?? 0
   progress.hidden = total < 2
   if (!progress.hidden) {
@@ -162,13 +231,24 @@ export function missionHud(state, now) {
     if (progress.innerHTML !== pips) progress.innerHTML = pips
   }
   let help = ''
-  if (m.i === 0) help = touch() ? 'Push the stick to its edge to sprint · Tap the map for the route' : 'Move with WASD · Hold Shift to sprint · B opens the campus map'
-  else if (!p.zone && !p.vehicle && (m.i === 2 || (m.i === 1 && done < 3))) help = touch() ? 'Tap Summon scooter for a ride' : 'Press U to summon a scooter'
+  const kind = device()
+  if (m.i === 0) help = kind === 'pad' ? 'Left stick to walk · Hold RB to sprint' : kind === 'touch' ? 'Push the stick to its edge to sprint · Tap the map for the route' : 'Move with WASD · Hold Shift to sprint · B opens the campus map'
+  else if (!p.zone && !p.vehicle && (m.i === 2 || (m.i === 1 && done < 3))) {
+    // Nobody should find out at minute five that this was never a walk.
+    help = (far > 90 ? 'Too far to walk. ' : '') + (kind === 'keys' ? 'Press U to summon a scooter' : 'Tap Summon scooter for a ride')
+  }
   changeText('#questHelp', help)
   changeText('#questStatus', m.status || '')
   $('#questAction').hidden = !m.action
   changeText('#questActionText', m.action || '')
-  $('#questAnswers').hidden = !m.answers
+  const answers = $('#questAnswers')
+  answers.hidden = !m.answers
+  if (m.answers) {
+    const picks = m.choices?.map((label, i) => ['' + i, label, i + 1]) ?? [['yes', 'True', 'Z'], ['no', 'False', 'X']]
+    const html = picks.map(([value, label, key]) => btn('exam:' + value, escape(label) + ' <kbd>' + key + '</kbd>')).join('')
+    if (answers.drawn !== html) answers.innerHTML = answers.drawn = html
+    answers.className = m.choices ? 'choices' : ''
+  }
   const standing = state.race?.length > 1 ? state.race.map((q, i) => (i + 1) + '. ' + q.name).join(' · ') : ''
   changeText('#questRace', standing)
 }
@@ -191,7 +271,7 @@ export function orientation(view, chapter = 0) {
     }
     $('#lesson').hidden = false
     $('#lesson').innerHTML = '<small>Freshman orientation · '+(index+1)+' of '+steps.length+'</small><b>'+step.title+'</b>'+
-      '<p>'+(touch()?step.touch:step.keys)+'</p><div class="pips">'+steps.map((_, i)=>'<i class="'+(i<index?'done':i===index?'now':'')+'"></i>').join('')+'</div>'+
+      '<p>'+step[device()]+'</p>'+(chapter?'':'<small>Then: roll call at Murdock Lecture Hall. Gold marker.</small>')+'<div class="pips">'+steps.map((_, i)=>'<i class="'+(i<index?'done':i===index?'now':'')+'"></i>').join('')+'</div>'+
       btn('skipLesson', chapter ? 'Skip to the mission' : 'Skip to roll call')
   }
   draw()

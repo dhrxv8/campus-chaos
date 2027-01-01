@@ -38,7 +38,7 @@ try {
     if (!seen.has(r.stage)) {
       seen.add(r.stage)
       console.log(((Date.now() - start) / 1000).toFixed(0) + ' s:', r.stage)
-      if (r.stage !== 'over') both((p, i) => paint(p, `${out}/${r.stage}-${i}.png`)).catch(() => {})
+      if (r.stage !== 'over') await both((p, i) => paint(p, `${out}/${r.stage}-${i}.png`))
     }
     const empty = guests.map((p) => !p.carrying)
     if (r.stage !== 'in' && empty.includes(true)) {

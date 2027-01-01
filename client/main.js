@@ -1,4 +1,4 @@
-import { introduction, showCast, silence, quip, speakLine, orientation, chapterMenu, chapterResult, missionHud } from './story-ui.js'
+import { introduction, showCast, silence, quip, speakLine, orientation, chapterMenu, chapterResult, missionHud, welcome } from './story-ui.js'
 import { ambience, stopAmbience } from './soundscape.js'
 import { wordmark } from './start.js'
 import { loading } from './loading.js'
@@ -9,7 +9,7 @@ import { chapters, ranks } from './core/story.js'
 import {benches} from './geo/navigation.js'
 import { crewPanel, cue } from './crew-ui.js'
 import { crewSize } from './core/crew.js'
-import { bucketPanel, cards } from './bucket-ui.js'
+import { bucketPanel, cards, errandTile } from './bucket-ui.js'
 import { items, spotOf, levelAt, vehicleLevels } from './core/bucket.js'
 import { controls } from './controls.js'
 import { invite, communityMenu } from './social-ui.js'
@@ -28,7 +28,7 @@ import { W, H, TICK, dist, MODES, FLIGHT, seats } from './core/config.js'
 import { options, curb } from './core/streets.js'
 import { missions } from './core/missions.js'
 import { phone, spell } from './phone-ui.js'
-import { camera } from './camera.js'
+import { camera, brag, missionBrag } from './camera.js'
 import { auraMeter, auraPanel } from './aura-ui.js'
 import { auraTrail } from './core/aura.js'
 import { cards as landmarkCards } from './core/facts.js'
@@ -144,7 +144,7 @@ const opening = arrival({
   unavailable: () => toast('The opening is unavailable. You can still play.'),
 })
 let lastLook
-let pendingStory=false, nextQuip=0, lesson=null, sprinting=false, lastTask
+let pendingStory=false, nextQuip=0, lesson=null, skit=null, sprinting=false, lastTask, boast=''
 function signature() {
   if(performance.now()<nextQuip)return
   nextQuip=performance.now()+1800
@@ -169,6 +169,7 @@ function endLesson() {
   if (!lesson) return
   lesson.end()
   lesson = null
+  point = null
   store('oriented', true)
 }
 function receivePendingStory(){
@@ -196,6 +197,8 @@ function aim(p) {
 function teach(p) {
   if (!lesson) return
   if (p.task) return endLesson()
+  // Where the lesson is heading shows from the first second, with its distance.
+  if (!p.chapter) point = sites.hall
   if (!open()) lesson.tick(p, scene3?.yaw() || 0, sprinting)
 }
 let champion = null // last month's winning house, marked on campus
@@ -336,6 +339,7 @@ function receive(m) {
   }
   if (m.t === 'result') {
     save()
+    if (m.ok) boast = missionBrag(m.title, m.grade)
     if (m.reward) {
       scene3?.burst()
       win()
@@ -347,7 +351,7 @@ function receive(m) {
         (m.checkpoint ? '<p class="checkpoint">' + escape(m.checkpoint) + '</p>' : '') +
         (m.retry ? btn('retryTask', m.checkpoint ? 'Resume from checkpoint' : 'Retry mission', 'primary') : '') +
         (m.again === undefined ? '' : btn('start:' + m.again, 'Play again', 'primary')) +
-        chapterResult(m) + btn('missions', 'More missions') +
+        chapterResult(m) + (m.ok ? btn('brag', 'Share') : '') + btn('missions', 'More missions') +
         btn('close', 'Back to campus'),
     )
   }
@@ -355,7 +359,7 @@ function receive(m) {
 function save() {
   if (net && !net.online && state) {
     const { aura, chapter, cash, gpa, score, outfit, hair, hat, extra, owned, look, skin, shoes, features, pack } = state.me
-    const { points, ...list } = state.bucket
+    const { points, today, ...list } = state.bucket
     store('solo', { list, aura, auraLog: net.saveAura?.(), chapter, cash, gpa, score, look, style: { outfit, hair, hat, extra, owned, skin, shoes, features, pack } })
   }
 }
@@ -401,6 +405,7 @@ function enterCampus(profile, story) {
     beep(850, 0.08)
   }
   cover.arrive()
+  if (!profile.match && !store('skitSeen')) skit = welcome(scene3, story)
   $('#lobby').hidden = true
   $('#game').hidden = false
   if (!scene3) draw = renderer($('#world'))
@@ -448,6 +453,8 @@ function menu(a) {
     p = state?.me
   if (a === 'emote:7') { close(); return signature() }
   switch (cmd) {
+    case 'brag':
+      return brag(boast, net)
     case 'summon':
       if (!p || open() || games.open() || !$('#chatbox').hidden) return
       if (p.summonRide || ownScooter(state, p)) send('use')
@@ -464,7 +471,7 @@ function menu(a) {
       if (p?.task?.action) send('action')
       break
     case 'exam':
-      if (p?.task?.answers) send('answer', { value: arg === 'yes' })
+      if (p?.task?.answers) send('answer', { value: arg === 'yes' ? true : arg === 'no' ? false : +arg })
       break
     case 'retryTask':
       close()
@@ -500,8 +507,8 @@ function menu(a) {
       break
     case 'story':
       close()
-      if (p?.chapter === 0 && !store('oriented') && !lesson) lesson = orientation(scene3)
-      else if (!lesson) send('story')
+      // The tutorial is opt-in, from the checkbox on the character screen.
+      if (!lesson) send('story')
       break
     case 'look':
       choose(+arg)
@@ -680,7 +687,7 @@ function menu(a) {
               btn('close', 'Back to mission', 'primary') +
               (p.task.i === 4 && p.task.mark ? btn('retryTask', 'Reset to last gate') : '') +
               btn('cancel', 'Leave mission')
-          : chapterMenu(p.chapter) + btn('scores', 'Leaderboards') +
+          : chapterMenu(p.chapter) + errandTile(state) + btn('scores', 'Leaderboards') +
               state.runs
                 .map((r) =>
                   btn(
@@ -831,6 +838,9 @@ window.addEventListener('keydown', (e) => {
   if (k === 'KeyG') menu('games')
   if (k === 'KeyC') menu('social')
   if (k === 'KeyN') menu('pins')
+  // Number keys pick an exam choice while one is on screen, instead of an emote.
+  const pick = state.me.task?.choices && /^Digit[1-3]$/.test(k)
+  if (pick) return send('answer', { value: +k.at(-1) - 1 })
   const choice = state.team?.choices?.find((c) => 'Digit' + c.key === k)
   if (choice) return send('crew', { id: choice.id })
   if (/^Digit[1-6]$/.test(k)) send('emote', { i: +k.at(-1) })
@@ -948,6 +958,10 @@ function frame(ms) {
     hud(p, ranks[p.chapter] + ' · Level ' + levelAt(state.bucket.points))
     cards.tick(ms, open() || !!lesson || !!p.task, p)
     teach(p)
+    if (skit && $('#loading').hidden && !opening.active()) {
+      store('skitSeen', true)
+      if (!skit(ms, p, open() || !!state.match)) skit = null
+    }
     aim(p)
     crewPanel(state.team)
     pocket.tick(state)

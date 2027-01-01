@@ -64,6 +64,15 @@ export function phone({ send, voice, net, store, waypoint, share, clearKeys, men
   const save = () => store('phone', prefs)
   const typing = () => isOpen && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) && document.activeElement.type !== 'range' && root.contains(document.activeElement)
   const online = () => !!net()?.online
+  // The web pages answer 404 until the server opens them, so no link to one shows before it says yes.
+  let web
+  function pages() {
+    if (web === undefined) {
+      web = false
+      fetch('/rankings', { method: 'HEAD' }).then((r) => { if ((web = r.ok)) paint() }, () => {})
+    }
+    return web
+  }
 
   function build() {
     if (root) return
@@ -198,7 +207,7 @@ export function phone({ send, voice, net, store, waypoint, share, clearKeys, men
   }
   const yapSheet = (y, reply) => {
     const at = y.id + (reply ? ':' + reply : ''), mine = reply ? data.thread.find((r) => r.id === reply)?.mine : y.mine
-    return '<div class="ph-sheet">' + (mine ? (online() && !net().private && !reply ? tap('do:yapShare:' + y.id, 'Copy a web link') : '') + tap('do:yapDelete:' + at, 'Delete') : tap('do:yapReport:' + at, 'Report') + (online() && !net().private && !reply ? tap('do:yapShare:' + y.id, 'Copy a web link') : '') + (y.campus && !reply ? '' : tap('do:yapHide:' + at, 'Hide this person’s yaps'))) + '</div>'
+    return '<div class="ph-sheet">' + (mine ? (online() && !net().private && !reply && pages() ? tap('do:yapShare:' + y.id, 'Copy a web link') : '') + tap('do:yapDelete:' + at, 'Delete') : tap('do:yapReport:' + at, 'Report') + (online() && !net().private && !reply && pages() ? tap('do:yapShare:' + y.id, 'Copy a web link') : '') + (y.campus && !reply ? '' : tap('do:yapHide:' + at, 'Hide this person’s yaps'))) + '</div>'
   }
   const bubble = (m, who) => `<div class="ph-msg ${m.mine ? 'mine' : ''}">${who && !m.mine ? '<small>' + who + '</small>' : ''}<p>${escape(m.text)}</p></div>`
   const person = (q, sub) => tap('open:friends:' + q.id, `${face(q.name, q.look)}<span><b>${escape(q.name)}</b><small>${sub ?? (q.crew ? 'In your crew' : { friend: 'Friend', asked: 'Wants to be friends', sent: 'Request sent' }[q.bond] || 'On campus')}</small></span>`, 'ph-row' + (q.bond === 'asked' ? ' hot' : ''))
@@ -325,7 +334,7 @@ export function phone({ send, voice, net, store, waypoint, share, clearKeys, men
       return ['Games', '<h4>Pick a rival</h4>' + (list.map((q) => tap('open:games:' + q.id, `${face(q.name, q.look)}<span><b>${escape(q.name)}</b><small>${q.crew ? 'In your crew' : q.bond === 'friend' ? 'Friend' : 'On campus'}</small></span><u>Challenge</u>`, 'ph-row')).join('') || empty('Nobody to beat', online() ? 'It’s just you here. Bots don’t cry, but they do play.' : 'You’re playing solo. Bots don’t cry, but they do play.')) +
         '<h4>Or</h4>' + tap('arcade', 'Browse games and play a bot', 'ph-chip wide') + (online() ? tap('open:games:link', 'Friend on another campus? Send a link', 'ph-chip wide') : '')]
     },
-    boards: () => ['Boards', empty('Rankings are loading… slowly', 'Daily, weekly and Greek life boards arrive in the leaderboard update.') + tap('menu:scores', 'See today’s basic scores', 'ph-chip wide') + tap('open:houses', 'House of the month', 'ph-chip wide') + (online() ? tap('web:/rankings', 'Open the rankings web page', 'ph-chip wide') + tap('copy:/rankings', 'Copy its link', 'ph-chip wide') : '')],
+    boards: () => ['Boards', empty('Rankings are loading… slowly', 'Daily, weekly and Greek life boards arrive in the leaderboard update.') + tap('menu:scores', 'See today’s basic scores', 'ph-chip wide') + tap('open:houses', 'House of the month', 'ph-chip wide') + (online() && pages() ? tap('web:/rankings', 'Open the rankings web page', 'ph-chip wide') + tap('copy:/rankings', 'Copy its link', 'ph-chip wide') : '')],
     settings() {
       if (!data) return ['Settings', loading]
       const flip = (act, label, on) => tap(act, `<span><b>${label}</b></span><i class="ph-switch ${on ? 'on' : ''}"></i>`, 'ph-row', `aria-pressed="${on}"`)
