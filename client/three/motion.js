@@ -103,15 +103,16 @@ function over(c, phase, u, mask) { // lay a clip over the pose so far
   if (!mask) for (let n = 0; n < 3; n++) H[n] += (BH[n] - H[n]) * u
 }
 
-// ---- Characters. walk and run name clips, short trims the stride so steps come quicker.
+// ---- Characters. walk names a man's and a woman's clip, short trims the stride so steps come quicker.
 const styles = [
-  { walk: 'walk1', run: 'run0', dance: 'dance0', arms: 0.05, elbow: 0, spine: 0, chest: 0, neck: 0, short: 1 },
-  { walk: 'walk1', run: 'run0', dance: 'dance1', arms: 0.1, elbow: -0.05, spine: -0.03, chest: -0.07, neck: 0.04, short: 1 },
-  { walk: 'walk0', run: 'run0', dance: 'dance1', arms: 0.27, elbow: -0.22, spine: -0.02, chest: -0.08, neck: 0.05, short: 0.95 },
-  { walk: 'walk4', run: 'run0', dance: 'dance2', arms: 0.03, elbow: -0.2, spine: 0.13, chest: 0.13, neck: -0.17, short: 0.9 },
-  { walk: 'walk3', run: 'run2', dance: 'dance3', arms: 0.05, elbow: -0.08, spine: -0.03, chest: -0.04, neck: 0.03, short: 0.93 },
-  { walk: 'walk5', run: 'run3', dance: 'dance2', arms: 0.08, elbow: 0, spine: 0, chest: 0, neck: 0, short: 1 },
+  { walk: ['walkm1', 'walkf2'], dance: 'dance0', arms: 0.02, elbow: 0, spine: 0, chest: 0, neck: 0, short: 1 },
+  { walk: ['walkm1', 'walkf1'], dance: 'dance1', arms: 0.04, elbow: -0.03, spine: -0.02, chest: -0.04, neck: 0.02, short: 1 },
+  { walk: ['walkm0', 'walkf0'], dance: 'dance1', arms: 0.14, elbow: -0.1, spine: -0.02, chest: -0.05, neck: 0.03, short: 0.97 },
+  { walk: ['walkm3', 'walkf0'], dance: 'dance2', arms: 0.01, elbow: -0.1, spine: 0.08, chest: 0.08, neck: -0.1, short: 0.9 },
+  { walk: ['walkm2', 'walkf1'], dance: 'dance3', arms: 0.02, elbow: -0.04, spine: -0.02, chest: -0.02, neck: 0.02, short: 0.95 },
+  { walk: ['walkm0', 'walkf2'], dance: 'dance2', arms: 0.04, elbow: 0, spine: 0, chest: 0, neck: 0, short: 1 },
 ]
+const lower = upper.map((u, i) => (u || i === HIPS ? 0 : 1))
 // Where a rider sits, stands and holds on, in metres from the person's own origin, which view.js
 // offsets from the vehicle. grip: [out, height, forward] of the bar. Edit these if a vehicle changes.
 export const rides = {
@@ -146,14 +147,14 @@ export function motion(root, options = {}) {
   const holds = [1, -1].flatMap((k) => ['fingers', 'tips', 'thumb'].map((n) => [at[n + k], hold[n + k]]))
   const seed = options.seed ?? Math.random() * 100, cast = options.cast ?? 0 // 0 or 1: which performer's idles
   const random = (n) => { const s = sin(n * 91.7 + seed * 47.3) * 43758.5453; return s - floor(s) }
-  const idleClip = clips['idle' + cast], lookClip = clips['look' + cast], sitClip = clips['sit' + cast], waveClip = clips['wave' + cast], shrugClip = clips['shrug' + cast]
+  const idleClip = clips['idle' + cast], sitClip = clips['sit' + cast], downClip = clips['down' + cast], upClip = clips['up' + cast], talkClip = clips['talk' + cast], waveClip = clips['wave' + cast], shrugClip = clips['shrug' + cast]
 
   // Memory of this person. cur is the last pose shown, off the fading difference to it.
   const cur = new Float32Array(N * 4), curH = new Float32Array(3), off = new Float32Array(N * 4), offH = new Float32Array(3), danced = new Float32Array(N * 4), drawn = new Float32Array(N * 4), shown = new Float32Array(3)
   const both = [1, -1], creep = new Float32Array(2), spot = new Float32Array(6), now3 = new Float32Array(3)
   let tracked = false, mixed = false
   let last, v = 0, phase = random(1), key = 0, began = 0, emoteWas = 0, fade = 0, span = 0.28, yawWas, lean = 0, push = 0, frame = floor(random(2) * 8), wait = 0
-  let glance = 4 + random(3) * 9, glances = 0, landed = -9, air = 0, liftWas = 0, rolling = random(4) * 6, crank = 0, steer = 0
+  let glance = 4 + random(3) * 9, glances = 0, fidget = 'look', texting = 0, chat = 0, gazeYaw = 0, gazePitch = 0, stepping = 0, satAt = -9, rose = -9, seated = false, landed = -9, air = 0, liftWas = 0, rolling = random(4) * 6, crank = 0, steer = 0
 
   function forward() {
     for (let b = 0; b < N; b++) {
@@ -265,9 +266,14 @@ export function motion(root, options = {}) {
 
   function idle(t) {
     read(idleClip, ((t + seed * 3.1) / idleClip.dur) % 1, Q, H)
-    const g = t - glance
-    if (g > lookClip.dur) glance = t + 7 + random(10 + ++glances) * 12
-    else if (g > 0) over(lookClip, g / lookClip.dur, smooth(g, 0, 0.6) * (1 - smooth(g, lookClip.dur - 0.7, lookClip.dur)))
+    // Now and then: look about, shift the weight, or check the phone.
+    const c = clips[fidget + cast], long = c.loop ? c.dur * 2 : c.dur, g = t - glance
+    if (g > long) {
+      glance = t + 5 + random(10 + ++glances) * 9
+      const r = random(40 + glances)
+      fidget = r < 0.4 ? 'shift' : r < 0.75 || !options.phone ? 'look' : 'phone'
+    } else if (g > 0) over(c, c.loop ? (g / c.dur) % 1 : g / c.dur, smooth(g, 0, 0.7) * (1 - smooth(g, long - 0.8, long)))
+    if (texting > 0.01) over(clips['phone' + cast], ((t + seed) / clips['phone' + cast].dur) % 1, texting)
     // The recorded breath is faint at this distance.
     const b = sin((t + seed) * 1.75) * 0.5 + 0.5
     swing(Q, CHEST, -0.022 * b, 0, 0); swing(Q, NECK, 0.016 * b, 0, 0)
@@ -279,11 +285,11 @@ export function motion(root, options = {}) {
   }
 
   let gait // walking to running takes a moment, however hard someone pushes off
-  function walk(t, dt, speed, s) {
-    const w = clips[s.walk], r = clips[s.run], fast = clips.run1
+  function walk(t, dt, speed, s, way = 1) {
+    const w = clips[s.walk[cast]], r = clips['jog' + cast], fast = clips['run' + cast]
     const want = smooth(v, 1.85 * tall, 2.75 * tall), jog = gait = gait === undefined ? want : gait + clamp(want - gait, -dt * 7, dt * 7), flat = smooth(v, 3.6 * tall, 6.2 * tall), step = min(1, v / (0.75 * tall)) * (jog < 1 ? s.short + (1 - s.short) * jog : 1)
     const length = (w.stride + (r.stride + (fast.stride - r.stride) * flat - w.stride) * jog) * leg * max(step, 0.12)
-    phase = (phase + (air ? 0.25 : 1) * dt * speed / length) % 1
+    phase = (phase + (air ? 0.25 : 1) * way * dt * speed / length + 1) % 1
     if (step < 1) idle(t)
     if (jog < 1) { if (step < 1) over(w, phase, step); else read(w, phase, Q, H) }
     if (jog > 0) over(r, phase, jog)
@@ -298,6 +304,17 @@ export function motion(root, options = {}) {
 
   function sit(t) {
     read(sitClip, ((t + seed) / sitClip.dur) % 1, Q, H)
+    // The way down, quickened. The recording ends where the seat is.
+    const e = (t - satAt) / 1.3
+    if (e < 1) {
+      B.set(Q); BH.set(H)
+      read(downClip, e, Q, H)
+      const end = (downClip.n - 1) * 3
+      H[0] -= downClip.hips[end]; H[2] -= downClip.hips[end + 2]
+      const u = smooth(e, 0.7, 1)
+      mixInto(Q, Q, 0, B, 0, u)
+      for (let n = 0; n < 3; n++) H[n] += (BH[n] - H[n]) * u
+    }
     for (let n = 0; n < 3; n++) H[n] *= leg
     if (options.seat) { plant(); H[1] = options.seat + 0.09 - waist; keep() }
     swing(Q, NECK, 0.03 * sin(t * 0.9 + seed), 0.22 * sin(t * 0.37 + seed) * sin(t * 0.23), 0)
@@ -486,7 +503,7 @@ export function motion(root, options = {}) {
     for (const k of both) {
       const lead = k > 0 ? 1 : 0.62
       set(B, HIP[k], -(0.25 + 1.0 * u) * lead * dir, 0, k * 0.07); set(B, KNEE[k], 0.35 + 1.25 * u * (k > 0 ? 1 : 0.9), 0, 0); set(B, ANKLE[k], 0.5 - 0.25 * u, 0, 0)
-      set(B, SHOULDER[k], -0.35 - 0.45 * u * (k > 0 ? 0.6 : 1), 0, k * (0.45 + 0.75 * u)); set(B, ELBOW[k], -0.75, 0, 0)
+      set(B, SHOULDER[k], (k > 0 ? 0.18 : -0.42) * (0.4 + 0.6 * u), 0, k * (0.16 + 0.3 * u)); set(B, ELBOW[k], -0.45 - 0.35 * u, 0, 0)
     }
     return f
   }
@@ -532,7 +549,7 @@ export function motion(root, options = {}) {
     if (last !== undefined && t >= last && frame++ % every && t - last < 0.3) return write()
     const dt = last === undefined ? 1 / 60 : clamp(t - last, 0, 0.3), first = last === undefined
     last = t
-    const speed = state.speed || 0, mode = state.mode || 0, sitting = !!state.sitting && !mode, lift = mode || sitting ? 0 : state.lift || 0
+    const way = state.speed < 0 ? -1 : 1, speed = abs(state.speed || 0), mode = state.mode || 0, sitting = !!state.sitting && !mode, lift = mode || sitting ? 0 : state.lift || 0
     const look = clamp(state.look ?? options.look ?? 0, 0, 5), s = styles[clamp(state.style ?? options.style ?? look, 0, 5)]
     let emote = state.cheer ? 99 : state.emote || 0
     if (mode || sitting || lift || !((emote >= 1 && emote <= emotes.length) || emote === 99) || (emote >= 8 && emote < 99 && speed > 2.56)) emote = 0
@@ -549,6 +566,8 @@ export function motion(root, options = {}) {
     push += (clamp(gap * 0.09, -0.16, 0.2) - push) * (1 - exp(-dt * 14))
 
     const moving = v > 0.06 || speed > 0.06
+    texting += ((state.phone ? 1 : 0) - texting) * (1 - exp(-dt * 4))
+    if (sitting !== seated) { if (!first) { if (sitting) satAt = t; else rose = t } seated = sitting }
     if (emote !== emoteWas) { began = t; emoteWas = emote }
     if (liftWas > 0 && !lift) landed = t
     // What the person is busy with, as a number: 1 on foot, 2 in the air, 3 seated, then rides and emotes.
@@ -569,8 +588,24 @@ export function motion(root, options = {}) {
       for (let n = 0; n < 3; n++) H[n] *= leg
       if (moving) { danced.set(Q); walk(t, dt, speed, s); for (let n = 0; n < 3; n++) H[n] *= leg; mixInto(Q, Q, 0, danced, 0, 1, upper) } // walk uses B itself
     } else {
-      if (moving) jog = walk(t, dt, speed, s)
+      if (moving) jog = walk(t, dt, speed, s, way)
       else idle(t)
+      // Turning on the spot: the feet step round instead of sliding.
+      stepping += ((!moving && !emote && abs(spin) > 0.8 ? 1 : 0) - stepping) * (1 - exp(-dt * 10))
+      if (stepping > 0.01) {
+        phase = (phase + dt * min(1.6, 0.4 + abs(spin) * 0.25)) % 1
+        over(clips[s.walk[cast]], phase, stepping * 0.45, lower)
+      }
+      chat += ((state.talk && !emote ? 1 : 0) - chat) * (1 - exp(-dt * 4))
+      if (chat > 0.01) over(talkClip, ((t + seed) / talkClip.dur) % 1, chat * (moving ? 0.35 : 0.85), upper)
+      // Getting up: forward off the seat, then straight.
+      const up = (t - rose) / 1.2
+      if (up < 1 && !moving && !emote) {
+        const u = 1 - smooth(up, 0.6, 1)
+        read(upClip, up, B, BH)
+        mixInto(Q, Q, 0, B, 0, u)
+        for (let n = 0; n < 3; n++) H[n] += (BH[n] - (n === 1 ? 0 : upClip.hips[n]) * 1 - H[n]) * u * (n === 1 ? 1 : 1 - up)
+      }
       for (let n = 0; n < 3; n++) H[n] *= leg
       flavour(s, 1 - 0.6 * jog, moving)
       if (emote === 1 || emote === 4) recorded(emote, e, s)
@@ -600,6 +635,14 @@ export function motion(root, options = {}) {
     }
     liftWas = lift
 
+    // The eyes lead and the head follows: towards whoever is talking, or where the camera looks.
+    const gaze = !mode && !emote && state.gaze
+    gazeYaw += ((gaze ? clamp(gaze.yaw, -1.1, 1.1) : 0) - gazeYaw) * (1 - exp(-dt * 5))
+    gazePitch += ((gaze ? clamp(gaze.pitch, -0.35, 0.35) : 0) - gazePitch) * (1 - exp(-dt * 5))
+    if (abs(gazeYaw) + abs(gazePitch) > 0.005) {
+      swing(Q, CHEST, 0, gazeYaw * 0.12, 0); swing(Q, NECK, gazePitch * 0.4, gazeYaw * 0.36, 0); swing(Q, HEAD, gazePitch * 0.6, gazeYaw * 0.44, 0)
+    }
+
     // A new activity starts from the pose on screen: carry the difference and let it die away.
     let snap = false
     if (now === was && emote > 7 && emote < 99 && dt < 0.05) // a drawn arm can flip over in one frame when it passes its elbow's pole
@@ -624,17 +667,32 @@ export function motion(root, options = {}) {
       for (let n = 0; n < 3; n++) H[n] += offH[n] * f
       fade = max(0, fade - dt / span)
     }
-    if (now === 1 && moving && speed > 0.05 && (mixed || abs(creep[0]) + abs(creep[1]) > 1e-3)) pace(dt, mixed ? speed : -1, jog)
+    if (now === 1 && moving && way > 0 && speed > 0.05 && (mixed || abs(creep[0]) + abs(creep[1]) > 1e-3)) pace(dt, mixed ? speed : -1, jog)
     else { tracked = false; creep[0] *= 0.8; creep[1] *= 0.8 }
-    cur.set(Q); curH.set(H); shown.set(H)
     // Soles meet the ground: never below it, and not above it either unless running or airborne.
     if (ground || fade > 0) {
       forward()
       const low = lowest() - floorY
-      if (low < 0) shown[1] -= low
-      else if (ground && !lift) shown[1] -= low * (1 - jog)
+      if (low < 0) H[1] -= low
+      else if (ground && !lift) H[1] -= low * (1 - jog)
     }
+    // Slopes and steps: each foot finds its own height and the hips come down to the lower one.
+    const under = !mode && !sitting && !lift && state.ground
+    if (under && (abs(under[0]) > 0.004 || abs(under[1]) > 0.004)) {
+      forward()
+      const drop = min(0, under[0], under[1])
+      for (const k of both) {
+        const a = ANKLE[k], o = k > 0 ? 0 : 8
+        for (let n = 0; n < 3; n++) feet[o + n] = P[a * 3 + n]
+        for (let n = 0; n < 4; n++) feet[o + 3 + n] = W[a * 4 + n]
+        feet[o + 1] += under[k > 0 ? 0 : 1] - drop
+      }
+      H[1] += drop
+      forward()
+      for (const k of both) reset(k)
+    }
+    cur.set(Q); curH.set(H); shown.set(H)
     write()
   }
-  return { update, size, get phase() { return phase }, get pace() { return v } }
+  return { update, size, get phase() { return phase }, get pace() { return v }, get onPhone() { return texting > 0.6 || fidget === 'phone' && last > glance + 0.4 && last < glance + clips['phone' + cast].dur * 2 - 0.5 } }
 }

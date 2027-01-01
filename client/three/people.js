@@ -149,6 +149,8 @@ vec3 recolour(vec3 c,vec3 base,vec4 to){
   mat.customProgramCacheKey = () => 'rocketbox'
   return mat
 }
+const slab = new T.BoxGeometry(0.012, 0.145, 0.07), glass = new T.MeshStandardMaterial({ color: 0x101216, roughness: 0.25, metalness: 0.4 })
+const ankle = new T.Vector3()
 const colour = (hex) => (hex == null ? new T.Vector4(0, 0, 0, 0) : new T.Vector4(...new T.Color(hex).toArray(), 1))
 
 export function person(p) {
@@ -203,10 +205,15 @@ export function person(p) {
     mesh.userData.baked = mesh.userData.gear = true
     root.add(mesh)
   }
+  // A handset for the idle glance at it. It lives in the right hand and is hidden the rest of the time.
+  const handset = new T.Mesh(slab, glass)
+  handset.position.set(-0.012, -0.085, 0.02)
+  handset.visible = false
+  root.userData.bones.wrist1.add(handset)
   root.userData.free = () => skin.dispose()
   root.userData.body = index
-  const seed = Math.random() * 60, move = motion(root, { seed, cast: model.sex === 'f' ? 1 : 0, sex: model.sex })
-  const state = { speed: 0, emote: 0, mode: 0, sitting: false, lift: 0, look: 0, style: look }, at = new T.Vector3()
+  const seed = Math.random() * 60, move = motion(root, { seed, cast: model.sex === 'f' ? 1 : 0, phone: !!p.npc && !p.kind })
+  const state = { speed: 0, emote: 0, mode: 0, sitting: false, lift: 0, look: 0, style: look }, ground = [0, 0], at = new T.Vector3()
   const face = near.morphTargetInfluences
   const eased = new T.Vector2()
   // Arms busy with something outside the emotes: carrying, reaching for it, or typing on it.
@@ -221,8 +228,19 @@ export function person(p) {
     const distant = level === 2 || away > 13
     if (distant && tick++ % (away > 38 ? 4 : 2) && !lift) return
     state.passenger = !!p.ride
+    // The view says how high the floor is, and what the head should turn towards.
+    const own = root.parent?.userData, floor = root.userData.ground || own?.ground
+    state.ground = floor && !level ? ground : null
+    if (state.ground) [1, -1].forEach((k, i) => {
+      ankle.setFromMatrixPosition(root.userData.bones['ankle' + k].matrixWorld)
+      ground[i] = T.MathUtils.clamp(floor(ankle.x, ankle.z), -0.25, 0.25)
+    })
+    state.gaze = root.userData.gaze || own?.gaze
+    state.talk = !!(root.userData.talking || own?.talking)
+    state.phone = !!(root.userData.phone || own?.phone)
     Object.assign(state, { speed: speed * 1.6, emote, mode: mode || 0, sitting, lift, look })
     move.update(t, state)
+    handset.visible = !level && !speed && !emote && !mode && !sitting && !hands && move.onPhone
     busy.grip += ((hands ? 1 : 0) - busy.grip) * 0.2
     if (hands) busy.what = hands
     if (busy.grip > 0.01) for (const [k, shoulder, elbow] of arms) {
@@ -231,7 +249,7 @@ export function person(p) {
       elbow.quaternion.slerp(busy.q.setFromEuler(busy.e.set(type ? -0.95 : busy.what === 'carry' ? -0.9 : -0.25, 0, 0)), busy.grip)
     }
     if (level) return
-    const dt = Math.min(0.1, Math.max(0, t - last)), ease = 1 - Math.exp(-dt * 9), talk = root.userData.talking || root.parent?.userData.talking
+    const dt = Math.min(0.1, Math.max(0, t - last)), ease = 1 - Math.exp(-dt * 9), talk = state.talk
     last = t
     // A quicker downstroke, slower recovery and slightly different cadence per actor.
     const beat = (t + seed) % (3.4 + 0.96 * Math.sin(seed))
