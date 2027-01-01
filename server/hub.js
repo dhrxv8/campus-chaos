@@ -29,6 +29,7 @@ const KEEP = TICK * 660
 const posts = new Set(['yap', 'reply', 'dm', 'crewSay', 'host', 'yapShare', 'mailAll', 'mailReply'])
 const speaks = (m) =>
   ['chat', 'pin', 'signal', 'talk'].includes(m.t) || (m.t === 'voice' && m.on) || (m.t === 'phone' && posts.has(m.op))
+const REPLACED = 'Campus Chaos is open in a newer tab, so this one stopped.'
 const unique = () => randomBytes(4).toString('hex')
 // No 0/O or 1/I/L, so a code survives being read out loud. 31^8 is about 850 billion.
 const letters = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
@@ -53,11 +54,18 @@ export class Hub {
     this.kept = new Map() // codes of campuses and crews that emptied a short while ago
     this.sessions = new Map()
     this.tickets = new Map() // from the last welcome, good for getting back in
+    this.retired = new Set() // tickets of tabs that a newer one replaced
     this.frame = 0
     this.limiter = new Limiter()
   }
   join(ws, data, ip) {
     if (this.sessions.has(ws)) return
+    // A replaced tab that missed the news must not take the session back.
+    if (this.retired.has(data.ticket)) {
+      transmit(ws, { t: 'reject', text: REPLACED })
+      ws.close()
+      return
+    }
     const guest =ws.identity??(
       typeof data.guest === 'string' && /^[a-z0-9-]{16,64}$/i.test(data.guest) ? data.guest : ip)
     const key = ws.identity ?? 'addr:' + tag(ip)
@@ -67,6 +75,7 @@ export class Hub {
       return
     }
     if (this.back(ws, data, guest, ip)) return
+    if (ws.identity) this.takeOver(ws.identity)
     const found = this.find(data, guest, undefined, ip)
     if (found.text) {
       transmit(ws, { t: 'reject', text: found.text })
@@ -78,11 +87,7 @@ export class Hub {
   // The same person on a new connection. The ticket proves it, and the browser cookie has to agree.
   back(ws, data, guest, ip) {
     const s = typeof data.ticket === 'string' ? this.tickets.get(data.ticket) : null
-    if (!s || (s.ws.identity ?? null) !== (ws.identity ?? null) || s.room.bans.has(guest)) {
-      // Whoever starts over while their old self is still waiting must not meet themselves.
-      if (ws.identity) for (const [old, q] of this.sessions) if (q.away && old.identity === ws.identity) this.leave(old)
-      return false
-    }
+    if (!s || (s.ws.identity ?? null) !== (ws.identity ?? null) || s.room.bans.has(guest)) return false
     const { p, room, ws: old } = s
     this.sessions.delete(old)
     old.terminate?.()
@@ -93,6 +98,18 @@ export class Hub {
     catchUp(room.g, p)
     pair(room)
     return true
+  }
+  // One guest, one session. The newest tab wins, so a reload never starts blank and unsaved.
+  takeOver(identity) {
+    for (const [old, s] of this.sessions) {
+      if (old.identity !== identity) continue
+      this.retired.add(s.ticket)
+      if (this.retired.size > 1000) this.retired.delete(this.retired.values().next().value)
+      if (!s.away) transmit(old, { t: 'reject', text: REPLACED })
+      // Leaving first writes the save that the new tab is about to read.
+      this.leave(old)
+      guard('close', () => old.close())
+    }
   }
   greet(s, back) {
     this.tickets.delete(s.ticket)

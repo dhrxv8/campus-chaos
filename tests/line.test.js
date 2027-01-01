@@ -149,14 +149,14 @@ test('a ticket works once, for its owner, and never for somebody banned', () => 
   assert.ok(thief.msgs[0].t === 'welcome' && thief.msgs[0].id !== id && !thief.msgs[0].back)
   const again = join(sock('ann'), { ticket })
   assert.deepEqual([again.msgs[0].id, again.msgs[0].back, a.gone], [id, true, true])
-  const third = join(sock('ann'), { ticket })
-  assert.notEqual(third.msgs[0].id, id, 'an old ticket is worth nothing')
   // Banned while away.
   const guest = h.sessions.get(thief), t2 = thief.msgs[0].ticket
   h.drop(thief, true)
   h.message(again, { t: 'ban', id: guest.p.id })
   const back = join(sock('eve'), { ticket: t2, room })
   assert.equal(back.msgs[0].t, 'reject')
+  const third = join(sock('ann'), { ticket })
+  assert.notEqual(third.msgs[0].id, id, 'an old ticket is worth nothing')
 })
 test('starting over while the old self is still waiting leaves one of you, with the progress', () => {
   const kept = new Map(), h = new Hub(() => {}, undefined, {

@@ -347,8 +347,8 @@ function call(g, p, a) {
     return answer([reasons[a.why][2], ...dispatch(g, p, a.why)].filter(Boolean), 'Dispatch')
   }
   if (a.to === 'mom') {
-    if (h.nextMom > g.time) return answer([pick(mom.broke)], 'Mom')
-    h.nextMom = g.time + 300
+    // Kept with the server's rate limits, so rejoining or switching campus doesn't reset it.
+    if (!allow(g, p, 'mom')) return answer([pick(mom.broke)], 'Mom')
     p.cash += 20
     return answer([pick(mom.money)], 'Mom')
   }

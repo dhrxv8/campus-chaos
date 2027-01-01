@@ -55,7 +55,7 @@ export const personal = (text) =>
 export const limits = {
   loud: [6, 10], mail: [6, 10], snap: [5, 20], ballot: [8, 30], share: [5, 60],
   chat: [6, 12], yap: [2, 40], reply: [4, 20], vote: [20, 10], dm: [6, 10], crew: [6, 10],
-  host: [2, 120], call: [3, 40], friend: [6, 30], report: [5, 60], page: [40, 10], campus: [6, 30], code: [8, 30],
+  host: [2, 120], call: [3, 40], mom: [1, 300], announce: [1, 30], friend: [6, 30], report: [5, 60], page: [40, 10], campus: [6, 30], code: [8, 30],
 }
 export class Limiter {
   constructor() {
@@ -68,7 +68,7 @@ export class Limiter {
     if (ok) recent.push(now)
     this.hits.set(key, recent)
     if (this.hits.size > 4000)
-      for (const [k, list] of this.hits) if (now - list.at(-1) > 180 || !list.length) this.hits.delete(k)
+      for (const [k, list] of this.hits) if (!list.length || now - list.at(-1) > limits[k.slice(0, k.indexOf(':'))][1]) this.hits.delete(k)
     return ok
   }
 }

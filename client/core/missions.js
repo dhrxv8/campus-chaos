@@ -5,6 +5,7 @@ import { sites } from './world.js'
 import { lifted } from './carry.js'
 import { drop, attention } from './streets.js'
 import { joinParty, leaveRoom } from './community.js'
+import { allow } from './phone.js'
 import { chapters, mod } from './story.js'
 import { report } from './bucket.js'
 import { FIRST, canJoin, crewSize, crewState, crewTick, enrollCrew, leaveCrew, openCrew } from './crew.js'
@@ -143,7 +144,8 @@ export function start(g, p, i, checkpoint = null) {
   failures.delete(p)
   g.runs.set(r.id, r)
   enroll(g, p, r)
-  if (i) g.announce(p.name + ' started ' + missions[i][0] + '. Press J to join.')
+  // One announcement per player every half minute, however often they start and leave.
+  if (i && allow(g, p, 'announce')) g.announce(p.name + ' started ' + missions[i][0] + '. Press J to join.')
 }
 export function join(g, p, id) {
   const r = g.runs.get(id)
@@ -490,7 +492,13 @@ function party(g, r, team, dt) {
     if (r.got.length === pickups.length) r.stage = 1
   }
   if (r.stage === 1) {
-    if (!team.every((p) => atDoor(p, 'loft', 3))) return
+    const there = (p) => atDoor(p, 'loft', 3)
+    if (!team.every(there)) {
+      // A crew member who never shows up can't hold the host at the door for good.
+      if (!there(team[0])) return void delete r.waiting
+      r.waiting ??= r.elapsed
+      if (r.elapsed - r.waiting < STRAGGLE) return
+    }
     r.stage = 2
     r.began = r.elapsed
     r.nextChaos = 5
@@ -515,8 +523,20 @@ function party(g, r, team, dt) {
     }
   }
 }
+// Anyone can press J to join, so blocking someone also takes them off your mission.
+const STRAGGLE = 30
+function removeBlocked(g, r) {
+  const host = g.players.get(r.members[0])
+  for (const id of r.members.slice(1)) {
+    const q = g.players.get(id)
+    if (!host.blocks.has(id) && !q.blocks.has(host.id)) continue
+    leave(g, q)
+    g.tip(q, 'You left that crew.')
+  }
+}
 export function tasks(g, dt) {
   for (const r of g.runs.values()) {
+    removeBlocked(g, r)
     if (r.crew) {
       crewTick(g, r, dt)
       continue

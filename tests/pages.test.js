@@ -104,6 +104,9 @@ test('a page taken down stays down when another campus still has the yap', () =>
   b.phone('yapShare', { id })
   const { path } = b.msgs.findLast((m) => m.op === 'link')
   while ([...hub.rooms.values()].filter((r) => !r.private).length < 2) guest(hub, 'fill' + Math.random())
+  // The author leaves, someone else takes the free spot, and they turn up on the other campus.
+  b.close()
+  guest(hub, 'fill-in')
   const other = guest(hub, 'aaa')
   assert.notEqual(other.msgs[0].room, b.msgs[0].room)
   other.phone('unshare')

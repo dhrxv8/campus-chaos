@@ -17,7 +17,7 @@ npm run dev
 
 Open [localhost:3210](http://localhost:3210). Sound starts off until you press **Sound**. Choose story or free roam, or join a friend with a room code. [Solo mode](http://localhost:3210/?solo) runs locally in the browser. Run `npm run build` to produce the self-contained `Tempe-Simulator.html` for offline solo play. The bundled map needs no API key.
 
-Online rooms use the same Node server for the game and WebSockets. The guest cookie saves chapter progress, cash, GPA, points, Aura and wardrobe on the host. A second simultaneous tab with the same cookie starts as a temporary session. Solo progress stays in browser storage, which may be restricted for local files. Server and solo wallets remain separate.
+Online rooms use the same Node server for the game and WebSockets. The guest cookie saves chapter progress, cash, GPA, points, Aura and wardrobe on the host. Opening the game in a second tab with the same cookie moves your session there and stops the first. Solo progress stays in browser storage, which may be restricted for local files. Server and solo wallets remain separate.
 
 ## Story and campus life
 
