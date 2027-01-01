@@ -1,5 +1,7 @@
 import { visitor,profiles,useSecret } from './identity.js'
 import { address } from './address.js'
+import { moderation } from './moderation.js'
+import { admin } from './admin.js'
 import { WebSocketServer } from 'ws'
 import { TICK } from '../client/core/config.js'
 import { leaderboard } from './ranking.js'
@@ -18,16 +20,17 @@ export function serve(http) {
   const dir=process.env.DATA_DIR||'./data',votes=ballot(dir),shared=sharedYaps(dir)
   useSecret(dir)
   setBook(guests)
-  const flush=()=>{db.flush();guests.flush();votes.flush();shared.flush()}
+  const mod=moderation(dir)
+  const flush=()=>{db.flush();guests.flush();votes.flush();shared.flush();mod.flush()}
   const limit = (name) => Number(process.env[name]) || undefined
   const hub = new Hub((entry) => console.warn('REPORT', JSON.stringify(entry)), db,guests,
-    {ballot:votes,shared,maxRooms:limit('MAX_ROOMS'),roomsPerAddress:limit('ROOMS_PER_ADDRESS')})
-  extra.push(pages({ballot:votes,shared,db}))
+    {ballot:votes,shared,mod,maxRooms:limit('MAX_ROOMS'),roomsPerAddress:limit('ROOMS_PER_ADDRESS')})
+  extra.push(admin(hub), pages({ballot:votes,shared,db}))
   crowd() // Place the crowd before anyone is waiting on it.
   walkRoute(sites.mu, sites.plaza) // Build the path network now, not during the first patrol call.
   weather.start()
   hub.weather = weather.now
-  const save=()=>{for(const file of [db,guests,votes,shared])guard('save',()=>file.persist())}
+  const save=()=>{for(const file of [db,guests,votes,shared,mod])guard('save',()=>file.persist())}
   setInterval(save, 2500).unref()
   process.on('exit', flush)
   process.on('SIGTERM', () => {

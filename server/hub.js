@@ -10,6 +10,9 @@ import { bindAura } from '../client/core/aura.js'
 import { pair, voiceMessage } from './voice.js'
 import { guard, report } from './guard.js'
 import { valid } from './validate.js'
+import { moderation } from './moderation.js'
+import { tag } from './identity.js'
+import { likeness, staffish } from '../client/core/safety.js'
 import { blocked, openWalk } from '../client/geo/navigation.js'
 import { door } from '../client/core/world.js'
 import { randomBytes, randomInt } from 'node:crypto'
@@ -22,6 +25,10 @@ export const GRACE = 60
 const FAULTS = 100, BROKEN = TICK * 5
 // How long an invite still works after everyone has gone: a little over ten minutes.
 const KEEP = TICK * 660
+// What a muted player can't do. Everything else still works.
+const posts = new Set(['yap', 'reply', 'dm', 'crewSay', 'host', 'yapShare', 'mailAll', 'mailReply'])
+const speaks = (m) =>
+  ['chat', 'pin', 'signal', 'talk'].includes(m.t) || (m.t === 'voice' && m.on) || (m.t === 'phone' && posts.has(m.op))
 const unique = () => randomBytes(4).toString('hex')
 // No 0/O or 1/I/L, so a code survives being read out loud. 31^8 is about 850 billion.
 const letters = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
@@ -30,7 +37,8 @@ export function transmit(ws, m) {
   if (ws.readyState === 1 && ws.bufferedAmount < 512 * 1024) ws.send(JSON.stringify(m))
 }
 export class Hub {
-  constructor(report = () => {}, db, profiles, { ballot, shared, maxRooms = 100, roomsPerAddress = 6 } = {}) {
+  constructor(report = () => {}, db, profiles, { ballot, shared, maxRooms = 100, roomsPerAddress = 6, mod = moderation() } = {}) {
+    this.moderation = mod
     // A campus costs memory and a share of every tick, so there is a limit to how many can run.
     this.maxRooms = maxRooms
     this.roomsPerAddress = roomsPerAddress
@@ -40,7 +48,7 @@ export class Hub {
     this.db = db
     this.report = report
     this.auraBook = new Map()
-    this.bans = new Set()
+    this.bans = mod.bans
     this.rooms = new Map()
     this.kept = new Map() // codes of campuses and crews that emptied a short while ago
     this.sessions = new Map()
@@ -52,7 +60,8 @@ export class Hub {
     if (this.sessions.has(ws)) return
     const guest =ws.identity??(
       typeof data.guest === 'string' && /^[a-z0-9-]{16,64}$/i.test(data.guest) ? data.guest : ip)
-    if (this.bans.has(guest)) {
+    const key = ws.identity ?? 'addr:' + tag(ip)
+    if (this.bans.has(guest) || this.bans.has(key) || this.bans.has('addr:' + tag(ip))) {
       transmit(ws, { t: 'reject', text: 'Banned from this server.' })
       ws.close()
       return
@@ -145,7 +154,7 @@ export class Hub {
     room.g.auraBook = this.auraBook
     room.g.best = this.db?.top
     room.g.record = this.db?.record
-    room.g.report = (m) => this.report({ ...m, time: new Date().toISOString(), room: code })
+    room.g.report = (m) => this.reported(room, m)
     // Rate limits follow the guest from campus to campus.
     room.g.limiter = this.limiter
     room.g.ballot = this.ballot
@@ -157,7 +166,10 @@ export class Hub {
   }
   enter(ws, { room, crew, invited }, data, guest, ip, old) {
     const p = room.g.add(unique(), data),
-      session = { cache: {}, p, room, ws, guest, ip, last: this.frame }
+      session = { cache: {}, p, room, ws, guest, ip, last: this.frame, said: [] }
+    session.key = ws.identity ?? 'addr:' + tag(ip)
+    const wanted = p.name
+    p.name = this.naming(room, wanted)
     if (typeof guest === 'string' && guest !== ip) room.g.keys.set(p, guest)
     const saving=this.profiles?.attach(ws.identity,p)
     if (old) {
@@ -179,11 +191,49 @@ export class Hub {
     session.saving = !!saving
     this.greet(session)
     catchUp(room.g, p)
+    if (p.name !== wanted) room.g.tip(p, 'That name isn’t free here, so you’re ' + p.name + '.')
     if (crew) joinCrew(room.g, p, crew)
     if (invited) this.beside(room, p)
     if (resume(room.g, p)) return
     if (typeof data.match === 'string' && data.match) joinMatch(room.g, p, data.match)
     else if (typeof data.party === 'string' && data.party) joinParty(room.g, p, data.party)
+  }
+  // One of each name on a campus, and none that pose as the people running it.
+  naming(room, wanted) {
+    if (staffish(wanted)) return 'Guest'
+    if (wanted === 'Guest') return wanted
+    const taken = new Set([...room.clients.values()].map((s) => likeness(s.p.name)))
+    let name = wanted
+    for (let n = 2; taken.has(likeness(name)); n++) name = [...wanted].slice(0, 15).join('') + ' ' + n
+    return name
+  }
+  // Every report lands here: players, yaps, messages and memory pins.
+  reported(room, m) {
+    const by = room.clients.get(m.by), target = room.clients.get(m.target)
+    const entry = { ...m, time: new Date().toISOString(), room: room.code }
+    if (target) Object.assign(entry, { name: target.p.name, key: target.key, said: target.said.slice() })
+    const muted = this.moderation.report(entry, by && tag(by.ip))
+    this.report(entry)
+    if (!muted) return
+    for (const s of this.sessions.values())
+      if (s.key === entry.key) {
+        Object.assign(s.p, { voice: false, speaking: false })
+        pair(s.room)
+        s.room.g.tip(s.p, 'Several players reported you. You can’t talk or post for half an hour.')
+      }
+  }
+  // The operator's ban. Returns how many connections it ended.
+  ban(key, note) {
+    this.moderation.ban(key, note)
+    let ended = 0
+    for (const [ws, s] of this.sessions) {
+      if (s.key !== key && s.guest !== key && 'addr:' + tag(s.ip) !== key) continue
+      transmit(ws, { t: 'reject', text: 'Banned from this server.' })
+      this.leave(ws)
+      guard('close', () => ws.close())
+      ended++
+    }
+    return ended
   }
   // Whoever came by invitation starts beside the crew or the host, on ground they could walk from.
   beside(room, p) {
@@ -249,6 +299,17 @@ export class Hub {
       return
     }
     const { p, room } = s
+    if (speaks(msg)) {
+      if (this.moderation.muted(s.key)) {
+        // Signalling and talk flags arrive by themselves, so only a deliberate post gets an answer.
+        if (msg.t !== 'signal' && msg.t !== 'talk') room.g.tip(p, 'You’re muted for a while after several reports.')
+        return
+      }
+      if (typeof msg.text === 'string') {
+        s.said.push(msg.text.slice(0, 200))
+        if (s.said.length > 5) s.said.shift()
+      }
+    }
     if (msg.t === 'campus') return this.travel(s, msg)
     if (voiceMessage(s, msg)) return
     if (['block', 'report', 'kick', 'ban'].includes(msg.t)) {
@@ -264,15 +325,7 @@ export class Hub {
       if (msg.t === 'report') {
         if ((s.reportAt || 0) > this.frame) return
         s.reportAt = this.frame + TICK * 5
-        this.report({
-          time: new Date().toISOString(),
-          room: room.code,
-          by: p.id,
-          target: target.p.id,
-          name: target.p.name,
-          kind: 'player',
-          why: ['voice', 'messages', 'behavior'].includes(msg.why) ? msg.why : 'behavior',
-        })
+        this.reported(room, { by: p.id, target: target.p.id, kind: 'player', why: ['voice', 'messages', 'behavior'].includes(msg.why) ? msg.why : 'behavior' })
         room.g.tip(p, 'Report sent to the server moderator.')
         return
       }

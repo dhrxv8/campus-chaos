@@ -31,6 +31,20 @@ Leave `TLS_CERT` and `TLS_KEY` unset behind Render. Keep `PUBLIC_PAGES` unset fo
 - Live room, mission, match and call state is held in process memory. Render stops the old instance before starting the replacement when a disk is attached. Schedule the brief outage and expect active WebSockets to reconnect. The game can reopen a private campus code for returning clients, with a fresh simulation. Horizontal scaling would require shared durable storage and coordinated room placement and recovery. [Render disk limitations](https://render.com/docs/disks#disk-limitations-and-considerations) · [Render WebSocket reconnects](https://render.com/docs/websocket#client-side-reconnects)
 - The game uses WebSockets for voice signaling and WebRTC for the audio. The default STUN service enables some direct calls. For wider public voice support, use a separate TURN service compatible with the game’s shared-secret credentials, such as coturn. Configure `TURN_URLS` for UDP and a TLS/TCP fallback and set `TURN_SECRET` in Render’s environment settings and on the relay. The Node server sends short-lived credentials to players who enable voice. Verify relay use on two different networks, including a restrictive network, and monitor relay bandwidth. [coturn configuration](https://github.com/coturn/coturn/blob/master/README.turnserver)
 
+## Moderation
+
+Reports are kept in `reports.json` in `DATA_DIR` (the newest 500), with the reported player's key and their last few lines. Reports from three different addresses within an hour stop that player talking or posting for half an hour.
+
+Bans are kept in `bans.json`. To manage them, set `ADMIN_TOKEN` to a long random value and use it over HTTPS. Without the token the admin routes do not exist.
+
+```sh
+curl -H "Authorization: Bearer $ADMIN_TOKEN" https://<host>/admin/reports
+curl -X POST -H "Authorization: Bearer $ADMIN_TOKEN" "https://<host>/admin/ban?key=<key>&note=<why>"
+curl -X POST -H "Authorization: Bearer $ADMIN_TOKEN" "https://<host>/admin/unban?key=<key>"
+```
+
+A key is the digest of a guest cookie, or `addr:` and a digest of an address for someone without one. Clearing cookies makes a new guest, so a determined player needs the report log watched.
+
 ## Release checks
 
 Run the following in sequence on the release candidate with Node 22 and a clean install.

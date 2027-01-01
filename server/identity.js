@@ -26,6 +26,8 @@ export function useSecret(dir){
 }
 const digest=token=>createHash('sha256').update(token).digest('hex')
 const sign=token=>createHmac('sha256',secret).update(token).digest('base64url')
+// A stable nickname for an address, so files never hold the address itself.
+export const tag=text=>createHmac('sha256',secret).update('address:'+text).digest('base64url').slice(0,16)
 const cookies=(req,rule)=>rule.exec(req.headers?.cookie || '')
 export function visitor(req){
  const match=cookies(req,/(?:^|;\s*)tempe_guest=([a-f0-9]{64})\.([\w-]{43})(?:;|$)/)
