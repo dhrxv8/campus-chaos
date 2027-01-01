@@ -214,6 +214,25 @@ try {
     }
     await page.waitForFunction(() => /putt|Drag back/.test(document.querySelector('.golf .tip:not(.off)')?.textContent || ''), null, { timeout: 180000 })
     await check('mini golf')
+    if (touch) {
+      // The aiming bar of a game, not only its buttons, must stay clear of the social buttons.
+      await page.keyboard.press('Escape')
+      await click('#arcade [data-go=leave]')
+      await page.locator('body.gaming').waitFor({ state: 'detached' })
+      await click('[data-do=games]')
+      await click('#arcade [data-go="solo:hoops"]')
+      await page.waitForTimeout(3000)
+      if (await page.locator('#arcade [data-go=start]').count()) await click('#arcade [data-go=start]')
+      await page.locator('.hoops .dock .dial').waitFor({ timeout: 180000 })
+      const under = await page.evaluate(() => {
+        const a = document.querySelector('.hoops .dock').getBoundingClientRect()
+        return [...document.querySelectorAll('#comms button')].some((el) => {
+          const b = el.getBoundingClientRect()
+          return b.width && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top
+        })
+      })
+      if (under) failures.push(size + ' · hoops · the social buttons cover the aiming bar')
+    }
     assert.deepEqual(errors, [], size + ' page errors')
     await context.close()
   }
