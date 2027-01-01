@@ -1,13 +1,13 @@
 import { propStage } from './props.js'
 import { rise } from '../core/carry.js'
-import { clearance, library as isLibrary } from '../core/world.js'
+import { GAIT, library as isLibrary } from '../core/world.js'
 import {opening} from './opening.js'
 import { lobby, lobbyHour } from './lobby.js'
 import {cast} from '../core/story.js'
 import { chosen, grading, isQuality, pace, preference, presets } from './grading.js'
 import { houseName } from '../core/houses.js'
 import { imagery } from '../geo/imagery.js'
-import { blocked } from '../geo/navigation.js'
+import { tram } from '../geo/navigation.js'
 import { guidePoint } from '../geo/walks.js'
 import * as T from 'three'
 import { skyDome } from './sky.js'
@@ -16,9 +16,9 @@ import { arcadeStage } from './arcade.js'
 import { readingRoom } from './reading-room.js'
 import { wipe } from './wipe.js'
 import { roomStage, sunWindow, hush, SUN } from './rooms.js'
-import { reach } from '../core/rooms.js'
+import { createBoom, roomFor, settle } from './boom.js'
 import { approach } from '../geo/landmark-plans.js'
-import { deckHeight, cameraReach } from './places/bridges.js'
+import { deckHeight } from './places/bridges.js'
 import { lights } from './district.js'
 import { sites, door } from '../core/world.js'
 import { dist, clamp, EMOTES } from '../core/config.js'
@@ -38,27 +38,74 @@ import { patrolCart } from './patrol-cart.js'
 import { monsoonScooter, mountPose, scooterPose, summonCamera, summonStage } from './summon.js'
 export const cameraSettings = { distance: 4.42, pitch: 0.125, fov: 56, shadows: 2048, maxDPR: 1.55 }
 export const cameraSensitivity = { min: 50, max: 175, initial: 100 }
+export { cameraDistance } from './boom.js'
 export function rotateInput(x, y, angle) {
   return { x: x * Math.cos(angle) + y * Math.sin(angle), y: y * Math.cos(angle) - x * Math.sin(angle) }
 }
-export function cameraDistance(p, angle, desired) {
-  if (p.alt > 0.5) {
-    // In the air only taller buildings are in the way.
-    for (let k = 0.3; k <= desired / unit; k += 0.3) if (clearance({ x: p.x + Math.sin(angle) * k, y: p.y + Math.cos(angle) * k }) > p.alt + 0.8) return Math.max(0.19, (k - 0.4) * unit)
-    return desired
+// What the player chose in the settings. cc:sens is a multiplier, or a percentage.
+function preferred(name) {
+  try { return JSON.parse(localStorage.getItem('cc:' + name)) } catch { return null }
+}
+// How far a stick is pushed past its dead zone, finer near the middle.
+const nudge = (v = 0) => (Math.abs(v) < 0.15 ? 0 : Math.sign(v) * ((Math.abs(v) - 0.15) / 0.85) ** 1.6)
+// Follows a moving target the same way at any frame rate: the exact answer for one that moved evenly.
+export function glide(value, from, to, rate, dt) {
+  if (!dt) return value
+  const lag = (to - from) / dt / rate
+  return to - lag + (value - from + lag) * Math.exp(-rate * dt)
+}
+// Your own character turns see-through when the camera is on top of it.
+export function fade(root, alpha) {
+  const k = alpha > 0.97 ? 1 : Math.round(alpha * 20) / 20
+  if ((root.userData.fade ?? 1) === k) return
+  root.userData.fade = k
+  const copy = (m) => {
+    const c = m.clone()
+    // clone() leaves the shader hooks behind.
+    c.onBeforeCompile = m.onBeforeCompile
+    c.customProgramCacheKey = m.customProgramCacheKey
+    c.userData.from = m
+    return c
   }
-  const d = door(p.zone), [rw, rd] = reach(p.zone)
-  for (let k = 0.12; k <= desired / unit; k += 0.105) {
-    const x = p.x + Math.sin(angle) * k,
-      y = p.y + Math.cos(angle) * k
-    if (
-      p.zone
-        ? Math.abs(x - d.x) > rw + 0.7 || Math.abs(y - d.y) > rd + 0.7 || (isLibrary(p.zone) && y - d.y > 4.69)
-        : blocked({ x, y })
-    )
-      return Math.max(0.19, (k - 0.14) * unit)
+  root.traverse((o) => {
+    if (!o.isMesh) return
+    const solid = o.userData.solid
+    if (k === 1) {
+      if (!solid) return
+      for (const m of [o.material].flat()) m.dispose()
+      o.material = solid
+      delete o.userData.solid
+      return
+    }
+    if (!solid) {
+      o.userData.solid = o.material
+      o.material = Array.isArray(o.material) ? o.material.map(copy) : copy(o.material)
+    }
+    for (const m of [o.material].flat()) {
+      m.transparent = true
+      m.opacity = (m.userData.from?.opacity ?? 1) * k
+    }
+  })
+}
+// Big things on wheels or rotors, as posts the camera stops short of. Girth and height by ride.
+const bulk = [, , , , [0.95, 2], [1.35, 1.9], , [1.7, 3], [1.35, 1.5]]
+function obstacles(state, p, height) {
+  const out = [], add = (q, r, h) => out.push({ x: q.x * unit, y: height(q.x, q.y, q), z: q.y * unit, r, h })
+  for (const list of [state.players, state.npcs, state.chasers || [], state.parked || []])
+    for (const q of list) {
+      if ((q.zone || '') !== p.zone || q === p || q.id === p.ride || q.ride === p.id || dist(p, q) > 12) continue
+      const big = bulk[q.mode ?? (q.ride ? 0 : q.vehicle)]
+      if (big) add(q, ...big)
+      else if (q.mode === undefined && dist(p, q) > 0.5) add(q, 0.36, q.kind === 'cat' ? 0.6 : 1.9)
+    }
+  if (!p.zone) {
+    const t = tram(state.time)
+    for (let k = -2; k < 14.5; k += 1.2) {
+      const q = { x: t.x + Math.cos(t.angle) * k, y: t.y - Math.sin(t.angle) * k }
+      if (dist(p, q) < 12) add(q, 1.25, 3)
+    }
   }
-  return desired
+  return out
 }
 function glowMap(stops = [[0, 'ff'], [0.4, '88'], [1, '00']]) {
   return texture(128, 128, (c) => {
@@ -205,7 +252,6 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
     quality = preference(mode),
     sensitivity = cameraSensitivity.initial,
     fov = 56,
-    boom = 0,
     zoom = cameraSettings.distance
   const weather = weatherStage(scene)
   const deliveries = summonStage(scene)
@@ -260,7 +306,12 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
     prev = 0,
     lastZone,
     hoist = 0,
-    lookKey = -1
+    lookKey = -1,
+    still = 9, // seconds since the player last steered the camera
+    speedup = 1,
+    flip = 1,
+    read = 0
+  const boom = createBoom(), followed = new T.Vector3()
   const lightPools = nightLights(campus)
   const contactMap = glowMap()
   const contact = new T.Mesh(
@@ -335,9 +386,9 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
   for (const kind of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(kind, finishDrag)
   canvas.addEventListener('pointermove', (e) => {
     if (!drag || drag.id !== e.pointerId || (e.pointerType === 'mouse' && !e.buttons)) return
-    const speed = sensitivity / 100
-    orbit -= (e.clientX - drag.x) * 0.005 * speed
-    tilt = clamp(tilt + (e.clientY - drag.y) * 0.0035 * speed, -0.08 - pitch, 1.23 - pitch)
+    still = 0
+    orbit -= (e.clientX - drag.x) * 0.005 * speedup
+    tilt = clamp(tilt + (e.clientY - drag.y) * 0.0035 * speedup * flip, -0.08 - pitch, 1.23 - pitch)
     drag.x = e.clientX
     drag.y = e.clientY
   })
@@ -366,8 +417,14 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
     trail.visible = false
     const lower = mode === 'auto' && state && slower(t, quality)
     if (lower) grade.set((quality = lower))
-    const dt = clamp(t - prev, 0, 0.08)
+    const dt = clamp(t - prev, 0, 0.1)
     prev = t
+    if (!(t - read < 0.5 && t >= read)) {
+      read = t
+      const chosen = +preferred('sens'), upside = preferred('invert')
+      speedup = chosen > 0 ? (chosen > 5 ? chosen / 100 : chosen) : sensitivity / 100
+      flip = upside === true || upside === 1 || upside === 'true' || upside === '1' ? -1 : 1
+    }
     const w = innerWidth,
       h = innerHeight,
       labelRatio = Math.min(
@@ -491,49 +548,52 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
       pitch += tilt * follow
       orbit *= 1 - follow
       tilt *= 1 - follow
-      const arrow = dt * sensitivity / 100
-      yaw += arrow * 1.958 * (Number(keys.has('ArrowLeft')) - Number(keys.has('ArrowRight')))
-      pitch = clamp(
-        pitch + arrow * (Number(keys.has('ArrowDown')) - Number(keys.has('ArrowUp'))),
-        -0.08,
-        1.23,
-      )
+      const arrow = dt * speedup, turning = Number(keys.has('ArrowLeft')) - Number(keys.has('ArrowRight')),
+        tipping = Number(keys.has('ArrowDown')) - Number(keys.has('ArrowUp'))
+      const pad = globalThis.navigator?.getGamepads?.()?.[0], right = nudge(pad?.axes[2]), stickY = nudge(pad?.axes[3])
+      yaw += arrow * (1.958 * turning - 3 * right)
+      pitch = clamp(pitch + arrow * (tipping + 1.9 * stickY * flip), -0.08, 1.23)
+      still = turning || tipping || right || stickY ? 0 : still + dt
+      // Left alone, the camera drifts round behind you as you go. Running towards it is left alone.
+      const pace = Math.hypot(p.vx, p.vy)
+      if (still > 1.2 && pace > 0.5 && !p.zone && !p.carrying && !lens) {
+        const behind = Math.atan2(-p.vx, -p.vy), off = Math.atan2(Math.sin(behind - yaw), Math.cos(behind - yaw))
+        if (Math.abs(off) < 2.4 && off) {
+          const rate = (p.vehicle ? 2.2 : 0.8) * Math.min(1, pace / GAIT.jog)
+          yaw += off * (1 - Math.exp((-dt * rate * Math.sin(off)) / off))
+        }
+      }
       const myHeight = height(p.x, p.y, p)
       tmp.set(unit * p.x, myHeight, unit * p.y)
       // Every room is built to be seen from its door, looking north.
       if (p.zone && lastZone !== p.zone && !playing) yaw = 0
-      if (lastZone !== p.zone || focus.distanceTo(tmp) > 5) focus.copy(tmp)
-      else focus.lerp(tmp, 1 - Math.exp(-dt * 23))
+      if (lastZone !== p.zone || focus.distanceTo(tmp) > 5) {
+        focus.copy(tmp)
+        boom.reset()
+      } else for (const a of ['x', 'y', 'z']) focus[a] = glide(focus[a], followed[a], tmp[a], 28, dt)
+      followed.copy(tmp)
       lastZone = p.zone
       zoom += (distance + ([, , , , 2.78, 2.78, 1.1, 7.4, 3.1][p.vehicle] ?? (p.carrying ? 2.1 : 0)) - zoom) * (1 - Math.exp(-dt * 6.2))
-      const wanted = cameraDistance(p, yaw, zoom * Math.cos(pitch))
-      const clearance = insideRoom ? wanted : cameraReach(focus, p.vehicle >= 4 ? 1.34 : 1.18, yaw, pitch, wanted)
-      boom = boom
-        ? Math.min(clearance, boom + (clearance - boom) * (1 - Math.exp(-dt * 7.4)))
-        : clearance
-      const back = boom
       // Step aside and up while carrying, so the couch and your friends stay in view.
       hoist += ((p.carrying ? 1 : 0) - hoist) * (1 - Math.exp(-dt * 4))
-      const atY = focus.y + (p.vehicle >= 4 ? 1.34 : 1.18) + hoist * 0.42
-      camera.position.set(
-        focus.x + back * Math.sin(yaw),
-        atY + Math.tan(pitch) * back + shake * Math.sin(t * 133),
-        focus.z + back * Math.cos(yaw),
-      )
-      camera.position.y = Math.max(
-        camera.position.y,
-        height(camera.position.x / unit, camera.position.z / unit) + 0.4,
-      )
-      if (library) camera.position.y = Math.min(camera.position.y, 2.76 * unit)
-      const shoulder = p.vehicle >= 4 || back < 2 ? 0.0 : 0.347 + hoist * 1.15
-      camera.position.x += Math.cos(yaw) * shoulder
-      camera.position.z -= Math.sin(yaw) * shoulder
-      camera.lookAt(focus.x + Math.cos(yaw) * shoulder, atY, focus.z - Math.sin(yaw) * shoulder)
-      if (back < 0.92)
-        camera.lookAt(focus.x - Math.sin(yaw) * 3, atY - 0.32, focus.z - Math.cos(yaw) * 3)
+      const walls = insideRoom ? roomFor(p) : null, wanted = zoom * Math.cos(pitch)
+      const arm = boom.place({
+        focus, yaw, dt, room: walls,
+        eye: (p.vehicle >= 4 ? 1.34 : 1.18) + hoist * 0.42,
+        shoulder: p.vehicle >= 4 ? 0 : 0.347 + hoist * 1.15,
+        pitch: walls ? Math.max(pitch, 0.2) : pitch,
+        wanted: walls ? Math.min(wanted, 3.4) : wanted,
+        extras: obstacles(state, p, height),
+      })
+      const back = arm.back, atY = arm.pivot.y
+      camera.position.set(arm.x, arm.y + shake * Math.sin(t * 133), arm.z)
+      // Look through the shoulder point and on, so that a short arm keeps the same view.
+      const past = Math.max(0, 1.2 - back)
+      const aim = new T.Vector3(arm.pivot.x - Math.sin(yaw) * past, atY - arm.tan * past, arm.pivot.z - Math.cos(yaw) * past)
+      camera.lookAt(aim)
       if (arrive) {
         const k = clamp((t - arrive.t) / 1.6, 0, 1), e = k * k * (3 - 2 * k)
-        tmp.set(focus.x + Math.cos(yaw) * shoulder, atY, focus.z - Math.sin(yaw) * shoulder)
+        tmp.copy(aim)
         camera.position.lerpVectors(arrive.eye, camera.position, e)
         camera.lookAt(tmp.lerpVectors(arrive.aim, tmp, e))
         if (k === 1) arrive = null
@@ -541,12 +601,12 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
       const delivery = !insideRoom && !lens && !arrive && summonCamera(state)
       if (delivery) {
         const { event, mix } = delivery
-        const aimX = focus.x + Math.cos(yaw) * shoulder, aimZ = focus.z - Math.sin(yaw) * shoulder
         camera.position.y += mix * .3 + delivery.shake * Math.sin(t * 63)
+        settle(camera.position, arm.pivot, walls)
         camera.lookAt(
-          T.MathUtils.lerp(aimX, event.hx * unit, mix * .83),
+          T.MathUtils.lerp(aim.x, event.hx * unit, mix * .83),
           T.MathUtils.lerp(atY, height(event.hx, event.hy, event) + 1.48, mix),
-          T.MathUtils.lerp(aimZ, event.hy * unit, mix * .83),
+          T.MathUtils.lerp(aim.z, event.hy * unit, mix * .83),
         )
       }
       if (lens) {
@@ -555,8 +615,9 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
         if (lens.selfie) {
           const facing = rigs.get(p.id)?.root.rotation.y ?? Math.PI, turn = Math.atan2(Math.sin(facing - faceYaw), Math.cos(facing - faceYaw))
           faceYaw += turn * (1 - Math.exp(-dt * 9))
-          const a = faceYaw + 0.3 * Math.sin(yaw), arm = p.vehicle ? 1.9 : 1.25
-          camera.position.set(focus.x + Math.sin(a) * arm, eye + 0.2 + (pitch - cameraSettings.pitch) * 0.7, focus.z + Math.cos(a) * arm)
+          const a = faceYaw + 0.3 * Math.sin(yaw), reachOut = p.vehicle ? 1.9 : 1.25
+          camera.position.set(focus.x + Math.sin(a) * reachOut, eye + 0.2 + (pitch - cameraSettings.pitch) * 0.7, focus.z + Math.cos(a) * reachOut)
+          settle(camera.position, { x: focus.x, y: eye, z: focus.z }, walls)
           const aside = innerWidth > innerHeight ? 0.2 : 0.06 // a tall screen has no room beside your head
           camera.lookAt(focus.x + Math.cos(a) * aside, eye - 0.1, focus.z - Math.sin(a) * aside)
         } else {
@@ -605,12 +666,18 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
           root.position.lerp(tmp.set(unit * q.x, height(q.x, q.y, q), unit * q.y), 1 - Math.exp(-dt * 24))
         // Nobody else gets to fill the screen by walking into the lens.
         // The phone camera shows you only in a selfie. Someone standing inside you is never worth drawing.
-        root.visible = q === p ? (lens ? lens.selfie : back > 0.92) : !(q.npc && dist(p, q) < 0.4) && Math.hypot(root.position.x - camera.position.x, root.position.z - camera.position.z) > 0.85
+        if (q === p) {
+          const solid = lens ? Number(lens.selfie) : clamp((back - 0.45) / 0.9, 0, 1)
+          root.visible = solid > 0.05
+          if (root.visible) fade(root, solid)
+        } else root.visible = !(q.npc && dist(p, q) < 0.4) && Math.hypot(root.position.x - camera.position.x, root.position.z - camera.position.z) > 0.85
+        const facingWas = root.rotation.y
         const prop = held.get(q.id), couch = prop?.kind === 'couch'
         if (!flat && (speed > 0.21 || prop || q.heading != null || q.scooterHeading != null)) {
           const facing = q.scooterHeading ?? (prop ? Math.atan2(prop.x - q.x, prop.y - q.y) : speed > 0.21 ? Math.atan2(q.vx, q.vy) : q.heading)
           const delta = facing - root.rotation.y
-          root.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 16))
+          // Bodies come round at a limited rate, so a flick of the stick is a turn and not a snap.
+          root.rotation.y += clamp(Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 16)), -12 * dt, 12 * dt)
         }
         // People you are talking to turn to face you.
         const chat = q.npc && speed <= 0.21 && !flat && state.bubbles.get(q.id)
@@ -627,7 +694,9 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
         }
         if (mode) {
           const angle = Math.atan2(q.vx, q.vy) - root.rotation.y
-          const roll = -Math.sin(angle) * Math.min(1, speed / 5) * (mode >= 4 ? 0.048 : 0.24)
+          let roll = -Math.sin(angle) * Math.min(1, speed / 5) * (mode >= 4 ? 0.048 : 0.24)
+          // Two wheels lean into the bend, by how hard it is.
+          if (mode < 4 && dt) roll += -clamp(((root.rotation.y - facingWas) / dt) * speed * 0.05, -0.3, 0.3)
           root.rotation.z += (roll - root.rotation.z) * (1 - Math.exp(-9 * dt))
         }
         const age = state.time - (q.jumpAt ?? -1)
@@ -850,7 +919,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
       yaw = orbit = tilt = 0
       pitch = cameraSettings.pitch
       distance = cameraSettings.distance
-      boom = 0
+      boom.reset()
     },
     // Leave the start screen: face this way and bring the camera down behind the player.
     enter: (angle = 0, { direct = false } = {}) => {

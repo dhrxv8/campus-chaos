@@ -1,0 +1,155 @@
+// The spring arm behind the player. The camera never goes into a wall, the ground, a trunk, a
+// person or a big vehicle: it pulls in at once and eases back out. Points are in game units.
+// Nothing is read from the drawn scene, so a test can send it all over the map.
+import { Grid, blocked, elevation, roofAt, trees } from '../geo/navigation.js'
+import { approach } from '../geo/landmark-plans.js'
+import { canopy } from '../geo/planting.js'
+import { door, hitsFurniture, library } from '../core/world.js'
+import { inFurniture, reach } from '../core/rooms.js'
+import { cameraReach } from './places/bridges.js'
+import { unit } from './geometry.js'
+
+export const RADIUS = 0.22 // room kept around the lens
+const LOW_WALL = 1.5 // planters, parapets and garden walls: anything solid with no roof
+const OVERHANG = 3 // under a roof that nothing blocks, an arcade or a porch is open this high
+const STEP = 0.15
+
+export const floor = (x, z) => approach(x / unit, z / unit, elevation) * unit
+
+const trunks = new Grid()
+for (const [x, y, h] of canopy) trunks.add([x, y, h * unit], [[x, y]], 1)
+for (const t of trees) trunks.add([t.x, t.y, 6], [[t.x, t.y]], 1)
+
+// Height of whatever stands on a blocked spot, above the ground there.
+function height(x, y) {
+  let roof = roofAt(x, y)
+  // Walls often stick out a little past the roof outline they belong to.
+  for (let i = 0; !roof && i < 4; i++) roof = roofAt(x + (i < 2 ? i * 0.8 - 0.4 : 0), y + (i > 1 ? i * 0.8 - 2 : 0))
+  return roof ? (roof - 0.4) * unit : LOW_WALL
+}
+function wall(x, y, z, room) {
+  const tx = x / unit, ty = z / unit
+  if (room) {
+    const dx = tx - room.x, dy = ty - room.y
+    if (Math.abs(dx) > room.w + 0.7 || Math.abs(dy) > room.d + 0.7 || (room.library && dy > 4.69)) return true
+    if (y < 0.2 || y > (room.library ? 4.5 : 3.2)) return true
+    if (y > 1.9 || Math.abs(dx) > room.w || Math.abs(dy) > room.d) return false
+    return room.library ? hitsFurniture({ zone: room.zone, x: tx, y: ty }) : inFurniture(room.zone, dx, dy)
+  }
+  const h = y - floor(x, z)
+  if (h < 0.2) return true
+  if (blocked({ x: tx, y: ty })) return h < height(tx, ty)
+  return h > OVERHANG && h < (roofAt(tx, ty) - 0.4) * unit
+}
+// Things worth avoiding at the lens but not worth pumping the arm for as they cross it.
+function thing(x, y, z, r, extras, room) {
+  if (!room) for (const [tx, ty, h] of trunks.at(x / unit, z / unit)) if (Math.hypot(x - tx * unit, z - ty * unit) < 0.27 + r && y - floor(x, z) < h) return true
+  for (const o of extras) if (y > o.y - r && y < o.y + o.h + r && Math.hypot(x - o.x, z - o.z) < o.r + r) return true
+  return false
+}
+const around = [[0, 0, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0], [0, -1, 0]]
+// Is any part of a ball of this size inside a wall or the ground?
+export const solid = (x, y, z, r = RADIUS, room) => around.some(([a, b, c]) => wall(x + a * r, y + b * r, z + c * r, room))
+export const hit = (x, y, z, r = RADIUS, extras = [], room) => solid(x, y, z, r, room) || thing(x, y, z, r, extras, room)
+
+export const roomFor = (p) => {
+  if (!p.zone) return null
+  const d = door(p.zone), [w, depth] = reach(p.zone)
+  return { x: d.x, y: d.y, w, d: depth, zone: p.zone, library: library(p.zone) }
+}
+
+// How far back, level with the ground, the arm can reach from the pivot before a wall.
+export function clear(pivot, yaw, tan, wanted, room) {
+  const dx = Math.sin(yaw), dz = Math.cos(yaw)
+  const at = (k, r) => solid(pivot.x + dx * k, pivot.y + tan * k, pivot.z + dz * k, r, room)
+  let free = 0
+  for (let k = 0.08; ; k = Math.min(wanted, k + STEP)) {
+    // The ball starts small, so a shoulder against a wall does not slam the camera into the head.
+    const r = Math.min(RADIUS, 0.05 + k * 0.25)
+    if (at(k, r)) {
+      let far = k
+      for (let i = 0; i < 4; i++) {
+        const mid = (free + far) / 2
+        if (at(mid, r)) far = mid
+        else free = mid
+      }
+      return free
+    }
+    free = k
+    if (k >= wanted) return wanted
+  }
+}
+export function cameraDistance(p, yaw, wanted, y = floor(p.x * unit, p.y * unit) + 1.4) {
+  return clear({ x: p.x * unit, y, z: p.y * unit }, yaw, 0.1, wanted, roomFor(p))
+}
+
+const ease = (a, b, rate, dt) => a + (b - a) * (1 - Math.exp(-rate * dt))
+export function createBoom() {
+  let boom = null, side = 0, lift = 0, climb = 0
+  return {
+    reset() {
+      boom = null
+      side = lift = climb = 0
+    },
+    // focus: the player's feet. eye: height looked at above them. shoulder: how far to the right.
+    // Returns the camera point, the point to look at and the arm length.
+    place({ focus, eye, shoulder, yaw, pitch, wanted, dt, room = null, extras = [] }) {
+      const pivot = { x: focus.x, y: focus.y + eye, z: focus.z }, rx = Math.cos(yaw), rz = -Math.sin(yaw)
+      if (room) pivot.y = Math.min(pivot.y, 2.6)
+      // Step away from a wall at the player's elbow.
+      for (const s of [1, -1])
+        for (const [x, z] of [[rx, rz], [-rz, rx]]) {
+          if (!solid(pivot.x + x * s * 0.24, pivot.y, pivot.z + z * s * 0.24, 0, room)) continue
+          if (solid(pivot.x - x * s * 0.16, pivot.y, pivot.z - z * s * 0.16, 0, room)) continue
+          pivot.x -= x * s * 0.16
+          pivot.z -= z * s * 0.16
+        }
+      let across = shoulder
+      while (across > 0.02 && solid(pivot.x + rx * across, pivot.y, pivot.z + rz * across, 0.16, room)) across *= 0.6
+      if (across <= 0.02) across = 0
+      side = across < side ? across : ease(side, across, 3, dt)
+      pivot.x += rx * side
+      pivot.z += rz * side
+      // On a slope or before a low wall, look over it from higher up rather than crowd the player.
+      const level = Math.tan(pitch)
+      let up = 0, far = clear(pivot, yaw, level, wanted, room)
+      for (let i = 1; i <= 4 && far < wanted * 0.75; i++) {
+        const more = clear(pivot, yaw, level + i * 0.16, wanted, room)
+        if (more > far + 0.6) {
+          far = more
+          up = i * 0.16
+        }
+      }
+      lift = ease(lift, up, up > lift ? 9 : 2.5, dt)
+      let tan = level + lift
+      let back = clear(pivot, yaw, tan, wanted, room)
+      if (!room) back = cameraReach({ x: pivot.x, y: pivot.y - eye, z: pivot.z }, eye, yaw, Math.atan(tan), back)
+      boom = boom == null || back < boom ? back : ease(boom, back, 4, dt)
+      // The lens itself must stay out of trunks, people and parked trucks: stop short of them.
+      let k = boom
+      const at = () => ({ x: pivot.x + Math.sin(yaw) * k, y: pivot.y + tan * k, z: pivot.z + Math.cos(yaw) * k })
+      let eyePoint = at()
+      while (k > 0 && hit(eyePoint.x, eyePoint.y, eyePoint.z, Math.min(RADIUS, 0.05 + k * 0.25), extras, room)) {
+        k = Math.max(0, k - 0.12)
+        eyePoint = at()
+      }
+      boom = k
+      // Backed into a wall with no room behind: look down over your own head instead.
+      let rise = room ? 0 : Math.max(0, 1 - k) * 1.2
+      while (rise > 0 && hit(eyePoint.x, eyePoint.y + rise, eyePoint.z, Math.min(RADIUS, 0.05 + k * 0.25), extras)) rise -= 0.2
+      climb = ease(climb, Math.max(0, rise), 8, dt)
+      if (climb > 0.01 && !hit(eyePoint.x, eyePoint.y + climb, eyePoint.z, Math.min(RADIUS, 0.05 + k * 0.25), extras, room)) eyePoint.y += climb
+      return { ...eyePoint, pivot, back: k, tan }
+    },
+  }
+}
+// Pull any other camera point (the phone's, a delivery shot) back towards the player until it is free.
+export function settle(point, anchor, room, r = 0.1) {
+  let x = point.x, y = point.y, z = point.z
+  for (let i = 0; i < 20 && solid(x, y, z, r, room); i++) {
+    x += (anchor.x - x) * 0.2
+    y += (anchor.y - y) * 0.2
+    z += (anchor.z - z) * 0.2
+  }
+  return point.set ? point.set(x, y, z) : Object.assign(point, { x, y, z })
+}
