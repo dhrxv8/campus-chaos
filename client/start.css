@@ -206,4 +206,6 @@ body.three #dialog label{color:#5a1630}
 body:has(#lesson:not([hidden])) #skit{top:auto;bottom:150px}
 #quest #questAnswers.choices{display:grid;grid-template-columns:1fr;gap:5px}
 #quest #questAnswers.choices button{text-align:left;min-height:36px;font-size:13px}
+/* Three answers reach down to the minimap on a short wide screen, so it steps aside. */
+@media(max-height:820px) and (min-aspect-ratio:1/1){body:has(#questAnswers.choices:not([hidden])) #mini{visibility:hidden}}
 /* end story workstream */
