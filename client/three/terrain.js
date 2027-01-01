@@ -54,6 +54,15 @@ function distant(root){
  const sheet=new T.Mesh(g,m);sheet.position.set(w/2,0,h/2);sheet.receiveShadow=true;sheet.name='Distant ground';root.add(sheet)
  return (i,j)=>centre.value.set((i+.5)*size-w/2,(j+.5)*size-h/2)
 }
+function worker(done) {
+ if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined') return null
+ try {
+  const w = new Worker(new URL('./ground-worker.js', import.meta.url), { type: 'module' })
+  w.onmessage = (e) => done(e.data)
+  w.onerror = () => done(null)
+  return w
+ } catch { return null }
+}
 export function terrain(root){
  const chunks = new Map(), far = distant(root)
  const defaultDetail = [2048, 1024]
@@ -69,32 +78,60 @@ export function terrain(root){
   map.anisotropy = detail >= 512 ? 8 : 4
   return settle(map)
  }
- function patch(i,j,detail){
+ // A tile painted by the worker arrives as a picture ready for the card.
+ function arrived(bitmap, pixels) {
+  const map = new T.Texture(bitmap)
+  map.flipY = false
+  map.colorSpace = T.SRGBColorSpace
+  map.anisotropy = pixels >= 512 ? 8 : 4
+  map.userData.size = [pixels, pixels]
+  map.onUpdate = () => { map.onUpdate = null; bitmap.close() }
+  map.needsUpdate = true
+  return map
+ }
+ function patch(i,j,detail,map){
   const x=i*size,z=j*size
   const plane=new T.PlaneGeometry(size,size,steps,steps).rotateX(-Math.PI/2)
   const a=plane.attributes.position
   for(let k=0;k<a.count;k++)a.setY(k,sheet(x+size/2+a.getX(k),z+size/2+a.getZ(k))-.018)
   plane.computeVertexNormals();trim(plane,x,z)
-  const ground=new T.Mesh(plane,paving(tile(i, j, detail)))
+  const ground=new T.Mesh(plane,paving(map || tile(i, j, detail)))
   ground.position.set(x+size/2,0,z+size/2);ground.receiveShadow=true;ground.name='USGS terrain'
   root.add(ground)
   return {ground,detail}
  }
  const drop=({ground})=>{ground.removeFromParent();ground.geometry.dispose();ground.material.map.dispose();ground.material.dispose()}
- let last, lastDetail, pending = []
+ let last, lastDetail, pending = [], want = new Set(), busy = false
+ function swap(chunk, map, pixels) {
+  const old = chunk.ground.material.map
+  chunk.ground.material.map = map
+  chunk.detail = pixels
+  old.dispose()
+ }
+ let painter = worker((data) => {
+  busy = false
+  // Without the worker, paint here as before.
+  if (!data) { painter = null; return }
+  const { id, a, b, pixels, bitmap } = data
+  if (!want.has(id)) return bitmap.close()
+  const map = arrived(bitmap, pixels), chunk = chunks.get(id)
+  if (chunk) swap(chunk, map, pixels)
+  else chunks.set(id, patch(a, b, pixels, map))
+ })
  return function refresh(x, z, detail = defaultDetail) {
   const i = Math.floor(x / size), j = Math.floor(z / size), key = i + j * 100
   if (last === key && lastDetail?.[0] === detail[0] && lastDetail[1] === detail[1]) {
-   const next = pending.shift()
+   const next = !busy && pending.shift()
    if (next) {
     const { id, a, b, pixels } = next
-    const chunk = chunks.get(id)
-    if (chunk) {
-     const old = chunk.ground.material.map
-     chunk.ground.material.map = tile(a, b, pixels)
-     chunk.detail = pixels
-     old.dispose()
-    } else chunks.set(id, patch(a, b, pixels))
+    if (painter) {
+     busy = true
+     painter.postMessage({ id, a, b, pixels, x: a * size, z: b * size, size })
+    } else {
+     const chunk = chunks.get(id)
+     if (chunk) swap(chunk, tile(a, b, pixels), pixels)
+     else chunks.set(id, patch(a, b, pixels))
+    }
    }
    return
   }
@@ -103,7 +140,7 @@ export function terrain(root){
   far(i, j)
   // Fill the hole in the coarse ground immediately. Repaint at most one tile
   // per frame after that, reusing its mesh and keeping a bounded texture budget.
-  const want = new Set()
+  want = new Set()
   pending = []
   for (let a = i - 3; a <= i + 3; a++) for (let b = j - 3; b <= j + 3; b++) {
    if (a < 0 || b < 0 || a * size > geo.W || b * size > geo.H) continue

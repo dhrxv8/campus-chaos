@@ -244,6 +244,8 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
   })
   if (!webgl) return null
   const renderer = createRenderer({ canvas, context: webgl, antialias: true })
+  // Asking after every shader stalls the first frame. The checks, which drive the page, still ask.
+  if (renderer.debug) renderer.debug.checkShaderErrors = !!globalThis.navigator?.webdriver
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFShadowMap
   const scene = new T.Scene(),

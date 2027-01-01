@@ -1,25 +1,28 @@
 import * as T from 'three'
-import { surfaces, windows } from './atlas.js'
 import { texture } from './geometry.js'
 
-// Decode both sheets once. Texture placeholders remain usable during first paint
-// and in the headless scene tests. Each crop has a small inset against bleeding.
+// The picture sheets are the largest download. They come in beside the campus build, not before it:
+// placeholders stand in until each sheet is decoded. Each crop has a small inset against bleeding.
 const sheets = new Map()
-export function imagePart(url, callback) {
+export function imagePart(name, callback) {
   if (typeof Image === 'undefined') return
-  if (!sheets.has(url)) {
-    const img = new Image()
-    img.src = url
+  if (!sheets.has(name)) {
     sheets.set(
-      url,
-      img.decode().then(() => img),
+      name,
+      import('./atlas.js').then((atlas) => {
+        const img = new Image()
+        img.src = atlas[name]
+        return img.decode().then(() => img)
+      }),
     )
   }
   sheets
-    .get(url)
+    .get(name)
     .then(callback)
     .catch(() => {})
 }
+// Settles when every sheet asked for so far has arrived or failed. Null when none was asked for.
+export const painting = () => (sheets.size ? Promise.allSettled([...sheets.values()]) : null)
 function tile(i, fill) {
   const tex = texture(512, 512, (c) => {
     c.fillStyle = fill
@@ -27,7 +30,7 @@ function tile(i, fill) {
   })
   tex.wrapS = tex.wrapT = T.RepeatWrapping
   tex.anisotropy = 8
-  imagePart(surfaces, (img) => {
+  imagePart('surfaces', (img) => {
     const w = img.width / 2,
       h = img.height / 2,
       c = tex.image.getContext('2d')
@@ -54,7 +57,7 @@ export function masonry(m) {
   m.glass.metalness = 0.48
   m.glass.roughness = 0.16
   m.glass.envMapIntensity = 1.25
-  imagePart(windows, (img) => {
+  imagePart('windows', (img) => {
     const tex = m.glass.map
     tex.image
       .getContext('2d')
@@ -74,7 +77,7 @@ export function masonry(m) {
 }
 export function bays(tex, style) {
   if (style === 3) return
-  imagePart(windows, (img) => {
+  imagePart('windows', (img) => {
     const ctx = tex.image.getContext('2d'),
       n = tex.image.width
     ctx.drawImage(img, 0, 0, n, n)

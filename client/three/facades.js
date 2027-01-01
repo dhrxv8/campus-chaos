@@ -3,7 +3,6 @@ import { texture } from './geometry.js'
 import { imagePart } from './surfaces.js'
 import { settle } from './slim.js'
 import { fine } from './detail.js'
-import { surfaces } from './atlas.js'
 import { rng } from '../core/config.js'
 // One sheet is four bays by four storeys, about 11.5 by 14.7 metres. Wall areas keep
 // full alpha and take the building's own colour. Openings are half alpha and do not.
@@ -153,7 +152,7 @@ function sheet(style) {
     c.globalCompositeOperation = 'source-over'
   }
   const map = texture(N, N, (c) => paint(c), fine())
-  imagePart(surfaces, (img) => { paint(map.image.getContext('2d'), img); settle(map).needsUpdate = true })
+  imagePart('surfaces', (img) => { paint(map.image.getContext('2d'), img); settle(map).needsUpdate = true })
   const night = texture(256, 256, (c) => {
     c.fillStyle = '#000'; c.fillRect(0, 0, 256, 256)
     if (style === 'garage') { c.fillStyle = '#5d5545'; for (const [x, y, w, h] of holes) c.fillRect(x / 4, y / 4, w / 4, h / 4); return }

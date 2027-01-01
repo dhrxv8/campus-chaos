@@ -14,9 +14,14 @@ function pack(g, name, Kind, most) {
   const from = a.array
   // A colour brighter than white would be cut off.
   if (name === 'color') for (let i = 0; i < from.length; i++) if (!(from[i] >= 0 && from[i] <= 1.001)) return
+  // Directions and checked colours are already within -1 to 1. Rounding by hand: this runs millions of times.
   const to = new Kind(a.count * 4)
-  for (let i = 0, j = 0; i < from.length; i += 3, j += 4)
-    for (let k = 0; k < 3; k++) to[j + k] = Math.round(Math.max(-1, Math.min(1, from[i + k])) * most)
+  for (let i = 0, j = 0; i < from.length; i += 3, j += 4) {
+    const x = from[i] * most, y = from[i + 1] * most, z = from[i + 2] * most
+    to[j] = x < 0 ? x - 0.5 : x + 0.5
+    to[j + 1] = y < 0 ? y - 0.5 : y + 0.5
+    to[j + 2] = z < 0 ? z - 0.5 : z + 0.5
+  }
   g.setAttribute(name, new T.InterleavedBufferAttribute(new T.InterleavedBuffer(to, 4), 3, 0, true))
 }
 

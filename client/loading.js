@@ -1,6 +1,7 @@
 // Cover the first frames of the campus and the first students being placed on arrival.
 import { wordmark } from './start.js'
 import { load } from './three/people.js'
+import { painting } from './three/surfaces.js'
 
 const LOOKS = 7, PREVIEW = 2500, PATIENCE = 25000, SETTLE = 900, BODY_WAIT = 2000, NEARBY = 24
 const lines = ['Finding a parking spot', 'Reserving the last library table', 'Waking up everyone with an 8 AM', 'Printing a parking ticket, just in case', 'Turning the heat down to 104', 'Waiting for the slowest group member']
@@ -17,6 +18,13 @@ export function loading($, three, look, fetchModel = load) {
   }
   const show = (part) => { if (bar) bar.style.transform = `scaleX(${part})` }
   const bodies = []
+  // Wait a moment for the wall pictures too, so the menu does not open on flat colours.
+  let dressed = true
+  const pictures = three && painting()
+  if (pictures) {
+    dressed = false
+    pictures.then(() => (dressed = true))
+  }
   if (three) {
     wordmark($('#loadingMark'))
     // The model queue is serial. Put the player first, then stream the rest behind the menu.
@@ -58,7 +66,7 @@ export function loading($, three, look, fetchModel = load) {
       if (say !== spoken) line.textContent = lines[(spoken = say)]
       if (ms - began > PATIENCE) return done()
       if (stage === 'build') {
-        if (++frames > 3 && (preview || ms - began >= PREVIEW)) done()
+        if (++frames > 3 && ((preview && dressed) || ms - began >= PREVIEW)) done()
         return
       }
       if (!state || state === stale) return
