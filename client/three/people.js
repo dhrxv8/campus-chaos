@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { motion } from './motion.js'
-import { wear } from './gear.js'
+import { wear, headwear, flattened } from './gear.js'
 import { auraOutfits } from '../core/aura-rewards.js'
 import { bodies } from '../core/bodies.js'
 
@@ -113,7 +113,7 @@ float grey(vec3 c){return dot(c,vec3(.21,.72,.07));}
 // New colour with the photo's own light and shade. Anything that is not the garment's colour is print.
 vec3 recolour(vec3 c,vec3 base,vec4 to){
   float l=grey(c),b=max(grey(base),.004);
-  float ink=smoothstep(.05,.13,distance(c/max(c.r+c.g+c.b,.001),base/max(base.r+base.g+base.b,.001)))*smoothstep(.02,.07,l);
+  float ink=smoothstep(.09,.19,distance(c/max(c.r+c.g+c.b,.001),base/max(base.r+base.g+base.b,.001)))*smoothstep(.02,.07,l);
   vec3 new_=to.rgb*clamp(pow((l+.004)/(b+.004),.65),.2,1.7);
   return mix(c,mix(new_,c,ink),to.a);
 }
@@ -189,11 +189,12 @@ export function person(p) {
   const skin = dress(new T.MeshStandardMaterial({ map: model.color, normalMap: model.normal, side: T.DoubleSide, alphaToCoverage: true }), own)
   // The sheets are unwrapped top down, so the normal map's green runs the other way.
   skin.normalScale.set(1, -1)
+  const hat = headwear(p)
   const levels = ['body', 'mid', 'lod'].map((k) => {
-    const mesh = new T.SkinnedMesh(model.parts[k], skin)
+    const mesh = new T.SkinnedMesh(hat ? flattened(model, k, hat) : model.parts[k], skin)
     mesh.bind(skeleton, new T.Matrix4())
     mesh.castShadow = mesh.receiveShadow = true
-    mesh.boundingSphere = model.parts[k].boundingSphere
+    mesh.boundingSphere = mesh.geometry.boundingSphere
     mesh.visible = k === 'body'
     mesh.userData.level = k
     root.add(mesh)
