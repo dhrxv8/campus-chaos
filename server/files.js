@@ -11,7 +11,7 @@ const root = fileURLToPath(new URL('../client/', import.meta.url))
 const three = fileURLToPath(new URL('../node_modules/three/build/', import.meta.url))
 const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml' }
 // Served straight from disk, outside the packing and the build name.
-const streamed = { '.mp4': 'video/mp4' }
+const streamed = { '.mp4': 'video/mp4', '.jpg': 'image/jpeg' }
 const br = promisify(brotliCompress), gz = promisify(gzip)
 const pack = {
   br: (b) => br(b, { params: { [constants.BROTLI_PARAM_QUALITY]: 6, [constants.BROTLI_PARAM_SIZE_HINT]: b.length } }),
@@ -79,6 +79,8 @@ export async function page(html) {
   const { name, scripts } = await build(), at = '/v/' + name
   return html
     .replace(/(href|src)="\.\/([\w/-]+\.(?:css|js|svg))"/g, (_, a, f) => `${a}="${at}/${f}"`)
+    // Link previews need the picture's full address, which only the host knows.
+    .replace('content="/assets/', 'content="' + (process.env.PUBLIC_URL || '').replace(/\/$/, '') + '/assets/')
     .replace('"/vendor/three.module.min.js"', `"${at}/vendor/three.module.min.js"`)
     .replace('</head>', scripts.map((s) => `<link rel="modulepreload" href="${at}${s}">`).join('') + '</head>')
 }

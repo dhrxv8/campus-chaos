@@ -84,3 +84,11 @@ test('the opening film is streamed in ranges, never packed, and checked by tag',
 test('every file is packed ahead of the first visitor', async () => {
   assert.ok((await warm()) > 200)
 })
+test('the link preview picture loads, with its full address when the host is known', async () => {
+  const r = await get('/assets/share.jpg')
+  assert.deepEqual([r.status, r.headers['content-type']], [200, 'image/jpeg'])
+  process.env.PUBLIC_URL = 'https://play.example/'
+  const html = (await get('/')).body.toString()
+  delete process.env.PUBLIC_URL
+  assert.ok(html.includes('content="https://play.example/assets/share.jpg"'))
+})

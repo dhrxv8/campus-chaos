@@ -30,7 +30,7 @@ export const types = {
   start: { i: num },
   joinTask: target,
   shove: { look: num }, summon: { look: num },
-  answer: { value: flag },
+  answer: { value: (v) => flag(v) || num(v) },
   study: { value: num },
   emote: { i: num },
   aura: { op: str(16) },
