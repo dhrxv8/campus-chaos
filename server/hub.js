@@ -10,6 +10,8 @@ import { bindAura } from '../client/core/aura.js'
 import { pair, voiceMessage } from './voice.js'
 import { guard, report } from './guard.js'
 import { valid } from './validate.js'
+import { blocked, openWalk } from '../client/geo/navigation.js'
+import { door } from '../client/core/world.js'
 import { randomBytes, randomInt } from 'node:crypto'
 import { Game, idle } from '../client/core/game.js'
 import { CAP, TICK } from '../client/core/config.js'
@@ -18,6 +20,8 @@ export const GRACE = 60
 // A connection is dropped once its faults add up to this. A message that breaks a handler counts
 // for twenty, a malformed one for one. A campus that fails this many ticks running is closed.
 const FAULTS = 100, BROKEN = TICK * 5
+// How long an invite still works after everyone has gone: a little over ten minutes.
+const KEEP = TICK * 660
 const unique = () => randomBytes(4).toString('hex')
 // No 0/O or 1/I/L, so a code survives being read out loud. 31^8 is about 850 billion.
 const letters = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
@@ -38,6 +42,7 @@ export class Hub {
     this.auraBook = new Map()
     this.bans = new Set()
     this.rooms = new Map()
+    this.kept = new Map() // codes of campuses and crews that emptied a short while ago
     this.sessions = new Map()
     this.tickets = new Map() // from the last welcome, good for getting back in
     this.frame = 0
@@ -92,7 +97,18 @@ export class Hub {
   find(data, guest, current, ip) {
     const code = typeof data.room === 'string' ? data.room.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12) : ''
     if (code) {
-      const room = this.rooms.get(code) || [...this.rooms.values()].find((r) => r.g.phone.crews.has(code))
+      let room = this.rooms.get(code) || [...this.rooms.values()].find((r) => r.g.phone.crews.has(code))
+      // An invite outlives its campus: the first friend to use it opens the same one again.
+      const kept = !room && this.kept.get(code)
+      if (kept && kept.until > this.frame) {
+        room = this.rooms.get(kept.room)
+        if (!room) {
+          const made = this.fresh(kept.private, kept.room, ip)
+          if (made.text) return made
+          room = made.room
+          room.bans = new Set(kept.bans)
+        }
+      }
       // After a restart of the server everyone comes back with the code they had, and meets again.
       if (!room && data.ticket) {
         if (data.private !== true || code.length !== 8) return this.find({}, guest, current, ip)
@@ -101,7 +117,7 @@ export class Hub {
       if (!room) return { text: 'Room not found. Check the code or clear it.' }
       if (room.bans.has(guest)) return { text: 'The host removed you from that campus.' }
       if (room !== current && room.clients.size >= CAP) return { text: 'Room full. Ask your friend to switch campuses.' }
-      return { room, crew: room.g.phone.crews.has(code) || room.private ? code : '' }
+      return { room, crew: room.g.phone.crews.has(code) || room.private || kept?.crew ? code : '', invited: true }
     }
     if (data.private === true) return this.fresh(true, '', ip)
     const open = [...this.rooms.values()].find((r) => !r.private && r.clients.size < CAP && !r.bans.has(guest))
@@ -116,6 +132,11 @@ export class Hub {
     const room = this.open(secret, code)
     if (secret) room.by = ip
     return { room, crew: secret ? room.code : '' }
+  }
+  remember(code, room, crew) {
+    this.kept.delete(code)
+    this.kept.set(code, { room: room.code, private: room.private, bans: room.bans, crew, until: this.frame + KEEP })
+    if (this.kept.size > 2000) this.kept.delete(this.kept.keys().next().value)
   }
   open(secret, code) {
     const clients = new Map()
@@ -134,7 +155,7 @@ export class Hub {
     this.rooms.set(code, room)
     return room
   }
-  enter(ws, { room, crew }, data, guest, ip, old) {
+  enter(ws, { room, crew, invited }, data, guest, ip, old) {
     const p = room.g.add(unique(), data),
       session = { cache: {}, p, room, ws, guest, ip, last: this.frame }
     if (typeof guest === 'string' && guest !== ip) room.g.keys.set(p, guest)
@@ -159,9 +180,21 @@ export class Hub {
     this.greet(session)
     catchUp(room.g, p)
     if (crew) joinCrew(room.g, p, crew)
+    if (invited) this.beside(room, p)
     if (resume(room.g, p)) return
     if (typeof data.match === 'string' && data.match) joinMatch(room.g, p, data.match)
     else if (typeof data.party === 'string' && data.party) joinParty(room.g, p, data.party)
+  }
+  // Whoever came by invitation starts beside the crew or the host, on ground they could walk from.
+  beside(room, p) {
+    const mate = room.g.phone.crews.get(p.crew)?.ids.find((id) => id !== p.id)
+    const host = room.clients.get(mate ?? room.host)?.p
+    if (!host || host === p || p.blocks.has(host.id) || host.blocks.has(p.id) || host.zone?.startsWith('game:')) return
+    const at = host.zone ? door(host.zone) : host
+    for (let i = 0; i < 30; i++) {
+      const a = i * 2.4, r = 1.1 + i * 0.1, q = { x: at.x + Math.sin(a) * r, y: at.y + Math.cos(a) * r }
+      if (!blocked(q) && openWalk(at, q)) return Object.assign(p, q)
+    }
   }
   // The socket closed. Someone who left is gone; someone who was cut off gets a minute to return.
   drop(ws, cut) {
@@ -178,14 +211,18 @@ export class Hub {
     if (!s) return
     const { room, p } = s
     this.tickets.delete(s.ticket)
+    const crew = p.crew
     // Each step stands alone, so a broken player can still be taken off the campus.
     guard('save', () => this.profiles?.release(ws.identity, p))
     guard('leave', () => room.g.remove(p))
     room.clients.delete(p.id)
     guard('voice', () => pair(room))
     this.sessions.delete(ws)
-    if (!room.clients.size) this.rooms.delete(room.code)
-    else if (p.id === room.host) room.host = room.clients.keys().next().value
+    if (crew && !room.g.phone.crews.has(crew)) this.remember(crew, room, true)
+    if (!room.clients.size) {
+      this.remember(room.code, room)
+      this.rooms.delete(room.code)
+    } else if (p.id === room.host) room.host = room.clients.keys().next().value
     room.g.host = room.private ? room.host : null
   }
   // A failure costs the sender, and nobody else.
