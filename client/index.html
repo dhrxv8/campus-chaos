@@ -59,7 +59,7 @@
  <header><div class="status" id="status"><span class="led"></span>Solo campus</div><nav>
   <button id="replay" data-do="replay" type="button"><i data-icon="play"></i>Replay opening</button>
   <button id="backTitle" data-do="title" type="button" hidden><i data-icon="left"></i>Title</button>
-  <button data-do="graphics">Graphics</button>
+  <button data-do="graphics">Settings</button>
   <button id="sound" data-do="sound" aria-label="Game sound"></button>
   <button data-do="help" aria-label="How to play"><i data-icon="help"></i><span>How to play</span></button>
  </nav></header>
@@ -116,8 +116,8 @@
 <main id="game" hidden>
  <canvas id="world"></canvas>
  <header>
-  <div id="stats" class="dark"></div>
-  <nav id="tools"><button data-do="games" aria-label="Mini games"><i data-icon="pad"></i><span>Games</span></button><button data-do="social" aria-label="Campus life"><i data-icon="people"></i><span>Campus life</span></button><button data-do="missions"><i data-icon="star"></i><span>Missions</span></button><button data-do="bucket" aria-label="Bucket list"><i data-icon="list"></i></button><button data-do="map" aria-label="Map"><i data-icon="map"></i></button><button data-do="pause" aria-label="Menu"><i data-icon="menu"></i></button></nav>
+  <button type="button" id="stats" class="dark" aria-expanded="false"></button>
+  <nav id="tools" aria-label="Game menus"><button data-do="missions" aria-label="Missions"><i data-icon="star"></i><span>Missions</span></button><button data-do="games" aria-label="Mini games"><i data-icon="pad"></i><span><span class="long">Mini </span>Games</span></button><button data-do="pause" aria-label="Menu"><i data-icon="menu"></i><span>Menu</span></button></nav>
  </header>
  <button id="event" class="dark" data-do="event" hidden></button>
  <button id="aura" class="dark" type="button" data-do="aura" aria-label="Aura journal" hidden></button>
@@ -140,13 +140,13 @@
  <section id="card" class="dark" hidden role="status"></section>
  <section id="crew" class="dark" hidden aria-live="polite"></section>
  <section id="lesson" class="dark" hidden aria-live="polite"></section>
- <button id="mini" class="dark" data-do="map"><canvas width="432" height="276" id="radar"></canvas><span id="location"></span></button>
- <nav id="comms"><button id="pocket" data-do="phone" aria-label="Phone"><i data-icon="phone"></i><span>Phone</span><em id="pocketBadge" hidden></em></button><button id="campus" data-do="invite"></button><button data-do="people" aria-label="People"><i data-icon="people"></i></button><button id="voice" data-do="voice" aria-label="Voice"><i data-icon="mic"></i><span id="mode">Voice</span></button><button data-do="chat" aria-label="Chat"><i data-icon="chat"></i><span>Chat</span></button></nav>
+ <button id="mini" class="dark" data-do="map" aria-label="Campus map"><canvas width="432" height="276" id="radar"></canvas><span id="location"></span></button>
+ <nav id="comms"><button id="pocket" data-do="phone" aria-label="Phone"><i data-icon="phone"></i><span>Phone</span><em id="pocketBadge" hidden></em></button><button id="campus" data-do="invite"></button><button id="voice" data-do="voice" aria-label="Voice"><i data-icon="mic"></i><span id="mode">Voice</span></button><button data-do="chat" aria-label="Chat"><i data-icon="chat"></i><span>Chat</span></button></nav>
  <form id="chatbox" hidden><select aria-label="Chat channel" id="channel"><option value="near">Nearby</option><option value="all">Campus</option></select><input id="message" placeholder="Say something nearby…" maxlength="120" autocomplete="off"><button>Send</button></form>
- <div id="touch"><div id="stick"><span></span></div><div id="actions"><button data-touch="Shove" aria-label="Shove">Shove</button><button class="emotes" data-do="emotes" aria-label="Emotes">Y</button><button data-do="signature" aria-label="Signature emote">7</button><button data-touch="V">V</button><button data-touch="E">E</button><button data-touch="Space">Act</button></div>
+ <div id="touch"><div id="stick" role="application" aria-label="Movement stick"><span></span></div><div id="actions" role="group" aria-label="Actions"><button class="emotes" data-do="emotes" aria-label="Emotes">Emote</button><button data-do="signature" aria-label="Signature move">Pose</button><button data-touch="Shove" aria-label="Shove">Shove</button><button data-touch="V" aria-label="Hold to talk">Talk</button><button data-touch="E" aria-label="Use: enter, leave or ride">Use</button><button data-touch="Space" aria-label="Act">Act</button></div>
  </div>
  <button type="button" id="summon" data-do="summon" aria-keyshortcuts="U" hidden><i aria-hidden="true">ϟ</i><span>Summon scooter</span><kbd>U</kbd></button>
- <output id="speed" hidden></output><div id="hint"></div><div id="feed"></div>
+ <output id="speed" hidden></output><div id="hint"></div><div id="feed" aria-live="polite"></div><p id="announce" class="sr" role="status"></p>
 </main>
 <aside id="map-provider" hidden><img src="./geo/google.svg" alt="Google Maps"><span id="provider-source"></span></aside><aside id="credit"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · USGS 3DEP · Weather: NWS</aside><footer>Unofficial fan project, not affiliated with Arizona State University.</footer>
 <button id="ping" type="button" hidden></button>

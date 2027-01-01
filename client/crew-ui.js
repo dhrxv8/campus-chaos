@@ -1,4 +1,4 @@
-import { $, btn, escape } from './ui.js'
+import { $, btn, escape, plain } from './ui.js'
 import { beep } from './audio.js'
 let shown
 const acts = [['1', 'Wave'], ['2', 'Dance'], ['4', 'Shrug'], ['5', 'Facepalm'], ['6', 'Heart'], ['jump', 'Jump']]
@@ -14,12 +14,12 @@ export function crewPanel(c) {
   const choices = c.choices || []
   el.innerHTML = '<strong>' + escape(c.title) + '</strong>' +
     (c.role ? '<span class="role' + (c.bad ? ' bad' : '') + '">' + escape(c.role) + '</span>' : '') +
-    (c.line ? '<p>' + escape(c.line) + '</p>' : '') +
+    (c.line ? '<p>' + escape(plain(c.line)) + '</p>' : '') +
     (c.meters ? '<div class="meters">' + c.meters.map((m) => '<span>' + escape(m.name) + '<i><b class="' + (m.value < 35 && m.name !== 'Distance' && m.name !== 'Deck' ? 'low' : '') + '" style="width:' + m.value + '%"></b></i></span>').join('') + '</div>' : '') +
     (c.roster ? '<div class="roster">' + c.roster.map((q) => '<span class="' + (q.me ? 'me ' : '') + (q.bad ? 'bad' : '') + '">' + escape(q.name) + (q.tag ? '<em>' + escape(q.tag) + '</em>' : '') + '</span>').join('') + '</div>' : '') +
     (choices.length ? '<div class="choices' + (choices.some((a) => a.label.length > 24) ? ' stack' : '') + '">' + choices.map((a) => btn('crew:' + a.id, '<kbd>' + escape(a.key) + '</kbd> ' + escape(a.label), a.on ? 'on' : '')).join('') + '</div>' : '') +
     (c.acts ? '<div class="choices">' + acts.map(([i, name]) => btn('act:' + i, name)).join('') + '</div>' : '') +
-    (c.log?.length ? '<div class="log">' + c.log.map((s) => '<p>' + escape(s) + '</p>').join('') + '</div>' : '')
+    (c.log?.length ? '<div class="log">' + c.log.map((s) => '<p>' + escape(plain(s)) + '</p>').join('') + '</div>' : '')
 }
 const tunes = {
   start: [[523, 0, 0.1], [784, 0.1, 0.16]], heave: [[330, 0, 0.09], [494, 0.06, 0.12]],

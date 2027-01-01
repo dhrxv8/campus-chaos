@@ -1,6 +1,6 @@
 import { propStage } from './props.js'
 import { rise } from '../core/carry.js'
-import { GAIT, clearance, library as isLibrary } from '../core/world.js'
+import { GAIT, library as isLibrary } from '../core/world.js'
 import {opening, runaway} from './opening.js'
 import { lobby, lobbyHour } from './lobby.js'
 import {cast} from '../core/story.js'

@@ -3,7 +3,8 @@ import { takes } from './dialogue-takes.js'
 
 // One channel shared by calls, the story and people around you. A late network
 // response must never start talking over a new line or after a mute.
-let generation = 0, pending = false, current, npc = false
+let generation = 0, pending = false, current, npc = false, level = 1
+export function speechVolume(v) { level = v }
 const synth = globalThis.speechSynthesis
 synth?.getVoices()
 export function silence() {
@@ -31,7 +32,7 @@ function fallback(text, { voices = [], pitch = 1, rate = 1 } = {}, volume) {
   const voice = names.map(n => all.find(v => v.name.includes(n))).find(Boolean) || standard || all[0]
   if (!voice || !globalThis.SpeechSynthesisUtterance || !audible()) return
   const line = new SpeechSynthesisUtterance(pronounce(text))
-  Object.assign(line, { voice, lang: voice.lang, pitch: Math.min(1.07, Math.max(.94, pitch)), rate: Math.min(1.07, Math.max(.93, rate)), volume })
+  Object.assign(line, { voice, lang: voice.lang, pitch: Math.min(1.07, Math.max(.94, pitch)), rate: Math.min(1.07, Math.max(.93, rate)), volume: volume * level })
   synth.speak(line)
 }
 
@@ -44,7 +45,7 @@ async function deliver(text, actor, volume, pan) {
       const buffer = await decode(ctx, (await bank()).default[index])
       if (id !== generation || !audible() || performance.now() - start > 1150 || ctx.state !== 'running') return
       const source = ctx.createBufferSource(), gain = ctx.createGain()
-      gain.gain.value = volume
+      gain.gain.value = volume * level
       source.buffer = buffer
       source.connect(gain)
       if (ctx.createStereoPanner) {

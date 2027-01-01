@@ -14,8 +14,21 @@ export function toggle() {
   enabled = !enabled
   return enabled
 }
+// One master level: every sound in the game ends at the context's destination.
+let level = 1, master
+export function volume(v) {
+  level = v
+  if (master) master.gain.value = v
+}
 export function context() {
-  if (!ac) ac = new AudioContext()
+  if (!ac) {
+    ac = new AudioContext()
+    if (globalThis.GainNode) {
+      master = new GainNode(ac, { gain: level })
+      master.connect(ac.destination)
+      Object.defineProperty(ac, 'destination', { value: master })
+    }
+  }
   if (ac.state === 'suspended') ac.resume().catch(() => {})
   return ac
 }

@@ -1,4 +1,4 @@
-import { $, btn, escape } from './ui.js'
+import { $, btn, escape, plain } from './ui.js'
 import { items, groups, progress, suggest, spotOf, errandOf, errandPay, streakOf } from './core/bucket.js'
 import { card as place } from './core/facts.js'
 import { weatherLine } from './core/weather.js'
@@ -20,7 +20,7 @@ export function bucketPanel(state, arg) {
   const tab = arg === undefined ? first?.group ?? 0 : +arg
   const row = (a) => {
     const done = list.done.includes(a.id), n = done ? '' : count(a, list), spot = !done && spotOf(a)
-    return `<div class="goal${done ? ' done' : ''}"><i>${done ? '✓' : ''}</i><div><b>${escape(a.name)}</b><small>${escape(a.how)}${n ? ' · ' + n : ''}</small></div><em>${a.points}</em>${spot ? btn('go:' + a.id, Math.round(dist(spot, me) * 1.6) + ' m', 'way') : ''}</div>`
+    return `<div class="goal${done ? ' done' : ''}"><i>${done ? '✓' : ''}</i><div><b>${escape(a.name)}</b><small>${escape(plain(a.how))}${n ? ' · ' + n : ''}</small></div><em>${a.points}</em>${spot ? btn('go:' + a.id, Math.round(dist(spot, me) * 1.6) + ' m', 'way') : ''}</div>`
   }
   return `<div class="level"><strong>Level ${level}</strong><span>${list.points} points · ${next - list.points} to level ${level + 1}</span><div><i style="width:${Math.round(part * 100)}%"></i></div></div>` +
     (arg === undefined ? errandTile(state) : '') +

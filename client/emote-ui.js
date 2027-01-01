@@ -2,6 +2,7 @@
 // dialog, so the campus keeps running and walking still works while it is open.
 import { emotes } from './core/emotes.js'
 import { sketch } from './three/emotes.js'
+import { returnFocus } from './ui.js'
 export const EMOTE_KEY = 'KeyY'
 const css = `
 #emotes { position: fixed; z-index: 7; left: 50%; bottom: 92px; transform: translateX(-50%); width: min(560px, calc(100vw - 16px)); max-height: calc(100dvh - 110px); overflow: auto; padding: 12px; border-radius: 10px; background: linear-gradient(110deg, #141922f5, #111521f0); border: 1px solid #ece8ed35; box-shadow: 0 10px 34px #0009; color: #fff; pointer-events: auto; font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif; }
@@ -11,14 +12,14 @@ const css = `
 #emotes button:is(:hover, :focus-visible) { background: #7a193a; border-color: #f7ba44; transform: none; filter: none; }
 #emotes svg { width: 48px; height: 48px; color: #ffd360; }
 #emotes kbd { font: 700 12px monospace; color: #ffd360; background: none; box-shadow: none; padding: 0; border: 0; }
-#touch #actions .emotes { position: absolute; left: 0; bottom: calc(100% + 7px); }
+@media (pointer: coarse) { #emotes kbd { display: none; } }
 @media (max-width: 760px) {
   #emotes { bottom: 74px; padding: 9px; }
   #emotes div { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   #emotes div + div { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   #emotes svg { width: 40px; height: 40px; }
 }
-@media (max-height: 520px) { #emotes { bottom: 8px; max-height: calc(100dvh - 16px); } #emotes svg { width: 30px; height: 30px; } }`
+@media (max-height: 520px) { #emotes { bottom: calc(var(--strip) + 4px); max-height: calc(100dvh - var(--strip) - 12px); } #emotes svg { width: 30px; height: 30px; } }`
 // The moment in each gag that says it best.
 const best = { 'aura-farm': 3.8, 'frame-check': 2, 'locked-in': 1.1, cooked: 3.2, nonchalant: 1.2, 'grindset-jog': 0.72, 'main-character': 2.7, buffering: 1.3, 'group-project': 0.5, 'parking-rage': 3.7, 'npc-mode': 3.95 + 0.2, 'key-shake': 0.95 }
 export function emotePanel(play) {
@@ -36,8 +37,9 @@ export function emotePanel(play) {
   panel.innerHTML = [emotes.filter((e) => e.i > 7), emotes.filter((e) => e.i < 8)].map((list) => '<div>' + list.map(button).join('') + '</div>').join('')
   document.querySelector('#game').append?.(panel)
   let pressed = 0, over = null
-  const close = () => { panel.hidden = true; pressed = 0; over = null }
-  const open = () => { panel.hidden = false }
+  let giveBack
+  const close = () => { panel.hidden = true; pressed = 0; over = null; giveBack?.(); giveBack = null }
+  const open = () => { giveBack = returnFocus(); panel.hidden = false }
   const pick = (el) => { const b = el?.closest?.('[data-emote]'); if (b) { close(); b.blur(); play(+b.dataset.emote) } }
   panel.addEventListener('click', (e) => pick(e.target))
   panel.addEventListener('pointerover', (e) => { over = e.target })

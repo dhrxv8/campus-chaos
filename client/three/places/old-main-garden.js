@@ -62,10 +62,43 @@ function stem(s, at, radius, ribs, seg, colors) {
     return { p, c: k > 0.93 ? mix(crest, spine, 0.55) : mix(valley, crest, k) }
   }, -1)
 }
+// Golden barrel: a squat globe of sharp ribs, each lined with pale yellow spine stars, and a sunken
+// woolly crown. Three together, matching the clump that stands in for them from further away.
 function barrel() {
-  const s = new Shape(), r = 0.5, X = [1, 0, 0], Y = [0, 0, 1]
-  stem(s, (u) => ({ c: [0, 0.44 - 0.47 * Math.cos(u * 2.94), 0], x: X, y: Y }), (u) => r * Math.sin(Math.min(1, u * 0.985 + 0.012) * Math.PI) ** 0.75, 20, 12, [s.rgb(0x2f5a2c), s.rgb(0x7da04a), s.rgb(0xf4dc7c)])
-  for (let i = 0; i < 11; i++) { const a = i * 0.571, x = Math.cos(a) * 0.12, z = Math.sin(a) * 0.12; bloom(s, x, 0.93, z, 0.055, s.rgb(0xffc93a), s.rgb(0xe8842a), a) }
+  const s = new Shape(), r = rng(77), ribs = 21
+  const body = [s.rgb(0x4c6e28), s.rgb(0xa9b24a)], spine = s.rgb(0xf6df86), tip = s.rgb(0xfff4c4), wool = s.rgb(0xe8cf74), heart = s.rgb(0xb89a4a)
+  for (const [ox, oz, R, stars] of [[0, 0, 0.43, 10], [0.7, 0.23, 0.31, 8], [0.17, 0.72, 0.25, 7]]) {
+    // A meridian from the ground (u = 0) to the rim of the crown (u = 1), folding into a dimple.
+    const side = (u) => { const a = 0.22 + u * 2.72; return [R * Math.sin(a), R * (0.86 - 0.98 * Math.cos(a) - 0.2 * Math.max(0, (u - 0.8) / 0.2) ** 2)] }
+    const ridge = (th) => 0.5 + 0.5 * Math.cos(th * ribs)
+    const at = (u, th, out = 0) => { const [w, y] = side(u), rad = w * (0.8 + 0.2 * ridge(th) ** 1.5) + out; return [ox + Math.cos(th) * rad, y, oz + Math.sin(th) * rad] }
+    s.grid(12, ribs * 4, (u, v) => {
+      const th = v * 6.28318
+      return { p: at(u, th), c: mix(body[0], body[1], ridge(th) * (0.55 + 0.45 * u)) }
+    }, -1)
+    for (let i = 0; i < ribs; i++) for (let j = 0; j < stars; j++) {
+      const th = (i / ribs) * 6.28318, u = (j + 0.65 + (i % 2) * 0.25) / (stars + 0.35), c = at(u, th, R * 0.01), up = at(Math.min(1, u + 0.04), th, R * 0.01)
+      const radial = [Math.cos(th), (u - 0.45) * 1.3, Math.sin(th)], across = [-Math.sin(th), 0, Math.cos(th)], along = up.map((x, q) => x - c[q]), l = Math.hypot(...along) || 1
+      // Five needles in a flat fan, lifted just off the rib.
+      for (let k = 0; k < 5; k++) {
+        const a = k * 1.2566 + 0.3 + r() * 0.3, len = R * (0.17 + r() * 0.08), lift = R * (0.07 + r() * 0.05), base = R * 0.016
+        const end = c.map((x, q) => x + across[q] * Math.cos(a) * len + (along[q] / l) * Math.sin(a) * len + radial[q] * lift)
+        const foot = (d) => c.map((x, q) => x + (-across[q] * Math.sin(a) + (along[q] / l) * Math.cos(a)) * d)
+        s.tri([foot(base), foot(-base), end], [radial], [spine, spine, tip])
+      }
+    }
+    // The crown: a low cushion of wool, a few stiff hairs and two or three small buds of flowers.
+    const [rim, y] = side(1)
+    for (let i = 0; i < 20; i++) {
+      const a = i * 0.31416, b = a + 0.31416, q = rim * 1.7
+      s.tri([[ox, y + R * 0.14, oz], [ox + Math.cos(b) * q, y + R * 0.03, oz + Math.sin(b) * q], [ox + Math.cos(a) * q, y + R * 0.03, oz + Math.sin(a) * q]], [[0, 1, 0]], [heart, wool, wool])
+    }
+    for (let i = 0; i < 44; i++) {
+      const a = i * 2.39996, d = rim * (0.5 + 1.6 * Math.sqrt(i / 44)), x = ox + Math.cos(a) * d, z = oz + Math.sin(a) * d
+      s.tri([[x - R * 0.014, y, z], [x + R * 0.014, y, z], [x + Math.cos(a) * R * 0.09, y + R * (0.17 + r() * 0.07), z + Math.sin(a) * R * 0.09]], [[0, 1, 0]], [wool, wool, tip])
+    }
+    for (let i = 0; i < 3; i++) { const a = i * 2.2 + R * 9; bloom(s, ox + Math.cos(a) * rim * 0.9, y + R * 0.15, oz + Math.sin(a) * rim * 0.9, R * 0.09, s.rgb(0xffd23f), s.rgb(0xe89a2a), a) }
+  }
   return s.geometry()
 }
 function saguaro() {

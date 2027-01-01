@@ -7,7 +7,7 @@ import { css } from './arcade-css.js'
 import { sfx } from './arcade-audio.js'
 import { gossip } from './core/slang.js'
 import { colors } from './three/actors.js'
-import { $, escape, icon } from './ui.js'
+import { $, escape, icon, plain, returnFocus } from './ui.js'
 import { dist } from './core/config.js'
 
 const hex = (n) => '#' + n.toString(16).padStart(6, '0')
@@ -16,6 +16,7 @@ const button = (go, label, cls = '') => `<button type="button" class="${cls}" da
 export function arcade(scene3, send, { url, toast }) {
   const root = $('#arcade')
   let layer, state, net, panel = '', painted = null, chips = '', shut = true, roster = [], quitting = false, looking = false
+  let giveBack
   let invites = [], shamed = 0, nextJeer = 0, last = null, cleanView = false, held = new Set()
   const op = (name, data = {}) => send('match', { ...data, op: name })
 
@@ -55,7 +56,7 @@ export function arcade(scene3, send, { url, toast }) {
 
   function go(line) {
     const [cmd, a, b] = line.split(':'), m = state?.match
-    if (cmd === 'close') { shut = true; quitting = false }
+    if (cmd === 'close') { shut = true; quitting = false; giveBack?.() }
     else if (cmd === 'solo') { op('create', { game: a, solo: true }); shut = true }
     else if (cmd === 'create') { op('create', { game: a }); shut = true }
     else if (cmd === 'join' || cmd === 'watch') { op(cmd, { code: a }); shut = true; invites = [] }
@@ -100,7 +101,7 @@ export function arcade(scene3, send, { url, toast }) {
   // One rival, one question. Nobody is left staring at a Cancel button.
   function duel(m) {
     const waiting = m.asked.some((q) => q.state === 'waiting')
-    return `<header><h2>${rules[m.game].title}</h2>${button('leave', 'Leave', 'x')}</header><p class="rule">${rules[m.game].how}</p>
+    return `<header><h2>${rules[m.game].title}</h2>${button('leave', 'Leave', 'x')}</header><p class="rule">${plain(rules[m.game].how)}</p>
       <div class="invite">${asked(m)}</div>
       ${m.host === state.me.id ? button('start', waiting ? 'Start with a bot instead' : 'Play a bot', waiting ? 'big' : 'hot big') + `<div class="row">${button('open', m.open ? 'Listed for campus' : 'Let anyone join')}${button('link', 'Copy invite link')}</div>` : ''}
       ${waiting ? '<p class="fine">It starts the moment they accept.</p>' : ''}`
@@ -109,7 +110,7 @@ export function arcade(scene3, send, { url, toast }) {
     if (m.duel && m.seats.length < 2) return duel(m)
     const g = rules[m.game], host = m.host === state.me.id, seated = m.you >= 0
     const empty = Math.max(0, g.seats[1] - m.seats.length)
-    return `<header><h2>${g.title}</h2>${button('leave', 'Leave', 'x')}</header><p class="rule">${g.how}</p>
+    return `<header><h2>${g.title}</h2>${button('leave', 'Leave', 'x')}</header><p class="rule">${plain(g.how)}</p>
       <ol class="seats">${m.seats.map((s) => `<li>${face(s)}<b>${escape(s.name)}</b><span>${s.bot ? 'Bot' : s.id === m.host ? 'Host' : 'Ready'}</span></li>`).join('')}${'<li class="empty"><i class="face">+</i><b>Open seat</b></li>'.repeat(empty)}</ol>
       ${host ? (g.options || []).map((o) => `<div class="opt"><span>${o.label}</span>${o.values.map((v, i) => button(`option:${o.key}:${i}`, v, m.options[o.key] === i ? 'on' : '')).join('')}</div>`).join('') : ''}
       ${host ? `<div class="row">${empty ? button('bot', 'Add bot') : ''}${m.seats.some((s) => s.bot) ? button('unbot', 'Remove bot') : ''}${button('open', m.open ? 'Listed for campus' : 'Invite only')}</div>` : ''}
@@ -193,6 +194,7 @@ export function arcade(scene3, send, { url, toast }) {
       if (!scene3) return toast('Mini games need WebGL 2, which this browser does not have.')
       state = s; net = n
       build()
+      giveBack = returnFocus()
       shut = false
       painted = null
       paint()
