@@ -12,7 +12,10 @@ import bpy
 A='Adults/';P='Professions/'
 BODIES={
  'm04':(A+'Male_Adult_04','m',{}),'m01':(A+'Male_Adult_01','m',{}),'sm04':(P+'Sports_Male_04','m',{}),
- 'f12':(A+'Female_Adult_12','f',{}),'f05':(A+'Female_Adult_05','f',{'plain':True}),'m17':(A+'Male_Adult_17','m',{'cover':[([(528,504),(580,504),(580,535),(528,535)],(15,16,19))]}),
+ 'f12':(A+'Female_Adult_12','f',{}),
+ # The pink jacket's darker folds pass for skin, so its panels are marked as shirt by hand.
+ 'f05':(A+'Female_Adult_05','f',{'plain':True,'paint':[('SHIRT',[(343,26),(686,26),(686,415),(343,415)]),('SHIRT',[(343,415),(438,415),(438,768),(343,768)]),('SHIRT',[(582,415),(686,415),(686,768),(582,768)]),('SHIRT',[(20,292),(394,292),(394,512),(20,512)]),('SHIRT',[(625,292),(1009,292),(1009,512),(625,512)])]}),
+ 'm17':(A+'Male_Adult_17','m',{'cover':[([(528,504),(580,504),(580,535),(528,535)],(15,16,19))]}),
  'm03':(A+'Male_Adult_03','m',{}),
  'm06':(A+'Male_Adult_06','m',{}),'m09':(A+'Male_Adult_09','m',{'cover':[([(450,545),(600,545),(600,690),(450,690)],None),([(550,805),(635,805),(635,852),(550,852)],None)]}),'m10':(A+'Male_Adult_10','m',{}),
  'm12':(A+'Male_Adult_12','m',{}),'m16':(A+'Male_Adult_16','m',{}),'m18':(A+'Male_Adult_18','m',{}),
@@ -222,8 +225,9 @@ def masks(mesh,ix,skel,body,head,opts,hairref):
 def edits(mask,opts):
     """Hand repairs: {kind: [polygons in atlas pixels of a 2048 x 1024 sheet]}."""
     im=Image.fromarray(mask);d=ImageDraw.Draw(im)
+    k=im.height/1024
     for kind,poly in opts.get('paint',[]):
-        d.polygon([(x/2,y/2) for x,y in poly],fill=[NONE,SHIRT,TROUSERS,SHOES,SKIN,HAIR].index(globals()[kind]))
+        d.polygon([(x*k,y*k) for x,y in poly],fill=[NONE,SHIRT,TROUSERS,SHOES,SKIN,HAIR].index(globals()[kind]))
     return np.array(im)
 
 # ---------------------------------------------------------------- pack
