@@ -10,6 +10,7 @@ import {blocks,furnishing,lake} from './district.js'
 import {terrain} from './terrain.js'
 import {court} from './fountain.js'
 import {places as detail} from './places/index.js'
+import {slim} from './slim.js'
 export {elevation}
 const glass=0x385468
 export function buildCampus(scene){
@@ -58,5 +59,6 @@ export function buildCampus(scene){
     }
   }
   bake(train)
+  slim(root)
   return { root, train, update, glass: m.glass }
 }

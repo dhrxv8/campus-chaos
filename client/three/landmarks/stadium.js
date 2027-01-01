@@ -1,3 +1,4 @@
+import { fine } from '../detail.js'
 import * as T from 'three'
 import { group, box, cyl, rod, mesh, texture, maroon, gold } from '../geometry.js'
 import { finish, lettering } from '../materials.js'
@@ -236,7 +237,8 @@ function field(root, { m }) {
       c.fillText(String(50 - Math.abs(y)).split('').join(' '), 0, 0)
       c.restore()
     }
-  })
+  }, fine())
+  map.userData.final = true
   map.anisotropy = 16
   const lawn = rounded(20.5, -38, 38, 3.4), p = lawn.attributes.position, uv = lawn.attributes.uv
   for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + 20.5) / 41, 1 - (p.getZ(i) + 38) / 76)

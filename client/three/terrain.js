@@ -8,6 +8,8 @@ import {sites,rowAt,heightOn} from '../geo/levels.js'
 // spare. The court model draws the real floor, walls and the paving around its edge.
 const sheet=(x,z)=>x>718.5&&x<737.5&&z>1150.5&&z<1171.5?lawn(x,z)-court.deep-1.2:elevation(x,z)
 import {texture} from './geometry.js'
+import {settle} from './slim.js'
+import {fine} from './detail.js'
 const size=64, steps=32
 // Under a terrace, a sunken court or steps the sheet is cut along their edges, and every piece lies at its own
 // height. The models draw the walls between the pieces and the treads, so the sheet dips below those.
@@ -38,8 +40,8 @@ export function trim(geometry,x,z){
 // One coarse sheet under the whole map, so far streets and lawns show beyond the detailed
 // tiles. It is cut away where detailed tiles are always loaded.
 function distant(root){
- const w=geo.W,h=geo.H,map=texture(2048,2048,c=>{c.scale(2048/w,2048/h);drawDistrict(c,0,0,w,h)})
- map.anisotropy=8
+ const w=geo.W,h=geo.H,map=texture(2048,2048,c=>{c.scale(2048/w,2048/h);drawDistrict(c,0,0,w,h)},fine())
+ map.anisotropy=8;settle(map)
  const g=new T.PlaneGeometry(w,h,150,158).rotateX(-Math.PI/2),a=g.attributes.position
  for(let k=0;k<a.count;k++)a.setY(k,lawn(w/2+a.getX(k),h/2+a.getZ(k))-.42)
  g.computeVertexNormals()
@@ -65,7 +67,7 @@ export function terrain(root){
    c.restore()
   })
   map.anisotropy = detail >= 512 ? 8 : 4
-  return map
+  return settle(map)
  }
  function patch(i,j,detail){
   const x=i*size,z=j*size

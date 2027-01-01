@@ -1,5 +1,7 @@
 // Kerbs, lane paint, signals, signs, lamps, rail stations, parked cars and small furniture.
 // Rendering only. Positions come from tools/build_streets.py and nothing here has collision.
+import { fine } from '../detail.js'
+import { slim } from '../slim.js'
 import * as T from 'three'
 import * as data from '../../geo/streets-data.js'
 import { texture } from '../geometry.js'
@@ -164,7 +166,8 @@ export function build(root, { geo, elevation }) {
       c.strokeStyle = '#f4f4ee'; c.lineWidth = 3; c.strokeRect(x + 4, y + 4, 504, 56)
       c.fillStyle = '#fbfbf5'; c.font = 'bold 42px Arial, sans-serif'; c.fillText(name, x + 256, y + 34, 480)
     })
-  })
+  }, fine())
+  sheet.userData.final = true
   const signs = new T.MeshStandardMaterial({ map: sheet, alphaTest: .5, roughness: .5, vertexColors: true })
   function board(b, u0, v0, u1, v1, x, y, z, w, h, a, off = 0, both = true) {
     const uv = [[u0 / 1024, 1 - v1 / tall], [u1 / 1024, 1 - v1 / tall], [u1 / 1024, 1 - v0 / tall], [u0 / 1024, 1 - v0 / tall]]
@@ -300,6 +303,7 @@ export function build(root, { geo, elevation }) {
       o.castShadow = !!shade; o.receiveShadow = mat !== glow && mat !== pool; o.name = 'Streets ' + name
       if (night) o.renderOrder = 2
       root.add(o); q.layers.push({ o, far, night })
+      if (!o.isInstancedMesh) slim(o)
     }
   }
   function refresh(x, z, budget) {

@@ -867,6 +867,7 @@ kbd {
 #message{min-width:0}
 
 #performance{position:fixed;bottom:21px;left:50%;transform:translateX(-50%);font:600 12px monospace;background:#120e16bb;color:#f1faff;padding:4px 10px;z-index:9;border-radius:4px}
+#performance.detailed{white-space:pre;text-align:left;line-height:1.5;left:8px;bottom:auto;top:64px;transform:none;cursor:copy}
 .camera-setting {
   display: grid;
   grid-template-columns: 1fr auto;

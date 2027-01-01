@@ -15,6 +15,7 @@ import { weatherStage } from './weather.js'
 import { arcadeStage } from './arcade.js'
 import { readingRoom } from './reading-room.js'
 import { wipe } from './wipe.js'
+import { meter } from './meter.js'
 import { roomStage, sunWindow, hush, SUN } from './rooms.js'
 import { createBoom, roomFor, settle } from './boom.js'
 import { approach } from '../geo/landmark-plans.js'
@@ -269,6 +270,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
   scene.add(sun, sun.target, ambient, fill)
   scene.fog = new T.FogExp2(0xe5decf, 0.0058)
   const grade = grading(renderer, scene, camera, sun, quality)
+  const gauge = meter(renderer, scene)
   let shot = null,
     reading
   const { root: campus, update } = buildCampus(scene),
@@ -413,8 +415,16 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
   const framed = []
   const arcade = arcadeStage(scene, (x, z) => approach(x, z, elevation) * unit, camera, () => { shake = 0.2 })
   const cover = wipe()
-  let entered, canvasW, canvasH, canvasRatio
+  let entered, canvasW, canvasH, canvasRatio, lost = false
+  // The card forgot everything and the page keeps no second copy (see slim.js), so start afresh.
+  canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault()
+    lost = true
+    window.dispatchEvent(new Event('campus-graphics-lost'))
+  })
   function draw(state, t, look, keys) {
+    if (lost) return
+    gauge.begin(t)
     trail.visible = false
     const lower = mode === 'auto' && state && slower(t, quality)
     if (lower) grade.set((quality = lower))
@@ -891,10 +901,13 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
     streamTiles(!insideRoom && !playing && !!(p || shot) && !document.querySelector?.('#big'), campus)
     if (!p || playing) sight.copy(camera.position)
     grade.draw(lightDir, brightness, mood)
+    gauge.end()
   }
   return {
     draw,
     arcade,
+    // Frame cost and what the scene holds. Walking the scene takes a few ms, so ask now and then.
+    stats: (options) => ({ ...gauge.read(options), quality, width: canvas.width, height: canvas.height }),
     cinematic: elapsed => {intro = elapsed},
     // A one-off piece of scenery in front of a new arrival.
     runaway: () => { skit = runaway(scene) },

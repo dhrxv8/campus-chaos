@@ -56,6 +56,13 @@ function startView() {
     return null
   }
 }
+// A lost graphics context cannot be restored in place. Come back to the same campus.
+addEventListener('campus-graphics-lost', () => {
+  const back = new URL(location.href)
+  if (net?.online) back.searchParams.set('room', net.room)
+  toast('The graphics card had a moment. Reloading…')
+  setTimeout(() => location.replace(back), 1500)
+}, { once: true })
 const scene3 = startView()
 document.body.classList.add(scene3 ? 'three' : 'flat')
 if (scene3) {
@@ -946,13 +953,27 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) {voice.press(false); motor(null); stopAmbience(); silence()}
 })
 let sampleAt=0,frameCount=0
-$('#performance').hidden=!store('meter')||!scene3
+const detailed=url.has('stats')&&!!scene3
+$('#performance').hidden=!(store('meter')||detailed)||!scene3
+if(detailed){
+ $('#performance').classList.add('detailed')
+ // Click to copy, so real numbers from a real computer are easy to send.
+ $('#performance').onclick=()=>navigator.clipboard?.writeText($('#performance').textContent)
+ window.ccStats=()=>scene3.stats()
+ window.ccView=scene3
+}
+const readout=s=>`${s.fps} fps · ${s.quality} · ${s.width} × ${s.height}
+frame ${s.frame} ms · slowest 5% ${s.slowest} ms · script ${s.script} ms
+${s.calls} draw calls · ${(s.triangles/1e6).toFixed(2)} M triangles
+geometry ${Math.round(s.geometryGpu)} MB (${Math.round(s.geometryCpu)} MB also in memory)
+textures ${Math.round(s.textures)} MB (${Math.round(s.canvases)} MB of canvases)${s.heap?`
+script heap ${Math.round(s.heap)} MB`:''}`
 function frame(ms) {
   if(scene3&&!$('#performance').hidden){
    if(!sampleAt){sampleAt=ms;frameCount=0}
    frameCount++
    if(ms-sampleAt>1000){
-    $('#performance').textContent= Math.round(frameCount*1000/(ms-sampleAt))+' fps · '+scene3.quality()+' · '+$('#perspective').width+' × '+$('#perspective').height
+    $('#performance').textContent= detailed?readout(scene3.stats()):Math.round(frameCount*1000/(ms-sampleAt))+' fps · '+scene3.quality()+' · '+$('#perspective').width+' × '+$('#perspective').height
     sampleAt=ms;frameCount=0
    }
   }
