@@ -13,7 +13,7 @@ const sources = {
   f05: () => import('./people/b_f05.js'), m17: () => import('./people/b_m17.js'), m03: () => import('./people/b_m03.js'), m06: () => import('./people/b_m06.js'),
   m09: () => import('./people/b_m09.js'), m10: () => import('./people/b_m10.js'), m12: () => import('./people/b_m12.js'), m16: () => import('./people/b_m16.js'),
   m18: () => import('./people/b_m18.js'), m20: () => import('./people/b_m20.js'), f01: () => import('./people/b_f01.js'), f03: () => import('./people/b_f03.js'),
-  f06: () => import('./people/b_f06.js'), f08: () => import('./people/b_f08.js'), f13: () => import('./people/b_f13.js'), f17: () => import('./people/b_f17.js'),
+  f06: () => import('./people/b_f06.js'), f08: () => import('./people/b_f08.js'), bf01: () => import('./people/b_bf01.js'), md01: () => import('./people/b_md01.js'),
   fp02: () => import('./people/b_fp02.js'), sf02: () => import('./people/b_sf02.js'), sec: () => import('./people/b_sec.js'),
 }
 // Wardrobe colours. Clothes keep their own cloth, folds and prints; only the dye changes.
@@ -108,7 +108,7 @@ function dress(mat, own) {
     s.vertexShader = 'attribute float tint;varying float slot;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n slot=tint;')
     s.fragmentShader = `uniform sampler2D mask;uniform sampler2D cut;uniform vec4 shirt;uniform vec4 legs;uniform vec4 soles;uniform vec4 dye;
 uniform float prints;uniform vec3 baseShirt;uniform vec3 baseLegs;uniform vec3 baseSoles;uniform vec3 baseHair;
-varying float slot;float fleshy=0.,rough=.88;
+varying float slot;float fleshy=0.,rough=.88,gloss=1.;
 float grey(vec3 c){return dot(c,vec3(.21,.72,.07));}
 // New colour with the photo's own light and shade. Anything that is not the garment's colour is print.
 vec3 recolour(vec3 c,vec3 base,vec4 to,float keep){
@@ -130,14 +130,14 @@ vec3 recolour(vec3 c,vec3 base,vec4 to,float keep){
     // Soft edges come from the multisampled picture.
     diffuseColor.a=smoothstep(.22,.72,a);
     diffuseColor.rgb=recolour(diffuseColor.rgb,baseHair,dye,1.);
-    rough=.62;
+    rough=.75;gloss=.25;
   }else{
     diffuseColor=texture2D(map,vMapUv);
     vec3 m=step(.5,texture2D(mask,vMapUv).rgb);
     vec3 c=diffuseColor.rgb;
     if(kind==0){rough=.12;}
     else if(m.r*m.g>0.){c=recolour(c,baseSoles,soles,1.);rough=.6;}
-    else if(m.r*m.b>0.){c=recolour(c,baseHair,dye,1.);rough=.66;}
+    else if(m.r*m.b>0.){c=recolour(c,baseHair,dye,1.);rough=.75;gloss=.35;}
     else if(m.r>0.){c=recolour(c,baseShirt,shirt,prints);}
     else if(m.g>0.){c=recolour(c,baseLegs,legs,1.);}
     else if(m.b>0.){fleshy=1.;rough=.56;}
@@ -146,9 +146,11 @@ vec3 recolour(vec3 c,vec3 base,vec4 to,float keep){
       // Hair cards are lit as the head they lie on, from both sides, without the body's bumps.
       .replace('#include <normal_fragment_maps>', 'if(kind==2){normal*=faceDirection;}else{\n#include <normal_fragment_maps>\n}')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=rough;')
+      // Strands scatter the sun: a dome of hair must not shine like a helmet.
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor*=gloss;material.specularF90*=gloss;')
       .replace('#include <opaque_fragment>', `
-  // A wet eye catches the sky: one small bright point, never brighter than the scene around it.
-  if(kind==0){vec3 h=normalize(normalize(vViewPosition)+vec3(-.25,.45,.86));outgoingLight+=vec3(.9)*pow(saturate(dot(normal,h)),180.)*min(1.,grey(outgoingLight)*5.);}
+  // A wet eye catches the sky, close up only: from across the path the point would read as a glowing eye.
+  if(kind==0){vec3 h=normalize(normalize(vViewPosition)+vec3(-.25,.45,.86));outgoingLight+=vec3(.45)*pow(saturate(dot(normal,h)),180.)*min(1.,grey(outgoingLight)*5.)*(1.-smoothstep(1.2,3.,length(vViewPosition)));}
 #include <opaque_fragment>`)
   }
   mat.customProgramCacheKey = () => 'rocketbox'
@@ -174,7 +176,7 @@ export function person(p) {
   root.userData.bones = Object.fromEntries(bones.map((b) => [b.name, b]))
   const skeleton = new T.Skeleton(bones, inverse)
   // Passers-by mostly keep the clothes they were photographed in.
-  const shirt = p.kind ? null : p.npc ? casual[p.outfit - 5] : cloths[p.outfit]
+  const shirt = p.kind ? null : p.npc ? casual[p.outfit - 5] : cloths[p.outfit ?? look]
   const number = parseInt(String(p.id).slice(3)) || 0
   const leg = p.npc && !p.kind ? trousers[number % trousers.length] : trousers[0]
   const base = (k) => new T.Vector3(...model.base[k])

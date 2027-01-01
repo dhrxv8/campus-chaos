@@ -5,7 +5,7 @@ import { group, mesh, ball, box, rod, bake, metal, white, gold, maroon } from '.
 // metres from the ground, fitted to this body's head and clothes, then baked into one matte and
 // one shiny piece that follow the head and the chest.
 const matte = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, side: T.DoubleSide })
-const shiny = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.2, envMapIntensity: 1.1, side: T.DoubleSide })
+const shiny = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.2, envMapIntensity: 0.9, side: T.DoubleSide })
 const v = (x, y, z) => new T.Vector3(x, y, z)
 const shade = (hex, k) => new T.Color(hex).multiplyScalar(k).getHex()
 const clamp = T.MathUtils.clamp

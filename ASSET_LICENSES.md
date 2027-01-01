@@ -25,8 +25,8 @@ Source: https://github.com/microsoft/Microsoft-Rocketbox
 | `client/three/people/b_f03.js` | `Assets/Avatars/Adults/Female_Adult_03` | Microsoft Rocketbox | MIT |
 | `client/three/people/b_f06.js` | `Assets/Avatars/Adults/Female_Adult_06` | Microsoft Rocketbox | MIT |
 | `client/three/people/b_f08.js` | `Assets/Avatars/Adults/Female_Adult_08` | Microsoft Rocketbox | MIT |
-| `client/three/people/b_f13.js` | `Assets/Avatars/Adults/Female_Adult_13` | Microsoft Rocketbox | MIT |
-| `client/three/people/b_f17.js` | `Assets/Avatars/Adults/Female_Adult_17` | Microsoft Rocketbox | MIT |
+| `client/three/people/b_bf01.js` | `Assets/Avatars/Professions/Business_Female_01` | Microsoft Rocketbox | MIT |
+| `client/three/people/b_md01.js` | `Assets/Avatars/Professions/Medical_Female_01` | Microsoft Rocketbox | MIT |
 | `client/three/people/b_fp02.js` | `Assets/Avatars/Adults/Female_Party_02` | Microsoft Rocketbox | MIT |
 | `client/three/people/b_sf02.js` | `Assets/Avatars/Professions/Sports_Female_02` | Microsoft Rocketbox | MIT |
 | `client/three/people/b_sec.js` | `Assets/Avatars/Professions/Security_Male_01` | Microsoft Rocketbox | MIT |

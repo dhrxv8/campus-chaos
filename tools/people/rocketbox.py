@@ -18,7 +18,7 @@ BODIES={
  'm12':(A+'Male_Adult_12','m',{}),'m16':(A+'Male_Adult_16','m',{}),'m18':(A+'Male_Adult_18','m',{}),
  'm20':(A+'Male_Adult_20','m',{}),
  'f01':(A+'Female_Adult_01','f',{}),'f03':(A+'Female_Adult_03','f',{}),'f06':(A+'Female_Adult_06','f',{'nohair':True,'covered':True}),
- 'f08':(A+'Female_Adult_08','f',{}),'f13':(A+'Female_Adult_13','f',{}),'f17':(A+'Female_Adult_17','f',{}),
+ 'f08':(A+'Female_Adult_08','f',{}),'bf01':(P+'Business_Female_01','f',{}),'md01':(P+'Medical_Female_01','f',{}),
  'fp02':(A+'Female_Party_02','f',{'quality':48}),'sf02':(P+'Sports_Female_02','f',{}),
  'sec':(P+'Security_Male_01','m',{}),
 }
