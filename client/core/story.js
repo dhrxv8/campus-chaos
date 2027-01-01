@@ -93,7 +93,7 @@ export const chapters = [
     brief: 'Hang three correction banners on the stands outside Old Main. Wait for the hall monitor to pass or distract him with a dance.',
     ending: 'The banners worked, and your aura is climbing. Unfortunately, the QR code on them leads to your apartment. A hundred students just RSVP’d.' },
   { mission: 1, title: 'Accidental headliner',
-    brief: 'Pick up snacks at the Memorial Union and tacos at Nacho Professor. Meet outside Union Tempe and keep the DJ’s 30-second set going.',
+    brief: 'Summon a scooter, because it is over a kilometre. Pick up snacks at the Memorial Union and tacos at Nacho Professor. Meet outside Union Tempe and keep the DJ’s 30-second set going.',
     ending: 'The room goes wild. Sterling steps up to the mic. “You’ve all earned extra credit!” The scooter hears “extra final.” Everyone is cooked.' },
   { mission: 5, title: 'The extra final',
     brief: 'Answer six true-or-false questions on Palm Walk. Dodge flying Fs between questions, grab coffee to heal, and help fallen teammates back up.',

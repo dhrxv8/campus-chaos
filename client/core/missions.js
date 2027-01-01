@@ -10,8 +10,8 @@ import { report } from './bucket.js'
 import { FIRST, canJoin, crewSize, crewState, crewTick, enrollCrew, leaveCrew, openCrew } from './crew.js'
 export const missions = [
   ['Be On Time', 'Follow the gold route to the doors of Murdock Lecture Hall before roll call.'],
-  ['Throw The Party', 'Pick up two orders, meet outside Union Tempe, and keep the party alive for 30 seconds.'],
-  ['Late Night Delivery', 'Pick up tacos at Nacho Professor and deliver them outside Tooker House B. A teammate can take the bag.'],
+  ['Throw The Party', 'Summon a scooter. Pick up two orders, meet outside Union Tempe, and keep the party alive for 30 seconds.'],
+  ['Late Night Delivery', 'Summon a scooter. Pick up tacos at Nacho Professor and deliver them outside Tooker House B. A teammate can take the bag.'],
   ['Rivalry Week Prank', 'Hang three correction banners at Old Main. Wait for the hall monitor to pass or distract him from the side path.'],
   [
     'Scooter Rampage',
@@ -286,7 +286,7 @@ function partyGoal(g, p, r) {
   if (!r.stage) {
     const site = pickups.filter((id) => !r.got.includes(id)).sort((a, b) => dist(p, entrances[a]) - dist(p, entrances[b]))[0]
     const goods = site === 'mu' ? 'snacks' : 'tacos'
-    set(p, 'Pick up ' + goods, 'Walk or ride into the ring to collect the order.', { ...base, mark: entrances[site], status: r.got.length + '/2 orders' })
+    set(p, 'Pick up ' + goods, 'Ride or walk into the ring and the order is yours.', { ...base, mark: entrances[site], status: r.got.length + '/2 orders' })
   } else if (r.stage === 1 || p.zone !== r.zone) {
     const together = r.members.filter((id) => atDoor(g.players.get(id), 'loft', 3)).length
     const waiting = r.stage === 1 && atDoor(p, 'loft', 3) && together < r.members.length
