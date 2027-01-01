@@ -30,24 +30,26 @@ export function clock() {
 export function band(sfx) {
   let done = -Infinity, id = '', offset = null, heard = 0, moved = 0
   const { tone, hiss } = sfx
+  // The beat is music. Calls, stabs and scratches are game sounds.
+  const record = sfx.music || sfx
   function step(n, at, level, part) {
     const s = ((n % 16) + 16) % 16, bar = Math.floor(n / 16), root = roots[((bar % 4) + 4) % 4]
     if (part.kick && (s % 4 === 0 || (level > 0 && s === 14 && bar % 2) || (level > 1 && s === 10))) {
-      tone(168, { to: 43, at, d: 0.2, v: 0.4 })
-      hiss({ hz: 3000, at, d: 0.012, v: 0.1 })
+      record.tone(168, { to: 43, at, d: 0.2, v: 0.4 })
+      record.hiss({ hz: 3000, at, d: 0.012, v: 0.1 })
     }
-    if (part.snare && s % 8 === 4) { hiss({ hz: 1900, q: 0.7, at, d: 0.13, v: 0.2 }); hiss({ hz: 1300, at: at + 0.012, d: 0.16, v: 0.1 }); tone(210, { to: 150, at, d: 0.08, v: 0.09, type: 'triangle' }) }
-    if (part.hat && (s % 4 === 2 || (level > 0 && s % 2 === 0) || (level > 1 && s % 2 === 1))) hiss({ hz: 8800, type: 'highpass', at, d: s % 4 === 2 ? 0.075 : 0.028, v: s % 4 === 2 ? 0.05 : 0.026 })
+    if (part.snare && s % 8 === 4) { record.hiss({ hz: 1900, q: 0.7, at, d: 0.13, v: 0.2 }); record.hiss({ hz: 1300, at: at + 0.012, d: 0.16, v: 0.1 }); record.tone(210, { to: 150, at, d: 0.08, v: 0.09, type: 'triangle' }) }
+    if (part.hat && (s % 4 === 2 || (level > 0 && s % 2 === 0) || (level > 1 && s % 2 === 1))) record.hiss({ hz: 8800, type: 'highpass', at, d: s % 4 === 2 ? 0.075 : 0.028, v: s % 4 === 2 ? 0.05 : 0.026 })
     const b = part.bass && bass[level][s]
     if (b !== undefined && b !== false) {
       const f = semi(root + b)
-      tone(f, { to: f * 0.985, at, d: 0.2, v: 0.13, type: 'sawtooth' })
-      tone(f, { at, d: 0.24, v: 0.2 })
+      record.tone(f, { to: f * 0.985, at, d: 0.2, v: 0.13, type: 'sawtooth' })
+      record.tone(f, { at, d: 0.24, v: 0.2 })
     }
     if (part.lead && bell[s] !== null && (level > 1 || bar % 2)) {
       const f = semi(root + bell[s] + 12)
-      tone(f, { at, d: 0.17, v: 0.026, type: 'square' })
-      tone(f * 1.5, { at, d: 0.1, v: 0.014, type: 'square' })
+      record.tone(f, { at, d: 0.17, v: 0.026, type: 'square' })
+      record.tone(f * 1.5, { at, d: 0.1, v: 0.014, type: 'square' })
     }
   }
   return {

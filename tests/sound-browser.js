@@ -28,6 +28,7 @@ async function render(what) {
     const spots = { lawn: LAWN, fountain: { x: fountain.x + 2, y: fountain.z }, mill: sites.mill, hayden: sites.hayden, mu: sites.mu }
     if (what.sound) {
       const { vocal } = await import('/dialogue-sounds.js'), { playBar } = await import('/soundtrack.js')
+      const { sfx } = await import('/arcade-audio.js'), { busVolume } = await import('/audio.js')
       const make = {
         footstep: () => kit.footstep(off, off.destination, what.arg, 0.15, 0, 0.1),
         tramBell: () => kit.tramBell(off, off.destination, 0.085, 0, 0.1),
@@ -42,6 +43,11 @@ async function render(what) {
         party: () => playBar(off, off.destination, 0, 0.05, true),
         title: () => playBar(off, off.destination, 0, 0.05, false),
         wheels: () => kit.wheels(off, off.destination).set({ level: 0.05, pan: 0, speed: 4, motor: true }, 0),
+        // A mini game song, with the Music slider where `arg` says.
+        minigameSong: () => {
+          busVolume('music', what.arg)
+          sfx.music.tone(220, { at: 0.1, v: 0.2 })
+        },
       }
       make[what.sound]()
     } else {
@@ -85,6 +91,8 @@ try {
   const library = await check('library', { place: 'hayden', zone: 'hayden', hour: 13 })
   const food = await check('food hall', { place: 'mu', zone: 'mu', hour: 13 })
   const talking = await check('lawn while talking', { place: 'lawn', hour: 13, talking: true })
+  await check('mini game song', { sound: 'minigameSong', arg: 1 })
+  assert.ok((await render({ sound: 'minigameSong', arg: 0 })).peak < 0.0005, 'the Music slider does not reach the mini game song')
   assert.ok(library < noon * 0.6, 'the library is not hushed')
   assert.ok(food > library, 'the food hall is quieter than the library')
   assert.ok(fountain > noon * 1.2, 'the fountain cannot be heard')
