@@ -2,14 +2,27 @@
 import { byId } from './core/npc-cast.js'
 import { clear, readingTime, TALK } from './core/npcs.js'
 import { dist } from './core/config.js'
-import { npcVoice, hushCrowd } from './dialogue.js'
+import { npcVoice, hushCrowd, audible, speaking, speechLevel } from './dialogue.js'
+import { vocal, kindFor } from './dialogue-sounds.js'
+import { studentVoiceSlot } from './core/npc-cast.js'
 import { levels } from './core/spatial.js'
 import { takes } from './dialogue-takes.js'
 import { down } from './core/falls.js'
-import { bonk } from './audio.js'
+import { bonk, context } from './audio.js'
 import { shovable, canShove } from './core/shove.js'
 const heard = new Map(), fallen = new Map(), recent = new Map()
-let lastTime = Infinity, nextAmbient = 0, partner, listener
+let lastTime = Infinity, nextAmbient = 0, nextNoise = 0, partner, listener
+// No recording for this line: a noise that fits it, so that the bubble is not silent.
+function grunt(state, q, direct) {
+  const d = dist(q, state.me)
+  if (state.time < nextNoise || d > (direct ? 8 : 4.5) || (q.zone || '') !== (state.me.zone || '')) return
+  if (!audible() || speaking() || !globalThis.AudioContext) return
+  const ctx = context()
+  if (ctx.state !== 'running') return
+  nextNoise = state.time + (direct ? 2 : 6)
+  const { volume, pan } = levels(state.me, q, state.yaw)
+  vocal(ctx, ctx.destination, kindFor(q.line), { pitch: studentVoiceSlot(q) ? 0.66 : 1.08, level: 0.085 * volume * (1 - d / 10) * speechLevel(), pan })
+}
 const voiceFor = q => {
   const id = q.id.slice(2)
   const lighter = /^(casey|prophet|chloe|quinn|bailey)$/.test(id)
@@ -21,6 +34,7 @@ export function hearNpcs(state, bubbles, quiet) {
     listener = state.me.id
     recent.clear()
     nextAmbient = 0
+    nextNoise = 0
     partner = null
     heard.clear()
     fallen.clear()
@@ -42,8 +56,11 @@ export function hearNpcs(state, bubbles, quiet) {
     bubbles.set(q.id, { text: q.line, end: performance.now() / 1000 + left, to: q.lineTo })
     if (quiet || state.time - q.lineAt > .75 || (recent.get(q.line) || 0) > state.time) continue
     const direct = q.lineTo === state.me.id, reply = q.id === partner?.id && state.time < partner.until
+    if (!takes.has(q.line) && !byId[q.id.slice(2)]) {
+      grunt(state, q, direct)
+      continue
+    }
     if (!direct && (!q.lineTo || !takes.has(q.line) || (!reply && state.time < nextAmbient) || !state.npcs.some(n => n.id === q.lineTo))) continue
-    if (!takes.has(q.line) && !byId[q.id.slice(2)]) continue
     const d = dist(q, state.me), radius = direct ? 9 : 5.5
     if (d >= radius || (q.zone || '') !== (state.me.zone || '')) continue
     const score = (direct ? 20 : reply ? 10 : 0) - d

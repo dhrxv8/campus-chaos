@@ -1,11 +1,11 @@
 // Mini game sounds, all synthesized. Every voice honours the sound button.
-import { context, sound } from './audio.js'
+import { context, sound, bus as channel } from './audio.js'
 let bus, noise
 function out() {
   const ac = context()
   if (!bus) {
     bus = ac.createDynamicsCompressor()
-    bus.connect(ac.destination)
+    bus.connect(channel('effects'))
     noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate)
     const d = noise.getChannelData(0)
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1

@@ -1,4 +1,4 @@
-import { context, sound } from './audio.js'
+import { context, sound, bus } from './audio.js'
 import { clamp, dist } from './core/config.js'
 import { delivery } from './core/scooter.js'
 
@@ -22,14 +22,14 @@ export function summonSounds() {
     const side = ac.createStereoPanner?.()
     if (side) {
       side.pan.value = pan
-      side.connect(ac.destination)
+      side.connect(bus('effects'))
     }
     const envelope = (source, d, gain) => {
       const node = ac.createGain()
       node.gain.setValueAtTime(.0001, at)
       node.gain.exponentialRampToValueAtTime(Math.max(.0002, gain * volume), at + .012)
       node.gain.exponentialRampToValueAtTime(.0001, at + d)
-      source.connect(node).connect(side || ac.destination)
+      source.connect(node).connect(side || bus('effects'))
     }
     const noise = ac.createBufferSource(), filter = ac.createBiquadFilter()
     const [hz, tail, duration, power] = cue.noise

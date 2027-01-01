@@ -1,5 +1,6 @@
 import { introduction, showCast, silence, quip, speakLine, orientation, chapterMenu, chapterResult, missionHud, welcome } from './story-ui.js'
 import { ambience, stopAmbience } from './soundscape.js'
+import { soundtrack } from './soundtrack.js'
 import { wordmark } from './start.js'
 import { loading } from './loading.js'
 import { arrival, firstArrival, soundButton } from './arrival.js'
@@ -12,7 +13,7 @@ import { crewSize } from './core/crew.js'
 import { bucketPanel, cards, errandTile } from './bucket-ui.js'
 import { items, spotOf, levelAt, vehicleLevels } from './core/bucket.js'
 import { controls } from './controls.js'
-import { volume } from './audio.js'
+import { volume, busVolume } from './audio.js'
 import { speechVolume } from './dialogue.js'
 import { invite, communityMenu } from './social-ui.js'
 import { motor, music, beep, sound, toggle, win, radio, shh } from './audio.js'
@@ -57,6 +58,7 @@ function startView() {
   }
 }
 const scene3 = startView()
+soundtrack('title')
 document.body.classList.add(scene3 ? 'three' : 'flat')
 if (scene3) {
   scene3.sensitivity(store('cameraSensitivity'))
@@ -126,9 +128,9 @@ const nickname = () =>
   Math.floor(Math.random() * 90 + 10)
 initIcons()
 padMenus()
-const levels = { volume: store('volume') ?? 100, speech: store('speech') ?? 100 }
-volume(levels.volume / 100)
-speechVolume(levels.speech / 100)
+const levels = Object.fromEntries(['volume', 'speech', 'effects', 'ambience', 'music'].map((id) => [id, store(id) ?? 100]))
+const setLevel = (id, v) => (id === 'volume' ? volume(v) : id === 'speech' ? speechVolume(v) : busVolume(id, v))
+for (const [id, v] of Object.entries(levels)) setLevel(id, v / 100)
 // A finger cannot press keys, so touch hints name the buttons, and drop what has none.
 function touchHint(html, riding) {
   const thumb = { E: 'Use', Space: 'Act', 2: 'Emote' }
@@ -304,6 +306,7 @@ function receive(m) {
     net = null
     $('#game').hidden = true
     $('#lobby').hidden = false
+    soundtrack('title')
     toast(m.text)
     return
   }
@@ -429,6 +432,7 @@ function enterCampus(profile, story) {
   }
   cover.arrive()
   if (!profile.match && !store('skitSeen')) skit = welcome(scene3, story)
+  soundtrack(null)
   $('#lobby').hidden = true
   $('#game').hidden = false
   if (!scene3) draw = renderer($('#world'))
@@ -469,7 +473,7 @@ function settings() {
   show(
     'Settings',
     '<div class="settings">' + graphics +
-      section('Sound', btn('sound', sound() ? 'Sound is on. Turn it off' : 'Sound is off. Turn it on') + slider('volume', 'Game volume', levels.volume, 0, 100) + slider('speech', 'Character voices', levels.speech, 0, 100)) +
+      section('Sound', btn('sound', sound() ? 'Sound is on. Turn it off' : 'Sound is off. Turn it on') + [['volume', 'Game volume'], ['speech', 'Voices'], ['effects', 'Effects'], ['ambience', 'Campus ambience'], ['music', 'Music']].map(([id, label]) => slider(id, label, levels[id], 0, 100)).join('')) +
       (net ? section('Voice chat', `<p>${!voice.stream ? 'Your microphone is off.' : voice.mute ? 'Microphone muted.' : voice.open ? 'Open mic.' : 'Push to talk.'}</p>` + btn('voice', 'Voice chat settings')) : '') +
       camera + section('Controls', controlList()) + btn('close', 'Done', 'primary') + '</div>',
   )
@@ -495,9 +499,9 @@ function people() {
 document.addEventListener('input', (e) => {
   const id = e.target.dataset.volume
   if (id) voice.settings(id).volume = e.target.value / 100
-  if (e.target.id === 'volume' || e.target.id === 'speech') {
+  if (e.target.id in levels) {
     const value = (levels[e.target.id] = e.target.valueAsNumber)
-    ;(e.target.id === 'volume' ? volume : speechVolume)(value / 100)
+    setLevel(e.target.id, value / 100)
     e.target.setAttribute('aria-valuetext', value + ' percent')
     $('#' + e.target.id + '-value').value = value + '%'
     store(e.target.id, value)
@@ -1006,7 +1010,10 @@ function frame(ms) {
     $('#voice').classList.toggle('on', !!voice.stream)
     motor(open()?null:p)
     ambience(open() ? null : state, !!voice.track?.enabled)
-    if (!opening.active()) music(state.music || (p.vehicle ? station : 0), state.time)
+    // Your own radio on the road, the game's tune at a party.
+    const party = state.music && !p.vehicle
+    soundtrack(party && !open() ? 'party' : null)
+    if (!opening.active()) music(party ? 0 : state.music || (p.vehicle ? station : 0), state.time)
     if (p.vehicle && station && Math.floor(state.time / 18) !== lastRadio) {
       lastRadio = Math.floor(state.time / 18)
       toast(radio(station, lastRadio))
