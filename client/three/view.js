@@ -556,11 +556,12 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
       yaw += arrow * (1.958 * turning - 3 * right)
       pitch = clamp(pitch + arrow * (tipping + 1.9 * stickY * flip), -0.08, 1.23)
       still = turning || tipping || right || stickY ? 0 : still + dt
-      // Left alone, the camera drifts round behind you as you go. Running towards it is left alone.
+      // Left alone, the camera drifts round behind you as you go. Straight sideways and back towards
+      // it are left alone, or a held strafe key would walk you in circles.
       const pace = Math.hypot(p.vx, p.vy)
       if (still > 1.2 && pace > 0.5 && !p.zone && !p.carrying && !lens) {
         const behind = Math.atan2(-p.vx, -p.vy), off = Math.atan2(Math.sin(behind - yaw), Math.cos(behind - yaw))
-        if (Math.abs(off) < 2.4 && off) {
+        if (Math.abs(off) < 1.2 && off) {
           const rate = (p.vehicle ? 2.2 : 0.8) * Math.min(1, pace / GAIT.jog)
           yaw += off * (1 - Math.exp((-dt * rate * Math.sin(off)) / off))
         }
