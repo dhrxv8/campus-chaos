@@ -1,3 +1,4 @@
+import { question } from '../client/core/exam.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Game } from '../client/core/game.js'
@@ -92,7 +93,7 @@ test('scooter checkpoints in order and live ranking', () => {
   assert.equal(a.vehicle, 0)
 })
 test('finals revive, three rounds, exam ends', () => {
-  const { a, b, act, tick, results } = setup(5)
+  const { a, b, act, tick, results, g } = setup(5)
   tick()
   b.task.hp = 0
   act(a, 'action')
@@ -102,8 +103,9 @@ test('finals revive, three rounds, exam ends', () => {
   tick(1.59)
   for (const p of [a, b]) act(p, 'input', { x: 0, y: 0 })
   for (let round = 0; round < 3; round++) {
-    for (const p of [a, b]) act(p, 'answer', { value: round !== 2 })
-    tick([5.9, 5.65, 0.05][round])
+    const r = g.runs.get(a.task.id)
+    for (const p of [a, b]) act(p, 'answer', { value: question(r.seed, r.round).answer })
+    tick([9.9, 9.45, 0.05][round])
   }
   assert.equal(results().length, 2)
   assert.equal(results()[0].reward, 150)

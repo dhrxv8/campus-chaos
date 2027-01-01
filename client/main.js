@@ -468,7 +468,7 @@ function menu(a) {
       if (p?.task?.action) send('action')
       break
     case 'exam':
-      if (p?.task?.answers) send('answer', { value: arg === 'yes' })
+      if (p?.task?.answers) send('answer', { value: arg === 'yes' ? true : arg === 'no' ? false : +arg })
       break
     case 'retryTask':
       close()
@@ -835,6 +835,9 @@ window.addEventListener('keydown', (e) => {
   if (k === 'KeyG') menu('games')
   if (k === 'KeyC') menu('social')
   if (k === 'KeyN') menu('pins')
+  // Number keys pick an exam choice while one is on screen, instead of an emote.
+  const pick = state.me.task?.choices && /^Digit[1-3]$/.test(k)
+  if (pick) return send('answer', { value: +k.at(-1) - 1 })
   const choice = state.team?.choices?.find((c) => 'Digit' + c.key === k)
   if (choice) return send('crew', { id: choice.id })
   if (/^Digit[1-6]$/.test(k)) send('emote', { i: +k.at(-1) })

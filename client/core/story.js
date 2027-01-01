@@ -96,7 +96,7 @@ export const chapters = [
     brief: 'Summon a scooter, because it is over a kilometre. Pick up snacks at the Memorial Union and tacos at Nacho Professor. Meet outside Union Tempe and keep the DJ’s 30-second set going.',
     ending: 'The room goes wild. Sterling steps up to the mic. “You’ve all earned extra credit!” The scooter hears “extra final.” Everyone is cooked.' },
   { mission: 5, title: 'The extra final',
-    brief: 'Answer six true-or-false questions on Palm Walk. Dodge flying Fs between questions, grab coffee to heal, and help fallen teammates back up.',
+    brief: 'Pass a six-question pop quiz on Palm Walk. Dodge flying Fs between questions, grab coffee to heal, and help fallen teammates back up.',
     ending: 'Sterling finally finds the off switch. It was labeled “off.” The class votes to hang your student ID from the rafters. You still owe the library eleven cents.' },
 ]
 export const chapterIndex = value => Number.isInteger(value) && value >= 0 && value <= chapters.length ? value : 0

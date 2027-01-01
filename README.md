@@ -32,7 +32,7 @@ The fictional President Max Sterling’s runaway orientation scooter sets off th
 | The 8 AM incident | **Be On Time** · Reach Murdock Lecture Hall before roll call. |
 | Public service announcement | **Rivalry Week Prank** · Hang three correction banners at Old Main while avoiding or distracting the monitor. |
 | Accidental headliner | **Throw The Party** · Collect food, regroup at Union Tempe and keep the 30-second party going. |
-| The extra final | **Finals Week Boss** · Answer six true-or-false questions, dodge flying Fs, collect coffee and revive teammates. |
+| The extra final | **Finals Week Boss** · Pass a six-question pop quiz, dodge flying Fs, collect coffee and revive teammates. |
 
 Other missions include Late Night Delivery, Scooter Rampage, Couch Commute, Group Project and Totally Real Campus Tour. Friend missions use shared objectives, with classmates filling eligible empty seats. Play golf, Pong, 8-ball pool, hoops and Mog Off from **G**. Matches support invitations, spectators and bots where available. Use the phone for messages, events, crews, camera and photos. The camera saves game images and silent clips locally in the browser.
 
@@ -63,7 +63,7 @@ Open the Aura meter to view your current tier, lifetime peak, recent changes, ac
 | Social, pins, people | C, N, P |
 | Nearby chat and room chat | Enter, Shift + Enter |
 | Voice | V opens setup or holds push-to-talk, M toggles mute |
-| Finals answers | Z for true, X for false |
+| Finals answers | Z for true, X for false, 1 to 3 for a choice |
 | Menu | Esc |
 
 Touch controls provide movement, camera dragging and action buttons. The gamepad supports sticks, interaction, action, missions, sprint, talk and the menu. Open **Phone → Camera** to switch selfie mode, record a silent clip up to 15 seconds, apply filters and zoom.

@@ -204,4 +204,6 @@ body.three #dialog label{color:#5a1630}
 #skit small:empty{display:none}
 @media(max-aspect-ratio:1/1){#skit{top:24%}}
 body:has(#lesson:not([hidden])) #skit{top:auto;bottom:150px}
+#quest #questAnswers.choices{display:grid;grid-template-columns:1fr;gap:5px}
+#quest #questAnswers.choices button{text-align:left;min-height:36px;font-size:13px}
 /* end story workstream */

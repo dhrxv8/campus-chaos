@@ -7,6 +7,7 @@ import { drop, attention } from './streets.js'
 import { joinParty, leaveRoom } from './community.js'
 import { chapters, mod } from './story.js'
 import { report } from './bucket.js'
+import { question } from './exam.js'
 import { FIRST, canJoin, crewSize, crewState, crewTick, enrollCrew, leaveCrew, openCrew } from './crew.js'
 export const missions = [
   ['Be On Time', 'Follow the gold route to the doors of Murdock Lecture Hall before roll call.'],
@@ -17,7 +18,7 @@ export const missions = [
     'Scooter Rampage',
     'Race through five campus checkpoints. The timer starts after a short grid countdown.',
   ],
-  ['Finals Week Boss', 'Get six true-or-false answers across three phases. Dodge red Fs and collect coffee to stay in the exam.'],
+  ['Finals Week Boss', 'Pass a pop quiz on student life: six right answers across three phases. Dodge red Fs and collect coffee to stay in the exam.'],
   // Story chapters point at the missions above by position, so new ones go after them.
   ['Couch Commute', 'Two to four of you carry a free couch up Palm Walk: scooters, stairs, and a door nobody measured.'],
   ['Group Project', 'Finish the slides in four minutes. One of you is secretly doing nothing. Then vote.'],
@@ -72,9 +73,9 @@ const reaches = (p, mark, radius = 2.35) => !!mark && !p.zone && !(p.alt > .7) &
 const atDoor = (p, id, radius) => reaches(p, entrances[id], radius)
 const failures = new WeakMap()
 
-function set(p, objective, hint, { mark = null, done = 0, total = 1, status = '', milestone = '', action = '', answers = false } = {}) {
+function set(p, objective, hint, { mark = null, done = 0, total = 1, status = '', milestone = '', action = '', answers = false, choices = null } = {}) {
   if (p.zone && mark) hint = 'Use E to head outside and follow the gold route.'
-  Object.assign(p.task, { objective, hint, goal: mark?.id ?? null, mark, done, total, status, milestone, action, answers })
+  Object.assign(p.task, { objective, hint, goal: mark?.id ?? null, mark, done, total, status, milestone, action, answers, choices })
 }
 
 function moveTo(p, { x, y }) {
@@ -136,6 +137,7 @@ export function start(g, p, i, checkpoint = null) {
     phase: 0,
     correct: checkpoint?.correct ?? 0,
     round: -1,
+    seed: Math.floor(Math.random() * 1000),
     results: [],
     resumed: !!checkpoint,
   }
@@ -265,13 +267,6 @@ export function settle(g, r, outcome) {
     g.send(p, { t: 'result', chapter: p.chapter, title, ok, aura, grade, reward: ok ? reward : 0, note, again: r.i })
   }
 }
-function question(r) {
-  const a = 3 + ((r.round * 3) % 14),
-    b = 2 + ((r.round * 7) % 9),
-    truth = r.round % 3 === 0 || r.round % 4 === 1
-  return { text: a + ' + ' + b + ' = ' + (a + b + (truth ? 0 : 1)) + '?', truth }
-}
-
 const watched = (p, r) => r.guard && r.distracted <= r.elapsed && dist(p, r.guard) < 3.45 && openWalk(p, r.guard, 0)
 const canLure = (p, r) => !p.zone && r.guard && dist(r.guard, p) < 6 && openWalk(p, r.guard, 0)
 
@@ -339,12 +334,13 @@ function examGoal(g, p, r) {
   const m = p.task, phase = r.phase + 1
   const answers = m.hp > 0 && r.round >= 0 && m.answered === undefined && r.correct < phase * 2
   const canRevive = m.hp > 0 && r.members.some((id) => id !== p.id && !g.players.get(id).task.hp && dist(p, g.players.get(id)) < 2.6)
+  const q = answers ? question(r.seed, r.round) : null
   const hint = !m.hp ? 'A teammate can revive you with Space nearby.'
-    : answers ? question(r).text : r.round < 0 ? 'Get ready for the first question.' : 'Dodge the red Fs and grab coffee between questions.'
+    : answers ? q.text : r.round < 0 ? 'Get ready for the first question.' : 'Dodge the red Fs and grab coffee between questions.'
   set(p, m.hp ? 'Pass the scooter’s exam' : 'Down in the exam', hint, {
     done: r.correct, total: 6, status: 'Phase ' + phase + '/3 · ' + m.hp + (m.hp === 1 ? ' heart' : ' hearts') + ' · ' + r.correct + '/6 correct',
     milestone: r.correct ? (r.correct % 2 ? 'Correct answer!' : 'Exam phase cleared') : '',
-    action: canRevive ? 'Revive teammate' : '', answers,
+    action: canRevive ? 'Revive teammate' : '', answers, choices: q?.choices ?? null,
   })
 }
 
@@ -352,7 +348,8 @@ const guidance = [rollCallGoal, partyGoal, deliveryGoal, prankGoal, raceGoal, ex
 
 function exam(g, r, team) {
   const phase = Math.min(2, Math.floor(r.correct / 2))
-  const duration = [7, 5.6, 4.2][phase]
+  // Long enough to read a sentence and three choices.
+  const duration = [11, 9.5, 8][phase]
   if (r.round < 0 || r.elapsed >= r.newRound) {
     const cleared = phase > r.phase
     if (!cleared && r.round >= 0) for (const p of team)
@@ -408,9 +405,12 @@ export function missionAction(g, p, a) {
   if (!r) return false
   const team = r.members.map((id) => g.players.get(id))
   if (r.i === 5 && a.t === 'answer') {
-    if (typeof a.value !== 'boolean' || m.hp <= 0 || m.answered !== undefined || r.round < 0 || r.correct >= (r.phase + 1) * 2) return true
+    if (m.hp <= 0 || m.answered !== undefined || r.round < 0 || r.correct >= (r.phase + 1) * 2) return true
+    // The server holds the answers. Only the kind of answer this question asks for counts.
+    const q = question(r.seed, r.round)
+    if (q.choices ? !q.choices[a.value] || !Number.isInteger(a.value) : typeof a.value !== 'boolean') return true
     m.answered = true
-    if (a.value === question(r).truth) {
+    if (a.value === q.answer) {
       r.correct++
     } else {
       m.hp = Math.max(0, m.hp - 1)

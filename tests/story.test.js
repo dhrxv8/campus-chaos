@@ -12,6 +12,7 @@ import { pack, unpack } from '../client/core/wire.js'
 import { blocked, openWalk } from '../client/geo/navigation.js'
 import { guidePoint, markerRoute } from '../client/geo/walks.js'
 import { profiles } from '../server/identity.js'
+import { questions } from '../client/core/exam.js'
 function world() {
   const log = [], g = new Game((p, m) => log.push({ to: p.id, ...m }))
   const act = (p, t, props = {}) => g.action(p, { t, ...props })
@@ -23,11 +24,11 @@ function world() {
   return { g, log, act, tick, go }
 }
 
+// Looks the shown question up in the paper, as a student with the answers would.
 const answer = (p) => {
-  const question = p.task.hint.match(/^(\d+) \+ (\d+) = (\d+)\?$/)
-  assert.ok(question, 'the objective shows a readable question')
-  const [, a, b, sum] = question.map(Number)
-  return a + b === sum
+  const shown = p.task.hint.replace('True or false: ', '')
+  const [, choices, right] = questions.find(([text]) => text === shown) ?? assert.fail('the objective shows a question from the paper: ' + shown)
+  return right === undefined ? choices : p.task.choices.indexOf(choices[right])
 }
 
 function walkToMarker(p, act, tick) {
@@ -86,7 +87,7 @@ test('the whole story runs from lost freshman to campus legend', () => {
   act(p, 'input', { x: 0, y: 1, run: true }); tick(1.59)
   act(p, 'input', { x: 0, y: 0 })
   const phases = new Set()
-  for (let i = 0; i < 800 && p.task; i++) {
+  for (let i = 0; i < 1600 && p.task; i++) {
     if (p.task.answers) {
       phases.add(p.task.status.match(/Phase (\d)/)[1])
       act(p, 'answer', { value: answer(p) })
@@ -177,12 +178,13 @@ test('an exam retry starts at the last cleared phase', () => {
   act(p, 'story')
   act(p, 'input', { x: 0, y: 1, run: true }); tick(1.59)
   act(p, 'input', { x: 0, y: 0 })
-  for (let i = 0; i < 300 && p.task.done < 2; i++) {
+  for (let i = 0; i < 600 && p.task.done < 2; i++) {
     if (p.task.answers) act(p, 'answer', { value: answer(p) })
     tick()
   }
   assert.equal(p.task.done, 2)
-  tick(30)
+  // Stop answering until the hearts run out. Coffee can stretch that a while.
+  for (let i = 0; i < 400 && p.task; i++) tick(.5)
   assert.equal(p.task, null)
   assert.equal(p.chapter, 3)
   assert.match(log.findLast((m) => m.t === 'result').checkpoint, /last exam phase/)
@@ -316,4 +318,27 @@ test('roll call starts at Palm Walk even on a replay from the finish ring', () =
   const length = route.reduce((sum, at, i) => sum + (i ? dist(route[i - 1], at) : 0), 0)
   assert.ok(length <= 1.18 * dist(SPAWN, sites.hall), 'no U-turn at Palm Walk')
   assert.ok(route.every((at, i) => !i || openWalk(route[i-1], at)))
+})
+
+test('the extra final has a full paper and only the server marks it', () => {
+  assert.ok(questions.length >= 40)
+  assert.equal(new Set(questions.map(([text]) => text)).size, questions.length)
+  for (const [, choices, right] of questions)
+    assert.ok(right === undefined ? typeof choices === 'boolean' : choices.length === 3 && new Set(choices).size === 3 && choices[right])
+  const { g, act, tick } = world(), p = g.add('cheat', {}), asked = new Set()
+  act(p, 'start', { i: 5 })
+  for (let i = 0; i < 3000 && p.task; i++) {
+    p.task.safe = 1e9
+    if (p.task.answers && !asked.has(p.task.hint)) {
+      asked.add(p.task.hint)
+      const right = answer(p), done = p.task.done
+      // Nonsense, and the wrong kind of answer, are ignored rather than marked.
+      for (const value of ['yes', 7, -1, 1.5, null, typeof right === 'number' ? true : 0]) act(p, 'answer', { value })
+      assert.equal(p.task.answered, undefined)
+      assert.equal(p.task.done, done)
+      act(p, 'answer', { value: right })
+    }
+    tick()
+  }
+  assert.ok(asked.size >= 6, 'six different questions on the way to passing')
 })

@@ -1,5 +1,5 @@
 import { cast, chapters, ranks, speech, duration, beats, lessons } from './core/story.js'
-import { $, btn, icon } from './ui.js'
+import { $, btn, icon, escape } from './ui.js'
 import { dist, TIMERS } from './core/config.js'
 import { missions } from './core/missions.js'
 import { guidePoint } from './geo/walks.js'
@@ -241,7 +241,14 @@ export function missionHud(state, now) {
   changeText('#questStatus', m.status || '')
   $('#questAction').hidden = !m.action
   changeText('#questActionText', m.action || '')
-  $('#questAnswers').hidden = !m.answers
+  const answers = $('#questAnswers')
+  answers.hidden = !m.answers
+  if (m.answers) {
+    const picks = m.choices?.map((label, i) => ['' + i, label, i + 1]) ?? [['yes', 'True', 'Z'], ['no', 'False', 'X']]
+    const html = picks.map(([value, label, key]) => btn('exam:' + value, escape(label) + ' <kbd>' + key + '</kbd>')).join('')
+    if (answers.drawn !== html) answers.innerHTML = answers.drawn = html
+    answers.className = m.choices ? 'choices' : ''
+  }
   const standing = state.race?.length > 1 ? state.race.map((q, i) => (i + 1) + '. ' + q.name).join(' · ') : ''
   changeText('#questRace', standing)
 }
