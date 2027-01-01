@@ -165,7 +165,9 @@ swap(
   float l=dot(x,vec3(.2126,.7152,.0722));
   // Full colour for soft tones, less for ones that are already strong, so brick stays brick.
   float top=max(x.r,max(x.g,x.b)),rich=(top-min(x.r,min(x.g,x.b)))/max(top,.001);
-  x=l+(x-l)*mix(1.26,.92,smoothstep(.4,.95,rich));
+  // Leaves and lawns are held back a little, or they turn lime and look moulded.
+  float leaf=smoothstep(.0,.15,(x.g-max(x.r,x.b))/max(top,.001));
+  x=l+(x-l)*mix(mix(1.26,.92,smoothstep(.4,.95,rich)),.98,leaf);
   // Cool the deep shadows, warm the highlights, by a hair.
   x*=mix(vec3(1.07,1.0,.89),vec3(1.03,1.005,.955),smoothstep(.05,.7,l));
   return pow(clamp(back*x,0.,1.),vec3(2.2));
