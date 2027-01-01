@@ -10,9 +10,9 @@ import { benches, openWalk, safePoint, tram } from '../geo/navigation.js'
 import { walkRoute, searched } from '../geo/walks.js'
 import { coverAt } from '../geo/cartography.js'
 import { props, platforms } from '../geo/streets-data.js'
-import { studentDialogue, lifeLines } from './npc-cast.js'
+import { chats, lifeLines } from './npc-cast.js'
 import { movePedestrian, pedestrianClear, npcPose } from './npc-motion.js'
-import { say, pose, face, stand, crowded, spot, unseen, lifestyle, socialStop, pausing, startConversation, stopConversation, SEEN } from './npcs.js'
+import { chat, pose, face, stand, crowded, spot, unseen, lifestyle, socialStop, pausing, startConversation, stopConversation, SEEN } from './npcs.js'
 import { down } from './falls.js'
 
 // Tiles a second. A walk is lifestyle pace, about one.
@@ -292,8 +292,7 @@ const glance = (g, n, emote, chance, seconds = 2.4) => {
 const near = (g, n, r) => [...g.players.values()].some((p) => !p.zone && dist(p, n) < r)
 export function remark(g, n, list, reach = 10, chance = 0.5) {
   if (n.quiet > g.time || n.until > g.time || g.npc.r() > chance || !near(g, n, reach) || crowded(g, n, 1)) return false
-  say(g, n, list)
-  return true
+  return chat(g, n, list)
 }
 function busyAt(g, n, dt, neighbors) {
   const a = n.activity, life = g.npc.life
@@ -492,8 +491,8 @@ function groupTalk(g, group) {
   const other = group.members[1]
   face(lead, other)
   for (const q of group.members.slice(1)) face(q, lead)
-  if (near(g, lead, 11) && !crowded(g, lead, 1)) startConversation(g, lead, other, studentDialogue[inWave(g) ? 'walk' : hourOf(g) >= 19 ? 'night' : g.npc.r() < 0.3 ? 'food' : 'walk'])
-  else {
+  const topic = inWave(g) ? 'walk' : hourOf(g) >= 19 ? 'night' : g.npc.r() < 0.3 ? 'food' : 'walk'
+  if (!near(g, lead, 11) || crowded(g, lead, 1) || !startConversation(g, lead, other, chats[topic])) {
     pose(g, lead, npcPose.explain, 2.5)
     pose(g, other, npcPose.nod, 2)
   }

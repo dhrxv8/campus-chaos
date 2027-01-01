@@ -4,7 +4,7 @@
 //
 // Speech is plain actor state (line, lineAt, lineTo), never a separate message.
 // Reactions come from watching players, so missions and social code need no hooks here.
-import { characters, byId, moods, crowdLines, roomLines, gags, studentDialogue, studentVoiceSlot, lifeLines } from './npc-cast.js'
+import { characters, byId, moods, crowdLines, roomLines, gags, studentDialogue, studentMore, chats, studentVoiceSlot, lifeLines, spent } from './npc-cast.js'
 import { dist, rng, LAWN } from './config.js'
 import { roofAt, inShade } from '../geo/navigation.js'
 import { sites, buildings, crowd, move, closest, blocked, path, door, hitsFurniture, students } from './world.js'
@@ -86,14 +86,15 @@ function dress(g, n, i) {
 }
 
 // ---- Talking ---------------------------------------------------------------------
-// A shuffled bag per list, so every version is heard before any repeats.
-export function pick(g, list) {
+// A shuffled bag per list, so every version is heard before any repeats. With `used`, only one that
+// nobody in earshot has heard lately, or nothing.
+export function pick(g, list, used) {
   let choices = g.npc.bags.get(list)
   if (!choices) {
     choices = { bag: [], last: undefined }
     g.npc.bags.set(list, choices)
   }
-  if (!choices.bag.length) {
+  const refill = () => {
     const bag = [...list]
     for (let i = bag.length - 1; i > 0; i--) {
       const j = g.npc.int(i + 1)
@@ -102,11 +103,29 @@ export function pick(g, list) {
     if (bag.length > 1 && bag.at(-1) === choices.last) [bag[0], bag[bag.length - 1]] = [bag.at(-1), bag[0]]
     choices.bag = bag
   }
-  return (choices.last = choices.bag.pop())
+  if (!choices.bag.length) refill()
+  if (!used) return (choices.last = choices.bag.pop())
+  const open = () => choices.bag.findLastIndex((x) => !used(x))
+  if (open() < 0) refill()
+  const i = open()
+  return i < 0 ? undefined : (choices.last = choices.bag.splice(i, 1)[0])
+}
+// What each player has read lately. A line is not said again near somebody for this long.
+export const FRESH = 600
+const READ = 24
+const readers = (g, n) => [...g.players.values()].filter((p) => (p.zone || '') === (n.zone || '') && dist(p, n) < READ)
+export const heard = (g, n, text) => readers(g, n).some((p) => g.npc.memory.get(p.id)?.heard.get(text) > g.time - FRESH)
+// For anything nobody is waiting for: quiet rather than say it again.
+export function chat(g, n, list, to) {
+  const text = typeof list === 'string' ? (heard(g, n, list) ? undefined : list) : pick(g, list, (t) => heard(g, n, t))
+  if (text === undefined) return false
+  say(g, n, text, to)
+  return true
 }
 export const readingTime = (text) => Math.max(1.75, 0.68 + text.trim().split(/\s+/).length * 0.34 + (text.match(/[.!?…]/g)?.length || 0) * 0.13)
 export function say(g, n, list, to) {
-  const text = typeof list === 'string' ? list : pick(g, list)
+  const text = typeof list === 'string' ? list : pick(g, list, (t) => heard(g, n, t)) ?? pick(g, list)
+  for (const p of readers(g, n)) g.npc.memory.get(p.id)?.heard.set(text, g.time)
   n.line = text
   // Rounded so it survives the wire unchanged.
   n.lineAt = Math.round(g.time * 100) / 100
@@ -273,7 +292,7 @@ function yieldToPlayer(g, n, dt, neighbors) {
     const named = event === 'scooter' && byId[n.who]?.lines.zoom
     if (audible && (named || studentReaction(g, n, event, p))) {
       m.nextHazard = g.time + cooldown
-      if (named) say(g, n, named, p)
+      if (named) chat(g, n, named, p)
     }
   }
   const yielding = n.yielding
@@ -334,7 +353,7 @@ function stroll(g, n, dt, neighbors) {
   const d = dist(n, p)
   if (c.role === 'clingy' && n.met && d > 4.5 && !(n.whined > g.time) && !crowded(g, p, 1)) {
     n.whined = g.time + 14
-    say(g, n, c.lines.follow, p)
+    chat(g, n, c.lines.follow, p)
   }
   if (d < gap + 0.8) n.met = true
   if (!n.met && n.route.length && d > 5) return void follow(g, n, dt, 0.94, d > 10)
@@ -353,7 +372,7 @@ export function recall(g, p) {
   let m = g.npc.memory.get(p.id)
   if (!m) {
     m = { born: g.time, x: p.x, y: p.y, zone: p.zone, stillAt: g.time, met: new Map(),
-      poseEnd: p.poseEnd, jumpAt: p.jumpAt, nextGreet: g.time + 3, nextReact: 0, nextIdle: g.time + 5, nextCast: 0, fresh: true, shoves: new Map(), spree: [] }
+      poseEnd: p.poseEnd, jumpAt: p.jumpAt, nextGreet: g.time + 3, nextReact: 0, nextIdle: g.time + 5, nextCast: 0, fresh: true, shoves: new Map(), spree: [], heard: new Map() }
     g.npc.memory.set(p.id, m)
     g.npc.nextLook = 0
   }
@@ -390,7 +409,7 @@ function react(g, p, m, event, emote = 0) {
     }
   } else if (event !== 'still') pose(g, n, event === 'jump' ? npcPose.recover : npcPose.listen, 0.85)
   face(n, p)
-  if (audible && lines) say(g, n, lines, p)
+  if (audible && lines) chat(g, n, lines, p)
   else if (audible && studentEvent) studentReaction(g, n, studentEvent, p)
   // A dance is catching.
   if (event === 'emote' && (emote === DANCE || emote === SHOW))
@@ -419,13 +438,16 @@ function hush(g, p, m) {
   if (!n) return
   m.shushed = g.time + 90
   face(n, p)
-  say(g, n, lifeLines.shush, p)
+  chat(g, n, lifeLines.shush, p)
 }
 function studentReaction(g, n, event, p) {
   const spoken = n.studentReactAt ||= {}
   if (spoken[event] > g.time) return false
   spoken[event] = g.time + 33
-  say(g, n, studentDialogue[event][studentVoiceSlot(n)], p)
+  // The recorded line first, then the others.
+  const line = [studentDialogue[event][studentVoiceSlot(n)], ...studentMore[event]].find((text) => !heard(g, n, text))
+  if (!line) return false
+  say(g, n, line, p)
   return true
 }
 function watch(g, p, m) {
@@ -456,6 +478,15 @@ function watch(g, p, m) {
     }
   }
   m.stars = p.stars
+  // Somebody nearby asks after you when you go over.
+  if (p.fellAt != null && p.fellAt !== m.fellAt) {
+    m.fellAt = p.fellAt
+    const n = g.time - p.fellAt < 1 && around(g, p, 6).find((n) => !n.who && !n.tour && !n.conversation && idleHands(g, n))
+    if (n && !crowded(g, n, 1)) {
+      face(n, p)
+      chat(g, n, lifeLines.down, p)
+    }
+  }
   noise(g, p, m, speed)
   hush(g, p, m)
 }
@@ -477,7 +508,7 @@ function greet(g, p, m) {
   const c = byId[n.who], late = g.hour > 21 || g.hour < 5
   m.met.set(n.who, g.time + 75)
   m.nextGreet = g.time + 7
-  say(g, n, late && c.lines.night && g.npc.r() < 0.4 ? c.lines.night : c.lines.greet, p)
+  chat(g, n, late && c.lines.night && g.npc.r() < 0.4 ? c.lines.night : c.lines.greet, p)
 }
 // Space beside a named character.
 export const TALK = 1.9
@@ -495,7 +526,8 @@ export function talk(g, p) {
     g.aura?.(p, { key: 'conversation', amount: 30, text: 'Met ' + n.name, group: 'social' }, { unique: 'conversation:' + n.who })
     m.cheered = { ...m.cheered, [n.who]: g.time + 60 }
   }
-  say(g, n, byId[n.who].lines.talk, p)
+  // Asked for, so there is always an answer, even when the material has run out.
+  if (!chat(g, n, byId[n.who].lines.talk, p)) say(g, n, spent, p)
   m.nextTalk = n.until + 0.35
   return true
 }
@@ -505,12 +537,15 @@ export function stopConversation(c) {
   for (const n of c.pair) if (n.conversation === c) n.conversation = null
 }
 export function startConversation(g, a, b, topic) {
+  const lines = pick(g, topic, ([first]) => heard(g, a, first))
+  if (!lines) return false
   stopConversation(a.conversation)
   stopConversation(b.conversation)
-  const c = { pair: studentVoiceSlot(a) ? [b, a] : [a, b], lines: pick(g, topic), zone: a.zone || '', turn: 0 }
+  const c = { pair: studentVoiceSlot(a) ? [b, a] : [a, b], lines, zone: a.zone || '', turn: 0 }
   a.conversation = b.conversation = c
   g.npc.conversations.push(c)
   takeTurn(g, c)
+  return true
 }
 function takeTurn(g, c) {
   const [speaker, listener] = c.turn === 0 ? c.pair : [c.pair[1], c.pair[0]]
@@ -546,13 +581,13 @@ function chatter(g, p, m) {
     if (!friend || crowded(g, n, 1)) continue
     const job = sites[p.zone]?.job
     const topic = job === 'study' || job === 'private' ? 'study' : job === 'food' || job === 'coffee' ? 'food' : n.groove || n.nightlife && late(g) ? 'night' : 'walk'
-    startConversation(g, n, friend, studentDialogue[topic])
+    startConversation(g, n, friend, chats[topic])
     return
   }
   const n = near[g.npc.int(near.length)]
   if (!n || crowded(g, n, 1)) return
   const lines = n.who ? byId[n.who].lines.idle : n.room || crowdLines[n.mood]?.idle
-  if (lines) say(g, n, lines)
+  if (lines) chat(g, n, lines)
 }
 
 // ---- Nobody arrives to an empty campus -------------------------------------------

@@ -4,7 +4,7 @@ import { Bone, Group } from 'three'
 import { Game } from '../client/core/game.js'
 import { dist, LAWN, rng } from '../client/core/config.js'
 import { blocked, hitsFurniture, sites } from '../client/core/world.js'
-import { studentDialogue, studentVoiceSlot } from '../client/core/npc-cast.js'
+import { studentDialogue, studentVoiceSlot, chats } from '../client/core/npc-cast.js'
 import { npcTick, pick, readingTime, recall, relocate } from '../client/core/npcs.js'
 import { movePedestrian, npcPose, roomWalk } from '../client/core/npc-motion.js'
 import { pack, unpack } from '../client/core/wire.js'
@@ -133,7 +133,7 @@ test('nearby students take timed turns, keep their voices and share compact acto
   const [first, reply] = g.npc.conversations[0].pair
   assert.equal(studentVoiceSlot(first), 0)
   assert.equal(studentVoiceSlot(reply), 1)
-  assert.ok(studentDialogue.study.some(([line]) => line === first.line))
+  assert.ok(chats.study.some(([line]) => line === first.line))
   assert.equal(first.lineTo, reply.id)
   assert.equal(reply.line, undefined)
   assert.ok(Math.abs(first.heading - reply.heading) > 2.9)
@@ -145,14 +145,17 @@ test('nearby students take timed turns, keep their voices and share compact acto
   advance(g, readingTime(first.line), () => assert.equal(reply.line, undefined))
   advance(g, 0.8)
   assert.equal(reply.lineTo, first.id)
-  assert.ok(studentDialogue.study.some(([line, answer]) => line === first.line && answer === reply.line))
+  assert.ok(chats.study.some(([line, answer]) => line === first.line && answer === reply.line))
   assert.ok(reply.lineAt > first.lineAt + readingTime(first.line) + 0.34)
 })
 
 test('a shuffled conversation bank does not repeat a line at the refill boundary', (t) => {
   const { g } = scene(t), list = studentDialogue.walk
   const heard = Array.from({ length: 15 }, () => pick(g, list))
-  for (let i = 0; i < heard.length; i += list.length) assert.equal(new Set(heard.slice(i, i + list.length)).size, list.length)
+  for (let i = 0; i < heard.length; i += list.length) {
+    const round = heard.slice(i, i + list.length)
+    assert.equal(new Set(round).size, round.length)
+  }
   for (let i = 1; i < heard.length; i++) assert.notEqual(heard[i], heard[i - 1])
 })
 

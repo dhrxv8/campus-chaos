@@ -1,11 +1,11 @@
 // Shoving. Characters only: players can never shove each other. Shove somebody often enough
 // and they come back for you.
 import { startle } from './surprise-timer.js'
-import { byId, crowdLines, gags } from './npc-cast.js'
+import { byId, crowdLines, gags, grunts } from './npc-cast.js'
 import { dist } from './config.js'
 import { down, topple, reachOut, heading, FALL } from './falls.js'
 import { attention } from './streets.js'
-import { around, say, walk, stand, run, finish, recall, crowded, vibe, busy, idleHands } from './npcs.js'
+import { around, say, chat, walk, stand, run, finish, recall, crowded, vibe, busy, idleHands } from './npcs.js'
 import { scatter } from './lost-tour.js'
 import { onlookers } from './campus-life.js'
 
@@ -41,7 +41,8 @@ export function shove(g, p, look) {
   onlookers(g, n)
   const count = m.shoves.get(n.id)?.end > g.time ? m.shoves.get(n.id).count + 1 : 1
   m.shoves.set(n.id, { count, end: g.time + 45 })
-  say(g, n, count === 2 && !c ? gags.shove.again : c ? c.lines.shoved : crowdLines[n.mood].shoved, p)
+  // A shove always gets something out of them.
+  if (!chat(g, n, count === 2 && !c ? gags.shove.again : c ? c.lines.shoved : crowdLines[n.mood].shoved, p)) say(g, n, grunts, p)
   m.witness = { at: g.time + 1.4, x: n.x, y: n.y, id: n.id }
   if ((c?.mood || n.mood) === 'crying' && !(m.guilt > g.time)) {
     m.guilt = g.time + 60
@@ -100,5 +101,5 @@ export function gossip(g, p, m) {
   m.witness = null
   if (crowded(g, p, 3)) return
   const n = around(g, p, 7).find((n) => n.id !== w.id && !n.who && idleHands(g, n) && crowdLines[n.mood]?.witness)
-  if (n) say(g, n, crowdLines[n.mood].witness, p)
+  if (n) chat(g, n, crowdLines[n.mood].witness, p)
 }
