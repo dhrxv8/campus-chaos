@@ -22,7 +22,7 @@ const temp = (t) => {
 }
 const heard = (ws) => ws.msgs.filter((m) => m.t === 'chat').map((m) => m.text)
 
-test('reports are stored, and three different addresses mute the player', (t) => {
+test('reports are stored, and three different addresses mute the player', async (t) => {
   const dir = temp(t), mod = moderation(dir), hub = new Hub(undefined, undefined, undefined, { mod })
   const troll = client(hub, 'troll'), a = client(hub, 'ann'), b = client(hub, 'bob'), twin = client(hub, 'bobtoo', 'bob'), c = client(hub, 'cat')
   const report = (ws) => hub.message(ws, { t: 'report', id: troll.p.id, why: 'messages' })
@@ -37,7 +37,7 @@ test('reports are stored, and three different addresses mute the player', (t) =>
   hub.message(troll, { t: 'voice', on: true })
   assert.deepEqual(heard(a), ['first words'])
   assert.ok(!troll.p.voice)
-  mod.flush()
+  await mod.persist()
   const stored = JSON.parse(readFileSync(join(dir, 'reports.json'), 'utf8'))
   assert.equal(stored.length, 4)
   assert.equal(stored[0].key, 'troll')

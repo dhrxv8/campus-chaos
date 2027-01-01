@@ -46,9 +46,6 @@ export function moderation(dir, clock = Date.now) {
       filed.flush()
       barred.flush()
     },
-    persist() {
-      filed.persist()
-      barred.persist()
-    },
+    persist: () => Promise.all([filed.save(), barred.save()]),
   }
 }
