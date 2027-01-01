@@ -5,6 +5,9 @@ import {geo as g} from './tempe.js'
 import {obstacles} from './plazas.js'
 import {sites,rowAt,heightOn,walls,closed} from './levels.js'
 import {standing,trunkRadius,undrawn} from './trunks.js'
+import {parked,kindOf,sizes} from './parked.js'
+import * as street from './streets-data.js'
+import {unpack} from './unpack.js'
 export const project=(lat,lon)=>({x:(lon-g.west)*g.dx,y:(g.north-lat)*g.dy})
 export const coordinates=({x,y})=>({lat:g.north-y/g.dy,lon:g.west+x/g.dx})
 const cell = 16
@@ -82,25 +85,35 @@ for(const t of trees)shade.add(t,[[t.x,t.y]],2)
 for (const [l,t,r,b] of studyBays) shade.add({l,t,r,b},[[l,t],[r,b]])
 export const inShade=p=>shade.at(p.x,p.y).some(t=>t.l===undefined ? (p.x-t.x)**2+(p.y-t.y)**2<3 : p.x>=t.l&&p.x<=t.r&&p.y>=t.t&&p.y<=t.b)
 export const path=(x,y)=>nav.at(x,y).some(t=>contains(x,y,t))
-// Tree trunks are many and small, so they are circles in a finer grid of their own.
-const trunkCells=new Map(),fine=4,trunkKey=(i,j)=>i+j*1024
-const trunkAt=(x,y)=>trunkCells.get(trunkKey(Math.floor(x/fine),Math.floor(y/fine)))
-const cellsAround=(t,fn)=>{for(let i=Math.floor((t.x-t.r)/fine);i<=Math.floor((t.x+t.r)/fine);i++)for(let j=Math.floor((t.y-t.r)/fine);j<=Math.floor((t.y+t.r)/fine);j++)fn(trunkKey(i,j))}
+// Trunks, posts and parked cars are many and small, so they sit in a finer grid of their own.
+// A trunk or post is a circle {x,y,r}; a car is also a turned box {c,s,hw,hl} inside that circle.
+const smallCells=new Map(),fine=4,smallKey=(i,j)=>i+j*1024
+const cellsAround=(o,fn)=>{for(let i=Math.floor((o.x-o.r)/fine);i<=Math.floor((o.x+o.r)/fine);i++)for(let j=Math.floor((o.y-o.r)/fine);j<=Math.floor((o.y+o.r)/fine);j++)fn(smallKey(i,j))}
+const addSmall=o=>cellsAround(o,id=>{if(!smallCells.has(id))smallCells.set(id,[]);smallCells.get(id).push(o)})
 export const trunks=[]
-const inTrunk=(x,y)=>{const a=trunkAt(x,y);if(a)for(const t of a)if((x-t.x)*(x-t.x)+(y-t.y)*(y-t.y)<t.r*t.r)return true;return false}
-// A doorway or a meeting spot must never have a trunk in it.
+const inSmall=(x,y)=>{
+ const a=smallCells.get(smallKey(Math.floor(x/fine),Math.floor(y/fine)))
+ if(a)for(const o of a){
+  const dx=x-o.x,dy=y-o.y
+  if(dx*dx+dy*dy>=o.r*o.r)continue
+  if(!o.hw||(Math.abs(dx*o.c-dy*o.s)<o.hw&&Math.abs(dx*o.s+dy*o.c)<o.hl))return true
+ }
+ return false
+}
+// A doorway or a meeting spot must never have a trunk or a post in it.
 export function clearTrunks(x,y,gap){
  const found=new Set()
- cellsAround({x,y,r:gap+1},id=>{for(const t of trunkCells.get(id)||[])if(Math.hypot(t.x-x,t.y-y)<t.r+gap)found.add(t)})
- for(const t of found){
-  trunks.splice(trunks.indexOf(t),1)
-  cellsAround(t,id=>trunkCells.set(id,trunkCells.get(id).filter(o=>o!==t)))
+ cellsAround({x,y,r:gap+1},id=>{for(const o of smallCells.get(id)||[])if(!o.hw&&Math.hypot(o.x-x,o.y-y)<o.r+gap)found.add(o)})
+ for(const o of found){
+  const k=trunks.indexOf(o)
+  if(k>=0)trunks.splice(k,1)
+  cellsAround(o,id=>smallCells.set(id,smallCells.get(id).filter(t=>t!==o)))
  }
 }
 export function blocked({x,y}){
  if(x<.5||x>g.W-.5||y<.5||y>g.H-.5)return true
  for(const p of collision.at(x,y))if(contains(x,y,p))return true
- return inTrunk(x,y)
+ return inSmall(x,y)
 }
 // From an open point, a walk can enter a solid only by crossing a wall edge.
 // Compare the two segments on the coordinate axes and on both normals.
@@ -123,16 +136,33 @@ export function openWalk(a, b, margin = 0.04) {
       }
     }
   }
-  // Trunks: how close the straight walk passes to each one nearby.
-  const len = dx * dx + dy * dy || 1
+  // Trunks, posts and cars near the walk.
   for (let u = Math.floor(l / fine); u <= Math.floor(r / fine); u++) for (let v = Math.floor(t / fine); v <= Math.floor(bottom / fine); v++)
-    for (const o of trunkCells.get(trunkKey(u, v)) || []) {
-      const k = Math.max(0, Math.min(1, ((o.x - a.x) * dx + (o.y - a.y) * dy) / len))
-      // Whoever starts right against a trunk may still walk away from it.
-      const keep = Math.min(o.r + margin, Math.max(o.r, Math.hypot(a.x - o.x, a.y - o.y) - 1e-6))
-      if (Math.hypot(a.x + dx * k - o.x, a.y + dy * k - o.y) < keep) return false
-    }
+    for (const o of smallCells.get(smallKey(u, v)) || []) if (crossesSmall(o, a, b, margin)) return false
   return true
+}
+// Whether the straight walk from a to b comes within the margin of a small solid. Whoever starts
+// right against one may still walk away from it.
+function crossesSmall(o, a, b, margin) {
+  const dx = b.x - a.x, dy = b.y - a.y
+  if (o.hw) {
+    const own = (p) => [(p.x - o.x) * o.c - (p.y - o.y) * o.s, (p.x - o.x) * o.s + (p.y - o.y) * o.c]
+    const from = own(a), to = own(b)
+    const pad = Math.abs(from[0]) < o.hw + margin && Math.abs(from[1]) < o.hl + margin ? 0 : margin
+    // Clip the walk to the box on each of its two axes.
+    let lo = 0, hi = 1
+    for (const [p, q, half] of [[from[0], to[0], o.hw + pad], [from[1], to[1], o.hl + pad]]) {
+      const d = q - p
+      if (Math.abs(d) < 1e-9) { if (Math.abs(p) >= half) return false; continue }
+      const s = (-half - p) / d, e = (half - p) / d
+      lo = Math.max(lo, Math.min(s, e))
+      hi = Math.min(hi, Math.max(s, e))
+    }
+    return lo < hi
+  }
+  const len = dx * dx + dy * dy || 1, k = Math.max(0, Math.min(1, ((o.x - a.x) * dx + (o.y - a.y) * dy) / len))
+  const keep = Math.min(o.r + margin, Math.max(o.r, Math.hypot(a.x - o.x, a.y - o.y) - 1e-6))
+  return Math.hypot(a.x + dx * k - o.x, a.y + dy * k - o.y) < keep
 }
 // Things placed later that stop walkers, as rings of points.
 export const addSolid=ring=>collision.add([ring],ring)
@@ -193,14 +223,26 @@ for(const t of palmCourt){
    footprint(x,y,.51,.62)
  }
 }
-// Trunks go in last, so street furniture is where it has always been.
+// Trunks, posts and cars go in last, so street furniture is where it has always been.
 for(const t of standing){
  if(t[4]===2)continue
  const o={x:t[0],y:t[1],r:trunkRadius(t)}
  if(blocked(o))continue
  trunks.push(o)
- cellsAround(o,id=>{if(!trunkCells.has(id))trunkCells.set(id,[]);trunkCells.get(id).push(o)})
+ addSmall(o)
 }
+// Lamp posts, signal posts and bins. They stand clear of walls, paths and doorways.
+export const posts=[...unpack(street.props.lamp).map(p=>[p,.2]),...unpack(street.props.cobra).map(p=>[p,.2]),...unpack(street.props.bin).map(p=>[p,.3]),
+ ...[...street.signals,...street.masts].map(p=>[p,.2])].map(([[x,y],r])=>({x,y,r}))
+for(const o of posts)addSmall(o)
+// A walker's body adds a little round each car; the gap between two in neighbouring bays stays open.
+export const carBoxes=parked.map(([x,y,a])=>{
+ const [w,l]=sizes[kindOf(x,y)],hw=w/g.unit+.08,hl=l/g.unit+.08
+ return {x,y,c:Math.cos(a),s:Math.sin(a),hw,hl,r:Math.hypot(hw,hl)}
+})
+for(const o of carBoxes)addSmall(o)
+// Whether a spot is inside the walls of the survey or the built ground, leaving out trunks, posts and cars.
+export const inWall=({x,y})=>collision.at(x,y).some(p=>contains(x,y,p))
 // Bilinear sampling of pixel-centred DEM. Height in simulation units relative to NAVD88 355 m.
 // The dining court west of Hayden Library lies one storey below the lawn, down two flights of steps.
 export const court={x0:719.4,x1:735.8,z0:1151.1,z1:1170,deep:2.6,stair:[725.6,729.3]}
