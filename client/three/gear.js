@@ -61,6 +61,7 @@ const ring = (o, x, y, z, r, tube, col, seg = 28) => mesh(o, new T.TorusGeometry
 const shade = (hex, k) => new T.Color(hex).multiplyScalar(k).getHex()
 
 export function wear(model, p) {
+  if (!model.head) return { parts: [] }
   const i = p.look, h = model.head, [ex, ey, ez] = h.eye, own = !p.kind && !p.npc
   const hat = p.kind === 'mascot' ? 4 : p.hat ?? [1, 0, 0, 2, 0, 3][i], extra = p.extra ?? [1, 0, 1, 0, 0, 0][i]
   const at = Object.fromEntries(model.bones.map(([n, , , , , x, y, z]) => [n, v(x, y, z)]))

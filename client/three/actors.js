@@ -1,7 +1,7 @@
 import * as T from 'three'
 export { vehicle } from './vehicles.js'
 import { perform } from './emotes.js'
-import { load, person, ready } from './people.js'
+import { load, person, ready, bodyOf, standIn } from './people.js'
 import { box, ball, cyl, group, mesh, rod, bake, metal, white, gold, maroon } from './geometry.js'
 export const colors = [0xa4143c, 0xf5ad2e, 0x1a887c, 0x7552b3, 0x305585, 0xea563e, 0x222031, 0xffeacc]
 const skinTones = [0xc97646, 0x985433, 0xe5a77a, 0x653822, 0xb97241, 0xf5b088]
@@ -172,27 +172,39 @@ function head(root, p, skin, shirt) {
     for (const k of [-1, 1]) rod(a, [k * 0.1, 0.3, 0], [k * 0.23, 0.5, 0], 0.08, maroon, 0.003)
   }
 }
-// The detailed person when its files are in, else the simple one below, which swaps itself out
-// as soon as they arrive. Without a page (tests, the server) there are no images to load.
+// The scanned person when their body is in, else someone who already is, who changes into it
+// as soon as it arrives. Only before the very first body do we draw the simple figure; without
+// a page (tests, the server) there are no images to load at all.
 export function student(p) {
-  if (ready(p.look)) return person(p)
-  const root = simple(p)
-  if (typeof document === 'undefined' || typeof Image === 'undefined') return root
-  let over = false
-  // Keep the simple figure visible if a detailed model is slow or unavailable.
-  root.userData.free = () => (over = true)
-  load(p.look).then(() => {
-    if (over || !ready(p.look)) return
-    const next = person(p)
-    for (const o of [...root.children]) {
-      o.traverse((n) => { if (n.isSkinnedMesh) { n.geometry.dispose(); n.skeleton.dispose() } })
-      root.remove(o)
+  const want = bodyOf(p)
+  if (ready(want)) return person(p)
+  const root = new T.Group()
+  let over = false, shown
+  const show = (next) => {
+    if (shown) {
+      shown.userData.free?.()
+      shown.traverse((n) => { if (n.isSkinnedMesh) { if (n.userData.gear) n.geometry.dispose(); n.skeleton.dispose() } })
+      root.remove(shown)
     }
-    root.add(next)
+    root.add((shown = next))
     root.userData.animate = next.userData.animate
     root.userData.bones = next.userData.bones
     delete root.userData.joints // falls look the arms and legs up again
-    root.userData.free = next.userData.free
+  }
+  root.userData.free = () => {
+    over = true
+    shown?.userData.free?.()
+  }
+  if (standIn(want) !== undefined) show(person(p))
+  else {
+    const plain = simple(p)
+    root.add((shown = plain))
+    Object.assign(root.userData, { animate: plain.userData.animate, bones: plain.userData.bones })
+  }
+  if (typeof document === 'undefined' || typeof Image === 'undefined') return root
+  load(want).then(() => {
+    if (over || standIn(want) === undefined) return
+    if (ready(want) || !shown.userData.body) show(person(p))
   })
   return root
 }
