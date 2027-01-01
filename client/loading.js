@@ -10,42 +10,39 @@ export function loading($, three, look, fetchModel = load) {
   let stage = 'build', preview = false, began = 0, frames = 0, stale = null, first = null, spoken = -1
   let arrival = 0, bodiesReady = false
   const done = () => {
-    if (stage === 'build') {
-      $('#lobby').inert = false
-      window.dispatchEvent(new Event('campus-ready'))
-    }
+    if (stage === 'build') window.dispatchEvent(new Event('campus-ready'))
     stage = ''
     el.hidden = true
+    $('#lobby').inert = $('#game').inert = false
   }
   const show = (part) => { if (bar) bar.style.transform = `scaleX(${part})` }
-  if (!three) {
-    done()
-    return { arrive() {}, tick() {}, done }
-  }
-  wordmark($('#loadingMark'))
-  // The model queue is serial. Put the player first, then stream the rest behind the menu.
-  show(0.4)
   const bodies = []
-  const request = (i) => {
-    try {
-      const promise = Promise.resolve(fetchModel(i))
-      promise.catch(() => {})
-      return promise
+  if (three) {
+    wordmark($('#loadingMark'))
+    // The model queue is serial. Put the player first, then stream the rest behind the menu.
+    show(0.4)
+    const request = (i) => {
+      try {
+        const promise = Promise.resolve(fetchModel(i))
+        promise.catch(() => {})
+        return promise
+      }
+      catch { return Promise.resolve() }
     }
-    catch { return Promise.resolve() }
-  }
-  bodies[look] = request(look)
-  const previewReady = () => {
-    preview = true
-    if (stage === 'build') show(1)
-  }
-  bodies[look].then(previewReady, previewReady)
-  for (let i = 0; i < LOOKS; i++) if (i !== look) bodies[i] = request(i)
+    bodies[look] = request(look)
+    const previewReady = () => {
+      preview = true
+      if (stage === 'build') show(1)
+    }
+    bodies[look].then(previewReady, previewReady)
+    for (let i = 0; i < LOOKS; i++) if (i !== look) bodies[i] = request(i)
+  } else done()
   return {
     done,
     // Joining, or moving to another campus. Anything in the old state does not count as arrived.
     arrive(old = null) {
-      Object.assign(el, { hidden: false })
+      el.hidden = false
+      $('#game').inert = true
       show(0.4)
       stage = 'arrive'
       began = frames = 0
@@ -65,6 +62,8 @@ export function loading($, three, look, fetchModel = load) {
         return
       }
       if (!state || state === stale) return
+      // The 2D view has no bodies or camera to wait for.
+      if (!three) return done()
       if (first === null) {
         first = ms
         // Wait only for bodies near this arrival. Slow or failed files must never hold the cover.

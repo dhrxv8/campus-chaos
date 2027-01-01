@@ -15,13 +15,17 @@ npm ci
 npm run dev
 ```
 
-Open [localhost:3210](http://localhost:3210) or [start with sound muted](http://localhost:3210/?muted). Choose story or free roam, or join a friend with a room code. [Solo mode](http://localhost:3210/?solo) runs locally in the browser. Run `npm run build` to produce the self-contained `Tempe-Simulator.html` for offline solo play. The bundled map needs no API key.
+Open [localhost:3210](http://localhost:3210). Sound starts off until you press **Sound**. Choose story or free roam, or join a friend with a room code. [Solo mode](http://localhost:3210/?solo) runs locally in the browser. Run `npm run build` to produce the self-contained `Tempe-Simulator.html` for offline solo play. The bundled map needs no API key.
 
 Online rooms use the same Node server for the game and WebSockets. The guest cookie saves chapter progress, cash, GPA, points, Aura and wardrobe on the host. A second simultaneous tab with the same cookie starts as a temporary session. Solo progress stays in browser storage, which may be restricted for local files. Server and solo wallets remain separate.
 
 ## Story and campus life
 
-The fictional President Max Sterling’s runaway orientation scooter sets off the story. Skip the intro or follow the short movement tutorial. Start missions with **J** and follow the gold route. Successful story missions advance these chapters in order.
+Choose **Play the story**, pick a character, then confirm **Play the story**. The 30-second opening plays on your first story launch. You take control on Palm Walk with a gold marker for Murdock Lecture Hall. To try the short movement tutorial first, select **Practice the controls before class** when choosing your character. The roll call clock starts when you have control and any optional tutorial is finished.
+
+Sound starts off. Use **Sound** to turn it on and the slider to adjust the film's volume. On devices that control volume directly, use the hardware buttons. **CC** toggles subtitles. Click or tap **Skip**, press Esc, or hold Space or the picture to skip. **Replay opening** on the title screen plays the film without joining a room or changing story progress. **Sterling’s speech** still plays the separate Old Main welcome. **Walk around campus** and invitations bypass the opening.
+
+The fictional President Max Sterling’s runaway orientation scooter sets off the story. Start missions with **J** and follow the gold route. Successful story missions advance these chapters in order.
 
 | Chapter | Mission and goal |
 | --- | --- |
@@ -77,6 +81,12 @@ Open **Graphics** from the menu to choose Automatic, Low, Medium or High, adjust
 These are renderer budgets and scene-space shadow ranges. Camera changes can trigger additional shadow updates. Medium adds ambient occlusion and bloom. High adds sharper shadows and light shafts. Actual resolution and performance depend on the viewport and device.
 
 See the [current graphics measurements](docs/ULTRA-QA.md#graphics-measurements) for recent runs, including rain after dark.
+
+The server streams `client/assets/arrival.mp4`. Running `npm run build` copies it to `dist/assets/` for on-demand playback on a static host and embeds it in `Tempe-Simulator.html` for offline play. Captions in `client/arrival-cues.js` follow the video clock. If the movie is missing or cannot play, the story still starts.
+
+The [cinematic production guide](cinematic/README.md) covers the trailer, opening, vertical teaser, title animation, camera paths and audio stems. The [cut review](cinematic/REVIEW.md) explains the changes and remaining recording work.
+
+Chapter text, character looks, perks (`mods`), voice lines, Sterling’s speech and tutorial steps live in client/core/story.js. Read perk numbers with `mod(player, key, base)`. The server picks each character line, so everyone in earshot hears the same one. Character dialogue plays a recorded take where there is one and otherwise uses the text-to-speech voices on the player's own device. A device with no English voice still shows the captions and speech bubbles.
 
 ### Historical benchmark
 

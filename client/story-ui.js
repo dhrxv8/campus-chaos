@@ -43,7 +43,8 @@ export function speakLine(look, index, volume = .88) {
 }
 export function introduction(view, invited) {
   let stage, started, lastBeat, lastFrame, elapsed, impact
-  function change(next) {
+  let preferStory = false
+  function change(next, story = false) {
     silence()
     stage=next
     document.body.dataset.stage=next
@@ -51,8 +52,21 @@ export function introduction(view, invited) {
     $('#title3').hidden = next !== 'poster'
     $('#broadcast').hidden = next !== 'cinema'
     $('#tour').hidden = next !== 'poster'
+    $('#backTitle').hidden = next !== 'cast' || invited || !view
+    $('#replay').hidden = invited || (!!view && next !== 'poster')
     view?.cinematic(next === 'cast' ? null : -1)
-    if(next === 'cast') $('#startStory').hidden = invited
+    if (next === 'cast') {
+      const play = $('#play'), start = $('#startStory')
+      start.hidden = invited || !$('#inviteField').hidden
+      $('#orientationField').hidden = start.hidden || (!story && !!view)
+      // Native Enter in the name field submits the first button in document order.
+      if (preferStory !== story) {
+        preferStory = story
+        start.classList.toggle('primary', story)
+        play.classList.toggle('primary', !story)
+        $('#join').insertBefore(story ? start : play, story ? play : start)
+      }
+    }
     if(next === 'cinema'){
       started = lastFrame = performance.now()
       elapsed = 0
@@ -148,7 +162,7 @@ export function missionHud(state, now) {
     if (progress.innerHTML !== pips) progress.innerHTML = pips
   }
   let help = ''
-  if (m.i === 0) help = touch() ? 'Push the stick to its edge to sprint · Tap the map for the route' : 'Hold Shift to sprint · B opens the campus map'
+  if (m.i === 0) help = touch() ? 'Push the stick to its edge to sprint · Tap the map for the route' : 'Move with WASD · Hold Shift to sprint · B opens the campus map'
   else if (!p.zone && !p.vehicle && (m.i === 2 || (m.i === 1 && done < 3))) help = touch() ? 'Tap Summon scooter for a ride' : 'Press U to summon a scooter'
   changeText('#questHelp', help)
   changeText('#questStatus', m.status || '')
@@ -160,7 +174,7 @@ export function missionHud(state, now) {
 }
 // A short hands-on tutorial that runs in the live world before the first mission,
 // so nobody learns the controls while the roll call clock is running.
-export function orientation(view) {
+export function orientation(view, chapter = 0) {
   // The 2D view has no camera to turn.
   const steps = lessons.filter(l => view || l.key !== 'look')
   let index = 0, last, progress
@@ -169,13 +183,16 @@ export function orientation(view) {
   const draw = () => {
     const step = steps[index]
     if (!step) {
-      $('#lesson').innerHTML = '<small>Chapter 1 of ' + chapters.length + '</small><b>Get to roll call</b><p>Follow the gold route to Murdock Lecture Hall. The ' + TIMERS[0] + '-second clock starts when you’re ready.</p>' + btn('skipLesson', 'Start roll call', 'primary')
+      // Returning players can ask to practice before a later chapter.
+      $('#lesson').innerHTML = chapter
+        ? '<small>Chapter ' + (chapter + 1) + ' of ' + chapters.length + '</small><b>' + chapters[chapter].title + '</b><p>' + chapters[chapter].brief + '</p>' + btn('skipLesson', 'Start mission', 'primary')
+        : '<small>Chapter 1 of ' + chapters.length + '</small><b>Get to roll call</b><p>Follow the gold route to Murdock Lecture Hall. The ' + TIMERS[0] + '-second clock starts when you’re ready.</p>' + btn('skipLesson', 'Start roll call', 'primary')
       return
     }
     $('#lesson').hidden = false
     $('#lesson').innerHTML = '<small>Freshman orientation · '+(index+1)+' of '+steps.length+'</small><b>'+step.title+'</b>'+
       '<p>'+(touch()?step.touch:step.keys)+'</p><div class="pips">'+steps.map((_, i)=>'<i class="'+(i<index?'done':i===index?'now':'')+'"></i>').join('')+'</div>'+
-      btn('skipLesson','Skip to roll call')
+      btn('skipLesson', chapter ? 'Skip to the mission' : 'Skip to roll call')
   }
   draw()
   return {

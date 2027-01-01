@@ -1,6 +1,47 @@
 import { issue } from './identity.js'
 import { weather } from './weather.js'
+import { createReadStream } from 'node:fs'
+import { stat } from 'node:fs/promises'
+import { pipeline } from 'node:stream/promises'
 import { locate, load, packed, build, page } from './files.js'
+
+// Safari probes a video with a two-byte range before requesting the movie. Video is already
+// compressed, so it is streamed from disk as it is, never packed or held in memory.
+async function video({ file, type }, req, res) {
+  const { size, mtimeMs } = await stat(file), tag = '"' + size + '-' + Math.floor(mtimeMs) + '"'
+  res.setHeader('Content-Type', type)
+  res.setHeader('Accept-Ranges', 'bytes')
+  // The film is not part of the build name, so the browser checks its copy each time.
+  res.setHeader('Cache-Control', 'no-cache')
+  res.setHeader('ETag', tag)
+  if ((req.headers?.['if-none-match'] || '').includes(tag)) {
+    res.writeHead(304)
+    return res.end()
+  }
+  let start = 0, end = size - 1
+  // A range asked of an older copy gets the whole new one.
+  const held = req.headers?.['if-range']
+  const range = !held || held === tag ? req.headers?.range : undefined
+  if (range) {
+    const [, from, to] = /^bytes=(\d*)-(\d*)$/.exec(range) || []
+    if (from) {
+      start = Number(from)
+      if (to) end = Math.min(end, Number(to))
+    } else start = to ? Math.max(0, size - Number(to)) : size
+    if (start > end) {
+      res.setHeader('Content-Range', 'bytes */' + size)
+      res.writeHead(416)
+      return res.end()
+    }
+    res.statusCode = 206
+    res.setHeader('Content-Range', 'bytes ' + start + '-' + end + '/' + size)
+  }
+  res.setHeader('Content-Length', end - start + 1)
+  if (req.method === 'HEAD' || !size) return res.end()
+  // Removing the video on skip also closes an unfinished request.
+  await pipeline(createReadStream(file, { start, end }), res)
+}
+
 // Extra pages, added once the game server is running.
 export const extra = []
 export async function respond(req, res) {
@@ -22,11 +63,12 @@ export async function respond(req, res) {
     const [, name, rest] = /^\/v\/([0-9a-f]{12})(\/.+)$/.exec(path) || [], home = path === '/' || path === '/index.html'
     const at = locate(home ? '/index.html' : rest || path)
     if (!at) throw Error()
-    let entry = await load(at.file)
-    res.setHeader('Content-Type', at.type + '; charset=utf-8')
     res.setHeader('Permissions-Policy', 'microphone=(self), camera=()')
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
     res.setHeader('X-Content-Type-Options', 'nosniff')
+    if (at.stream) return await video(at, req, res)
+    let entry = await load(at.file)
+    res.setHeader('Content-Type', at.type + '; charset=utf-8')
     res.setHeader('Vary', 'Accept-Encoding')
     if (home) {
       entry = { data: Buffer.from(await page(entry.data.toString())), packed: {} }
@@ -46,6 +88,7 @@ export async function respond(req, res) {
     res.setHeader('Content-Length', body.length)
     res.end(body)
   } catch {
+    if (res.destroyed || res.headersSent) return
     res.writeHead(404)
     res.end()
   }

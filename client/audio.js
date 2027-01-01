@@ -1,11 +1,17 @@
 let ac,
-  enabled = !new URLSearchParams(globalThis.location?.search).has('muted')
+  enabled = !new URLSearchParams(globalThis.location?.search).has('muted'),
+  effectsPaused = false
+// A room can send a phone notification before the last shot has faded.
+// Keep the player's sound preference intact while the movie owns the speakers.
+export function pauseEffects(paused) {
+  effectsPaused = paused
+}
+const canPlay = () => enabled && !effectsPaused && !!window.AudioContext
 export function sound() {
   return enabled
 }
 export function toggle() {
   enabled = !enabled
-  beep()
   return enabled
 }
 export function context() {
@@ -14,7 +20,7 @@ export function context() {
   return ac
 }
 export function beep(hz = 550, delay = 0, d = 0.1, volume = 0.035, type = 'square') {
-  if (!enabled || !window.AudioContext) return
+  if (!canPlay()) return
   const ctx = context(),
     osc = ctx.createOscillator(),
     gain = ctx.createGain(),
@@ -30,7 +36,7 @@ export function beep(hz = 550, delay = 0, d = 0.1, volume = 0.035, type = 'squar
 }
 // A slide whistle going the wrong way, then the pavement.
 export function bonk(volume = 1) {
-  if (!enabled || !window.AudioContext) return
+  if (!canPlay()) return
   const ctx = context(), t = ctx.currentTime
   for (const [type, from, to, at, long, loud] of [['sine', 980, 210, 0, 0.32, 0.06], ['triangle', 170, 48, 0.33, 0.2, 0.2], ['square', 330, 120, 0.33, 0.05, 0.03]]) {
     const osc = ctx.createOscillator(), gain = ctx.createGain()
@@ -46,7 +52,7 @@ export function bonk(volume = 1) {
 }
 // A real shhh: a soft burst of noise, longer each time they have to repeat it.
 export function shh(stage = 1) {
-  if (!enabled || !window.AudioContext) return
+  if (!canPlay()) return
   const ctx = context(), d = 0.35 + stage * 0.3, buffer = ctx.createBuffer(1, ctx.sampleRate * d, ctx.sampleRate), data = buffer.getChannelData(0)
   for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.sin((Math.PI * i) / data.length)
   const source = ctx.createBufferSource(), band = ctx.createBiquadFilter(), gain = ctx.createGain()

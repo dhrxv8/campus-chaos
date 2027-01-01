@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Campus Chaos · Cast room</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#19131a;color:#fff5e5;font:16px/1.45 "Avenir Next",system-ui,sans-serif}
+button,input{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0;font-weight:650}button:hover{color:#ffce57}button:focus-visible,input:focus-visible{outline:3px solid #ffe48c;outline-offset:4px}
+main{width:min(1120px,94%,149vh);margin:0 auto;padding:21px 0 16px}
+header,.split,.tools,nav,.choices,.strip{display:flex;align-items:center;gap:12px}
+header,.split,.strip{justify-content:space-between}header{padding:0 0 16px;border-bottom:1px solid #493c44}
+.brand{font:italic 900 24px/.9 "Arial Black",Impact,sans-serif;letter-spacing:-1.3px;color:#ffca53}
+.kicker,small,.letter{font:700 12px/1.3 ui-monospace,monospace;letter-spacing:1.8px;text-transform:uppercase;color:#ffca53}
+small{font-size:11px;color:#cfbfc1}
+.split{margin:20px 0 14px;align-items:flex-end}
+h1{font:900 clamp(28px,4.2vw,56px)/1.06 "Avenir Next Condensed",Impact,system-ui,sans-serif;letter-spacing:-.035em;margin:3px 0}
+#views{border:1px solid #69545e;border-radius:7px;display:flex;padding:3px;gap:3px}
+#views button{font-size:14px;padding:7px 15px;border-radius:4px}
+#views button[aria-pressed=true]{background:#faeeda;color:#20141b}
+nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;margin:16px 0 0}
+nav button{font-size:13px;text-align:left;border-bottom:2px solid #55424b;padding:6px 6px 11px;transition:border-color .2s}nav button[aria-current=true]{border-color:#ffca53;color:#ffca53}nav b{color:#a9919b;font:12px ui-monospace,monospace;margin-right:8px}
+.choices{align-items:stretch}.look{padding:0;position:relative;flex:1;min-width:0;text-align:left;border:2px solid #493542;background:#2b222b;border-radius:9px;overflow:hidden}
+.look:hover{border-color:#dfb695}.look[aria-pressed=true]{border-color:#ffca53;background:#ffca53;color:#271219}
+.look img{display:block;width:100%;object-fit:cover;object-position:center 32%;aspect-ratio:4/5;max-height:53vh}
+.look .letter{position:absolute;top:13px;left:13px;background:#241721ed;color:#fff4df;padding:7px 11px;border-radius:4px;font-size:15px;letter-spacing:0}
+.look[aria-pressed=true] .letter{background:#ffca53;color:#21141a}
+.look[aria-pressed=true] .letter:after{content:"  ✓"}.name{font-size:17px;padding:12px 14px;display:block}
+.strip{padding-top:19px;flex-wrap:wrap}#result{background:none;border:0;font:700 17px ui-monospace,monospace;color:#ffca53;width:20ch}
+#copy{border:1px solid #b3959f;padding:6px 12px;font-size:14px;border-radius:6px}
+p{color:#c9b8bf;font-size:14px;margin:0}.fine{border-top:1px solid #493c44;font-size:12px;margin-top:19px;padding:13px 0;color:#ae99a1}
+@media(max-aspect-ratio:3/2){.look img{max-height:none}}
+body.full .look img{object-fit:contain}
+@media(max-width:920px){nav{grid-template-columns:repeat(3,minmax(0,1fr))}.choices{gap:6px}nav button{padding:7px 0;font-size:12px}nav b{display:none}.name{padding:9px;font-size:14px}}
+@media(max-width:620px){header{padding-bottom:12px}.brand{font-size:19px}.kicker,small{font-size:10px;letter-spacing:.9px}.split{align-items:start;flex-direction:column;gap:6px;margin-top:12px}#views button{padding:5px 11px;font-size:12px}.look .letter{left:5px;top:5px;font-size:12px;padding:5px 6px}.name{padding:7px 3px;text-align:center;font-size:12px}.strip{gap:7px}nav{margin-top:8px}nav button{font-size:11px}#result{font-size:14px}.look{border-radius:6px}.fine{margin-top:12px}p{font-size:13px}}
+</style>
+<main>
+<header><div class="brand">CAMPUS CHAOS</div><small>Tempe &nbsp; / &nbsp; Cast room</small></header>
+<nav aria-label="Students"></nav>
+<section class="split">
+<div><div id="meta" class="kicker"></div><h1></h1></div>
+<div id="views" role="group" aria-label="Camera"><button>Close-up</button><button>Full body</button></div>
+</section>
+<div class="choices" role="group" aria-label="Outfits">
+<button class="look"><img alt=""><span class="letter">A</span><span class="name">Everyday</span></button>
+<button class="look"><img alt=""><span class="letter">B</span><span class="name">Game default</span></button>
+<button class="look"><img alt=""><span class="letter">C</span><span class="name">After class</span></button>
+</div>
+<div class="strip">
+<p>Pick a look for each student. Send the codes back in chat.</p>
+<div class="tools"><input id="result" aria-label="Your picks" readonly><button id="copy">Copy picks</button></div>
+</div>
+<p class="fine">Game models rendered on Palm Walk with cinematic lighting. B shows the default leads. A uses the crowd wardrobe. C tries alternate accessories. Picks stay on this page and leave your game save alone. &nbsp; © OpenStreetMap contributors</p>
+</main>
+<script>
+const cast=/*CAST*/[]
+const $=s=>document.querySelector(s)
+const nav=$('nav'),photos=[...document.querySelectorAll('.look')],views=[...document.querySelectorAll('#views button')]
+const letters='ABC',picks=cast.map(()=>1)
+let student=0,view=0
+const names=cast.map(({name},i)=>{
+ const btn=document.createElement('button')
+ const label=document.createElement('b')
+ btn.append(label,name.replace(/^The /,''))
+ btn.onclick=()=>{student=i;show()}
+ nav.append(btn)
+ return {btn,label}
+})
+function show(){
+ const {name,role,photos:items}=cast[student]
+ $('h1').textContent=name
+ $('#meta').textContent='0'+(student+1)+' / 06  ·  '+role
+ document.body.classList.toggle('full',view===1)
+ views.forEach((v,j)=>v.setAttribute('aria-pressed',j===view))
+ const codes=picks.map((v,i)=>(i+1)+letters[v])
+ names.forEach(({btn,label},i)=>{
+  btn.setAttribute('aria-current',i===student)
+  label.textContent=codes[i]
+ })
+ photos.forEach((btn,k)=>{
+  const img=btn.querySelector('img')
+  img.src=items[k][view]
+  img.alt=name+' '+letters[k]+' '+views[view].textContent
+  btn.setAttribute('aria-pressed',picks[student]===k)
+ })
+ $('#result').value=codes.join(' ')
+ $('#copy').textContent='Copy picks'
+}
+photos.forEach((btn,k)=>btn.onclick=()=>{picks[student]=k;show()})
+views.forEach((btn,j)=>btn.onclick=()=>{view=j;show()})
+document.addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey||e.target===$('#result'))return
+ const k=letters.indexOf(e.key.toUpperCase())
+ if(k>=0)picks[student]=k
+ else if(e.key==='ArrowRight'||e.key==='ArrowLeft')student=(student+(e.key==='ArrowRight'?1:5))%6
+ else if(/^[1-6]$/.test(e.key))student=Number(e.key)-1
+ else return
+ show()
+})
+$('#copy').onclick=async()=>{
+ const box=$('#result')
+ try{await navigator.clipboard.writeText(box.value);$('#copy').textContent='Copied'}
+ catch{box.focus();box.select();$('#copy').textContent='Press ⌘C or Ctrl+C'}
+}
+show()
+</script>
+</html>

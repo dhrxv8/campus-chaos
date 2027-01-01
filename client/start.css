@@ -19,7 +19,9 @@ body.three #walk svg,body.three #join .primary svg{color:inherit}
 body.three #more{display:flex;flex-wrap:wrap;gap:9px}
 body.three #more button{background:#fff6e2;color:#6d1430;font-size:15px;font-weight:700;min-height:46px;padding:0 18px;box-shadow:0 3px 0 #d3b48f}
 body.three #more button:hover{background:#fff}
-body.three #tour{position:static;transform:none;background:none;color:#fff8ea;font-size:15px;font-weight:700;min-height:44px;padding:0 6px;backdrop-filter:none;text-shadow:0 1px 6px #1c0814;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#ffffff70}
+body.three #extras{display:flex;align-items:center;gap:10px}
+body.three #extras button{position:static;transform:none;background:none;color:#fff8ea;font-size:15px;font-weight:700;min-height:44px;padding:0 6px;backdrop-filter:none;text-shadow:0 1px 6px #1c0814;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#ffffff70}
+body.three #extras button:hover{color:#ffd36a}
 
 body.three #bio{left:clamp(26px,5vw,88px);bottom:9%;width:min(40vw,520px);gap:9px;text-shadow:0 2px 12px #1c0814b0}
 body.three #role{color:#ffd36a;font:700 16px/1.2 inherit;letter-spacing:0;text-transform:none;font-family:inherit}
@@ -40,9 +42,12 @@ body.three #lobby #join :is(#nick,#room){background:#fff;color:#3a0c1c;border:2p
 body.three #lobby #join ::placeholder{color:#8a6a62}
 body.three #lobby #join .field button{background:#f3e2c9;color:#7d1532;border-radius:14px}
 body.three #lobby #inviteField{margin-top:13px}
-body.three #lobby #join #play{margin-top:18px;width:100%}
-body.three #lobby #join :is(#startStory,#code){background:none;color:#7d1532;box-shadow:none;margin:8px 0 0;min-height:44px;padding:0 10px;font-size:16px;font-weight:700}
-body.three #lobby #join :is(#startStory,#code):hover{background:#f3e2c9}
+body.three #lobby #join > *{flex-shrink:0}
+body.three #lobby #join #orientationField{display:flex;align-items:center;gap:8px;font-size:14px;margin:4px 0 0;min-height:34px;cursor:pointer}
+#orientationField #practice{width:18px;height:18px;padding:0;margin:0;accent-color:#7d1532;cursor:pointer}
+body.three #lobby #join .primary{margin-top:12px;width:100%}
+body.three #lobby #join > button:not(.primary){background:none;color:#7d1532;box-shadow:none;margin:8px 0 0;min-height:44px;padding:0 10px;font-size:16px;font-weight:700}
+body.three #lobby #join > button:not(.primary):hover{background:#f3e2c9}
 body.three #lobby ~ footer{z-index:5}
 body.three #lobby:not([hidden]) ~ :is(footer,#credit){text-shadow:0 1px 4px #000b}
 
@@ -67,7 +72,8 @@ body.three #lobby:not([hidden]) ~ :is(footer,#credit){text-shadow:0 1px 4px #000
  body.three #more{display:grid;grid-template-columns:1fr 1fr}
  body.three #more button{padding:0 8px;font-size:14px}
  body.three #more #tale{grid-column:1/-1}
- body.three #tour{justify-self:center}
+ body.three #extras{justify-content:center}
+ body.three #extras button{padding:0 3px;font-size:14px}
  body.three #bio{left:18px;right:18px;top:68px;bottom:auto;width:auto;gap:3px}
  body.three #bio h2{font-size:30px}
  body.three :is(#role,#perk){font-size:14px;max-width:62vw}
@@ -77,8 +83,24 @@ body.three #lobby:not([hidden]) ~ :is(footer,#credit){text-shadow:0 1px 4px #000
  body.three #lobby #join h2,body.three #lobby #join > label{display:none}
  body.three #lobby #swatches{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:0 0 10px}
  body.three #lobby #swatches button{flex-direction:column;gap:3px;justify-content:center;text-align:center;min-height:56px;padding:6px 4px;font-size:12px}
- body.three #lobby #join #play{margin-top:10px;font-size:18px;min-height:52px}
- body.three #lobby #join :is(#startStory,#code){margin-top:3px}
+ body.three #lobby #join .primary{margin-top:10px;font-size:18px;min-height:52px}
+ body.three #lobby #join > button:not(.primary){margin-top:3px}
+}
+@media(max-width:760px){
+ #lobby header nav{width:100%;justify-content:flex-end;gap:5px;flex-wrap:nowrap}
+ #lobby header :is(#sound,[data-do=help]) span{display:none}
+ #lobby header :is(#sound,[data-do=help]){width:44px}
+ #lobby header :is(#replay,#backTitle){margin-right:auto}
+ body.three #lobby header nav button{padding:9px 10px;font-size:13px}
+}
+@media(max-width:365px){#replay i{display:none}}
+@media(max-height:510px) and (orientation:landscape){
+ body.three #lobby header{inset:8px 12px auto}
+ body.three #lobby header .status{display:none}
+ body.three #lobby header nav{margin-left:auto}
+ body.three #title3{width:min(60vw,440px);top:52%}
+ body.three #wordmark{width:32vh}
+ body.three #lobby #join{top:53%;max-height:calc(100dvh - 105px)}
 }
 @media(prefers-reduced-motion:reduce){body.three #lobby button{transition:none}}
 
@@ -142,3 +164,34 @@ body.three #dialog label{color:#5a1630}
 #loadingHelp :is(button,a){display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border:0;border-radius:999px;box-shadow:none;background:#fff6e2;color:#6d1430;font-weight:800;text-decoration:none}
 #loadingHelp button{background:#ffc02e;color:#4a0d22}
 #loadingHelp :is(button,a):focus-visible{outline:3px solid white;outline-offset:3px}
+
+/* The film occupies the top layer. Keep the game visible through the final fade. */
+#arrival{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;overflow:hidden;background:#050409;color:#fff8ea;box-shadow:none;backdrop-filter:none;font-family:ui-rounded,'SF Pro Rounded',Arial,sans-serif}
+#arrival::backdrop{background:transparent;backdrop-filter:none}
+#arrival[open]:not(.leaving){animation:arrivalIn .22s ease-out}
+@keyframes arrivalIn{from{opacity:0}}
+#arrival.leaving{opacity:0;transition:opacity .28s ease-in-out}
+#arrival.finishing nav{visibility:hidden}
+#arrivalFilm{display:block;width:100%;height:100%;object-fit:contain;touch-action:none;-webkit-touch-callout:none}
+#arrival nav{position:absolute;inset:auto max(3vw,env(safe-area-inset-right)) max(3vh,env(safe-area-inset-bottom)) max(3vw,env(safe-area-inset-left));flex-wrap:nowrap;gap:8px}
+#arrival button{height:44px;min-width:44px;gap:7px;padding:0 12px;border:1px solid #fff5;border-radius:999px;color:inherit;background:#120e18d9;font-size:14px;font-weight:700;line-height:1;box-shadow:none;touch-action:manipulation}
+#arrival button svg{width:18px;height:18px;color:inherit}
+#arrivalVolume{accent-color:#ffd36a;width:clamp(64px,12vw,126px);min-width:42px;height:44px;margin:0;cursor:pointer}
+#arrival button:hover{background:#392336}
+#arrival :is(#arrivalPause,#arrivalCC){width:44px;padding:0}
+#arrival #arrivalCC[aria-pressed=true]{background:#ffd36a;color:#2a0f1e;border-color:transparent}
+#arrival #arrivalSkip{position:relative;overflow:hidden;margin-left:auto;padding:0 16px}
+#arrivalSkip span{font-weight:500;color:#fff3de}
+#arrivalHold{position:absolute;inset:auto 0 0;height:5px;background:#ffc02e;transform:scaleX(0);transform-origin:left}
+#arrivalLine,#arrivalStatus{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;margin:0;border-radius:8px;background:#090710df;padding:.37em .72em;color:white;text-align:center;pointer-events:none}
+#arrivalStatus{top:45%;font-size:16px;animation:arrivalIn .35s .15s both}
+#arrivalLine{bottom:calc(max(3vh,env(safe-area-inset-bottom)) + 66px);font-size:clamp(17px,2.1vw,30px);font-weight:700;line-height:1.32;text-wrap:balance}
+#arrivalLine:empty{display:none}
+@media(max-aspect-ratio:1/1) and (min-height:600px),(max-aspect-ratio:3/4){#arrivalLine{bottom:auto;top:calc(50% + 28.125vw + 12px)}}
+@media(pointer:coarse),(max-width:510px){#arrivalSkip span{display:none}}
+@media(max-width:485px){#arrivalSound span{display:none}#arrival nav{gap:5px}}
+@media(max-width:340px){#arrival #arrivalSkip{padding:0 10px}}
+@media(prefers-reduced-motion:reduce){
+ #arrival[open]:not(.leaving),#arrivalStatus{animation:none}
+ #arrival button{transition:none}
+}

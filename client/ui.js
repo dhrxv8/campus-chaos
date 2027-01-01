@@ -3,6 +3,7 @@ export const escape = (v) => String(v).replace(/[&<>"']/g, (c) => '&#' + c.charC
 const icons = {
   pad: 'M4 6h16l3 13h-5l-3-4H9l-3 4H1z M6 10h4M8 8v4m7-1h.1M18 9h.1',
   play: 'M6 4l13 8-13 8z',
+  pause: 'M8 5v14M16 5v14',
   help: 'M12 2a10 10 0 100 20 10 10 0 000-20M9 9a3 3 0 116 0c0 3-3 2-3 5m0 3v.1',
   left: 'M15 5l-7 7 7 7',
   right: 'M9 5l7 7-7 7',

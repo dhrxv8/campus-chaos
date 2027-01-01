@@ -10,6 +10,8 @@ import { fileURLToPath } from 'node:url'
 const root = fileURLToPath(new URL('../client/', import.meta.url))
 const three = fileURLToPath(new URL('../node_modules/three/build/', import.meta.url))
 const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml' }
+// Served straight from disk, outside the packing and the build name.
+const streamed = { '.mp4': 'video/mp4' }
 const br = promisify(brotliCompress), gz = promisify(gzip)
 const pack = {
   br: (b) => br(b, { params: { [constants.BROTLI_PARAM_QUALITY]: 6, [constants.BROTLI_PARAM_SIZE_HINT]: b.length } }),
@@ -21,8 +23,8 @@ const VENDOR = /^\/vendor\/(three\.(?:core|module)\.min\.js)$/
 export function locate(path) {
   const lib = VENDOR.exec(path)
   if (lib) return { file: resolve(three, lib[1]), type: types['.js'] }
-  const file = resolve(root, '.' + path), type = types[extname(file)]
-  return type && file.startsWith(root) ? { file, type } : null
+  const file = resolve(root, '.' + path), ext = extname(file), type = types[ext] || streamed[ext]
+  return type && file.startsWith(root) ? { file, type, stream: ext in streamed } : null
 }
 const kept = new Map()
 // One file: its bytes, a tag that changes with them, and the packed copies made so far.

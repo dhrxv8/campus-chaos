@@ -41,7 +41,6 @@ function boot({ search = '', failGL = false } = {}) {
     intervals = []
   const get = (k) => (k === 'dialog' ? elements['#dialog'] : elements[k])
   elements['#stick'].firstElementChild = element()
-  elements['[data-do=sound]'] = element()
   elements['#actions [data-touch=Shove]'] = element()
   const label = element()
   elements['#summon'].querySelector = k => k === 'span' ? label : null
@@ -141,5 +140,6 @@ assert.match(reloaded.get('#stats').innerHTML, /3.30 GPA/)
 assert.match(reloaded.get('#stats').innerHTML, /Roll Call Rookie/)
 const flat = boot({ search: '?flat=1&muted', failGL: true })
 assert.match(flat.get('#stats').innerHTML, /Roll Call Rookie/)
-assert.notEqual(flat.get('[data-do=sound]').innerHTML, get('[data-do=sound]').innerHTML)
+// Sound starts off with or without ?muted.
+for (const game of [get, flat.get]) assert.match(game('#sound').innerHTML, /Sound off/)
 console.log('Offline script startup, menu, movement, tutorial and reload passed in the test harness.')

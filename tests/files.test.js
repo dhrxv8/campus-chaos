@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { brotliDecompressSync, gunzipSync } from 'node:zlib'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { respond } from '../server/static.js'
 import { build, locate, warm } from '../server/files.js'
 const server = createServer(respond)
@@ -46,7 +46,7 @@ test('the page points at this build and lists every script it needs at once', as
   const map = html.indexOf('type="importmap"')
   assert.ok(map >= 0 && map < html.indexOf('rel="modulepreload"'), 'Three.js must resolve before any module starts loading')
   for (const css of ['style', 'start', 'phone']) assert.ok(html.includes(`/v/${name}/${css}.css`), css)
-  assert.ok(!/(?:href|src)="\.\//.test(html), 'nothing on the page still uses an unnamed path')
+  assert.ok(!/(?<![\w-])(?:href|src)="\.\//.test(html), 'nothing loaded with the page uses an unnamed path')
   const listed = [...html.matchAll(/modulepreload" href="([^"]+)"/g)].map((m) => m[1])
   assert.equal(listed.length, scripts.length)
   assert.ok(listed.length > 120)
@@ -61,6 +61,25 @@ test('nothing outside the game folder can be read', async () => {
   for (const path of ['/../package.json', '/%2e%2e/package.json', '/..%2fpackage.json', `/v/${name}/../../../server/index.js`, `/v/${name}/%2e%2e/%2e%2e/server/index.js`, '/v/' + name + '/', '/three', '/vendor/other.js', '/server/index.js', '/package.json'])
     assert.equal((await get(path)).status, 404, path)
   assert.equal(locate('/../server/index.js'), null)
+})
+test('the opening film is streamed in ranges, never packed, and checked by tag', async (t) => {
+  const film = 'client/assets/arrival.mp4'
+  if (!existsSync(film)) return t.skip('no film in this checkout')
+  const bytes = readFileSync(film), br = { 'accept-encoding': 'br, gzip' }
+  const part = await get('/assets/arrival.mp4', { ...br, range: 'bytes=100-199' })
+  assert.equal(part.status, 206)
+  assert.equal(part.headers['content-encoding'], undefined)
+  assert.equal(part.headers['content-range'], 'bytes 100-199/' + bytes.length)
+  assert.deepEqual(part.body, bytes.subarray(100, 200))
+  assert.equal(part.headers['cache-control'], 'no-cache')
+  assert.equal(part.headers['x-content-type-options'], 'nosniff')
+  const tag = part.headers.etag
+  assert.equal((await get('/assets/arrival.mp4', { 'if-none-match': tag })).status, 304)
+  const stale = await get('/assets/arrival.mp4', { range: 'bytes=0-1', 'if-range': '"an older copy"' })
+  assert.equal(stale.status, 200)
+  assert.equal(stale.body.length, bytes.length)
+  assert.equal((await get('/assets/arrival.mp4', { range: 'bytes=0-1', 'if-range': tag })).status, 206)
+  assert.ok((await get('/')).body.toString().includes('data-src="./assets/arrival.mp4"'))
 })
 test('every file is packed ahead of the first visitor', async () => {
   assert.ok((await warm()) > 200)
