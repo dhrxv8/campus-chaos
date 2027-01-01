@@ -1,4 +1,5 @@
 import { bones as order, hold, clips as index, data } from './people/motion-data.js'
+import { seatHeight } from './geometry.js'
 import { pose as gag } from './emotes.js'
 import { emotes } from '../core/emotes.js'
 // Movement for one skinned person. Recorded clips drive walking, idling, sitting and dancing.
@@ -106,9 +107,9 @@ function over(c, phase, u, mask) { // lay a clip over the pose so far
 // ---- Characters. walk and run name clips, short trims the stride so steps come quicker.
 const styles = [
   { walk: 'walk1', run: 'run0', dance: 'dance0', arms: 0.05, elbow: 0, spine: 0, chest: 0, neck: 0, short: 1 },
-  { walk: 'walk1', run: 'run0', dance: 'dance1', arms: 0.1, elbow: -0.05, spine: -0.03, chest: -0.07, neck: 0.04, short: 1 },
-  { walk: 'walk0', run: 'run0', dance: 'dance1', arms: 0.27, elbow: -0.22, spine: -0.02, chest: -0.08, neck: 0.05, short: 0.95 },
-  { walk: 'walk4', run: 'run0', dance: 'dance2', arms: 0.03, elbow: -0.2, spine: 0.13, chest: 0.13, neck: -0.17, short: 0.9 },
+  { walk: 'walk1', run: 'run0', dance: 'dance1', arms: 0.018, elbow: -0.08, spine: -0.02, chest: -0.025, neck: 0.025, short: 1 },
+  { walk: 'walk0', run: 'run0', dance: 'dance1', arms: 0.086, elbow: -0.18, spine: -0.01, chest: -0.035, neck: 0.025, short: 0.95 },
+  { walk: 'walk4', run: 'run0', dance: 'dance2', arms: 0.012, elbow: -0.13, spine: 0.052, chest: 0.045, neck: -0.052, short: 0.9 },
   { walk: 'walk3', run: 'run2', dance: 'dance3', arms: 0.05, elbow: -0.08, spine: -0.03, chest: -0.04, neck: 0.03, short: 0.93 },
   { walk: 'walk5', run: 'run3', dance: 'dance2', arms: 0.08, elbow: 0, spine: 0, chest: 0, neck: 0, short: 1 },
 ]
@@ -296,10 +297,24 @@ export function motion(root, options = {}) {
     return jog
   }
 
-  function sit(t) {
+  function sit(t, grass) {
     read(sitClip, ((t + seed) / sitClip.dur) % 1, Q, H)
     for (let n = 0; n < 3; n++) H[n] *= leg
-    if (options.seat) { plant(); H[1] = options.seat + 0.09 - waist; keep() }
+    // The hips pivot above the underside of the jeans. Set them once here.
+    // Foot targets use the individual shin and thigh lengths, including short rigs.
+    H[1] = (grass ? 0 : options.seat ?? seatHeight) + (cast ? 0.104 : 0.11) - waist
+    H[2] = 0
+    if (grass) {
+      swing(Q, SPINE, -0.14, 0, 0)
+      swing(Q, NECK, 0.13, 0.08, 0)
+    }
+    forward()
+    for (const k of both) {
+      const spread = rest[HIP[1] * 3] + (grass ? 0.105 : 0.034)
+      const ahead = grass ? (k > 0 ? 0.91 : 0.62) * leg : thigh + 0.06 + k * 0.045
+      step(k, k * spread, 0.009, ahead, k * 0.1, grass && k > 0 ? -0.82 : 0, grass ? 0.38 : 0.12)
+    }
+    lap()
     swing(Q, NECK, 0.03 * sin(t * 0.9 + seed), 0.22 * sin(t * 0.37 + seed) * sin(t * 0.23), 0)
   }
   function gripBar(k, g, down, y = 0) { // knuckles over a bar that runs left to right
@@ -500,25 +515,25 @@ export function motion(root, options = {}) {
     plant()
     if (moving) {
       const a = phase * PI * 2, u = min(1, v / (0.9 * tall)) * (1 - 0.45 * jog), side = cos(a), drop = 0.5 + 0.5 * cos(a * 2), late = cos(a * 2 - 1.1)
-      H[1] -= (0.03 * drop + 0.006) * u * tall
+      H[1] -= (0.016 * drop + 0.004) * u * tall
       H[0] += 0.014 * sin(a) * u
       swing(Q, HIPS, 0, 0.07 * side * u, 0.05 * sin(a) * u)
       keep()
       swing(Q, SPINE, 0.015 * u, -0.06 * side * u, -0.055 * sin(a) * u)
       swing(Q, CHEST, 0.02 * late * u, -0.11 * side * u, -0.02 * sin(a) * u)
       swing(Q, NECK, -0.035 * late * u, 0.08 * side * u + turned, 0.045 * sin(a - 0.7) * u)
-      if (!emote) for (const k of both) { swing(Q, SHOULDER[k], 0.13 * side * k * u * (1 - jog), 0, k * 0.03 * u); swing(Q, ELBOW[k], -0.1 * u * (1 - jog), 0, 0) }
+      if (!emote) for (const k of both) { swing(Q, SHOULDER[k], 0.068 * side * k * u * (1 - jog), 0, k * 0.03 * u); swing(Q, ELBOW[k], -0.1 * u * (1 - jog), 0, 0) }
       settle = 0
     } else {
       const s = clamp(sin(t * 0.52 + seed) * 2.4, -1, 1), w = s * (1.5 - 0.5 * s * s), late = clamp(sin(t * 0.52 + seed - 0.22) * 2.4, -1, 1)
       settle += ((emote ? 0.35 : 1) - settle) * (1 - exp(-dt * 3))
       const dip = emote && e < 0.42 ? sin(e / 0.42 * PI) : 0
-      H[0] += 0.034 * w * settle * tall; H[1] -= (0.008 + 0.055 * dip) * tall
+      H[0] += 0.022 * w * settle * tall; H[1] -= (0.008 + 0.055 * dip) * tall
       swing(Q, HIPS, 0, 0.05 * w * settle, 0.05 * w * settle)
       keep()
       swing(Q, SPINE, 0.09 * dip, 0, -0.06 * w * settle)
       swing(Q, CHEST, 0.05 * dip, -0.05 * w * settle, -0.03 * w * settle)
-      swing(Q, NECK, -0.07 * dip, turned, 0.075 * late * settle)
+      swing(Q, NECK, -0.07 * dip, turned, 0.038 * late * settle)
     }
   }
 
@@ -552,7 +567,7 @@ export function motion(root, options = {}) {
     if (emote !== emoteWas) { began = t; emoteWas = emote }
     if (liftWas > 0 && !lift) landed = t
     // What the person is busy with, as a number: 1 on foot, 2 in the air, 3 seated, then rides and emotes.
-    const now = mode ? 10 + mode : sitting ? 3 : emote ? 20 + emote * 2 + (moving ? 1 : 0) : lift ? 2 : 1
+    const now = mode ? 10 + mode : sitting ? (state.sitting === 'grass' ? 4 : 3) : emote ? 20 + emote * 2 + (moving ? 1 : 0) : lift ? 2 : 1
     const change = now !== key && !(first || dt > 0.25 || (!key))
     const hop = (now === 2 && key === 1) || (now === 1 && key === 2)
     const was = key
@@ -562,7 +577,7 @@ export function motion(root, options = {}) {
     let jog = 0, floorY = 0, ground = true
     const e = t - began
     if (mode) { ride(t, dt, mode, speed, state); ground = false }
-    else if (sitting) { sit(t); ground = false }
+    else if (sitting) { sit(t, state.sitting === 'grass'); ground = false }
     else if (emote === 2 || emote === 99) {
       const c = emote === 2 ? clips[s.dance] : clips.cheer
       read(c, (e / c.dur) % 1, Q, H)
@@ -606,7 +621,7 @@ export function motion(root, options = {}) {
       for (let b = 0; b < N * 4; b += 4) if (upper[b >> 2] && abs(Q[b] * drawn[b] + Q[b + 1] * drawn[b + 1] + Q[b + 2] * drawn[b + 2] + Q[b + 3] * drawn[b + 3]) < 0.88) snap = true
     drawn.set(Q)
     if (change || snap) {
-      span = snap ? 0.13 : hop ? 0.12 : mode || sitting ? 0.4 : was > 20 ? 0.42 : 0.3; fade = 1
+      span = snap ? 0.13 : hop ? 0.12 : now === 4 || was === 4 ? 0.63 : mode || sitting ? 0.4 : was > 20 ? 0.42 : 0.3; fade = 1
       for (let b = 0; b < N * 4; b += 4) {
         invmul(off, b, Q, b, cur, b)
         if (off[b + 3] < 0) for (let n = 0; n < 4; n++) off[b + n] *= -1

@@ -29,7 +29,7 @@ function surface(model) {
 // How high the cloth reaches at a spot on the shoulder.
 function ridge(model, x) {
   const { position: a, tint } = model.parts.body.attributes
-  const top = model.toon ? model.bones.find(([n]) => n === 'neck')[6] - 0.012 : 9
+  const top = model.bones.find(([n]) => n === 'neck')[6] - 0.01
   let best = [0, 0]
   for (let i = 0; i < a.count; i++) if (tint.getX(i) === 1 && Math.abs(a.getX(i) - x) < 0.018 && a.getY(i) > best[0] && a.getY(i) < top) best = [a.getY(i), a.getZ(i)]
   return best
@@ -125,23 +125,22 @@ export function wear(model, p) {
     }
     brim = new T.Vector4(ey + 0.03, 0, mid, 1)
   }
-  // ---- Glasses and earrings. Film-style eyes are larger, and so are the frames.
-  const big = model.toon ? 1.55 : 1
-  const arm = (o, col) => { for (const k of [-1, 1]) rod(o, [k * (ex + 0.036 * big), ey + 0.004, ez + 0.012 * big], [k * (h.ear - 0.012), ey + 0.002, mid - 0.012], 0.0022, col, 0.0026, 6) }
+  // ---- Glasses and earrings. Fit frames to the eye centres rather than the hairstyle.
+  const arm = (o, col) => { for (const k of [-1, 1]) rod(o, [k * (ex + 0.036), ey + 0.004, ez + 0.012], [k * (h.ear - 0.012), ey + 0.002, mid - 0.012], 0.0022, col, 0.0026, 6) }
   if (extra === 1 || extra === 3) {
     // The Frat Legend wears them pushed up into the hair, so the face can act.
-    const up = own && i === 1 && !hat, o = up ? group(gloss.head, 0, 0.088, -0.018) : gloss.head;
+    const up = own && i === 1 && !hat, o = up ? group(gloss.head, 0, 0.065, -0.019) : gloss.head
     const tone = extra === 3 ? 0x1d5a80 : 0x0b0d12
     for (const k of [-1, 1]) {
       const s = new T.Shape(); s.moveTo(-0.027, 0.013); s.quadraticCurveTo(0, 0.018, 0.028, 0.015); s.quadraticCurveTo(0.03, -0.012, 0.012, -0.02); s.quadraticCurveTo(-0.018, -0.022, -0.025, -0.004); s.closePath()
       const g = new T.ExtrudeGeometry(s, { depth: 0.002, bevelThickness: 0.0014, bevelSize: 0.002, bevelSegments: 2, curveSegments: 8 })
-      const lens = mesh(o, g, tone, k * (ex + 0.002), ey, ez + (big > 1 ? 0.03 : 0.02)); lens.scale.set(k * big, big, 1); lens.rotation.y = k * 0.2
+      const lens = mesh(o, g, tone, k * (ex + 0.002), ey, ez + 0.02); lens.scale.set(k, 1, 1); lens.rotation.y = k * 0.2
     }
     rod(o, [-0.012, ey + 0.01, ez + 0.026], [0.012, ey + 0.01, ez + 0.026], 0.0024, 0x14161c, 0.0024, 6)
     arm(o, 0x14161c)
   } else if (extra === 2) for (const k of [-1, 1]) ring(gloss.head, k * (h.ear - 0.008), ey - 0.052, mid - 0.006, 0.0095, 0.0018, 0xffc24a, 16).rotation.y = Math.PI / 2 - k * 0.3
   if (own && i === 3 && !p.extra) {
-    for (const k of [-1, 1]) ring(gloss.head, k * (ex + 0.002), ey - 0.002, ez + (big > 1 ? 0.03 : 0.02), 0.0225 * big, 0.0019 * big, 0x3a2a20, 26).rotation.y = k * 0.16
+    for (const k of [-1, 1]) ring(gloss.head, k * (ex + 0.002), ey - 0.002, ez + 0.02, 0.0225, 0.0019, 0x3a2a20, 26).rotation.y = k * 0.16
     rod(gloss.head, [-0.01, ey + 0.003, ez + 0.024], [0.01, ey + 0.003, ez + 0.024], 0.0018, 0x3a2a20, 0.0018, 6)
     arm(gloss.head, 0x3a2a20)
   }
@@ -168,17 +167,17 @@ export function wear(model, p) {
   if (own && i === 0) {
     const pts = []
     for (let k = 0; k <= 14; k++) { const a = (k / 14 - 0.5) * 2, x = Math.sin(a * 1.5) * 0.072, y = line - 0.055 - 0.075 * Math.cos(a * 1.45); pts.push(v(x, y, tuck(y, x) + 0.007)) }
-    mesh(gloss.chest, new T.TubeGeometry(new T.CatmullRomCurve3(pts), 40, 0.0042, 6), 0xffc24a, 0, 0, 0)
-    ring(gloss.chest, 0, line - 0.147, tuck(line - 0.147) + 0.011, 0.015, 0.004, 0xffc24a, 22)
+    mesh(gloss.chest, new T.TubeGeometry(new T.CatmullRomCurve3(pts), 40, 0.0023, 6), 0xd2ad67, 0, 0, 0)
+    ring(gloss.chest, 0, line - 0.147, tuck(line - 0.147) + 0.011, 0.012, 0.0025, 0xd2ad67, 22)
   }
   if (own && i === 1) { // a narrow chain over the tee
     drape(gloss.chest, 0.07, 0.001, chest + 0.012, 0.004, 0.001, 0xd3bc89)
     const y = chest + 0.007
     soft(gloss.chest, 0, y, tuck(y) + 0.009, 0.012, 0.021, 0.003, 0.002, 0xc6ac72)
   }
-  if (own && i === 2) drape(dull.chest, 0.095, 0.1, chest - 0.14, 0.078, 0.012, 0xc1bcb3, 0.011)
+  if (own && i === 2) drape(dull.chest, 0.089, 0.085, chest - 0.085, 0.069, 0.014, 0xc1bcb3, 0.011)
   if (own && i === 4) { // lanyard and committee badge
-    drape(dull.chest, 0.066, 0.006, chest - 0.05, 0.012, 0.0025, model.toon ? 0x8c1d40 : 0xf29a1c)
+    drape(dull.chest, 0.066, 0.006, chest - 0.05, 0.012, 0.0025, 0xd99a3e)
     const y = chest - 0.115, z = tuck(y) + 0.012
     soft(dull.chest, 0, y, z, 0.066, 0.092, 0.005, 0.005, white)
     box(dull.chest, 0, y + 0.032, z + 0.003, 0.06, 0.018, 0.002, maroon)
@@ -205,7 +204,7 @@ export function wear(model, p) {
     let z = 0
     for (const n of [-0.1, 0, 0.1]) z = Math.min(z, skin(0, y + n, -1))
     z -= 0.075
-    soft(o, 0, y, z, 0.29, 0.42, 0.15, 0.06, col)
+    soft(o, 0, y, z, 0.282, 0.386, 0.136, 0.053, col)
     soft(o, 0, y - 0.075, z - 0.085, 0.235, 0.2, 0.06, 0.028, shade(col, 0.82))
     soft(o, 0, y + 0.115, z - 0.07, 0.2, 0.1, 0.03, 0.014, shade(col, 0.9))
     soft(o, 0, y + 0.012, z - 0.1, 0.05, 0.035, 0.008, 0.004, 0xb98355)
@@ -213,10 +212,10 @@ export function wear(model, p) {
     for (const k of [-1, 1]) soft(o, k * 0.152, y - 0.1, z + 0.01, 0.03, 0.15, 0.1, 0.013, shade(col, 0.7))
     const loop = ring(o, 0, y + 0.205, z + 0.03, 0.026, 0.006, shade(col, 0.6), 16); loop.scale.y = 1.2
     for (const k of [-1, 1]) {
-      const x = model.toon ? 0.118 : 0.1, [top, tz] = ridge(model, k * x), pts = [v(k * 0.075, y + 0.15, z + 0.06), v(k * x, top + 0.006, tz - 0.035), v(k * x, top + 0.007, tz + 0.02)]
+      const x = 0.116, [top, tz] = ridge(model, k * x), pts = [v(k * 0.075, y + 0.15, z + 0.06), v(k * x, top + 0.006, tz - 0.035), v(k * x, top + 0.007, tz + 0.02)]
       for (const [q, w] of [[0.06, 0.108], [0.14, 0.118], [0.23, 0.13], [0.31, 0.148]]) pts.push(v(k * w, top - q, skin(k * w, top - q, 1) + 0.007))
       pts.push(v(k * 0.17, top - 0.36, 0.02), v(k * 0.13, y - 0.15, z + 0.05))
-      strap(o, pts, 0.046, 0.013, shade(col, 0.72), (c, u) => (u < 0.3 ? v(0, 1, u < 0.18 ? -0.6 : 0.3) : u < 0.72 ? v(k * 0.25, 0.15, 1) : v(k, 0, 0.3)))
+      strap(o, pts, 0.05, 0.009, shade(col, 0.72), (c, u) => (u < 0.3 ? v(0, 1, u < 0.18 ? -0.6 : 0.3) : u < 0.72 ? v(k * 0.25, 0.15, 1) : v(k, 0, 0.3)))
     }
   }
   const parts = []

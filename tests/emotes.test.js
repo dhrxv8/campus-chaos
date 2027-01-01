@@ -5,6 +5,7 @@ import { emotes } from '../client/core/emotes.js'
 import { EMOTES } from '../client/core/config.js'
 import { Game } from '../client/core/game.js'
 import { pack, unpack } from '../client/core/wire.js'
+import { seatHeight } from '../client/three/geometry.js'
 import { student } from '../client/three/actors.js'
 import { apply, first, joints, names, pose, sketch } from '../client/three/emotes.js'
 const gags = emotes.filter((e) => e.i > 7)
@@ -100,9 +101,10 @@ test('feet stay on the ground on the real body, through a cancel as well', () =>
     for (let n = 0; n < 40; n++) step(0)
     const hip = actor.getObjectByName('hip1')
     assert.deepEqual(hip.position.toArray(), [0.092, 0.925, 0], 'bones go home')
-    for (const args of [[0, i, 1], [0, i, 0, true], [4, i, 0]]) {
+    for (const args of [[0, i, 1], [0, i, 0, true], [0, i, 0, 'grass'], [4, i, 0]]) {
       for (let n = 0; n < 20; n++) run((t += 1 / 60), ...args)
-      assert.deepEqual(hip.position.toArray(), [0.092, 0.925, 0], id + ' yields to riding, sitting and running')
+      const y = args[3] === 'grass' ? 0.104 : args[3] ? seatHeight + 0.104 : 0.925
+      assert.ok(hip.position.distanceTo(new T.Vector3(0.092, y, 0)) < 1e-6, id + ' yields to riding, sitting and running')
     }
   }
 })

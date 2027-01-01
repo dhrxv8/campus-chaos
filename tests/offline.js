@@ -3,6 +3,8 @@
 import { readFileSync } from 'node:fs'
 import vm from 'node:vm'
 import assert from 'node:assert/strict'
+import { SPAWN, TICK } from '../client/core/config.js'
+import { GAIT, sites } from '../client/core/world.js'
 const html = readFileSync('Tempe-Simulator.html', 'utf8')
 const startup = html.split('<script id="startup">')[1].split('</script>')[0]
 const js = html.split('<script>')[1].split('</script>')[0]
@@ -105,7 +107,7 @@ function boot({ search = '', failGL = false } = {}) {
   assert.equal(get('#lobby').inert, false)
   assert.equal(get('#join').hidden, false)
   get('#nick').value = 'Tester'
-  get('#join').onsubmit({ preventDefault() {} })
+  get('#join').onsubmit({ preventDefault() {}, submitter: { id: 'play' } })
   let ms = 400
   const advance = (n) => {
     for (let i = 0; i < n; i++) {
@@ -123,20 +125,18 @@ assert.match(get('#stats').innerHTML, /75/)
 key('KeyJ')
 assert.match(get('#content').innerHTML, /Be On Time/)
 callbacks.click({ target: { closest: () => ({ dataset: { do: 'start:0' }, blur() {} }) } })
-key('KeyS')
-advance(126)
-key('KeyS',false)
-key('KeyA')
-advance(517)
-key('KeyA',false)
-key('KeyW')
-advance(213)
-key('KeyW',false)
+// Roll call puts the player on Palm Walk. Follow the same two turns
+// as the browser check, at keyboard jogging speed in the flat renderer.
+for (const [code, distance] of [['KeyA', SPAWN.x - sites.hall.x], ['KeyW', SPAWN.y - sites.hall.y]]) {
+  key(code)
+  advance(Math.round(distance * TICK / GAIT.jog))
+  key(code, false)
+}
 assert.equal(get('#heading').textContent, 'Attendance Legend')
 callbacks.pagehide()
 const reloaded = boot({ failGL: true })
 assert.match(reloaded.get('#stats').innerHTML, /120/)
-assert.match(reloaded.get('#stats').innerHTML, /3.30 GPA/)
+assert.match(reloaded.get('#stats').innerHTML.replace(/<[^>]*>/g, ''), /3\.30 GPA/)
 assert.match(reloaded.get('#stats').innerHTML, /Roll Call Rookie/)
 const flat = boot({ search: '?flat=1&muted', failGL: true })
 assert.match(flat.get('#stats').innerHTML, /Roll Call Rookie/)

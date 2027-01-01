@@ -7,7 +7,7 @@
 import { dist, LAWN } from './config.js'
 import { sites, destinations, blocked } from './world.js'
 import { benches, openWalk, safePoint, tram } from '../geo/navigation.js'
-import { walkRoute, searched } from '../geo/walks.js'
+import { walkRoute, searched, bypass } from '../geo/walks.js'
 import { coverAt } from '../geo/cartography.js'
 import { props, platforms } from '../geo/streets-data.js'
 import { chats, lifeLines } from './npc-cast.js'
@@ -90,11 +90,22 @@ export function route(from, to, lane = 0) {
   if (dist(from, to) < 20 && openWalk(from, to, 0.3)) return [{ x: to.x, y: to.y }]
   const path = walkRoute(from, to, LONGEST), out = []
   for (let i = 0; i < path.length - 1; ) {
+    const before = out.at(-1) || from
     let next = i + 1
-    for (let k = i + 2; k < path.length && k <= i + 16 && dist(path[i], path[k]) < 12; k++) if (openWalk(path[i], path[k], 0.35)) next = k
-    const q = path[(i = next)], before = out.at(-1) || from, d = dist(before, q) || 1
+    while (next < path.length && blocked(path[next])) next++
+    if (next === path.length) return []
+    for (let k = next + 1; k < path.length && k <= i + 16 && dist(before, path[k]) < 12; k++)
+      if (openWalk(before, path[k], 0.35)) next = k
+    const q = path[next], d = dist(before, q) || 1
+    i = next
+    if (!openWalk(before, q, 0)) {
+      const around = bypass(before, q, LONGEST)
+      if (!around.length) return []
+      out.push(...around.slice(1))
+      continue
+    }
     const moved = { x: q.x - ((q.y - before.y) / d) * lane, y: q.y + ((q.x - before.x) / d) * lane }
-    out.push(lane && next < path.length - 1 && !blocked(moved) ? moved : { x: q.x, y: q.y })
+    out.push(lane && i < path.length - 1 && openWalk(before, moved) ? moved : { x: q.x, y: q.y })
   }
   return out
 }

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { preference } from './grading.js'
 import { motion } from './motion.js'
 import { wear } from './gear.js'
 import { auraOutfits } from '../core/aura-rewards.js'
@@ -24,12 +25,26 @@ const soles = [0xf6f1e6, 0x931635, 0xe8a828, 0x24262c, 0x3f74a8]
 // People further than this from the lens use the light body and move at a lower rate.
 export const lens = new T.Vector3(0, -1e4, 0)
 
-const bytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
-async function image(url, srgb) {
+function bytes(s) {
+  if (Uint8Array.fromBase64) return Uint8Array.fromBase64(s)
+  const decoded = atob(s), out = new Uint8Array(decoded.length)
+  for (let i = 0; i < out.length; i++) out[i] = decoded.charCodeAt(i)
+  return out
+}
+async function image(url, srgb, limit = Infinity) {
   const img = new Image()
   img.src = url
   await img.decode()
-  const map = new T.Texture(img)
+  let source = img
+  if (img.width > limit && typeof createImageBitmap === 'function') {
+    // Downsample the sheet once, before upload. Keep the source as a fallback
+    // for engines without bitmap resizing. Normal maps are linear data.
+    const resizeHeight = Math.round(img.height * limit / img.width)
+    try {
+      source = await createImageBitmap(img, { resizeWidth: limit, resizeHeight, resizeQuality: 'high', colorSpaceConversion: 'none', premultiplyAlpha: 'none' })
+    } catch {}
+  }
+  const map = new T.Texture(source)
   map.flipY = false
   map.anisotropy = 4
   if (srgb) map.colorSpace = T.SRGBColorSpace
@@ -61,11 +76,24 @@ function geometry(raw, p) {
   }
   return g
 }
+// Bind-space differences in millimetres. Keep the eye sockets and scalp
+// fixed so the same eyelids, expressions and hairstyles still fit.
+const profiles = [
+  // jaw width, chin projection, cheek fullness, nose bridge, brow ridge
+  [ 1,  1,  2, -1,  1],
+  [-3, -1,  1, -2,  0],
+  [ 5,  4, -1,  2,  3],
+  [-2, -1,  3, -2,  0],
+  [ 1,  1,  1,  2,  1],
+  [-4,  0,  0,  0, -1],
+  [ 4,  3, -3,  2,  2],
+]
 // Preserve photographic skin detail and add local contact shade in the eye sockets,
 // under the nose and under the chin. These coordinates are in bind space, in metres.
 function faceDetail(g, { eye: [ex, ey, ez] }, look) {
   const { position, tint } = g.attributes
   const a = new Uint8Array(position.count).fill(255)
+  const [jaw, chin, cheek, bridge, brow] = profiles[look]
   const lip = [0.070, 0.072, 0.073, 0.063, 0.066, 0.063, 0.073][look]
   for (let i = 0; i < a.length; ++i) {
     if (tint.getX(i) !== 2) continue
@@ -73,14 +101,39 @@ function faceDetail(g, { eye: [ex, ey, ez] }, look) {
     if (y > 0.06 || y < -0.19 || z < ez - 0.09) continue
     const patch = (u, v, w, h) => Math.exp(-(((x - u) / w) ** 2 + ((y - v) / h) ** 2))
     const front = T.MathUtils.smoothstep(z, ez - 0.09, ez - 0.025)
-    const shade = 0.32 * patch(ex, 0.004, 0.021, 0.011) + 0.4 * patch(0, -lip * 0.63, 0.016, 0.005)
+    const shade = 0.21 * patch(ex, 0.005, 0.022, 0.01) + 0.4 * patch(0, -lip * 0.63, 0.016, 0.005)
       + 0.57 * patch(0.008, -lip, 0.017, 0.0022) + 0.24 * patch(0.022, -lip, 0.004, 0.004)
       + 0.22 * patch(0, -lip - 0.013, 0.018, 0.005) + 0.15 * patch(ex, -0.01, 0.019, 0.006)
       + 0.36 * patch(0, -0.123, 0.062, 0.026) + 0.19 * patch(0.048, -0.054, 0.015, 0.023)
     a[i] = Math.round(255 * Math.max(0.17, 1 - front * shade))
-    position.setZ(i, z - front * 0.004 * patch(0, -lip, 0.038, 0.019))
+    const jawline = patch(0.052, -0.079, 0.027, 0.029)
+    const cheekbone = patch(0.044, -0.031, 0.023, 0.018)
+    const profile = chin * patch(0, -0.104, 0.026, 0.02) + cheek * cheekbone
+      + bridge * patch(0, -0.025, 0.011, 0.021) + brow * patch(ex, 0.023, 0.023, 0.009)
+    position.setX(i, position.getX(i) * (1 + front * (jaw * jawline + cheek * cheekbone) / 52))
+    position.setZ(i, z + front * (0.001 * profile - 0.004 * patch(0, -lip, 0.038, 0.019)))
   }
   g.setAttribute('shade', new T.BufferAttribute(a, 1, true))
+}
+// A sleeve should follow the upper arm instead of flaring out like a
+// shoulder pad. Taper both sides of the sleeve and gather the hem.
+function fitShirt(g, bones, look) {
+  const { position: p, tint, shade } = g.attributes
+  const shoulder = bones.find(b => b[0] === 'shoulder1')[6]
+  const waist = bones[0][6]
+  for (let i = 0; i < p.count; i++) {
+    if (tint.getX(i) !== 1) continue
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i)
+    const side = Math.abs(x), down = shoulder - y
+    const weight = T.MathUtils.smoothstep(side, 0.17, 0.295) * Math.exp(-(((down - 0.036) / 0.103) ** 2))
+    const fold = Math.sin((y - waist) * 85 + 4 * Math.sin(x * 13 + look) + z * 12)
+    const gather = Math.exp(-(((y - waist - 0.07) / 0.092) ** 2))
+    const tee = look === 1 || look === 2
+    const tuck = (tee ? 0.039 : 0.009) * weight
+    const seam = tee ? weight * T.MathUtils.smoothstep(down, -0.015, 0.1) : 0
+    p.setXYZ(i, x - Math.sign(x) * tuck, y - 0.04 * seam, z * (1 - 0.16 * weight + 0.029 * gather * fold))
+    shade.setX(i, 1 - 0.12 * seam - 0.16 * gather * (0.5 - fold * 0.5))
+  }
 }
 // The left six columns of the shared cutout atlas are brows. Relax the
 // inner ends and keep the lash strips attached to the blinking eyelids.
@@ -154,23 +207,30 @@ async function sterling(model) {
       a.setXYZ(i, a.getX(i) * (0.75 + collar * 0.25 + 0.085 * jaw), y + lift, a.getZ(i) - 0.011 * (1 - collar))
     }
   }
-  model.suit = { parts, color: await image(suit.color, true), normal: await image(suit.normal) }
+  model.suit = { parts, color: await image(suit.color, true, 1024), normal: await image(suit.normal, false, 512) }
 }
 let wigs
-const models = [], waiting = []
+const models = [], waiting = [], fileMaps = []
 async function read(look) {
   const { default: file } = await sources[look === 6 ? 2 : look]()
   const raw = bytes(file.bin).buffer, parts = {}
   for (const p of file.meta.parts) parts[p.kind] = geometry(raw, p)
-  faceDetail(parts.body, file.meta.head, look)
-  faceDetail(parts.lod, file.meta.head, look)
+  for (const g of [parts.body, parts.lod]) {
+    faceDetail(g, file.meta.head, look)
+    if (look !== 6) fitShirt(g, file.meta.bones, look)
+  }
   relaxBrows(parts.cut, file.meta.head, look)
   eyeMotion(parts.body, file.meta.head)
   wigs ??= import('./people/hair.js').then(async ({ default: f }) => {
     const raw = bytes(f.bin).buffer
     return { map: await image(f.cut, true), styles: f.meta.styles.map((s) => geometry(raw, s)) }
   })
-  const [color, normal, hair] = await Promise.all([image(file.color, true), image(file.normal), wigs])
+  // The president and the third student use the same head atlas. Share
+  // textures only, as the president needs independently fitted geometry.
+  const high = preference() === 'high'
+  const [[color, normal], hair] = await Promise.all([fileMaps[look === 6 ? 2 : look] ??= Promise.all([
+    image(file.color, true, high ? 1536 : 1024), image(file.normal, false, high ? 768 : 512),
+  ]), wigs])
   const model = { ...file.meta, fit: file.meta.fit.slice(), parts, color, normal, hair, fitted: [] }
   if (look === 6) await sterling(model)
   return (models[look] = model)
@@ -209,19 +269,23 @@ function dress(mat, own) {
     s.vertexShader = 'attribute float tint;attribute float scalp;attribute float shade;varying float slot;varying float crown;varying float nook;varying vec3 still;\n' +
       s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n slot=tint;crown=scalp;nook=shade;still=position;')
     s.fragmentShader =
-      'uniform vec3 tints[9];uniform vec4 brim;uniform float freckles;uniform vec3 nose;varying float slot;varying float crown;varying float nook;varying vec3 still;int kind;\n' +
+      'uniform vec3 tints[9];uniform float everyday;uniform vec4 brim;uniform float freckles;uniform vec3 nose;varying float slot;varying float crown;varying float nook;varying vec3 still;int kind;\n' +
       s.fragmentShader
         .replace('#include <lights_physical_pars_fragment>', softLight)
         .replace('#include <map_fragment>', `#include <map_fragment>
   kind=int(slot+.5);
   if(kind==4&&still.y>brim.x+brim.y*(still.z-brim.z)&&brim.w>.5)discard;
   float ink=kind==1?smoothstep(.06,.2,max(max(diffuseColor.r,diffuseColor.g),diffuseColor.b)-min(min(diffuseColor.r,diffuseColor.g),diffuseColor.b)):0.;
-  diffuseColor.rgb=mix(diffuseColor.rgb*tints[kind],diffuseColor.rgb,ink);
+  // Save the printed jokes for the leads. Students passing them wear plain tees.
+  if(kind==1 && everyday>.5) {
+    float base=mix(dot(diffuseColor.rgb,vec3(.21,.72,.07)),.62,ink);
+    diffuseColor.rgb=tints[1]*base;
+  } else diffuseColor.rgb=mix(diffuseColor.rgb*tints[kind],diffuseColor.rgb,ink);
   if(kind==0){
     float luminance=dot(diffuseColor.rgb,vec3(.21,.72,.07));
-    diffuseColor.rgb=mix(vec3(luminance),diffuseColor.rgb,.46)*.78;
+    diffuseColor.rgb=mix(vec3(luminance),diffuseColor.rgb,.72)*.93;
   }
-  if(kind==2)diffuseColor.rgb*=nook;
+  if(kind==2||kind==1)diffuseColor.rgb*=nook;
   if(kind==2){
     if(freckles>.5){
       vec3 f=(still-nose)*vec3(.8,1.3,.6);float near=exp(-dot(f.xy,f.xy)*520.)*step(nose.z-.07,still.z);
@@ -241,6 +305,10 @@ function dress(mat, own) {
   if(kind!=0&&kind!=4)diffuseColor.rgb*=mix(vec3(1.),deep*mix(.35,1.,smoothstep(.0,.25,nook)),hid);`)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor=kind==0?.12:kind==2?.52:kind==4?.56:kind==3?.62:.92;')
         .replace('#include <opaque_fragment>', `float edge=pow(1.-saturate(dot(normal,normalize(vViewPosition))),kind==2?3.:2.4);
+  if(kind==0){
+    vec3 catchlight=normalize(vec3(-.30,.46,1.)+normalize(vViewPosition));
+    outgoingLight+=vec3(.60,.65,.70)*pow(saturate(dot(normal,catchlight)),140.);
+  }
   if(kind==2)outgoingLight+=diffuseColor.rgb*vec3(.20,.07,.035)*edge;
   if(kind==1||kind==5||kind==6)outgoingLight+=diffuseColor.rgb*edge*.38*nook;
   if(kind==4)outgoingLight+=(diffuseColor.rgb+.02)*edge*.5*nook;
@@ -277,6 +345,7 @@ export function person(p) {
       linear(soles[p.shoes || 0], 1.12), linear(hairs[style], 1.7), legs,
       linear(look === 4 ? 0xe9e2d2 : 0xf2ead9, 1.35), linear(model.suit ? 0x574e4a : 0x33231c, 1.5), legs,
     ] },
+    everyday: { value: p.npc ? 1 : 0 },
     brim: { value: worn.brim },
     freckles: { value: p.features === 3 ? 1 : 0 },
     nose: { value: new T.Vector3(0, model.head.eye[1] - 0.026, model.head.front) },
@@ -302,12 +371,16 @@ export function person(p) {
     jacketFar = put(model.suit.parts.lod, suit)
     jacketFar.visible = false
   }
-  for (const [geo, mat] of worn.parts) put(geo, mat).userData.baked = true
+  const accessories = worn.parts.map(([geo, mat]) => {
+    const mesh = put(geo, mat)
+    mesh.userData.baked = true
+    return mesh
+  })
   near.userData.person = true
   far.visible = false
   root.userData.free = () => { cloth.dispose(); strands.dispose(); suit?.dispose() }
   const { head } = root.userData.bones
-  head.scale.x = [1, 1.06, 0.95, 1][p.features || 0]
+  head.scale.x = [1, 1.027, 0.978, 1][p.features || 0]
   const seed = Math.random() * 60, move = motion(root, { seed, cast: look > 2 ? 0 : 1 })
   const state = { speed: 0, emote: 0, mode: 0, sitting: false, lift: 0, look: 0, style: look }, at = new T.Vector3()
   const face = near.morphTargetInfluences, lid = lids.morphTargetInfluences
@@ -321,11 +394,14 @@ export function person(p) {
     near.visible = lids.visible = !distant
     if (jacket) { jacket.visible = !distant; jacketFar.visible = distant }
     far.visible = distant
-    if (distant && tick++ % (away > 38 ? 4 : 2) && !lift) return
+    for (const item of accessories) item.visible = !p.npc || !distant || away < 30 || worn.brim.w > 0
+    if (distant && last !== 0 && tick++ % (away > 38 ? 4 : 2) && !lift) return
+    const dt = Math.min(0.1, Math.max(0, t - last))
+    last = t
     state.passenger = !!p.ride
     Object.assign(state, { speed: speed * 1.6, emote, mode: mode || 0, sitting, lift, look })
     move.update(t, state)
-    busy.grip += ((hands ? 1 : 0) - busy.grip) * 0.2
+    busy.grip += ((hands ? 1 : 0) - busy.grip) * (1 - Math.exp(-dt * 13))
     if (hands) busy.what = hands
     if (busy.grip > 0.01) for (const [k, shoulder, elbow] of arms) {
       const type = busy.what === 'type'
@@ -333,28 +409,34 @@ export function person(p) {
       elbow.quaternion.slerp(busy.q.setFromEuler(busy.e.set(type ? -0.95 : busy.what === 'carry' ? -0.9 : -0.25, 0, 0)), busy.grip)
     }
     if (distant) return
-    const dt = Math.min(0.1, Math.max(0, t - last)), ease = 1 - Math.exp(-dt * 9), talk = root.userData.talking || root.parent?.userData.talking
-    last = t
+    const ease = 1 - Math.exp(-dt * 9), talk = root.userData.talking || root.parent?.userData.talking
     // A quicker downstroke, slower recovery and slightly different cadence per actor.
     const beat = (t + seed) % (3.4 + 0.96 * Math.sin(seed))
     const b = beat < 0.063 ? T.MathUtils.smoothstep(beat, 0, 0.063) : 1 - T.MathUtils.smoothstep(beat, 0.063, 0.185)
     const glad = root.userData.glad || root.parent?.userData.glad
-    const rest = [0.38, 0.48, 0.23, 0.28, 0.41, 0.32, 0.21][look] + 0.07 * Math.sin(t * 1.23 + seed)
-    smile += ((emote === 5 || emote === 11 ? 0 : glad || emote ? 0.79 : rest) - smile) * ease
+    const rest = [0.18, 0.28, 0.09, 0.13, 0.22, 0.15, 0.14][look] + 0.035 * Math.sin(t * 1.23 + seed)
+    smile += ((emote === 5 || emote === 11 ? 0 : glad || emote ? 0.6 : rest) - smile) * ease
     brow += ((emote === 5 || emote === 11 || emote === 15 ? 0.9 : emote ? 0.6 : glad ? 0.36 : 0.15) - brow) * ease
-    mouth += ((talk ? 0.35 + 0.35 * Math.sin(t * 17 + seed) + 0.25 * Math.sin(t * 29) : 0) - mouth) * (1 - Math.exp(-dt * 24))
+    mouth += ((talk ? (0.29 + 0.21 * Math.sin(t * 17 + seed) + 0.18 * Math.sin(t * 29)) * T.MathUtils.smoothstep(Math.sin(t * 5.5 + seed), -1, -0.65) : 0) - mouth) * (1 - Math.exp(-dt * 24))
     face[0] = lid[0] = b
     face[1] = T.MathUtils.clamp(mouth, 0, 0.8)
-    face[2] = smile
+    face[2] = smile * (1 - 0.55 * mouth)
     face[3] = lid[1] = brow
     // Hold each fixation briefly instead of sweeping continuously side to side.
-    const fixation = Math.floor(t * 0.74 + seed)
+    const fixation = Math.floor(t * 0.74 + seed + 0.15 * Math.sin(t * 1.8 + seed))
     const tracking = 1 - Math.exp(-dt * 29)
     const range = speed || mode ? 0.035 : 0.095
     eased.x += (Math.sin(fixation * 47.3 + seed) * range - eased.x) * tracking
     eased.y += ((hands === 'type' ? -0.13 : Math.cos(fixation * 18.4) * 0.035) - eased.y) * tracking
     face[4] = eased.x
     face[5] = eased.y
+    // Eyes lead a small head turn. The rig writes a fresh orientation every frame.
+    if (!emote && !mode) {
+      const aim = root.userData.aim ??= new T.Vector2()
+      aim.lerp(eased, 1 - Math.exp(-dt * 4))
+      head.rotateY(aim.x * 0.9)
+      head.rotateX(-aim.y * 0.7 + (talk ? 0.032 * Math.sin(t * 6 + seed) : 0))
+    }
   }
   return root
 }

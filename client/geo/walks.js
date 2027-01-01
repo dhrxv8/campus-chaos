@@ -104,16 +104,19 @@ export function walkRoute(start,end,limit=Infinity){
  }
  return []
 }
-// Some campus paths end before a new building or run through newer walls.
-// Keep the sidewalk route when clear. Only the map guide needs the fallback,
-// so patrols still follow the regular campus sidewalk network.
+// The sidewalk survey predates some walls and posts. Repair only the obstructed
+// span for walkers and charge those grid visits against the same search budget.
 const directions = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]
-function detour(start, end, step) {
+export function bypass(start, end, limit) {
+  return detour(start, end, 0.65, Math.min(120, limit - searched), true)
+}
+function detour(start, end, step, budget = 4000, count = false) {
   const heap = [{ x: end.x, y: end.y, u: 0, v: 0, cost: 0, estimate: 0 }]
   const best = new Map([[0, 0]]), stride = Math.ceil(geo.H / step) + 1
   // Bound the search per frame. Weighted A* favours getting to the marker
   // quickly over finding the shortest possible route.
-  for (let budget = 4000; heap.length && budget-- > 0;) {
+  while (heap.length && budget-- > 0) {
+    if (count) searched++
     const at = pop(heap), index = at.u * stride + at.v
     if (at.cost > best.get(index)) continue
     best.set(index, -1)

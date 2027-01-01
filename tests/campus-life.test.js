@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { Game } from '../client/core/game.js'
 import { dist, rng, LAWN } from '../client/core/config.js'
 import { blocked, sites } from '../client/core/world.js'
-import { benches, tram } from '../client/geo/navigation.js'
+import { benches, tram, openWalk } from '../client/geo/navigation.js'
 import { walkRoute, searched } from '../client/geo/walks.js'
 import { npcTick, relocate, recall } from '../client/core/npcs.js'
 import { band, head, release, route, queueSpots, seatSide, freeBench, crowdTarget, reason, inWave, onlookers, PACE } from '../client/core/campus-life.js'
@@ -59,6 +59,13 @@ test('a walk follows the mapped paths around buildings, and a search never runs 
   const way = route(sites.mu, sites.hayden)
   assert.ok(way.length > 0)
   assert.ok(way.every((q) => !blocked(q)))
+  for (const lane of [0, -0.6, 0.6]) {
+    const path = route(sites.mu, sites.hayden, lane)
+    assert.equal(path.at(-1)?.x, sites.hayden.x)
+    assert.equal(path.at(-1)?.y, sites.hayden.y)
+    assert.ok(path.every((q, i) => openWalk(path[i - 1] || sites.mu, q, 0)))
+    assert.ok(searched <= 1500)
+  }
   assert.deepEqual(walkRoute(sites.palm, sites.mill, 50), [])
   assert.ok(searched <= 51)
 })

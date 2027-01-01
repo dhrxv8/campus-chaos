@@ -182,7 +182,7 @@ export const unseen = (g, q) => outdoors(g).every((p) => unseenBy(p, q))
 export const entry = (g, p) => spot(g, p, 14, SEEN + 5, (q) => unseen(g, q) && unseen(g, { x: q.x + Math.sign(p.x - q.x) * 0.15, y: q.y + Math.sign(p.y - q.y) * 0.15 }))
 export function relocate(g, n, q, home = q) {
   release(g, n)
-  Object.assign(n, { zone: '', x: q.x, y: q.y, vx: 0, vy: 0, route: [], passed: false, pause: 0, stuck: 0, home: { x: home.x, y: home.y }, jam: 0, detour: 0, line: undefined, until: 0, heading: undefined, actEnd: 0, yielding: null })
+  Object.assign(n, { zone: '', x: q.x, y: q.y, vx: 0, vy: 0, enteredAt: g.time, owed: 0, route: [], passed: false, pause: 0, stuck: 0, home: { x: home.x, y: home.y }, jam: 0, detour: 0, line: undefined, until: 0, heading: undefined, actEnd: 0, yielding: null })
   n.nightlife = !n.who && nightSpots.includes(closest(n.home).id)
 }
 
@@ -1019,6 +1019,9 @@ export function npcTick(g, dt) {
   lifeTick(g, awake)
   s.ticks = (s.ticks || 0) + 1
   for (const n of awake) {
+    // Publish the clear entry point once before moving. Distant actors can take
+    // four ticks at a time, enough to cross the sight boundary in one step.
+    if (n.enteredAt === g.time && !n.script) continue
     // The further off, the fewer and longer the steps.
     const every = n.script || n.tour || n.far < 22 ? 1 : n.far < SEEN ? 2 : 4
     if (every > 1) {
@@ -1036,6 +1039,6 @@ export function npcTick(g, dt) {
   }
 }
 export function npcsFor(g, p, near) {
-  const all = g.npcs.filter((n) => (n.zone || '') === p.zone && (p.zone || dist(n, p) < SEEN + 0.5))
+  const all = g.npcs.filter((n) => (n.zone || '') === p.zone && (p.zone || dist(n, p) < SEEN + 1.2))
   return p.zone ? all.concat(g.npc.rooms.get(p.zone) || []) : all
 }

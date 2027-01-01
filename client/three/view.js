@@ -729,11 +729,13 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
         if (q.npc) restoreNpcGesture(person)
         straighten(person)
         const poseMode = q.summonRide ? mountPose(q, state.time) : mode
-        person.userData.animate(t + (q.look || 0) * 0.472, speed, npcGesture ? 0 : q.emote, poseMode, q.seated != null, mode === 6 ? (q.alt || 0) * unit : lift, couch ? (prop.up ? 'carry' : 'reach') : prop ? 'type' : '')
+        const lounge = npcGesture === npcPose.lounge && speed < 0.1 && !flat && !poseMode
+        const seated = q.seated != null || (lounge && 'grass')
+        person.userData.animate(t + (q.look || 0) * 0.472, speed, npcGesture ? 0 : q.emote, poseMode, seated, mode === 6 ? (q.alt || 0) * unit : lift, couch ? (prop.up ? 'carry' : 'reach') : prop ? 'type' : '')
         if (q.npc) applyNpcGesture(person, q.id, flat || poseMode ? 0 : npcGesture, t, speed)
         if (q.seated != null) root.rotation.y = q.sitSide === -1 ? Math.PI : 0
         if (!mode) {
-          person.position.y = lift - (q.seated != null ? 0.34 : 0)
+          person.position.y = lift
           person.position.z = q.seated != null ? -0.5 : 0
         }
         const fall = sprawl(wrap, person, q, state.time, root.rotation.y, q.pack !== 4)
@@ -749,7 +751,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
         }
         halo.visible = q.speaking || !!(state.radius && q.audible)
         halo.scale.setScalar(q.speaking ? 1.18 + 0.18 * Math.sin(t * 18) : 1)
-        const a = project(root.position.x / unit, root.position.y + (q.kind === 'cat' ? 1.02 : fall ? 2.32 - 1.25 * fall.over : 2.32), root.position.z / unit)
+        const a = project(root.position.x / unit, root.position.y + (q.kind === 'cat' ? 1.02 : lounge ? 1.3 : seated ? 1.83 : fall ? 2.32 - 1.25 * fall.over : 2.32), root.position.z / unit)
         if (!a.visible) continue
         if (q !== p && dist(p, q) < 16) framed.push(a)
         if (fall?.over > 0.75 && state.time - q.fellAt > 0.45 && dist(p, q) < 13) dizzy(q, root.position, t)

@@ -246,6 +246,38 @@ test('multiplayer joins only once, and the server starts the full clock after th
   assert.equal(hub.sessions.size, 0)
 })
 
+test('two separate game clients join the same room, exchange nearby chat and disconnect', async () => {
+  const hub = new Hub()
+  const first = await boot({ hub })
+  first.els.nick.value = 'Juniper'
+  first.click('walk')
+  await first.land()
+  const [{room, p}] = hub.sessions.values()
+  const second = await boot({ hub, search: '?room=' + room.code })
+  second.els.nick.value = 'Olive'
+  second.submit('play')
+  await second.land()
+  first.advance()
+  assert.equal(hub.sessions.size, 2)
+  assert.equal(hub.rooms.size, 1)
+  assert.equal(first.scene.state.me.id, p.id)
+  assert.notEqual(second.scene.state.me.id, p.id)
+  for (const [from, to, text] of [[first, second, 'Meet at the fountain'], [second, first, 'On my way']]) {
+    let received
+    to.els.feed.append = line => { received = line.textContent }
+    from.els.message.value = text
+    from.els.chatbox.onsubmit({ preventDefault() {} })
+    to.advance()
+    assert.equal(received, from.scene.state.me.name + ' • ' + text)
+  }
+  second.emit('pagehide')
+  first.advance()
+  assert.equal(hub.sessions.size, 1)
+  assert.equal(first.scene.state.me.id, p.id)
+  first.emit('pagehide')
+  assert.equal(hub.sessions.size, 0)
+})
+
 test('a rejected join returns to character selection without consuming the first launch', async () => {
   const hub = new Hub()
   const { els, data, advance, emit, click, submit } = await boot({ hub })

@@ -2,7 +2,7 @@ import { blocked, door, hitsFurniture, move } from './world.js'
 import { reach } from './rooms.js'
 
 // NPC-only poses use the same compact actor status as player emotes.
-// `lounge` is sitting on the grass, for the renderer to draw. Until it does they stand about.
+// Lounge uses the grass pose without reserving a bench.
 export const npcPose = { listen: 20, explain: 21, check: 22, stretch: 23, brace: 24, nod: 25, wave: 26, recover: 27, lounge: 28 }
 
 const CELL = 5

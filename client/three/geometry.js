@@ -1,6 +1,9 @@
 import * as T from 'three'
 import { fine } from './detail.js'
 export const unit = 1.6
+// Furniture is built in map units. The rig is animated in metres.
+export const bench = { centre: 0.295, plank: 0.046 }
+export const seatHeight = (bench.centre + bench.plank / 2) * unit
 const palette = new Map(),
   boxGeo = new T.BoxGeometry(1, 1, 1),
   ballGeo = new T.SphereGeometry(1, 14, 10)

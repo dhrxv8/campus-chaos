@@ -7,7 +7,7 @@ import {finish,onMill} from '../geo/finishes.js'
 import {facade} from './facades.js'
 import {owned,looks} from './places/index.js'
 import {sites,places} from '../core/world.js'
-import {box,group,cyl,mesh,bake,sign,maroon,metal,gold} from './geometry.js'
+import {box,group,cyl,mesh,bake,sign,maroon,metal,gold,bench} from './geometry.js'
 import {floors} from '../geo/floors.js'
 // Landmarks with their own models: Old Main, Hayden, Gammage, stadium, arena, City Hall.
 const models = new Set([30406665,28822655,30407398,15635252,28753079,182798022])
@@ -113,7 +113,7 @@ export function furnishing(root){
  }
  for(const {x,y:z} of benches){
   const o=group(furniture(x,z),x,elevation(x,z),z)
-  for(let j=-1;j<2;j++)box(o,0,.295,.094*j,1.19,.046,.082,0x9a5f39)
+  for(let j=-1;j<2;j++)box(o,0,bench.centre,.094*j,1.19,bench.plank,.082,0x9a5f39)
   for(let j=0;j<3;j++)box(o,0,.46+j*.09,-.15,1.18,.072,.045,0xb4774c)
   for(const k of [-1,1]){
     box(o,k*.47,.16,0,.052,.34,.29,metal)

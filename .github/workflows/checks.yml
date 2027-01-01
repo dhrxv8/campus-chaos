@@ -2,7 +2,7 @@ name: Game checks
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'codex/next']
   pull_request:
 
 permissions:
@@ -24,3 +24,10 @@ jobs:
       - run: npm test
       - name: Build and test offline play
         run: npm run smoke
+      - name: Install test browser
+        run: ./node_modules/.bin/playwright-core install --only-shell chromium
+      - name: Check multiplayer, voice and the tutorial in muted Chromium
+        run: npm run browser
+      - name: Measure audio in muted Chromium
+        if: ${{ !cancelled() }}
+        run: node tests/sound-browser.js

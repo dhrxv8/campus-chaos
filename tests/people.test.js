@@ -4,7 +4,7 @@ import * as T from 'three'
 import {cast} from '../client/core/story.js'
 import {auraOutfits} from '../client/core/aura-rewards.js'
 import {load, ready, person, lens} from '../client/three/people.js'
-import {release} from '../client/three/geometry.js'
+import {release, seatHeight} from '../client/three/geometry.js'
 
 // Exercise the actual packed meshes and animation, replacing only the
 // browser image decoder. Native render checks decode the same WebP data.
@@ -52,6 +52,42 @@ test('the cast and Sterling have fitted geometry, skin weights and animated eyes
     if (look === 6) {
       const suit = root.children.find(o=>o.geometry === model.suit.parts.lod)
       assert.ok(suit.visible)
+    }
+    release(root)
+  }
+  lens.set(0,-1e4,0)
+})
+
+test('the suit and gym student share textures while keeping independent fitted bodies', () => {
+  assert.equal(models[6].color, models[2].color)
+  assert.equal(models[6].normal, models[2].normal)
+  assert.notEqual(models[6].parts.body, models[2].parts.body)
+})
+
+test('every student contacts the bench and grass with shoes at ground level', () => {
+  lens.set(0, 1.6, 2)
+  const point = new T.Vector3()
+  for (const look of cast.keys()) {
+    const root = person({look, ...cast[look].style})
+    const near = root.children.find(o => o.userData.person)
+    const {tint} = near.geometry.attributes
+    let frame = 0
+    for (const pose of [true, 'grass', true]) {
+      for (let j=0; j<36; j++) root.userData.animate(++frame/30, 0, 0, 0, pose)
+      root.updateMatrixWorld(true)
+      near.skeleton.update()
+      // Test the deformed clothing, since a hip pivot alone cannot detect penetration.
+      let jeans = Infinity, soles = Infinity
+      for (let i=0; i<tint.count; i++) {
+        const panel = tint.getX(i)
+        if (panel !== 5 && panel !== 3) continue
+        const {y, z} = near.getVertexPosition(i, point)
+        if (panel === 3) soles = Math.min(soles, y)
+        else if (z < root.userData.bones.hips.position.z + 0.08) jeans = Math.min(jeans, y)
+      }
+      const height = pose === 'grass' ? 0 : seatHeight
+      assert.ok(Math.abs(jeans - height) < 0.035, 'seat contact ' + look + ' at ' + jeans)
+      assert.ok(Math.abs(soles) < 0.025, 'sole contact ' + look + ' at ' + soles)
     }
     release(root)
   }
