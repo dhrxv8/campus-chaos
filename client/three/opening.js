@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { group, box, ball, rod, cyl, sign, mesh, bake, unit, maroon, white, metal, gold } from './geometry.js'
+import { group, box, ball, rod, cyl, sign, mesh, bake, release, unit, maroon, white, metal, gold } from './geometry.js'
 import { vehicle } from './actors.js'
 import { load, person, ready } from './people.js'
 import { sites } from '../core/world.js'
@@ -44,6 +44,51 @@ export const stageAt={x:sites.main.x+.45,z:sites.main.y-2.9}
 // Where Sterling's face is, in the stage's metres. The cameras aim from it and the tests look for it.
 export const face={x:0,y:1.92,z:0}
 const PARK=2.15
+// The first thing a new arrival sees: the scooter going past with the podium, and the president on foot
+// behind it. It is scenery on this screen only, so nobody is spawned and nothing gets in the way.
+export function runaway(scene) {
+  const root=group(scene), cart=group(root), podium=group(cart,0,0,-1.25)
+  box(podium,0,.62,0,.5,1.1,.7,0x602833)
+  box(podium,0,1.2,0,.66,.09,.86,0x401c26)
+  sign(podium,'CAMPUS CHAOS',.26,.72,0,.62,.17,'#781432','#ffcc38').rotation.y=Math.PI/2
+  sign(podium,'CAMPUS CHAOS',-.26,.72,0,.62,.17,'#781432','#ffcc38').rotation.y=-Math.PI/2
+  cart.add(vehicle(1,gold))
+  const status=group(cart,0,1.55,0)
+  for(const k of sides)sign(status,'SKILL ISSUE',.012*k,0,0,.9,.23,'#a8172f','#fff6e0').rotation.y=k*Math.PI/2
+  const papers=Array.from({length:16},()=>box(root,0,0,0,.2,.006,.27,white))
+  const max=group(root)
+  let who, began, from
+  if (typeof Image !== 'undefined') load(6).then(() => {
+    if (!ready(6)) return
+    who = person({ look: 6, skin: 6, hair: 8, hat: 0, pack: 4, extra: 0, features: 0, outfit: 0, shoes: 3, kind: 'president' })
+    max.add(who)
+  })
+  // Points are metres across the view, a fixed way in front of where the player started.
+  return (t, p, yaw, height) => {
+    began ??= t
+    from ??= { x: p.x*unit-Math.sin(yaw)*3.4, z: p.y*unit-Math.cos(yaw)*3.4, ax: Math.cos(yaw), az: -Math.sin(yaw) }
+    const age=t-began
+    const place=(o,across,lift=0)=>{
+      const x=from.x+from.ax*across, z=from.z+from.az*across
+      o.position.set(x,height(x/unit,z/unit)+lift,z)
+    }
+    place(cart,-10+age*4.6,Math.abs(Math.sin(t*17))*.03)
+    cart.rotation.y=Math.atan2(from.ax,from.az)
+    place(max,-14+age*3.9)
+    max.rotation.y=cart.rotation.y
+    who?.userData.animate(t,3.9,0,0)
+    papers.forEach((o,i)=>{
+      const left=age-i*.3, drop=Math.max(.02,1.5-left*left*.5)
+      o.visible=left>0
+      place(o,-11+i*.3*4.6+Math.sin(left*3+i)*.25,drop)
+      o.rotation.set(drop>.03?left*3+i:0,i,drop>.03?Math.sin(left*5)*.8:0)
+    })
+    if (age < 8) return true
+    release(root)
+    scene.remove(root)
+    return false
+  }
+}
 export function opening(scene,height) {
   const root=group(scene), stage=group(root,0,.29,0)
   const {x,z}=stageAt

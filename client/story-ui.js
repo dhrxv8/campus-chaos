@@ -131,6 +131,64 @@ export function chapterResult(m) {
 
 const touch = () => !!globalThis.matchMedia?.('(pointer:coarse)').matches
 let trackedTask, trackedDone = 0, cueUntil = 0
+// Which controls to name. A plugged-in gamepad wins, since somebody plugged it in.
+export const device = () => Array.from(globalThis.navigator?.getGamepads?.() || []).some(Boolean) ? 'pad' : touch() ? 'touch' : 'keys'
+const moving = {
+  keys: '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · <kbd>Shift</kbd> run · <kbd>J</kbd> missions',
+  touch: 'Push the stick to walk, all the way to run · Missions is up top',
+  pad: 'Left stick walks · RB runs · Y opens missions',
+}
+// Mission hints are written for a keyboard. Say the button the player actually has.
+export function buttons(text, kind = device()) {
+  if (kind === 'keys') return text
+  const act = kind === 'pad' ? 'X' : 'Act', use = kind === 'pad' ? 'A' : 'E', press = kind === 'pad' ? 'Press ' : 'Tap '
+  return text.replace(/\b(Press|press|Use) (Space|E)\b/g, (m, verb, key) => (verb === 'press' ? press.toLowerCase() : press) + (key === 'E' ? use : act)).replace(/\bSpace\b/g, act)
+}
+const lines = {
+  walk: [[0, 'Stop that scooter! It has my podium AND the master schedule!'], [4.2, 'Freshmen: if a podium passes you, you did not see a podium.']],
+  story: [[0, 'Stop that scooter! It just enrolled you in an 8 AM!'], [4.2, 'Run to class. I will run after whatever that is.']],
+}
+// Sterling’s shout over the live campus, then how to move, until the player has actually moved.
+export function welcome(view, story) {
+  let box, began, from, shown, chased = false
+  return (ms, p, busy) => {
+    if (busy) {
+      if (box) box.hidden = true
+      return true
+    }
+    if (!box) {
+      box = document.createElement('div')
+      box.id = 'skit'
+      box.className = 'dark'
+      box.setAttribute('role', 'status')
+      box.innerHTML = '<b>President Sterling</b><p></p><small></small>'
+      $('#game').append(box)
+    }
+    began ??= ms
+    from ??= { x: p.x, y: p.y }
+    const age = (ms - began) / 1000
+    if (age > 1 && !chased) {
+      chased = true
+      view?.runaway?.()
+    }
+    const line = age < 1 || age >= 9 ? '' : lines[story ? 'story' : 'walk'].findLast(([at]) => age - 1 >= at)[1]
+    if (line !== shown) {
+      shown = line
+      box.children[1].textContent = line
+      box.children[0].hidden = box.children[1].hidden = !line
+      if (line) beep(520, 0, .07, .03, 'triangle')
+    }
+    const walked = Math.hypot(p.x - from.x, p.y - from.y) > 4, help = walked || story ? '' : moving[device()]
+    if (box.children[2].innerHTML !== help) box.children[2].innerHTML = help
+    box.hidden = !line && !help
+    const over = age >= 9 && (walked || story || age > 40)
+    if (over) box.remove()
+    return !over
+  }
+}
+const arrows = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖']
+// Which way to walk, as seen by the camera: up is straight ahead.
+export const heading = (p, to, yaw = 0) => arrows[(Math.round((Math.atan2(to.x - p.x, p.y - to.y) + yaw) / (Math.PI / 4)) % 8 + 8) % 8]
 function changeText(id, value) {
   const node = $(id)
   if (node.textContent !== value) node.textContent = value

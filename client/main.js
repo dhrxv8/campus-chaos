@@ -1,4 +1,4 @@
-import { introduction, showCast, silence, quip, speakLine, orientation, chapterMenu, chapterResult, missionHud } from './story-ui.js'
+import { introduction, showCast, silence, quip, speakLine, orientation, chapterMenu, chapterResult, missionHud, welcome } from './story-ui.js'
 import { ambience, stopAmbience } from './soundscape.js'
 import { wordmark } from './start.js'
 import { loading } from './loading.js'
@@ -144,7 +144,7 @@ const opening = arrival({
   unavailable: () => toast('The opening is unavailable. You can still play.'),
 })
 let lastLook
-let pendingStory=false, nextQuip=0, lesson=null, sprinting=false, lastTask
+let pendingStory=false, nextQuip=0, lesson=null, skit=null, sprinting=false, lastTask
 function signature() {
   if(performance.now()<nextQuip)return
   nextQuip=performance.now()+1800
@@ -404,6 +404,7 @@ function enterCampus(profile, story) {
   $('#lobby').hidden = true
   $('#game').hidden = false
   if (!scene3) draw = renderer($('#world'))
+  if (!profile.match && !store('skitSeen')) skit = welcome(scene3, story)
   net = connect(profile, receive)
 }
 if (store('campus') === 'private') $('#pickPrivate').checked = true
@@ -951,6 +952,10 @@ function frame(ms) {
     aim(p)
     crewPanel(state.team)
     pocket.tick(state)
+    if (skit && $('#loading').hidden && !opening.active()) {
+      store('skitSeen', true)
+      if (!skit(ms, p, open() || !!state.match)) skit = null
+    }
     meter.show(p, state.auraProgress)
     missionHud(state, ms)
     map($('#radar'), state)
