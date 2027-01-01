@@ -2,7 +2,8 @@ import { blocked, door, hitsFurniture, move } from './world.js'
 import { reach } from './rooms.js'
 
 // NPC-only poses use the same compact actor status as player emotes.
-export const npcPose = { listen: 20, explain: 21, check: 22, stretch: 23, brace: 24, nod: 25, wave: 26, recover: 27 }
+// `lounge` is sitting on the grass, for the renderer to draw. Until it does they stand about.
+export const npcPose = { listen: 20, explain: 21, check: 22, stretch: 23, brace: 24, nod: 25, wave: 26, recover: 27, lounge: 28 }
 
 const CELL = 5
 const key = (x, y) => x + y * 1024
@@ -119,7 +120,8 @@ export function movePedestrian(n, goal, stop, dt, pace, neighbors = []) {
 export function passingPlayer(n, neighbors) {
   let threat
   for (const p of neighbors) {
-    if (p.npc || p.ride) continue
+    // Players, and anything on wheels.
+    if (p.ride || (p.npc && !p.vehicle)) continue
     const dx = n.x - p.x, dy = n.y - p.y, distance = Math.hypot(dx, dy)
     const speed = Math.hypot(p.vx || 0, p.vy || 0)
     const scooter = p.vehicle && speed > 2.4, sprint = !p.vehicle && p.input?.run && speed > 2.4

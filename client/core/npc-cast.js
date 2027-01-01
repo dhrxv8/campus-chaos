@@ -326,6 +326,17 @@ export const studentDialogue = {
   bump: ['Oof. You good?', 'Ow. A little room, please.'],
 }
 
+// Said while doing something, to nobody in particular.
+export const lifeLines = {
+  study: ['One more page. Then a break. Then another break.', 'Why is the reading longer than the class?', 'I highlighted the whole page. Now it’s just a yellow page.', 'Okay. Focus. What was I focusing on?', 'My tabs have tabs.'],
+  served: ['That’s my number! I think. It’s somebody’s number.', 'Extra sauce. I’ve had a week.', 'Do you take meal swipes? Do you take feelings?', 'I waited all that for one napkin.', 'Yes, I’d like the thing everyone else is getting.'],
+  missed: ['I’ll get the next one.', 'That one looked full. Of people. Rude.', 'I blinked and the train left.', 'It didn’t even slow down for me.'],
+  gaveUp: ['I’ll walk. It’s only forty minutes.', 'The app said two minutes. For twenty minutes.', 'Fine. Legs it is.', 'I live at this stop now. No, never mind.'],
+  flying: ['Is that a person? IN THE SKY?', 'Somebody’s skipping the stairs.', 'That cannot be street legal. Or air legal.', 'Look up! Never mind. Don’t.', 'I pay tuition and they get to FLY?'],
+  revving: ['We heard it. We all heard it.', 'It’s a campus, not a qualifying lap.', 'Somebody’s parents bought the loud one.', 'There goes my train of thought.'],
+  shush: ['Some of us are studying over here.', 'Can you be loud a little further away?', 'I can hear your whole group chat.', 'Shh. I’m on the good paragraph.'],
+}
+
 // Small surprises. Each happens to one player at most once every ten minutes.
 export const gags = {
   // Shove the same person again and again and see.

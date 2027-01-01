@@ -7,6 +7,7 @@ import { down, topple, reachOut, heading, FALL } from './falls.js'
 import { attention } from './streets.js'
 import { around, say, walk, stand, run, finish, recall, crowded, vibe, busy, idleHands } from './npcs.js'
 import { scatter } from './lost-tour.js'
+import { onlookers } from './campus-life.js'
 
 export const REACH = 1.5
 // Whoever is closest, strongly preferring people in front of the camera.
@@ -37,6 +38,7 @@ export function shove(g, p, look) {
     return say(g, n, c.lines.shoved, p)
   }
   topple(g, n, dir)
+  onlookers(g, n)
   const count = m.shoves.get(n.id)?.end > g.time ? m.shoves.get(n.id).count + 1 : 1
   m.shoves.set(n.id, { count, end: g.time + 45 })
   say(g, n, count === 2 && !c ? gags.shove.again : c ? c.lines.shoved : crowdLines[n.mood].shoved, p)
@@ -85,6 +87,9 @@ export function bump(g, p) {
   const n = around(g, p, 0.6).find((n) => !down(n, g.time) && byId[n.who]?.role !== 'cat' && (n.x - p.x) * p.vx + (n.y - p.y) * p.vy > 0)
   if (!n) return
   topple(g, n, heading(p, n))
+  onlookers(g, n)
+  // Running one of the tour over counts as running into the tour.
+  if (n.tour) scatter(g, n.tour, p)
   p.vx *= 0.35
   p.vy *= 0.35
 }
