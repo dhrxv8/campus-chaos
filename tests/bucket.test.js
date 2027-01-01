@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { Game } from '../client/core/game.js'
 import { blocked, sites } from '../client/core/world.js'
 import { arrival, card, cards, spots } from '../client/core/facts.js'
-import { items, level, levelAt, pointsFor, restore, spotOf, suggest, total, vehicleLevels } from '../client/core/bucket.js'
+import { errandDay, errandOf, errands, items, level, levelAt, pointsFor, restore, spotOf, streakOf, suggest, total, vehicleLevels } from '../client/core/bucket.js'
 import { jokes, mood, readWeather, weatherLine, heatRate } from '../client/core/weather.js'
 import { pack, unpack } from '../client/core/wire.js'
 import { load, parse, weather } from '../server/weather.js'
@@ -131,7 +131,7 @@ test('the list survives a save, and a damaged save cannot invent progress', () =
   assert.deepEqual(again.list.seen.filter((id) => ['main', 'gammage'].includes(id)), ['main', 'gammage'])
   assert.equal(total(again.list), total(p.list))
   const bad = restore({ done: ['see-main', 'see-main', 'nope', 7], seen: 'x', rides: [1, 9], n: { paint: 99, pushups: 3, constructor: 2 } })
-  assert.deepEqual(bad, { done: ['see-main'], seen: [], rides: [1], n: { pushups: 3 } })
+  assert.deepEqual(bad, { done: ['see-main'], seen: [], rides: [1], n: { pushups: 3 }, daily: { day: 0, streak: 0 } })
   assert.deepEqual(restore(undefined).done, [])
   assert.ok(suggest(p.list, p))
 })
@@ -199,4 +199,38 @@ test('a vehicle can be kept for a level, and everything is open by default', () 
     act(p, 'use')
     assert.equal(p.vehicle, 5)
   } finally { delete vehicleLevels[5] }
+})
+test('one errand a day for everyone, paid once, with a streak that a missed day ends', () => {
+  const noon = Date.UTC(2027, 0, 1, 19)
+  assert.equal(errandDay(Date.UTC(2027, 0, 2, 6, 59)), errandDay(noon))
+  assert.equal(errandDay(Date.UTC(2027, 0, 2, 7)), errandDay(noon) + 1)
+  assert.equal(new Set(errands.map((a, k) => errandOf(k).id)).size, errands.length)
+  const { g, p, put, tick, sent, log } = setup(), real = Date.now
+  try {
+    // A day whose errand is a place to visit.
+    let day = errandDay()
+    while (!errandOf(day).rule.see) day++
+    Date.now = () => day * 86400000 + 19 * 3600000
+    const visit = () => { put(p, sites.gym); tick(700); put(p, cards.get(errandOf(day).rule.see)); tick() }
+    p.list.daily = { day: day - 1, streak: 2 }
+    const cash = p.cash
+    visit()
+    assert.deepEqual(p.list.daily, { day, streak: 3 })
+    assert.equal(p.cash, cash + 10)
+    assert.equal(sent('bucket').filter((m) => m.id === 'daily').length, 1)
+    visit()
+    assert.equal(sent('bucket').filter((m) => m.id === 'daily').length, 1)
+    assert.equal(streakOf(p.list, day + 1), 3)
+    assert.equal(streakOf(p.list, day + 2), 0)
+    assert.deepEqual(restore(JSON.parse(JSON.stringify(p.list))).daily, p.list.daily)
+    assert.deepEqual(restore({ daily: { day: 'x', streak: -1 } }).daily, { day: 0, streak: 0 })
+    assert.equal(g.players.size, 1)
+  } finally { Date.now = real }
+})
+test('every errand can be done again by somebody who has finished the whole list', () => {
+  for (const a of errands) {
+    const { job, see, act, on } = a.rule
+    assert.ok(job || see || act || on, a.id)
+    assert.ok((act?.times || 1) === 1, a.id + ' is one step')
+  }
 })

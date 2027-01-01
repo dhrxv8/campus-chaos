@@ -7,6 +7,7 @@ import { rng } from './config.js'
 import { games } from './games/index.js'
 import { aura } from './aura.js'
 import { award } from './missions.js'
+import { report } from './bucket.js'
 
 export { games }
 export const WATCHERS = 12
@@ -131,6 +132,7 @@ function finish(g, m) {
   for (const [i, s] of m.seats.entries()) {
     const p = g.players.get(s.id)
     if (!p || !s.played || s.away) continue
+    report(g, p, 'game')
     // Guard older or resumed matches as well as the seat admission check.
     if (m.seats.some((q, j) => j !== i && sameGuest(s, q) && q.id)) continue
     const rivals = m.seats.filter((q, j) => opposing(m, i, j) && q.id && q.played && !q.away && !sameGuest(s, q))

@@ -9,7 +9,7 @@ import { chapters, ranks } from './core/story.js'
 import {benches} from './geo/navigation.js'
 import { crewPanel, cue } from './crew-ui.js'
 import { crewSize } from './core/crew.js'
-import { bucketPanel, cards } from './bucket-ui.js'
+import { bucketPanel, cards, errandTile } from './bucket-ui.js'
 import { items, spotOf, levelAt, vehicleLevels } from './core/bucket.js'
 import { controls } from './controls.js'
 import { invite, communityMenu } from './social-ui.js'
@@ -359,7 +359,7 @@ function receive(m) {
 function save() {
   if (net && !net.online && state) {
     const { aura, chapter, cash, gpa, score, outfit, hair, hat, extra, owned, look, skin, shoes, features, pack } = state.me
-    const { points, ...list } = state.bucket
+    const { points, today, ...list } = state.bucket
     store('solo', { list, aura, auraLog: net.saveAura?.(), chapter, cash, gpa, score, look, style: { outfit, hair, hat, extra, owned, skin, shoes, features, pack } })
   }
 }
@@ -687,7 +687,7 @@ function menu(a) {
               btn('close', 'Back to mission', 'primary') +
               (p.task.i === 4 && p.task.mark ? btn('retryTask', 'Reset to last gate') : '') +
               btn('cancel', 'Leave mission')
-          : chapterMenu(p.chapter) + btn('scores', 'Leaderboards') +
+          : chapterMenu(p.chapter) + errandTile(state) + btn('scores', 'Leaderboards') +
               state.runs
                 .map((r) =>
                   btn(
