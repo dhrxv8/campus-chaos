@@ -85,7 +85,7 @@ async function home(t, base) {
   const response = await fetch(base, { signal: t.signal })
   assert.equal(response.status, 200)
   const cookie = response.headers.get('set-cookie') ?? ''
-  assert.ok(/^tempe_guest=[a-f0-9]{64};/.test(cookie), 'Page should issue a guest cookie')
+  assert.ok(/^tempe_guest=[a-f0-9]{64}\.[\w-]{43};/.test(cookie), 'Page should issue a guest cookie')
   assert.ok(cookie.includes('; HttpOnly') && cookie.includes('; Secure') && cookie.includes('; SameSite=Lax'),
     'Guest cookie should have its production protections')
   return { cookie: cookie.split(';')[0], html: await response.text() }

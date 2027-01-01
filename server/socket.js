@@ -1,4 +1,5 @@
-import { visitor,profiles } from './identity.js'
+import { visitor,profiles,useSecret } from './identity.js'
+import { address } from './address.js'
 import { WebSocketServer } from 'ws'
 import { TICK } from '../client/core/config.js'
 import { leaderboard } from './ranking.js'
@@ -8,22 +9,15 @@ import { weather } from './weather.js'
 import { allowance } from './allowance.js'
 import { ballot } from './ballot.js'
 import { sharedYaps, pages } from './pages.js'
-import { extra } from './static.js'
+import { extra, setBook } from './static.js'
 import { walkRoute } from '../client/geo/walks.js'
 import { sites, crowd } from '../client/core/world.js'
-// Who is on the other end. Behind a proxy the socket only shows the proxy, which adds the real address
-// to the end of X-Forwarded-For. That is believed from a private network, or for TRUST_PROXY hops.
-const INSIDE = /^(::ffff:)?(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)|^(::1$|f[cd])/
-export function address(req, hops = process.env.TRUST_PROXY) {
-  const peer = req.socket.remoteAddress || ''
-  const chain = String(req.headers['x-forwarded-for'] || '').split(',').map((s) => s.trim()).filter(Boolean)
-  const back = hops === undefined || hops === '' ? (INSIDE.test(peer) ? 1 : 0) : Number(hops) || 0
-  return (back && chain.at(-Math.min(back, chain.length))) || peer
-}
 export function serve(http) {
   const db = leaderboard(process.env.DATA_DIR || './data')
   const guests=profiles(process.env.DATA_DIR||'./data')
   const dir=process.env.DATA_DIR||'./data',votes=ballot(dir),shared=sharedYaps(dir)
+  useSecret(dir)
+  setBook(guests)
   const flush=()=>{db.flush();guests.flush();votes.flush();shared.flush()}
   const limit = (name) => Number(process.env[name]) || undefined
   const hub = new Hub((entry) => console.warn('REPORT', JSON.stringify(entry)), db,guests,
@@ -33,7 +27,8 @@ export function serve(http) {
   walkRoute(sites.mu, sites.plaza) // Build the path network now, not during the first patrol call.
   weather.start()
   hub.weather = weather.now
-  setInterval(() => guard('save', flush), 2500).unref()
+  const save=()=>{for(const file of [db,guests,votes,shared])guard('save',()=>file.persist())}
+  setInterval(save, 2500).unref()
   process.on('exit', flush)
   process.on('SIGTERM', () => {
     flush()

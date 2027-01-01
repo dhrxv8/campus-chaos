@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Hub } from '../server/hub.js'
-import { address } from '../server/socket.js'
+import { address } from '../server/address.js'
 import { crowd } from '../client/core/world.js'
 
 const client = (hub, ip, data = {}) => {

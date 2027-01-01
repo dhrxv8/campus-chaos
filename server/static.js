@@ -42,6 +42,9 @@ async function video({ file, type }, req, res) {
   await pipeline(createReadStream(file, { start, end }), res)
 }
 
+// Where saved guests are looked up, once the game server is running.
+let book
+export const setBook = (b) => (book = b)
 // Extra pages, added once the game server is running.
 export const extra = []
 export async function respond(req, res) {
@@ -73,7 +76,7 @@ export async function respond(req, res) {
     if (home) {
       entry = { data: Buffer.from(await page(entry.data.toString())), packed: {} }
       res.setHeader('Cache-Control', 'no-cache')
-      issue(req, res)
+      issue(req, res, book)
     } else {
       const current = rest && name === (await build()).name
       res.setHeader('Cache-Control', current ? 'public, max-age=31536000, immutable' : 'no-cache')

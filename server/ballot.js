@@ -39,5 +39,6 @@ export function ballot(dir, clock = Date.now) {
       return { month: box.month, ends: monthEnds(clock()), last: box.last, mine: (voter && box.votes[slip(voter)]?.house) || null, total: list.reduce((n, r) => n + r.votes, 0), list }
     },
     flush: file.flush,
+    persist: file.save,
   }
 }

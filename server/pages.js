@@ -38,6 +38,7 @@ export function sharedYaps(dir, clock = Date.now) {
     get: (slug) => (sweep(), Object.hasOwn(all, slug) ? all[slug] : null),
     top: () => (sweep(), Object.entries(all).map(([slug, s]) => ({ slug, ...s })).sort((a, b) => b.score - a.score || b.at - a.at).slice(0, 50)),
     flush: file.flush,
+    persist: file.save,
   }
 }
 const css = `*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#3a2461 linear-gradient(#3a2461,#a63a5e 55%,#e07b45) fixed;color:#221a24;font:17px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
