@@ -42,14 +42,20 @@ try {
     }
   })
   await skipPainting(page)
-  await page.goto(run.base + '/?muted')
-  await page.locator('#tale').click()
-  await page.locator('#line').filter({ hasText: 'Welcome to Campus Chaos' }).waitFor()
+  await page.goto(run.base + '/?muted', { timeout: 60000 })
+  // The speech is its own button now, and Skip goes straight to character select.
+  await page.locator('#sterling').click()
+  await page.locator('#line').filter({ hasText: 'Scholars!' }).waitFor()
   await page.locator('#cut').click()
+  await page.locator('#backTitle').click()
+  await page.locator('#tale').click()
   await page.getByRole('button', { name: 'Gym Mogger' }).click()
   assert.equal(await page.locator('#actor').textContent(), 'Gym Mogger')
   await page.locator('#nick').fill('First Day')
+  await page.locator('#practice').check()
   await page.locator('#startStory').click()
+  // A first story launch opens on the arrival film, which can be skipped.
+  await page.locator('#arrivalSkip').click()
   await page.locator('#campus').filter({ hasText: 'online' }).waitFor()
   await page.locator('#loading').waitFor({ state: 'hidden', timeout: 45000 })
   await page.locator('#lesson').filter({ hasText: 'Freshman orientation' }).waitFor()
@@ -85,6 +91,7 @@ try {
   const first = p.task.id
   g.runs.get(first).left = .01
   await page.locator('#heading').filter({ hasText: 'Fashionably Late' }).waitFor()
+  assert.equal(await page.getByRole('button', { name: 'Share', exact: true }).count(), 0, 'nothing to brag about yet')
   const retry = page.getByRole('button', { name: 'Retry mission' })
   await dismiss(page, retry)
   await until(() => p.task && p.task.id !== first, 'the retry button starts a fresh run')
@@ -103,11 +110,12 @@ try {
   }
   await page.locator('#heading').filter({ hasText: 'Attendance Legend' }).waitFor()
   assert.match(await page.locator('.chapter-result').textContent(), /Chapter 1 complete.*Roll Call Rookie/)
+  await page.getByRole('button', { name: 'Share', exact: true }).waitFor()
   await page.getByRole('button', { name: /Next chapter.*Public service announcement/i }).click()
   await page.locator('#questContext').filter({ hasText: 'Chapter 2 of 4' }).waitFor()
   assert.equal(p.task.i, 3)
   assert.deepEqual(errors, [])
-  console.log('PASS muted first-time story entry, mission map, retry, roll call, and next chapter')
+  console.log('PASS muted speech, first-time story entry, mission map, retry, roll call, and next chapter')
   code = 0
 } catch (error) {
   console.error(error, errors)
