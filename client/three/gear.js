@@ -171,14 +171,12 @@ export function wear(model, p) {
     mesh(gloss.chest, new T.TubeGeometry(new T.CatmullRomCurve3(pts), 40, 0.0042, 6), 0xffc24a, 0, 0, 0)
     ring(gloss.chest, 0, line - 0.147, tuck(line - 0.147) + 0.011, 0.015, 0.004, 0xffc24a, 22)
   }
-  if (own && i === 1) { // a medal, for showing up
-    drape(dull.chest, 0.07, 0.008, chest - 0.02, 0.02, 0.003, maroon)
-    const y = chest - 0.05, z = tuck(y) + 0.012
-    mesh(gloss.chest, new T.CylinderGeometry(0.031, 0.031, 0.006, 28), 0xffc24a, 0, y, z).rotation.x = Math.PI / 2
-    ring(gloss.chest, 0, y, z + 0.003, 0.026, 0.0025, 0xe39a1c)
-    mesh(gloss.chest, new T.CylinderGeometry(0.012, 0.012, 0.004, 5), 0xe39a1c, 0, y, z + 0.004).rotation.x = Math.PI / 2
+  if (own && i === 1) { // a narrow chain over the tee
+    drape(gloss.chest, 0.07, 0.001, chest + 0.012, 0.004, 0.001, 0xd3bc89)
+    const y = chest + 0.007
+    soft(gloss.chest, 0, y, tuck(y) + 0.009, 0.012, 0.021, 0.003, 0.002, 0xc6ac72)
   }
-  if (own && i === 2) drape(dull.chest, 0.095, 0.1, chest - 0.14, 0.095, 0.016, white, 0.011)
+  if (own && i === 2) drape(dull.chest, 0.095, 0.1, chest - 0.14, 0.078, 0.012, 0xc1bcb3, 0.011)
   if (own && i === 4) { // lanyard and committee badge
     drape(dull.chest, 0.066, 0.006, chest - 0.05, 0.012, 0.0025, model.toon ? 0x8c1d40 : 0xf29a1c)
     const y = chest - 0.115, z = tuck(y) + 0.012
@@ -203,7 +201,7 @@ export function wear(model, p) {
   // ---- Backpack
   const pack = p.pack || 0
   if (pack !== 4) {
-    const col = [0x2b3a5c, 0x9c1f35, 0xc28c21, 0x1f6b57][pack], o = dull.chest, y = chest - 0.03
+    const col = [0x272e3b, 0x562432, 0x635444, 0x33463f][pack], o = dull.chest, y = chest - 0.03
     let z = 0
     for (const n of [-0.1, 0, 0.1]) z = Math.min(z, skin(0, y + n, -1))
     z -= 0.075

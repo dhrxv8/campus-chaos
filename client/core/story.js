@@ -19,7 +19,7 @@ export const cast = [
   {
     name: 'The Frat Legend', role: 'Social chair', signature: 'Hype conductor',
     perk: '+2 extra party Vibes when you hype the floor.', mods: { partyHype: 8 },
-    style: { hat: 0, hair: 1, pack: 1, shoes: 1, extra: 1 },
+    style: { hat: 0, hair: 1, pack: 4, shoes: 1, extra: 1 },
     voices: ['Rocko', 'Reed'], pitch: .83, rate: 1.02,
     lines: [
       'I put the rizz in risk management.',
@@ -32,7 +32,7 @@ export const cast = [
   {
     name: 'Gym Mogger', role: 'Rec regular', signature: 'Double flex',
     perk: 'Sprinting costs 25% less energy.', mods: { sprintDrain: 1.2 },
-    style: { hat: 2, hair: 0, pack: 4, shoes: 3, extra: 0 },
+    style: { hat: 0, hair: 0, pack: 4, shoes: 3, extra: 0 },
     voices: ['Reed', 'Rocko'], pitch: .72, rate: .95,
     lines: [
       'Mogging the mirror. The mirror’s winning.',
@@ -45,7 +45,7 @@ export const cast = [
   {
     name: 'Study Gremlin', role: 'Library resident', signature: 'Brain reboot',
     perk: '+0.10 GPA per right study answer instead of +0.075.', mods: { studyGain: .1 },
-    style: { hat: 0, hair: 1, pack: 2, shoes: 2, features: 1, extra: 0 },
+    style: { hat: 0, hair: 4, pack: 0, shoes: 2, features: 1, extra: 0 },
     voices: ['Flo', 'Karen', 'Samantha'], pitch: 1.32, rate: 1.18,
     lines: [
       'Locked in. Literally. The library closed.',
@@ -58,7 +58,7 @@ export const cast = [
   {
     name: 'Club President', role: 'Campus organizer', signature: 'Motion carried',
     perk: '+$3 flex on every campus job shift.', mods: { gigWage: 25 },
-    style: { hat: 0, hair: 4, outfit: 1, pack: 1, shoes: 1, features: 3, extra: 2 },
+    style: { hat: 0, hair: 7, outfit: 4, pack: 1, shoes: 1, features: 3, extra: 2 },
     voices: ['Shelley', 'Samantha'], pitch: 1.19, rate: 1.03,
     lines: [
       'Your aura has been approved by committee.',

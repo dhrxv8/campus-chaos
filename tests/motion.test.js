@@ -4,7 +4,7 @@ import * as T from 'three'
 import { motion, clips } from '../client/three/motion.js'
 import { bones as order } from '../client/three/people/motion-data.js'
 
-const people = await Promise.all([0, 1, 2, 3, 4, 5, 6].map(async (n) => (await import(`../client/three/people/t${n}.js`)).default))
+const people = await Promise.all([0, 1, 2, 3, 4, 5, 6].map(async (n) => (await import(`../client/three/people/${n === 6 ? 't' : 'p'}${n}.js`)).default))
 const person = people[Number(process.env.PERSON || 0)]
 test('every body has the bones that emotes, mini games and vehicles move', () => {
   for (const p of people) {

@@ -57,7 +57,9 @@ Jokes are in `client/core/npc-cast.js`. Behaviour is in `client/core/npcs.js`, `
 
 ## Story and characters
 
-The title screen opens on Old Main, where the fictional President Max Sterling gives a 42-second welcome speech. **Skip intro** or Esc goes straight to character select, and an invite link always starts there. **Play story** runs a five-step tutorial the first time, then starts chapter 1. The mission clock starts after the tutorial. **Free roam** skips both.
+Choose **Play the story**, pick a character, then confirm **Play the story**. The 30-second opening plays on your first story launch. You take control on Palm Walk with a gold marker for Murdock Lecture Hall. To try the five-step tutorial first, select **Practice the controls before class** when choosing your character. The roll call clock starts when you have control and any optional tutorial is finished.
+
+Sound starts off. Use **Sound** to turn it on and the slider to adjust the film's volume. On devices that control volume directly, use the hardware buttons. **CC** toggles subtitles. Click or tap **Skip**, press Esc, or hold Space or the picture to skip. **Replay opening** on the title screen plays the film without joining a room or changing story progress. **Sterling’s speech** still plays the separate Old Main welcome. **Walk around campus** and invitations bypass the opening.
 
 | Chapter | Mission | Rank when cleared |
 | --- | --- | --- |
@@ -68,7 +70,11 @@ The title screen opens on Old Main, where the fictional President Max Sterling g
 
 Continue the story from J. Friends on the same chapter progress together when they join a crew. The chapter saves with the guest profile online and in browser storage in solo mode.
 
-All story text, character looks, perks (`mods`), voice lines, speech timing and tutorial steps live in client/core/story.js. Read perk numbers with `mod(player, key, base)`. The server picks each voice line, so everyone in earshot hears the same one. Speech uses the stock text-to-speech voices on the player's own device, with no recordings. A device with no English voice still shows the captions and speech bubbles.
+The server streams `client/assets/arrival.mp4`. Running `npm run build` copies it to `dist/assets/` for on-demand playback on a static host and embeds it in `Tempe-Simulator.html` for offline play. Captions in `client/arrival-cues.js` follow the video clock. If the movie is missing or cannot play, the story still starts.
+
+The [cinematic production guide](cinematic/README.md) covers the trailer, opening, vertical teaser, title animation, camera paths and audio stems. The [cut review](cinematic/REVIEW.md) explains the changes and remaining recording work.
+
+Chapter text, character looks, perks (`mods`), voice lines, Sterling’s speech and tutorial steps live in client/core/story.js. Read perk numbers with `mod(player, key, base)`. The server picks each character line, so everyone in earshot hears the same one. Character dialogue uses the text-to-speech voices on the player's own device. A device with no English voice still shows the captions and speech bubbles.
 
 ## Four-location graphics preview
 

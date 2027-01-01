@@ -411,6 +411,14 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
       indoors?.frame(t, brightness)
     }
     camera.aspect = w / h
+    // The film ends at the normal Palm Walk chase camera. Keep that framing on
+    // the first live frame, including on a skip or subsequent story launch.
+    if (p && arrive === 'direct') {
+      start.clear(release)
+      arrive = null
+      fov = cameraSettings.fov
+      zoom = cameraSettings.distance
+    }
     const desiredFov = p
       ? cameraSettings.fov + Math.min(12, Math.hypot(p.vx, p.vy) * 1.38)
       : shot
@@ -778,10 +786,10 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
       boom = 0
     },
     // Leave the start screen: face this way and bring the camera down behind the player.
-    enter: (angle = 0) => {
+    enter: (angle = 0, { direct = false } = {}) => {
       yaw = angle
       orbit = tilt = 0
-      arrive = 'soon'
+      arrive = direct ? 'direct' : 'soon'
     },
     burst,
     // Put the camera behind the player, looking at a place.

@@ -3,30 +3,33 @@
 import { wordmark } from './start.js'
 import { load } from './three/people.js'
 
-const LOOKS = 7, PATIENCE = 25000, SETTLE = 900
+const LOOKS = 7, PATIENCE = 25000
 const lines = ['Finding a parking spot', 'Reserving the last library table', 'Waking up everyone with an 8 AM', 'Printing a parking ticket, just in case', 'Turning the heat down to 104', 'Waiting for the slowest group member']
 
 export function loading($, three) {
   const el = $('#loading'), bar = $('#loadingBar').firstElementChild, line = $('#loadingLine')
-  let stage = 'build', loaded = 0, began = 0, frames = 0, stale = null, first = 0, spoken = -1
-  const done = () => { stage = ''; el.hidden = true }
-  const show = (part) => { if (bar) bar.style.transform = `scaleX(${part})` }
-  if (!three) {
-    done()
-    return { arrive() {}, tick() {}, done }
+  let stage = 'build', loaded = 0, began = 0, frames = 0, stale = null, spoken = -1
+  const done = () => {
+    stage = ''
+    el.hidden = true
+    $('#lobby').inert = $('#game').inert = false
   }
-  wordmark($('#loadingMark'))
-  // A model that fails to load still counts, so nobody waits forever.
-  for (let i = 0; i < LOOKS; i++) load(i).then(() => show(0.15 + (0.85 * ++loaded) / LOOKS))
-  show(0.15)
+  const show = (part) => { if (bar) bar.style.transform = `scaleX(${part})` }
+  if (three) {
+    wordmark($('#loadingMark'))
+    // A model that fails to load still counts, so nobody waits forever.
+    for (let i = 0; i < LOOKS; i++) load(i).then(() => show(0.15 + (0.85 * ++loaded) / LOOKS))
+    show(0.15)
+  } else done()
   return {
     done,
     // Joining, or moving to another campus. Anything in the old state does not count as arrived.
     arrive(old = null) {
-      Object.assign(el, { hidden: false })
+      el.hidden = false
+      $('#game').inert = true
       show(0.4)
       stage = 'arrive'
-      began = first = frames = 0
+      began = frames = 0
       stale = old
     },
     tick(ms, state) {
@@ -40,9 +43,9 @@ export function loading($, three) {
         return
       }
       if (!state || state === stale) return
-      first ||= ms
-      show(0.7 + 0.3 * Math.min(1, (ms - first) / SETTLE))
-      if (loaded === LOOKS && ++frames > 8 && ms - first > SETTLE) done()
+      // Give the renderer one complete draw before uncovering the live world.
+      show(1)
+      if (!three || ++frames > 1) done()
     },
   }
 }

@@ -19,7 +19,7 @@ export function lobby(scene) {
   const floor = (x, z) => elevation(x, z) * unit
   function crowd() {
     return [[801.1, 1013, 1, 0, 1.05], [803.9, 1021, -1, 3, .95], [804.7, 1022, -1, 1, .95], [800.6, 1027, 1, 5, 1.15], [803.4, 1009.5, 1, 2, 1]].map(([x, z, way, look, pace], i) => {
-      const who = student({ look, ...cast[look].style, skin: (i * 2 + 1) % 6, outfit: [4, 2, 3, 5, 0][i], features: i % 4 })
+      const who = student({ npc: true, id: 'npc' + i, look, ...cast[look].style, skin: (i * 2 + 1) % 6, outfit: [4, 2, 3, 5, 0][i], features: i % 4 })
       who.rotation.y = way > 0 ? 0 : Math.PI
       root.add(who)
       return { who, x, z, way, pace }

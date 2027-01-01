@@ -1,0 +1,5 @@
+# Regenerate with ./cinematic/rebuild.sh. Commit the game-ready asset in client/assets.
+/exports/
+/gameaudio/*.wav
+/gameaudio/stems/
+__pycache__/

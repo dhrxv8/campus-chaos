@@ -10,19 +10,27 @@
 <body>
 <section id="loading" role="status"><h1 id="loadingMark">Campus Chaos</h1><div id="loadingBar"><i></i></div><p id="loadingLine">Finding a parking spot</p></section>
 <output id="performance" hidden></output><canvas id="perspective"></canvas><canvas id="labels"></canvas>
-<main id="lobby">
+<main id="lobby" inert>
  <canvas id="scene" width="640" height="360"></canvas>
- <header><div class="status" id="status"><span class="led"></span>Solo campus</div><nav><button data-do="graphics">Graphics</button><button class="square" data-do="sound" aria-label="Toggle sound"></button><button data-do="help"><i data-icon="help"></i>How to play</button></nav></header>
+ <header><div class="status" id="status"><span class="led"></span>Solo campus</div><nav>
+  <button id="replay" data-do="replay" type="button"><i data-icon="play"></i>Replay opening</button>
+  <button id="backTitle" data-do="title" type="button" hidden><i data-icon="left"></i>Title</button>
+  <button data-do="graphics">Graphics</button>
+  <button id="sound" data-do="sound" aria-label="Game sound"></button>
+  <button data-do="help" aria-label="How to play"><i data-icon="help"></i><span>How to play</span></button>
+ </nav></header>
  <section id="title3">
   <h1 id="wordmark">Campus Chaos</h1>
   <div id="choices">
-   <button id="walk" type="submit" form="join"><i data-icon="play"></i> Walk around campus</button>
+   <button id="walk" type="button" data-do="walk"><i data-icon="play"></i> Walk around campus</button>
    <div id="more">
-    <button id="tale" type="button" data-do="watch">Play the story</button>
+    <button id="tale" type="button" data-do="chooseStory">Play the story</button>
     <button id="bypass" type="button" data-do="skip">Change character</button>
     <button id="friend" type="button" data-do="friend">Join a friend</button>
    </div>
-   <button id="tour" type="button"><i data-icon="map"></i> See the sights</button>
+   <div id="extras"><button id="tour" type="button"><i data-icon="map"></i> See the sights</button>
+    <button id="sterling" type="button" data-do="watch">Sterling’s speech</button>
+   </div>
   </div>
  </section>
  <section id="brand" hidden><canvas id="logo" width="252" height="100" aria-label="Campus Chaos"></canvas></section>
@@ -52,6 +60,7 @@
    <label><input type="radio" name="campus" id="pickOpen" checked><b>Open campus</b><small>Meet whoever’s online</small></label>
    <label><input type="radio" name="campus" id="pickPrivate"><b>Private</b><small>Friends with your code</small></label>
   </div>
+  <label id="orientationField" hidden><input id="practice" type="checkbox"> Practice the controls before class</label>
   <button class="primary" id="play" type="submit">Walk around campus</button>
   <button id="startStory" type="submit">Play the story</button>
   <button type="button" id="code" data-do="code"><i data-icon="people"></i>Join a friend</button>
@@ -85,6 +94,18 @@
 <section id="arcade" hidden></section>
 <div id="toast" role="status" hidden></div>
 <dialog id="dialog"><button aria-label="Close" class="square" data-do="close">×</button><h2 id="heading"></h2><div id="content"></div></dialog>
+<dialog id="arrival" aria-label="Campus Chaos opening">
+ <video id="arrivalFilm" data-src="./assets/arrival.mp4" preload="none" muted playsinline disablepictureinpicture aria-label="Arrival in Tempe"></video>
+ <p id="arrivalStatus" role="status">Loading the opening…</p>
+ <p id="arrivalLine" aria-live="polite" aria-atomic="true"></p>
+ <nav aria-label="Opening controls">
+  <button id="arrivalSound" type="button" aria-label="Game sound"></button>
+  <input id="arrivalVolume" type="range" min="0" max="100" value="0" aria-label="Opening volume" title="Opening volume">
+  <button id="arrivalCC" type="button" aria-label="Subtitles" title="Subtitles">CC</button>
+  <button id="arrivalPause" type="button" aria-label="Pause"></button>
+  <button id="arrivalSkip" type="button" autofocus aria-keyshortcuts="Escape Space">Skip <span>· Hold Space</span><i data-icon="right"></i><b id="arrivalHold"></b></button>
+ </nav>
+</dialog>
 <script type="importmap">{"imports":{"three":"/vendor/three.module.min.js"}}</script>
 <script type="module" src="./main.js"></script>
 </body></html>

@@ -64,7 +64,8 @@ export function speakLine(look, index, volume = .88) {
 }
 export function introduction(view, invited) {
   let stage, started, lastBeat, lastFrame, elapsed, impact
-  function change(next) {
+  let preferStory = false
+  function change(next, story = false) {
     silence()
     stage=next
     document.body.dataset.stage=next
@@ -72,8 +73,21 @@ export function introduction(view, invited) {
     $('#title3').hidden = next !== 'poster'
     $('#broadcast').hidden = next !== 'cinema'
     $('#tour').hidden = next !== 'poster'
+    $('#backTitle').hidden = next !== 'cast' || invited || !view
+    $('#replay').hidden = invited || (!!view && next !== 'poster')
     view?.cinematic(next === 'cast' ? null : -1)
-    if(next === 'cast') $('#startStory').hidden = invited
+    if (next === 'cast') {
+      const play = $('#play'), start = $('#startStory')
+      start.hidden = invited || !$('#inviteField').hidden
+      $('#orientationField').hidden = start.hidden || (!story && !!view)
+      // Native Enter in the name field submits the first button in document order.
+      if (preferStory !== story) {
+        preferStory = story
+        start.classList.toggle('primary', story)
+        play.classList.toggle('primary', !story)
+        $('#join').insertBefore(story ? start : play, story ? play : start)
+      }
+    }
     if(next === 'cinema'){
       started = lastFrame = performance.now()
       elapsed = 0
@@ -134,7 +148,7 @@ export function tutorial(p) {
   if(n===undefined)return ''
   const heading='<div class="chapter-tag">'+(n+1)+' / 4 &nbsp; '+chapters[n].title+'</div>'
   if(n!==0)return heading
-  return heading+'<div class="guidance">Follow the gold route to roll call. '+(touch()?'Push the stick to its edge':'Hold Shift')+' to sprint.</div>'
+  return heading+'<div class="guidance">Follow the gold marker. '+(touch()?'Push the stick to its edge':'Move with WASD · Hold Shift')+' to sprint.</div>'
 }
 const touch = () => !!globalThis.matchMedia?.('(pointer:coarse)').matches
 // A short hands-on tutorial that runs in the live world before the first mission,
