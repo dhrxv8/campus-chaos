@@ -13,6 +13,7 @@ Made for this game.
 
 ## Map and buildings
 - Map data: OpenStreetMap contributors, ODbL.
+- Building outlines OpenStreetMap lacks: Microsoft ML Building Footprints, ODbL, through Overture Maps.
 - Ground height: USGS 3DEP, public domain.
 - Weather: US National Weather Service, public domain.
 

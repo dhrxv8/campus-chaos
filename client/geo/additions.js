@@ -1,5 +1,6 @@
 import {facilityRows, adjustOutlines, openRoofs} from './facility-plans.js'
 import {softball, courts} from './east-courts.js'
+import {infill} from './infill.js'
 // Real buildings that OpenStreetMap does not have. Outlines and heights were measured from
 // public-domain USDA NAIP 2025 photography and USGS lidar. They are appended after the OSM rows,
 // so existing building indexes (massing.js) do not move. Client and server both load this file.
@@ -29,7 +30,8 @@ export const additions = [
   [900000019,[[[959,1027.6],[960.4,1031.2],[964.6,1027.6]]],3.4,"","",false],
   // Lecture halls at the south-east corner of Coor Hall and the wall that joins them.
   [900000030,[[[628.9,1126.4],[638.3,1126.4],[638.3,1134.5],[637.6,1134.5],[637.6,1132.5],[628.9,1132.5]]],3.6,"Coor Hall","",false],
-  ...facilityRows
+  ...facilityRows,
+  ...infill
 ]
 // Outlines that the June 2025 aerial corrects: the curved tower beside the lake is a smooth lens.
 const lens = [[519.5,304.1],[517.5,302.7],[519.1,297.5],[522.8,290.9],[527.5,286.2],[535,281.1],[542.5,277.3],[550,275],[557.5,274.5],[565,275],[566.4,277.8],[565,283.4],[561.3,289.1],[556.6,294.2],[550.9,298.4],[544.4,301.7],[536.9,304.5],[528.4,305.8]]
