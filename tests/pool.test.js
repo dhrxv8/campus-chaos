@@ -1,3 +1,4 @@
+import './no-errand.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import pool, { ruling } from '../client/core/games/pool.js'

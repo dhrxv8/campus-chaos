@@ -1,3 +1,4 @@
+import './no-errand.js'
 import { question } from '../client/core/exam.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'

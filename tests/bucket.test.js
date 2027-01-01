@@ -15,6 +15,8 @@ import { aim } from '../client/three/weather.js'
 function setup(n = 1) {
   const log = [], g = new Game((p, m) => log.push({ to: p.id, ...m }))
   const all = Array.from({ length: n }, (_, k) => g.add('p' + k, { name: 'P' + k }))
+  // Today's errand is already done, so the money and aura these tests count never depend on the date.
+  for (const q of all) q.list.daily = { day: errandDay(), streak: 1 }
   const put = (p, spot) => Object.assign(p, { x: spot.x, y: spot.y, vx: 0, vy: 0, zone: '' })
   const tick = (sec = 0.6) => { for (let k = 0; k < Math.round(sec * 20); k++) g.tick(0.05) }
   return { g, all, p: all[0], log, put, tick, act: (p, t, a = {}) => g.action(p, { t, ...a }), sent: (t) => log.filter((m) => m.t === t) }
@@ -214,6 +216,7 @@ test('one errand a day for everyone, paid once, with a streak that a missed day 
     const visit = () => { put(p, sites.gym); tick(700); put(p, cards.get(errandOf(day).rule.see)); tick() }
     p.list.daily = { day: day - 1, streak: 2 }
     const cash = p.cash
+    log.length = 0
     visit()
     assert.deepEqual(p.list.daily, { day, streak: 3 })
     assert.equal(p.cash, cash + 10)

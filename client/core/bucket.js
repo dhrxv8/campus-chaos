@@ -105,7 +105,7 @@ export const errands = [
 ]
 export const errandDay = (now = Date.now()) => Math.floor((now - 7 * 3600000) / 86400000)
 // Seven steps at a time, so tomorrow's is never the neighbour of today's.
-export const errandOf = (day) => errands[(day * 7) % errands.length]
+export const errandOf = (day) => errands[(((day * 7) % errands.length) + errands.length) % errands.length]
 export const errandPay = { aura: 60, cash: 10 }
 // A streak survives until a whole day goes by without the errand.
 export const streakOf = (list, day) => (list.daily?.day >= day - 1 ? list.daily.streak : 0)

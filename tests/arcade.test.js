@@ -1,3 +1,4 @@
+import './no-errand.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Hub } from '../server/hub.js'
