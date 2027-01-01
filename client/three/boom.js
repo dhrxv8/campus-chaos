@@ -134,8 +134,9 @@ export function createBoom() {
         eyePoint = at()
       }
       boom = k
-      // Backed into a wall with no room behind: look down over your own head instead.
-      let rise = room ? 0 : Math.max(0, 1 - k) * 1.2
+      // Backed into a wall with no room behind: lift a little, to see past your own head. Any
+      // higher and the view is all pavement.
+      let rise = room ? 0 : Math.max(0, 1 - k) * 0.45
       while (rise > 0 && hit(eyePoint.x, eyePoint.y + rise, eyePoint.z, Math.min(RADIUS, 0.05 + k * 0.25), extras)) rise -= 0.2
       climb = ease(climb, Math.max(0, rise), 8, dt)
       if (climb > 0.01 && !hit(eyePoint.x, eyePoint.y + climb, eyePoint.z, Math.min(RADIUS, 0.05 + k * 0.25), extras, room)) eyePoint.y += climb
