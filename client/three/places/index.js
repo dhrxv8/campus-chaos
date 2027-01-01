@@ -20,7 +20,8 @@ import * as coffee from './coffee.js'
 import * as storeFront from './store-front.js'
 import * as lakeBridges from './lake-bridges.js'
 import * as walls from './garden-walls.js'
-const all = [bridges, walls, lakeBridges, coffee, storeFront, solar, fitness, halls, campus, greek, streetscape, canopy, shades, medians, plants, turf, dress, garden, stadium, gammage, hillside]
+import * as streetLife from './street-life.js'
+const all = [bridges, walls, lakeBridges, coffee, storeFront, solar, fitness, halls, campus, greek, streetscape, canopy, shades, medians, plants, turf, dress, garden, stadium, gammage, hillside, streetLife]
 export const owned = new Set(all.flatMap((p) => p.owns || []))
 export const looks = all.flatMap((p) => p.looks || [])
 export function places(root, tools) {

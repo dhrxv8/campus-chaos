@@ -102,7 +102,8 @@ export function drawDistrict(c,x,y,w,h,map=false){
    if(!map&&(above||kind==='house'||kind==='park'))continue
    c.beginPath()
    for(const ring of rings){c.moveTo(...ring[0]);for(let j=1;j<ring.length;j++)c.lineTo(...ring[j]);if(!width)c.closePath()}
-   if(!width){c.fillStyle=palette[kind];c.fill('evenodd');continue}
+   // The lake has its own water surface. Ground inside its outline that stands above it is the concrete bank.
+   if(!width){c.fillStyle=!map&&kind==='water'&&name==='Tempe Town Lake'?'#b3aa9b':palette[kind];c.fill('evenodd');continue}
    function stroke(s,col){c.lineWidth=s;c.strokeStyle=col;c.stroke()}
    if(!map&&kind==='walk')stroke(width+.16,'#b4a797')
    stroke(width,palette[kind])

@@ -7,6 +7,7 @@ import {sites,rowAt,heightOn,walls,closed} from './levels.js'
 import {standing,trunkRadius,undrawn} from './trunks.js'
 import {parked,kindOf,sizes} from './parked.js'
 import {columns} from './columns.js'
+import {booths,tent} from './life.js'
 import * as street from './streets-data.js'
 import {unpack} from './unpack.js'
 export const project=(lat,lon)=>({x:(lon-g.west)*g.dx,y:(g.north-lat)*g.dy})
@@ -250,6 +251,11 @@ export const carBoxes=parked.map(([x,y,a])=>{
  return {x,y,c:Math.cos(a),s:Math.sin(a),hw,hl,r:Math.hypot(hw,hl)}
 })
 for(const o of carBoxes)addSmall(o)
+// The club tables of life.js: four canopy legs, and the table with its chairs.
+export const stalls=booths.flatMap(([x,y,nx,nz])=>[
+ ...[-1,1].flatMap(u=>[-1,1].map(o=>({x:x+(nz*u+nx*o)*tent.leg,y:y+(nz*o-nx*u)*tent.leg,r:tent.legRadius}))),
+ {x:x+nx*tent.out,y:y+nz*tent.out,c:nz,s:nx,hw:tent.halfWidth,hl:tent.halfDepth,r:Math.hypot(tent.halfWidth,tent.halfDepth)}])
+for(const o of stalls)addSmall(o)
 // Whether a spot is inside the walls of the survey or the built ground, leaving out trunks, posts and cars.
 export const inWall=({x,y})=>collision.at(x,y).some(p=>contains(x,y,p))
 // Bilinear sampling of pixel-centred DEM. Height in simulation units relative to NAVD88 355 m.
