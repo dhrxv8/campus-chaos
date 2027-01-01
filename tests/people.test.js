@@ -1,106 +1,208 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { statSync } from 'node:fs'
 import * as T from 'three'
-import {cast} from '../client/core/story.js'
-import {auraOutfits} from '../client/core/aura-rewards.js'
-import {load, ready, person, lens} from '../client/three/people.js'
-import {release} from '../client/three/geometry.js'
+import { cast } from '../client/core/story.js'
+import { bodies } from '../client/core/bodies.js'
+import { auraOutfits } from '../client/core/aura-rewards.js'
+import { load, ready, person, lens } from '../client/three/people.js'
+import { motion, clips } from '../client/three/motion.js'
+import { bones as order } from '../client/three/people/motion-data.js'
+import { release } from '../client/three/geometry.js'
 
-// Exercise the actual packed meshes and animation, replacing only the
-// browser image decoder. Native render checks decode the same WebP data.
-const old = globalThis.Image
+// The real packed bodies and the real animation, replacing only the browser's image decoder.
+// Render checks in a browser decode the same WebP data.
+const old = globalThis.Image, store = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
 globalThis.Image = class {
-  async decode() {
-    assert.match(this.src.slice(0, 24), /^data:image\/webp;base64,/)
-  }
+  async decode() { assert.match(this.src.slice(0, 24), /^data:image\/webp;base64,/) }
 }
-const models = await Promise.all([...cast.keys(), 6].map(load))
+Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: () => 'high' } })
+const models = await Promise.all(bodies.map((_, i) => load(i)))
 if (old) globalThis.Image = old
 else delete globalThis.Image
+if (store) Object.defineProperty(globalThis, 'localStorage', store)
+else delete globalThis.localStorage
 
-test('the cast and Sterling have fitted geometry, skin weights and animated eyes', () => {
-  for (const [look, model] of models.entries()) {
-    assert.ok(ready(look))
-    const root = person({look, ...(cast[look]?.style ?? {hair:8, hat:0, extra:0, pack:4, kind:'president'})})
-    const near = root.children.find(o => o.userData.person)
-    const far = root.children.find(o => o.geometry === model.parts.lod)
-    assert.deepEqual(Object.keys(near.morphTargetDictionary), ['blink','talk','smile','brow','lookX','lookY'])
-    assert.equal(near.material.map.colorSpace, T.SRGBColorSpace)
-    for (const mesh of root.children.filter(o => o.isSkinnedMesh)) {
-      const g=mesh.geometry
-      assert.ok(g.index.count && !(g.index.count % 3))
-      const {skinIndex,skinWeight,position} = g.attributes
-      for (const id of g.index.array) assert.ok(id < position.count)
-      for (let i=0;i<position.count;i++) {
-        const sum = skinWeight.getX(i)+skinWeight.getY(i)+skinWeight.getZ(i)+skinWeight.getW(i)
-        assert.ok(Math.abs(1-sum) < .001)
-        for (let j=0;j<4;j++) assert.ok(skinIndex.getComponent(i,j) < model.bones.length)
-      }
-    }
-    lens.set(0, 1.6, 2)
-    root.userData.glad = true
-    for (let j=1;j<=36;j++) root.userData.animate(j/24,0,0,0,false,0,'type')
+const who = (body, more) => ({ look: body < 7 ? body : 0, body, id: 'npc0', hat: 0, extra: 0, pack: 4, ...more })
+const need = ['hips', 'spine', 'chest', 'neck', 'head', ...['clavicle', 'shoulder', 'elbow', 'wrist', 'fingers', 'tips', 'thumb', 'hip', 'knee', 'ankle', 'toe'].flatMap((n) => [n + '1', n + '-1'])]
+const skinned = (root) => root.children.filter((o) => o.isSkinnedMesh)
+
+test('every body has the whole skeleton, unit weights, a human height and a moving face', () => {
+  assert.equal(models.length, bodies.length)
+  for (const [i, model] of models.entries()) {
+    const [name, sex] = bodies[i]
+    assert.ok(ready(i), name)
+    assert.equal(model.sex, sex, name)
+    assert.deepEqual(model.bones.map((b) => b[0]).sort(), [...need].sort(), name)
+    const root = person(who(i))
     root.updateMatrixWorld(true)
-    near.skeleton.update()
-    assert.ok(near.skeleton.boneMatrices.every(Number.isFinite))
-    assert.ok(near.visible && !far.visible)
-    assert.ok(near.morphTargetInfluences[2] > .5)
-    assert.ok(near.morphTargetInfluences[5] < -.1)
-    lens.z = 32
-    root.userData.animate(2,1,0,0)
-    assert.ok(!near.visible && far.visible)
-    if (look === 6) {
-      const suit = root.children.find(o=>o.geometry === model.suit.parts.lod)
-      assert.ok(suit.visible)
-    }
-    release(root)
-  }
-  lens.set(0,-1e4,0)
-})
-
-test('the leg panels stay attached at both distances and never pick up shirt color', () => {
-  for (const look of [1,2]) {
-    const model = models[look]
-    const hips = model.bones[0][6]
-    for (const g of [model.parts.body, model.parts.lod]) {
-      const {position:p,tint} = g.attributes
-      const edges = new Set()
-      const xyz=i=>[p.getX(i),p.getY(i),p.getZ(i)].join('/')
-      const ix=g.index.array
-      for (let j=0;j<ix.length;j+=3) for (let k=0;k<3;k++) {
-        const a=ix[j+k], b=ix[j+(k+1)%3]
-        const inside=i=>Math.abs(p.getX(i)) < .08 && p.getY(i)<hips-.05 && p.getY(i)>hips-.22
-        if (!inside(a) || !inside(b)) continue
-        assert.equal(tint.getX(a), 5)
-        const key=xyz(a)+' '+xyz(b)
-        if (!edges.delete(xyz(b)+' '+xyz(a))) edges.add(key)
+    assert.ok(model.height > 1.5 && model.height < 2.05, name + ' is ' + model.height + ' m')
+    const near = root.children.find((o) => o.userData.person)
+    assert.deepEqual(Object.keys(near.morphTargetDictionary), ['blink', 'talk', 'smile', 'brow', 'lookX', 'lookY'])
+    assert.equal(near.material.map.colorSpace, T.SRGBColorSpace)
+    for (const mesh of skinned(root)) {
+      const { index, attributes: { position, skinIndex, skinWeight } } = mesh.geometry
+      assert.ok(index.count && !(index.count % 3))
+      for (const id of index.array) assert.ok(id < position.count)
+      for (let v = 0; v < position.count; v++) {
+        const sum = skinWeight.getX(v) + skinWeight.getY(v) + skinWeight.getZ(v) + skinWeight.getW(v)
+        assert.ok(Math.abs(1 - sum) < 0.001, name + ' weight ' + sum)
+        for (let j = 0; j < 4; j++) assert.ok(skinIndex.getComponent(v, j) < model.bones.length)
       }
-      assert.equal(edges.size,0,'open seam on student '+look)
     }
-  }
-})
-
-test('aura reward shirts keep their own colours on the new bodies', () => {
-  for (const {index, color} of auraOutfits) {
-    const root = person({look: 0, outfit: index, hat: 0, extra: 0, pack: 4})
-    const uniforms = {}
-    root.children.find(o => o.userData.person).material.onBeforeCompile({uniforms, vertexShader: '', fragmentShader: ''})
-    assert.deepEqual(uniforms.tints.value[1].toArray(), new T.Color(color).multiplyScalar(1.22).toArray())
     release(root)
   }
 })
 
-test('every selectable hairstyle fits all six students without mutating shared meshes', () => {
-  for (const look of cast.keys()) {
-    const m=models[look]
-    assert.equal(m.hair.styles.length,8)
-    for (let hair=0;hair<8;hair++) {
-      const root = person({look, hair, npc:true, id:'npc10', pack:4, extra:0, hat:0})
-      const fitted=m.fitted[hair]
-      assert.notEqual(fitted, m.hair.styles[hair])
-      assert.ok(fitted.attributes.position.array.every(Number.isFinite))
-      assert.ok(root.children.some(o=>o.geometry===fitted))
+test('triangles and files stay within budget', () => {
+  for (const [i, model] of models.entries()) {
+    const [name] = bodies[i], tris = (k) => model.parts[k].index.count / 3
+    assert.ok(tris('body') >= 5000 && tris('body') <= 10000, name + ' near ' + tris('body'))
+    assert.ok(tris('mid') <= 2200, name + ' mid ' + tris('mid'))
+    assert.ok(tris('lod') <= 550, name + ' far ' + tris('lod'))
+    const size = statSync(new URL(`../client/three/people/b_${name}.js`, import.meta.url)).size
+    assert.ok(size < 730e3, name + ' file ' + size)
+  }
+  assert.ok(statSync(new URL('../client/three/people/motion-data.js', import.meta.url)).size < 1e6)
+})
+
+test('near, middle and far levels take turns, and the face moves up close', () => {
+  const root = person(who(0)), [near, mid, far] = skinned(root)
+  lens.set(0, 1.6, 2)
+  root.userData.glad = true
+  for (let j = 1; j <= 36; j++) root.userData.animate(j / 24, 0, 0, 0)
+  assert.ok(near.visible && !mid.visible && !far.visible)
+  assert.ok(near.morphTargetInfluences[2] > 0.5)
+  lens.z = 14
+  root.userData.animate(2, 1, 0, 0)
+  assert.ok(!near.visible && mid.visible)
+  lens.z = 32
+  for (let j = 0; j < 4; j++) root.userData.animate(2.1 + j / 24, 1, 0, 0)
+  assert.ok(!mid.visible && far.visible)
+  lens.set(0, -1e4, 0)
+  release(root)
+})
+
+// Heel, ball and toe tip of one shoe, in the world. Measured from the standing pose the scan came in.
+function soles(root, model) {
+  const at = Object.fromEntries(model.bones.map((b) => [b[0], b.slice(5, 8)]))
+  return (k) => {
+    const ankle = root.userData.bones['ankle' + k], toe = root.userData.bones['toe' + k], h = at['ankle' + k][1], b = at['toe' + k][1]
+    return [ankle.localToWorld(new T.Vector3(0, -h, -0.06)), toe.localToWorld(new T.Vector3(0, -b, 0)), toe.localToWorld(new T.Vector3(0, -b, 0.07))]
+  }
+}
+
+test('steps match the ground at walking, jogging and sprinting pace: a planted foot stays put', () => {
+  for (const body of [0, 1, 2, 3, 4, 5, 15]) for (const speed of [1.4, 3, 6.6]) {
+    const root = person(who(body)), points = soles(root, models[body]), stance = {}
+    let worst = 0, stances = 0
+    for (let f = 0; f < 360; f++) {
+      const t = f / 60
+      root.position.z = speed * t
+      root.updateMatrixWorld(true)
+      root.userData.animate(t, speed / 1.6, 0, 0)
+      root.updateMatrixWorld(true)
+      if (f < 150) continue
+      for (const k of [1, -1]) {
+        const p = points(k), low = p[0].y <= p[1].y && p[0].y <= p[2].y ? 0 : p[1].y <= p[2].y ? 1 : 2, s = stance[k]
+        if (p[low].y > 0.006) { delete stance[k]; continue }
+        // Rolling from heel to toe moves the point of contact; each point is followed on its own.
+        if (s?.low === low) worst = Math.max(worst, Math.hypot(p[low].x - s.from.x, p[low].z - s.from.z))
+        else { stance[k] = { low, from: p[low].clone() }; stances++ }
+      }
+    }
+    assert.ok(stances > 4, bodies[body][0] + ' never lands at ' + speed)
+    assert.ok(worst < 0.03, `${bodies[body][0]} slides ${(worst * 100).toFixed(1)} cm at ${speed} m/s`)
+    release(root)
+  }
+})
+
+test('feet rest on slopes and cross-slopes', () => {
+  for (const [gx, gz] of [[0.25, 0], [-0.25, 0], [0, 0.2], [0, -0.2]]) for (const body of [0, 3, 6]) {
+    const root = person(who(body)), points = soles(root, models[body])
+    root.userData.ground = (x, z) => gx * x + gz * z
+    for (let f = 0; f < 90; f++) {
+      root.userData.animate(f / 60, 0, 0, 0)
+      root.updateMatrixWorld(true)
+    }
+    for (const k of [1, -1]) {
+      const gap = Math.min(...points(k).map((p) => p.y - (gx * p.x + gz * p.z)))
+      assert.ok(Math.abs(gap) < 0.02, `${bodies[body][0]} foot ${k} is ${(gap * 100).toFixed(1)} cm off a ${gx},${gz} slope`)
+    }
+    release(root)
+  }
+})
+
+// Bones rest straight with identity rotations, so a local rotation is the joint's own angle.
+const down = new T.Vector3(), q = new T.Quaternion(), DEG = Math.PI / 180
+const most = { spine: 60, chest: 50, neck: 65, head: 55, knee: 160, elbow: 155, wrist: 95, hip: 140, ankle: 70, toe: 75 }
+function human(quat, name, where) {
+  const joint = name.replace(/-?1$/, '')
+  if (!most[joint]) return
+  q.copy(quat)
+  // How far the bone below the joint has swung; rolling about its own length is not a bend.
+  const along = joint === 'toe' ? down.set(0, 0, 1) : down.set(0, /spine|chest|neck|head/.test(joint) ? 1 : -1, 0)
+  const was = along.clone(), angle = along.applyQuaternion(q).angleTo(was) / DEG
+  assert.ok(angle <= most[joint], `${where}: ${name} bent ${angle.toFixed(0)} degrees`)
+  // Knees fold back and elbows forward, never the other way.
+  if (joint === 'knee') assert.ok(along.z < 0.22, `${where}: ${name} bends forwards`)
+  if (joint === 'elbow') assert.ok(along.z > -0.22, `${where}: ${name} bends backwards`)
+}
+
+test('no recorded clip takes a joint past what a person can do', () => {
+  const quat = new T.Quaternion()
+  for (const [name, clip] of Object.entries(clips)) for (let f = 0; f < clip.n; f++)
+    order.forEach((bone, b) => human(quat.fromArray(clip.q, (f * order.length + b) * 4), bone, name + ' frame ' + f))
+})
+
+test('riding, jumping, sitting and emotes stay within human joints', () => {
+  const run = (label, args, seconds = 4) => {
+    const root = person(who(0))
+    for (let f = 0; f < seconds * 30; f++) {
+      const t = f / 30
+      root.userData.animate(t, ...args(t))
+      for (const b of root.children[0] ? Object.values(root.userData.bones) : []) {
+        assert.ok(b.quaternion.toArray().every(Number.isFinite), label)
+        human(b.quaternion, b.name, `${label} at ${t.toFixed(2)} s`)
+      }
+    }
+    release(root)
+  }
+  for (let mode = 1; mode <= 8; mode++) run('mode ' + mode, () => [3, 0, mode, false, mode === 6 ? 1 : 0])
+  for (let emote = 1; emote <= 15; emote++) run('emote ' + emote, () => [0, emote, 0])
+  run('sit', (t) => [0, 0, 0, t > 0.5 && t < 2.5])
+  run('jump', (t) => [2, 0, 0, false, Math.max(0, 4.905 * (t - 1) * (1.74 - t))])
+})
+
+test('wardrobe colours reach the shirt, and hair dye only the hair', () => {
+  const uniforms = (p) => {
+    const root = person(p), u = {}
+    root.children.find((o) => o.userData.person).material.onBeforeCompile({ uniforms: u, vertexShader: '', fragmentShader: '' })
+    release(root)
+    return u
+  }
+  for (const { index, color } of auraOutfits) {
+    const u = uniforms({ look: 0, outfit: index })
+    assert.deepEqual(u.shirt.value.toArray(), [...new T.Color(color).toArray(), 1])
+    assert.equal(u.dye.value.w, 0)
+    assert.equal(u.soles.value.w, 0)
+  }
+  assert.equal(uniforms({ look: 2, outfit: 1, dye: 3 }).dye.value.w, 1)
+  // Named characters and officers keep the clothes they were scanned in.
+  assert.equal(uniforms({ look: 1, outfit: 1, npc: true, kind: 'character' }).shirt.value.w, 0)
+})
+
+test('hats press the hair without touching the mesh others share', () => {
+  for (const [look] of cast.entries()) {
+    const model = models[look], before = model.parts.body.attributes.position.array.slice()
+    for (const hat of [1, 3]) {
+      const root = person({ look, hat, extra: 1, pack: 0 })
+      const near = root.children.find((o) => o.userData.person)
+      assert.notEqual(near.geometry, model.parts.body)
+      assert.ok(near.geometry.attributes.position.array.every(Number.isFinite))
+      assert.ok(root.children.some((o) => o.userData.gear))
       release(root)
     }
+    assert.deepEqual(model.parts.body.attributes.position.array, before)
   }
 })

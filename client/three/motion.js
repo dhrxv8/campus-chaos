@@ -252,6 +252,25 @@ export function motion(root, options = {}) {
     }
     tracked = true
   }
+  // Blending, and feet of other proportions than the performer's, let a swinging toe scrape the
+  // floor. Between push-off and heel strike each shoe keeps a finger's width of air under it.
+  function clearance(jog) {
+    const until = 0.6 - 0.27 * jog
+    for (const k of both) {
+      const u = (((phase + (k > 0 ? 0 : 0.5)) % 1) - until) / (1 - until)
+      if (u <= 0) continue
+      const need = 0.025 * smooth(u, 0, 0.08) * (1 - smooth(u, 0.82, 0.97)), a = ANKLE[k], t = TOE[k]
+      turn(v3, W, a * 4, 0, -sole, -0.06); let y = P[a * 3 + 1] + v3[1]
+      turn(v3, W, t * 4, 0, -sole - ball, 0); y = min(y, P[t * 3 + 1] + v3[1])
+      turn(v3, W, t * 4, 0, -sole - ball, 0.07); y = min(y, P[t * 3 + 1] + v3[1])
+      if (y >= need) continue
+      const o = k > 0 ? 0 : 8
+      for (let j = 0; j < 3; j++) feet[o + j] = P[a * 3 + j]
+      for (let j = 0; j < 4; j++) feet[o + 3 + j] = W[a * 4 + j]
+      feet[o + 1] += need - y
+      reset(k)
+    }
+  }
   // Height of the lowest part of either sole.
   function lowest() {
     let y = 9
@@ -676,16 +695,19 @@ export function motion(root, options = {}) {
       if (low < 0) H[1] -= low
       else if (ground && !lift) H[1] -= low * (1 - jog)
     }
+    if (now === 1 && moving && way > 0) { forward(); clearance(jog) }
     // Slopes and steps: each foot finds its own height and the hips come down to the lower one.
     const under = !mode && !sitting && !lift && state.ground
-    if (under && (abs(under[0]) > 0.004 || abs(under[1]) > 0.004)) {
+    const fall = under && state.slope
+    if (under && (abs(under[0]) > 0.004 || abs(under[1]) > 0.004 || (fall && abs(fall[0]) + abs(fall[1]) > 0.01))) {
       forward()
       const drop = min(0, under[0], under[1])
       for (const k of both) {
         const a = ANKLE[k], o = k > 0 ? 0 : 8
         for (let n = 0; n < 3; n++) feet[o + n] = P[a * 3 + n]
         for (let n = 0; n < 4; n++) feet[o + 3 + n] = W[a * 4 + n]
-        feet[o + 1] += under[k > 0 ? 0 : 1] - drop
+        feet[o + 1] += under[k > 0 ? 0 : 1]
+        if (fall) { euler(a4, -atan2(fall[0], 1), 0, atan2(fall[1], 1)); mul(feet, o + 3, a4, 0, feet, o + 3) }
       }
       H[1] += drop
       forward()

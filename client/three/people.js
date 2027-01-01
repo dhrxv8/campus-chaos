@@ -219,7 +219,7 @@ export function person(p) {
   root.userData.free = () => skin.dispose()
   root.userData.body = index
   const seed = Math.random() * 60, move = motion(root, { seed, cast: model.sex === 'f' ? 1 : 0, phone: !!p.npc && !p.kind })
-  const state = { speed: 0, emote: 0, mode: 0, sitting: false, lift: 0, look: 0, style: look }, ground = [0, 0], at = new T.Vector3()
+  const state = { speed: 0, emote: 0, mode: 0, sitting: false, lift: 0, look: 0, style: look }, ground = [0, 0], slope = [0, 0], at = new T.Vector3()
   const face = near.morphTargetInfluences
   const eased = new T.Vector2()
   // Arms busy with something outside the emotes: carrying, reaching for it, or typing on it.
@@ -241,6 +241,13 @@ export function person(p) {
       ankle.setFromMatrixPosition(root.userData.bones['ankle' + k].matrixWorld)
       ground[i] = T.MathUtils.clamp(floor(ankle.x, ankle.z), -0.25, 0.25)
     })
+    if (state.ground) {
+      // The fall of the ground under the person, as the shoes should lie on it: ahead and across.
+      const tilt = (dx, dz) => T.MathUtils.clamp((floor(at.x + dx, at.z + dz) - floor(at.x - dx, at.z - dz)) / 0.24, -0.35, 0.35)
+      const gx = tilt(0.12, 0), gz = tilt(0, 0.12), e = root.matrixWorld.elements, s = Math.sin(Math.atan2(e[8], e[10])), c = Math.cos(Math.atan2(e[8], e[10]))
+      slope[0] = gx * s + gz * c; slope[1] = gx * c - gz * s
+    }
+    state.slope = state.ground ? slope : null
     state.gaze = root.userData.gaze || own?.gaze
     state.talk = !!(root.userData.talking || own?.talking)
     state.phone = !!(root.userData.phone || own?.phone)
