@@ -102,15 +102,22 @@ body.three #lobby:not([hidden]) ~ :is(footer,#credit){text-shadow:0 1px 4px #000
  body.three #title3{width:min(60vw,440px);top:58px;bottom:calc(var(--strip) + 6px);transform:none;display:flex;flex-direction:column;justify-content:center}
  body.three #wordmark{width:min(32vh,220px);align-self:flex-start}
  /* Character picker in two columns, so every choice and both ways in are on screen at once. */
- body.three #lobby #join{top:58px;bottom:calc(var(--strip) + 6px);right:12px;transform:none;max-height:none;width:min(60vw,520px);padding:12px;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:min-content;align-content:safe center;column-gap:12px}
+ body.three #lobby #join{top:58px;bottom:calc(var(--strip) + 6px);right:12px;transform:none;max-height:none;width:min(60vw,520px);padding:12px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-rows:min-content;align-content:safe center;column-gap:12px}
  body.three #lobby #join h2,body.three #lobby #join > label:not(#orientationField){display:none}
- body.three #lobby #swatches{grid-column:1;grid-row:1 / span 4;gap:6px;padding:0;align-content:start}
+ body.three #lobby #swatches{grid-column:1;grid-row:1 / span 3;gap:6px;padding:0;align-content:start}
  body.three #lobby #swatches button{min-height:52px}
  body.three #lobby #join > :is(.field,#inviteField,#campusPick,#orientationField,#play,#startStory){grid-column:2;margin:0 0 7px}
- body.three #lobby #join #code{grid-column:1;grid-row:5;margin:0}
+ body.three #lobby #join #code{grid-column:1;grid-row:4;align-self:center;margin:0}
  body.three #lobby #join :is(#play,#startStory){min-height:44px;width:100%;padding:0 10px;font-size:16px}
  body.three #lobby #join #startStory:not(.primary){background:#f3e2c9}
  body.three #bio{width:32vw;left:18px;bottom:calc(var(--strip) + 8px)}
+}
+/* The shortest phones: drop the explanations so Join a friend stays on screen. */
+@media(max-height:400px) and (orientation:landscape){
+ body.three #lobby #join{padding:8px 10px}
+ body.three #lobby #campusPick small{display:none}
+ body.three #lobby #campusPick label{min-height:44px;padding-block:6px}
+ body.three #lobby #join > :is(.field,#inviteField,#campusPick,#orientationField,#play,#startStory){margin-bottom:4px}
 }
 @media(pointer:coarse){
  body.three #lobby header :is(button,.status){min-height:44px}
@@ -218,6 +225,9 @@ body.three #dialog label{color:#5a1630}
 #skit small:empty{display:none}
 @media(max-aspect-ratio:1/1){#skit{top:24%}}
 body:has(#lesson:not([hidden])) #skit{top:auto;bottom:150px}
+/* Notices go under the arrival shout, not across it. */
+body:has(#skit:not([hidden])) #toast{top:calc(13% + 130px)}
+@media(max-aspect-ratio:1/1){body:has(#skit:not([hidden])) #toast{top:calc(24% + 140px)}}
 #quest #questAnswers.choices{display:grid;grid-template-columns:1fr;gap:5px}
 #quest #questAnswers.choices button{text-align:left;min-height:36px;font-size:13px}
 /* Three answers reach down to the minimap on a short wide screen, so it steps aside. */

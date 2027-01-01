@@ -1216,6 +1216,7 @@ body:has(#lesson:not([hidden])) #toast{top:46%}
  #feed{bottom:calc(var(--strip) + 270px);max-width:70vw}
  #chatbox{left:var(--pad);bottom:calc(var(--strip) + 6px)}
  #toast{top:42%;width:max-content}
+ body:has(#quest:not([hidden]) #questAnswers:not([hidden])) #toast{top:62%}
  body:has(#crew:not([hidden])) #toast{top:58%}
  #card{left:var(--pad);right:var(--pad);top:calc(var(--pad) + 118px);width:auto;transform:none;animation:none}
  #crew{top:calc(var(--pad) + 250px);bottom:auto;max-height:calc(100dvh - 530px);min-height:120px;gap:5px}
