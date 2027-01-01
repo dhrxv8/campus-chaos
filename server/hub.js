@@ -34,8 +34,10 @@ const unique = () => randomBytes(4).toString('hex')
 // No 0/O or 1/I/L, so a code survives being read out loud. 31^8 is about 850 billion.
 const letters = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 export const friendCode = () => Array.from({ length: 8 }, () => letters[randomInt(letters.length)]).join('')
+// Keys and passes stay out of the compressed stream, where their size could be probed.
+const secret = new Set(['welcome', 'ice'])
 export function transmit(ws, m) {
-  if (ws.readyState === 1 && ws.bufferedAmount < 512 * 1024) ws.send(JSON.stringify(m))
+  if (ws.readyState === 1 && ws.bufferedAmount < 512 * 1024) ws.send(JSON.stringify(m), { compress: !secret.has(m.t) })
 }
 export class Hub {
   constructor(report = () => {}, db, profiles, { ballot, shared, maxRooms = 100, roomsPerAddress = 6, mod = moderation() } = {}) {

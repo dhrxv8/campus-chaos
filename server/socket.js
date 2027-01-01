@@ -41,6 +41,13 @@ export function serve(http) {
     server: http,
     path: '/play',
     maxPayload: 24576,
+    // A snapshot is much like the one before it, so a window big enough to hold one cuts the traffic
+    // to about a quarter. Each line keeps about 70 KB for it. Nothing from the players needs one.
+    perMessageDeflate: {
+      serverMaxWindowBits: 13,
+      clientNoContextTakeover: true,
+      zlibDeflateOptions: { level: 3, memLevel: 6 },
+    },
     verifyClient: ({ origin, req }) => {
       if (!origin) return true
       try {
