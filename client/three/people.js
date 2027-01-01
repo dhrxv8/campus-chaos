@@ -107,13 +107,13 @@ function dress(mat, own) {
     Object.assign(s.uniforms, own)
     s.vertexShader = 'attribute float tint;varying float slot;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n slot=tint;')
     s.fragmentShader = `uniform sampler2D mask;uniform sampler2D cut;uniform vec4 shirt;uniform vec4 legs;uniform vec4 soles;uniform vec4 dye;
-uniform vec3 baseShirt;uniform vec3 baseLegs;uniform vec3 baseSoles;uniform vec3 baseHair;
+uniform float prints;uniform vec3 baseShirt;uniform vec3 baseLegs;uniform vec3 baseSoles;uniform vec3 baseHair;
 varying float slot;float fleshy=0.,rough=.88;
 float grey(vec3 c){return dot(c,vec3(.21,.72,.07));}
 // New colour with the photo's own light and shade. Anything that is not the garment's colour is print.
-vec3 recolour(vec3 c,vec3 base,vec4 to){
+vec3 recolour(vec3 c,vec3 base,vec4 to,float keep){
   float l=grey(c),b=max(grey(base),.004);
-  float ink=smoothstep(.09,.19,distance(c/max(c.r+c.g+c.b,.001),base/max(base.r+base.g+base.b,.001)))*smoothstep(.02,.07,l);
+  float ink=smoothstep(.09,.19,distance(c/max(c.r+c.g+c.b,.001),base/max(base.r+base.g+base.b,.001)))*smoothstep(.02,.07,l)*keep;
   vec3 new_=to.rgb*clamp(pow((l+.004)/(b+.004),.65),.2,1.7);
   return mix(c,mix(new_,c,ink),to.a);
 }
@@ -129,17 +129,17 @@ vec3 recolour(vec3 c,vec3 base,vec4 to){
     if(a<.25)discard;
     // Soft edges come from the multisampled picture.
     diffuseColor.a=smoothstep(.22,.72,a);
-    diffuseColor.rgb=recolour(diffuseColor.rgb,baseHair,dye);
+    diffuseColor.rgb=recolour(diffuseColor.rgb,baseHair,dye,1.);
     rough=.62;
   }else{
     diffuseColor=texture2D(map,vMapUv);
     vec3 m=step(.5,texture2D(mask,vMapUv).rgb);
     vec3 c=diffuseColor.rgb;
     if(kind==0){rough=.12;}
-    else if(m.r*m.g>0.){c=recolour(c,baseSoles,soles);rough=.6;}
-    else if(m.r*m.b>0.){c=recolour(c,baseHair,dye);rough=.66;}
-    else if(m.r>0.){c=recolour(c,baseShirt,shirt);}
-    else if(m.g>0.){c=recolour(c,baseLegs,legs);}
+    else if(m.r*m.g>0.){c=recolour(c,baseSoles,soles,1.);rough=.6;}
+    else if(m.r*m.b>0.){c=recolour(c,baseHair,dye,1.);rough=.66;}
+    else if(m.r>0.){c=recolour(c,baseShirt,shirt,prints);}
+    else if(m.g>0.){c=recolour(c,baseLegs,legs,1.);}
     else if(m.b>0.){fleshy=1.;rough=.56;}
     diffuseColor.rgb=c;
   }`)
@@ -184,6 +184,8 @@ export function person(p) {
     legs: { value: new T.Vector4(...model.base.trousers.map((v, i) => v * leg[i]), leg === trousers[0] ? 0 : 1) },
     soles: { value: colour(soles[p.shoes || 0]) },
     dye: { value: colour(dyes[p.dye || 0]) },
+    // Plain cloth takes the whole dye; elsewhere whatever is not the garment's colour stays as print.
+    prints: { value: model.plain ? 0 : 1 },
     baseShirt: { value: base('shirt') }, baseLegs: { value: base('trousers') }, baseSoles: { value: base('shoes') }, baseHair: { value: base('hair') },
   }
   const skin = dress(new T.MeshStandardMaterial({ map: model.color, normalMap: model.normal, side: T.DoubleSide, alphaToCoverage: true }), own)
@@ -213,9 +215,9 @@ export function person(p) {
   }
   // A handset for the idle glance at it. It lives in the right hand and is hidden the rest of the time.
   const handset = new T.Mesh(slab, glass)
-  handset.position.set(-0.012, -0.085, 0.02)
+  handset.position.set(0.012, -0.085, 0.02)
   handset.visible = false
-  root.userData.bones.wrist1.add(handset)
+  root.userData.bones['wrist-1'].add(handset)
   root.userData.free = () => skin.dispose()
   root.userData.body = index
   const seed = Math.random() * 60, move = motion(root, { seed, cast: model.sex === 'f' ? 1 : 0, phone: !!p.npc && !p.kind })

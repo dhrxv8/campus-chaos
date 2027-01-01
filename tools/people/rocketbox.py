@@ -12,7 +12,7 @@ import bpy
 A='Adults/';P='Professions/'
 BODIES={
  'm04':(A+'Male_Adult_04','m',{}),'m01':(A+'Male_Adult_01','m',{}),'sm04':(P+'Sports_Male_04','m',{}),
- 'f12':(A+'Female_Adult_12','f',{}),'f05':(A+'Female_Adult_05','f',{}),'m17':(A+'Male_Adult_17','m',{'cover':[([(528,504),(580,504),(580,535),(528,535)],(15,16,19))]}),
+ 'f12':(A+'Female_Adult_12','f',{}),'f05':(A+'Female_Adult_05','f',{'plain':True}),'m17':(A+'Male_Adult_17','m',{'cover':[([(528,504),(580,504),(580,535),(528,535)],(15,16,19))]}),
  'm03':(A+'Male_Adult_03','m',{}),
  'm06':(A+'Male_Adult_06','m',{}),'m09':(A+'Male_Adult_09','m',{'cover':[([(450,545),(600,545),(600,690),(450,690)],None),([(550,805),(635,805),(635,852),(550,852)],None)]}),'m10':(A+'Male_Adult_10','m',{}),
  'm12':(A+'Male_Adult_12','m',{}),'m16':(A+'Male_Adult_16','m',{}),'m18':(A+'Male_Adult_18','m',{}),
@@ -354,7 +354,7 @@ def build(repo,name,dest):
     eyec=co[ball&(co[:,0]>0)]
     headv=np.zeros(len(co),bool);headv[np.unique(full['tri'][full['mat']!='body'])]=True
     headv&=full['w'][:,ix['head']]>.5
-    meta=dict(name=name,sex=sex,base=base,
+    meta=dict(name=name,sex=sex,base=base,plain=opts.get('plain',False),
         bones=[[b['n'],ix[b['p']] if b['p'] else -1,*[round(float(x),5) for x in b['off']],*[round(float(x),5) for x in b['pos']],*[round(float(x),6) for x in b['R'].T.reshape(-1)]] for b in skel],
         eye=[round(float(x),4) for x in(eyec[:,0].mean(),eyec[:,1].mean(),eyec[:,2].max())],
         height=round(float(co[:,1].max()),4),
