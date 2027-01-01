@@ -1,5 +1,6 @@
 // Everything around a mini game: the picker, lobby, invites, seats, crowd reactions and results.
 // The game itself draws through client/three/games and owns only the #arcade-hud layer.
+import { brag, gameBrag } from './camera.js'
 import { games as rules, CHEERS } from './core/arcade.js'
 import { art } from './arcade-art.js'
 import { css } from './arcade-css.js'
@@ -68,6 +69,7 @@ export function arcade(scene3, send, { url, toast }) {
     else if (cmd === 'invite') op('invite', { id: a })
     else if (cmd === 'roster') { looking = true; op('roster') }
     else if (cmd === 'link') copy(m)
+    else if (cmd === 'brag') brag(gameBrag(rules[m.game].title), net)
     else op(cmd)
     painted = null
     paint()
@@ -120,7 +122,7 @@ export function arcade(scene3, send, { url, toast }) {
     return `<div class="verdict"><small>${rules[m.game].title}</small><h2>${escape(r.headline)}</h2><p>${escape(r.sub || '')}</p></div>
       <ol class="places">${r.places.map((p) => { const s = m.seats[p.seat]; return s ? `<li class="${r.winners.includes(p.seat) ? 'won' : ''} ${p.seat === m.you ? 'me' : ''}">${face(s)}<b>${escape(s.name)}</b><span>${escape(p.label)}</span><em>${s.wins ? s.wins + (s.wins === 1 ? ' win' : ' wins') : ''}</em></li>` : '' }).join('')}</ol>
       ${seated ? button('again', asked ? 'Waiting for the others…' : 'Rematch', 'hot big') : button('sit', 'Take a seat', 'hot big')}
-      <div class="row">${button('leave', 'Back to campus')}</div>`
+      <div class="row">${seated && r.winners.includes(m.you) ? button('brag', 'Share the win') : ''}${button('leave', 'Back to campus')}</div>`
   }
   function paint() {
     if (!state) return

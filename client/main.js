@@ -28,7 +28,7 @@ import { W, H, TICK, dist, MODES, FLIGHT, seats } from './core/config.js'
 import { options, curb } from './core/streets.js'
 import { missions } from './core/missions.js'
 import { phone, spell } from './phone-ui.js'
-import { camera } from './camera.js'
+import { camera, brag, missionBrag } from './camera.js'
 import { auraMeter, auraPanel } from './aura-ui.js'
 import { auraTrail } from './core/aura.js'
 import { cards as landmarkCards } from './core/facts.js'
@@ -144,7 +144,7 @@ const opening = arrival({
   unavailable: () => toast('The opening is unavailable. You can still play.'),
 })
 let lastLook
-let pendingStory=false, nextQuip=0, lesson=null, skit=null, sprinting=false, lastTask
+let pendingStory=false, nextQuip=0, lesson=null, skit=null, sprinting=false, lastTask, boast=''
 function signature() {
   if(performance.now()<nextQuip)return
   nextQuip=performance.now()+1800
@@ -339,6 +339,7 @@ function receive(m) {
   }
   if (m.t === 'result') {
     save()
+    if (m.ok) boast = missionBrag(m.title, m.grade)
     if (m.reward) {
       scene3?.burst()
       win()
@@ -350,7 +351,7 @@ function receive(m) {
         (m.checkpoint ? '<p class="checkpoint">' + escape(m.checkpoint) + '</p>' : '') +
         (m.retry ? btn('retryTask', m.checkpoint ? 'Resume from checkpoint' : 'Retry mission', 'primary') : '') +
         (m.again === undefined ? '' : btn('start:' + m.again, 'Play again', 'primary')) +
-        chapterResult(m) + btn('missions', 'More missions') +
+        chapterResult(m) + (m.ok ? btn('brag', 'Share') : '') + btn('missions', 'More missions') +
         btn('close', 'Back to campus'),
     )
   }
@@ -452,6 +453,8 @@ function menu(a) {
     p = state?.me
   if (a === 'emote:7') { close(); return signature() }
   switch (cmd) {
+    case 'brag':
+      return brag(boast, net)
     case 'summon':
       if (!p || open() || games.open() || !$('#chatbox').hidden) return
       if (p.summonRide || ownScooter(state, p)) send('use')
