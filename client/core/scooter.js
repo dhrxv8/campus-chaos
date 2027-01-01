@@ -35,6 +35,14 @@ export function scooterVelocity(p, input, dt) {
     const turn = angleDelta(target, heading), step = (7.8 - fraction * 4.15) * dt
     const next = heading + clamp(turn, -step, step)
     if (scooterClear(p.x, p.y, next)) heading = next
+    // A wheel against a wall would pin the bars for good, so shuffle clear and then turn.
+    else for (const way of [next + Math.PI, next + Math.PI / 2, next - Math.PI / 2, heading + Math.PI]) {
+      const x = p.x + Math.sin(way) * 0.08, y = p.y + Math.cos(way) * 0.08
+      if (!scooterClear(x, y, next) || blocked({ x, y })) continue
+      Object.assign(p, { x, y })
+      heading = next
+      break
+    }
     p.scooterHeading = angleDelta(heading, 0)
   }
   const error = Math.abs(angleDelta(target, heading))

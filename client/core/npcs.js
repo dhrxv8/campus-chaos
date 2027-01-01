@@ -417,7 +417,7 @@ function watch(g, p, m) {
   m.stars = p.stars
 }
 function greet(g, p, m) {
-  if (m.nextGreet > g.time || p.ride || p.vehicle || busy(p) || Math.hypot(p.vx, p.vy) > 1.65 || crowded(g, p, 1)) return
+  if (m.nextGreet > g.time || p.ride || p.vehicle || busy(p) || Math.hypot(p.vx, p.vy) > 2.1 || crowded(g, p, 1)) return
   const near = around(g, p, 3.6).filter((n) => !n.tour && !n.conversation && idleHands(g, n) && !(n.quiet > g.time) && (p.zone || clear(n, p)))
   const n = near.find((n) => n.who && !(m.met.get(n.who) > g.time))
   if (!n) {
