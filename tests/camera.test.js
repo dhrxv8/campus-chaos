@@ -2,7 +2,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { campus, solid, hit, roomy } from './sight-kit.js'
+import { campus, solid, hit, roomy, crowded } from './sight-kit.js'
+import { views } from '../client/three/tour.js'
 import { opening, stageAt, face } from '../client/three/opening.js'
 import { beats } from '../client/core/story.js'
 import { fountain } from '../client/core/world.js'
@@ -49,5 +50,24 @@ test('Sterling’s speech: the camera stays out of everything and his face stays
       const seen = stage.root.localToWorld(new T.Vector3(face.x, face.y, face.z)).project(camera)
       assert.ok(Math.abs(seen.x) < .85 && seen.y > -.2 && seen.y < .75, 'his face is framed, ' + seen.x.toFixed(2) + ',' + seen.y.toFixed(2) + at)
     }
+  }
+})
+
+test('no stop on the sights tour looks into a wall, a tree or a roof beam', () => {
+  const camera = new T.PerspectiveCamera(60, 16 / 9, .05, 400)
+  for (const view of views) {
+    // The reading room is built only when you are in it.
+    if (view.zone) continue
+    const eye = new T.Vector3(...view.eye).multiplyScalar(unit), aim = new T.Vector3(...view.target).multiplyScalar(unit)
+    const close = Math.min(eye.distanceTo(aim) * .45, 40)
+    camera.fov = view.fov
+    camera.updateProjectionMatrix()
+    camera.position.copy(eye)
+    camera.lookAt(aim)
+    camera.updateMatrixWorld(true)
+    const near = solid(new T.Box3().setFromCenterAndSize(eye, new T.Vector3(close * 3, close * 2, close * 3)), scene)
+    assert.ok(roomy(near, eye, 1.5), view.name + ': something is against the lens')
+    const filled = crowded(near, camera, close)
+    assert.ok(filled < .15, view.name + ': ' + Math.round(filled * 100) + '% of the picture is something right in front')
   }
 })

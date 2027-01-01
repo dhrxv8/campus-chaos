@@ -69,3 +69,15 @@ export function roomy(set, eye, room) {
   for (const t of near(set, span)) if (t.closestPointToPoint(eye, at).distanceTo(eye) < room) return false
   return true
 }
+
+// How much of a picture is taken up by something right in front of the lens: rays through the part of
+// the frame the caption leaves free, counted when they stop within `close` metres.
+export function crowded(set, camera, close) {
+  let near = 0, all = 0
+  for (let x = -.85; x <= .85; x += .17) for (let y = -.35; y <= .85; y += .15) {
+    const far = new T.Vector3(x, y, .5).unproject(camera).sub(camera.position).normalize()
+    if (hit(set, camera.position, camera.position.clone().addScaledVector(far, close)) !== null) near++
+    all++
+  }
+  return near / all
+}
