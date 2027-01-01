@@ -25,7 +25,7 @@ const html = read('client/index.html')
     () => '<style>' + read('client/phone.css') + '</style>',
   )
   .replace('<script type="module" src="./main.js"></script>', () => '<script>' + js + '</script>')
-  .replace('</html>', () => '<!-- Three.js\n' + read('node_modules/three/LICENSE') + '\nMovement clips, Microsoft Rocketbox\n' + read('client/three/people/ROCKETBOX-LICENSE.md') + '-->\n</html>')
+  .replace('</html>', () => '<!-- Three.js\n' + read('node_modules/three/LICENSE') + '\nPeople and movement, Microsoft Rocketbox\n' + read('client/three/people/ROCKETBOX-LICENSE.md') + '-->\n</html>')
 mkdirSync('dist', { recursive: true })
 // Static hosting fetches the video only when it plays. The solo download
 // still needs to work as a single file, even when opened without a network.

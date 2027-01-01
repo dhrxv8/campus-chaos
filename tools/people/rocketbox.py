@@ -12,9 +12,9 @@ import bpy
 A='Adults/';P='Professions/'
 BODIES={
  'm04':(A+'Male_Adult_04','m',{}),'m01':(A+'Male_Adult_01','m',{}),'sm04':(P+'Sports_Male_04','m',{}),
- 'f12':(A+'Female_Adult_12','f',{}),'f05':(A+'Female_Adult_05','f',{}),'m17':(A+'Male_Adult_17','m',{}),
+ 'f12':(A+'Female_Adult_12','f',{}),'f05':(A+'Female_Adult_05','f',{}),'m17':(A+'Male_Adult_17','m',{'cover':[([(528,504),(580,504),(580,535),(528,535)],(15,16,19))]}),
  'm03':(A+'Male_Adult_03','m',{}),
- 'm06':(A+'Male_Adult_06','m',{}),'m09':(A+'Male_Adult_09','m',{}),'m10':(A+'Male_Adult_10','m',{}),
+ 'm06':(A+'Male_Adult_06','m',{}),'m09':(A+'Male_Adult_09','m',{'cover':[([(450,545),(600,545),(600,690),(450,690)],None),([(550,805),(635,805),(635,852),(550,852)],None)]}),'m10':(A+'Male_Adult_10','m',{}),
  'm12':(A+'Male_Adult_12','m',{}),'m16':(A+'Male_Adult_16','m',{}),'m18':(A+'Male_Adult_18','m',{}),
  'm20':(A+'Male_Adult_20','m',{}),
  'f01':(A+'Female_Adult_01','f',{}),'f03':(A+'Female_Adult_03','f',{}),'f06':(A+'Female_Adult_06','f',{'nohair':True,'covered':True}),

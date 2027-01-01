@@ -113,7 +113,7 @@ Player voice uses WebRTC with server-authorized signaling and browser microphone
 - Building finishes, entrances, vegetation and some newer structures are approximations. See [building references](docs/BUILDINGS.md), [central exterior review](docs/TEMPE-CENTRAL.md), [Tempe support review](docs/TEMPE-SUPPORT.md), [Tempe 52](docs/TEMPE-52.md) and [extended QA](docs/ULTRA-QA.md). This map is unsuitable for real-world directions.
 - Optional Google 3D Tiles require an eligible account, restricted key and [provider attribution](https://developers.google.com/maps/documentation/tile/policies). The bundled offline map uses open-data geometry.
 
-Original game art and fictional characters are combined with licensed components. See [CREDITS.md](CREDITS.md) and [LICENSE-THREE.txt](LICENSE-THREE.txt) for MakeHuman, Rocketbox, Three.js and other credits. The photos in the campus comparison retain the Creative Commons licences printed beneath them. Retain required attribution when redistributing.
+Original game art and fictional characters are combined with licensed components. See [CREDITS.md](CREDITS.md) and [LICENSE-THREE.txt](LICENSE-THREE.txt) for Rocketbox, Three.js and other credits. The photos in the campus comparison retain the Creative Commons licences printed beneath them. Retain required attribution when redistributing.
 
 ## Verification and deployment
 
