@@ -150,7 +150,7 @@ const lines = {
 }
 // Sterling’s shout over the live campus, then how to move, until the player has actually moved.
 export function welcome(view, story) {
-  let box, began, from, shown, chased = false
+  let box, name, says, help, began, from, shown, chased = false
   return (ms, p, busy) => {
     if (busy) {
       if (box) box.hidden = true
@@ -161,7 +161,9 @@ export function welcome(view, story) {
       box.id = 'skit'
       box.className = 'dark'
       box.setAttribute('role', 'status')
-      box.innerHTML = '<b>President Sterling</b><p></p><small></small>'
+      ;[name, says, help] = ['b', 'p', 'small'].map((tag) => document.createElement(tag))
+      name.textContent = 'President Sterling'
+      box.append(name, says, help)
       $('#game').append(box)
     }
     began ??= ms
@@ -174,13 +176,13 @@ export function welcome(view, story) {
     const line = age < 1 || age >= 9 ? '' : lines[story ? 'story' : 'walk'].findLast(([at]) => age - 1 >= at)[1]
     if (line !== shown) {
       shown = line
-      box.children[1].textContent = line
-      box.children[0].hidden = box.children[1].hidden = !line
+      says.textContent = line
+      name.hidden = says.hidden = !line
       if (line) beep(520, 0, .07, .03, 'triangle')
     }
-    const walked = Math.hypot(p.x - from.x, p.y - from.y) > 4, help = walked || story ? '' : moving[device()]
-    if (box.children[2].innerHTML !== help) box.children[2].innerHTML = help
-    box.hidden = !line && !help
+    const walked = Math.hypot(p.x - from.x, p.y - from.y) > 4, keys = walked || story ? '' : moving[device()]
+    if (help.innerHTML !== keys) help.innerHTML = keys
+    box.hidden = !line && !keys
     const over = age >= 9 && (walked || story || age > 40)
     if (over) box.remove()
     return !over
