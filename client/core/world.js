@@ -4,7 +4,7 @@ import {clamp,dist,rng,FLIGHT} from './config.js'
 import {inFurniture,reach} from './rooms.js'
 import {geo} from '../geo/tempe.js'
 import {nameOf} from '../geo/names.js'
-import {blocked,safePoint,inShade,path,roofAt} from '../geo/navigation.js'
+import {blocked,safePoint,inShade,path,roofAt,elevation} from '../geo/navigation.js'
 import { scooterSweep, scooterVelocity } from './scooter.js'
 import '../geo/boulders.js'
 export {blocked,path,trees} from '../geo/navigation.js'
@@ -122,8 +122,13 @@ const girth = [0, 0.22, 0.2, 0.22, 0.55, 0.6, 0.18, 0, 0.6]
 function scrape(x, y, r) {
   return blocked({ x: x + r, y }) + blocked({ x: x - r, y }) + blocked({ x, y: y + r }) + blocked({ x, y: y - r })
 }
+// Faces of the butte steeper than anybody walks. Judged half a tile ahead, so kerbs and stairs pass.
+function cliff(x, y, dx, dy) {
+  const k = 0.5 / (Math.hypot(dx, dy) || 1)
+  return Math.abs(elevation(x + dx * k, y + dy * k) - elevation(x, y)) > 0.9
+}
 // Ways to turn a step that a surface refused, gentlest first.
-const slides = [0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.42, -1.42]
+const slides = [0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.42, -1.42, 1.52, -1.52]
 // How high a rider must be to pass over this spot, in tiles above the ground. Nothing flies off the map.
 export function clearance(p) {
   if (!blocked(p)) return 0
@@ -197,6 +202,7 @@ export function move(p, input, dt) {
       y = clamp(y, d.y - room[1], d.y + room[1])
     }
     const old = { x: p.x, y: p.y }
+    if (player && !p.zone && grounded && cliff(old.x, old.y, x - old.x, y - old.y)) return false
     if (p.zone) { if (!stuck && hitsFurniture({ zone: p.zone, x, y })) return false }
     else if (!grounded) { if (clearance({ x, y }) > p.alt) return false }
     else if (p.summonRide) { if (!scooterSweep(x, y, old.x, old.y, heading)) return false }
@@ -212,8 +218,11 @@ export function move(p, input, dt) {
     if (p.summonRide) p.scooterBlocked = true
     // Slide along whatever is in the way, and round its corners. Indoor furniture is all square.
     const slid = player && !p.zone && slides.some((a) => {
-      const c = Math.cos(a), s = Math.sin(a), u = (p.vx * c + p.vy * s) * c, v = (p.vy * c - p.vx * s) * c
-      const heading = p.summonRide ? Math.atan2(u, v) : undefined
+      // Turned steps lose speed with the angle, but never crawl.
+      const c = Math.cos(a), s = Math.sin(a), k = Math.max(c, 0.25), u = (p.vx * c + p.vy * s) * k, v = (p.vy * c - p.vx * s) * k
+      // A scooter turns its nose along the wall, unless it is rolling backwards.
+      const forward = p.summonRide && u * Math.sin(p.scooterHeading) + v * Math.cos(p.scooterHeading) >= 0
+      const heading = p.summonRide ? (forward ? Math.atan2(u, v) : p.scooterHeading) : undefined
       if (!step(p.x + u * h, p.y + v * h, heading)) return false
       p.vx = u
       p.vy = v
@@ -221,6 +230,15 @@ export function move(p, input, dt) {
       return true
     })
     if (slid) continue
+    // Dead on a post or the last few centimetres of a corner: step round it.
+    if (player && !p.zone && !p.summonRide) {
+      const len = Math.hypot(p.vx, p.vy), dx = p.vx / len, dy = p.vy / len
+      const side = [1, -1].find((k) => {
+        const x = p.x - k * dy * 0.12, y = p.y + k * dx * 0.12
+        return !blocked({ x, y }) && [0, 0.7, -0.7].some((a) => !blocked({ x: x + (dx * Math.cos(a) + dy * Math.sin(a)) * 0.12, y: y + (dy * Math.cos(a) - dx * Math.sin(a)) * 0.12 }))
+      })
+      if (side && step(p.x - side * dy * len * h, p.y + side * dx * len * h)) continue
+    }
     if (!step(p.x + p.vx * h, p.y, p.scooterHeading)) p.vx = 0
     if (!step(p.x, p.y + p.vy * h, p.scooterHeading)) p.vy = 0
   }
