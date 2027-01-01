@@ -375,6 +375,10 @@ export const spent = ['...', '*shrugs*', '*checks phone*']
 
 // Said while doing something, to nobody in particular.
 export const lifeLines = {
+  cady: ['I said meet me on Cady. They sent a picture of a car.', 'The group chat says everyone is here. I am the group.', 'If I keep looking at my phone the clipboard people leave me alone.'],
+  bridge: ['I took the scenic route. My professor took attendance.', 'One more lap and I can make this my entire personality.', 'Hang on. My watch thinks we’re swimming.'],
+  summit: ['I said sunrise hike. I did not say every sunrise.', 'The view is free. My calves paid full price.', 'Okay. Now for the part where we pretend it was easy.'],
+  rail: ['That’s mine. Please let that be mine.', 'Why am I waving? It has a designated stop.', 'My ride is here. All three cars of it.'],
   study: ['One more page. Then a break. Then another break.', 'Why is the reading longer than the class?', 'I highlighted the whole page. Now it’s just a yellow page.', 'Okay. Focus. What was I focusing on?', 'My tabs have tabs.'],
   served: ['That’s my number! I think. It’s somebody’s number.', 'Extra sauce. I’ve had a week.', 'Do you take meal swipes? Do you take feelings?', 'I waited all that for one napkin.', 'Yes, I’d like the thing everyone else is getting.'],
   missed: ['I’ll get the next one.', 'That one looked full. Of people. Rude.', 'I blinked and the train left.', 'It didn’t even slow down for me.'],

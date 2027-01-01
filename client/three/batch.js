@@ -4,6 +4,7 @@
 import * as T from 'three'
 
 // The part names the building builders use. Nothing of these moves or is switched on and off.
+export const trimWidth = 0.105
 const PART = / (paint|win|sign|glass|lobby|lit|wall \w+|skin .+)$/
 // Campus units along a side of a block. Parts that cast shadows are the heavy ones, and the near
 // shadow should not draw a whole district of them; glass and signs are a few triangles each.
@@ -35,6 +36,29 @@ function join(list) {
   return g
 }
 
+// Keep one index buffer. Thin trim follows the broad faces so a far block can
+// draw a shorter prefix without duplicating geometry or issuing another call.
+function orderTrim(g) {
+  const index = g.index.array, p = g.attributes.position.array
+  const detail = new index.constructor(index.length)
+  let core = 0, end = 0
+  for (let i = 0; i < index.length; i += 3) {
+    const a = index[i] * 3, b = index[i + 1] * 3, c = index[i + 2] * 3
+    const x = p[b] - p[a], y = p[b + 1] - p[a + 1], z = p[b + 2] - p[a + 2]
+    const u = p[c] - p[a], v = p[c + 1] - p[a + 1], w = p[c + 2] - p[a + 2]
+    const area2 = (y*w-z*v)**2 + (z*u-x*w)**2 + (x*v-y*u)**2
+    const longest = Math.max(x*x+y*y+z*z, u*u+v*v+w*w, (x-u)**2+(y-v)**2+(z-w)**2)
+    // A triangle's shortest altitude in map units. Keep all broad faces.
+    if (area2 < longest * trimWidth ** 2) {
+      detail[end++] = index[i]; detail[end++] = index[i+1]; detail[end++] = index[i+2]
+    } else {
+      index[core++] = index[i]; index[core++] = index[i+1]; index[core++] = index[i+2]
+    }
+  }
+  index.set(detail.subarray(0, end), core)
+  if (core && end) g.userData.core = core
+}
+
 export function batch(root) {
   root.updateMatrixWorld(true)
   const blocks = new Map()
@@ -59,5 +83,12 @@ export function batch(root) {
     root.add(o)
     joined += list.length
   }
+  root.traverse((o) => {
+    if (!still(o, root)) return
+    o.userData.block = true
+    const g = o.geometry
+    if (!g.boundingBox) g.computeBoundingBox()
+    if (o.name.endsWith(' paint') && g.index.count > 1800 && !g.groups.length && !o.material.transparent) orderTrim(g)
+  })
   return joined
 }

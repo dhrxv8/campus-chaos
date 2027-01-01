@@ -32,13 +32,22 @@ export const course = (nx, ny, joint, spread, shift = 0.5) => (c, r) => {
 }
 export function wallMats() {
   if (mats.win) return mats
-  sheet('brick', 1.95, course(8, 24, 2.4, 44))
+  // Longer repeat with staggered, even courses at the same brick size.
+  sheet('brick', 3.9, course(16, 48, 1.2, 32))
   sheet('block', 3.2, course(8, 16, 2.2, 22))
   sheet('splitblock', 3.2, course(8, 16, 3, 58))
   sheet('tile', 2.4, course(4, 4, 3, 12, 0))
   sheet('stucco', 5, (c, r) => { speck(c, r, 26000, 0.06); for (let i = 0; i < 40; i++) { const x = r() * 512, y = r() * 512, g = c.createRadialGradient(x, y, 0, x, y, 90); g.addColorStop(0, 'rgba(120,95,70,.016)'); g.addColorStop(1, 'rgba(120,95,70,0)'); c.fillStyle = g; c.fillRect(0, 0, 512, 512) } })
   sheet('render', 4, (c, r) => { speck(c, r, 24000, 0.05) })
   sheet('concrete', 4.8, (c, r) => {
+    for (const x of [0, 256]) for (const y of [0, 256]) {
+      c.fillStyle = `rgba(81,64,47,${0.015 + r() * 0.052})`
+      c.fillRect(x, y, 256, 256)
+      for (let j = 0; j < 8; j++) {
+        c.fillStyle = `rgba(62,51,42,${r() * 0.03})`
+        c.fillRect(x + j * 32, y, 32, 256)
+      }
+    }
     speck(c, r, 22000, 0.07)
     for (const k of [0, 256]) { c.fillStyle = 'rgba(70,55,45,.3)'; c.fillRect(k, 0, 2.5, 512); c.fillRect(0, k, 512, 2.5); for (const q of [48, 208]) for (const t of [48, 208]) for (const o of [0, 256]) { c.beginPath(); c.arc(k + q, o + t, 3, 0, 7); c.fill() } }
   })
@@ -57,7 +66,13 @@ export function wallMats() {
       g.addColorStop(0, '#bccbd2'); g.addColorStop(0.4, '#849aa5'); g.addColorStop(0.75, '#56666f'); g.addColorStop(1, '#414d56')
       c.fillStyle = g; c.fillRect(x, y, 256, 256)
       if (r() > 0.4) { c.fillStyle = 'rgba(236,226,206,.72)'; const h = 50 + r() * 130; c.fillRect(x, y, 256, h); c.fillStyle = 'rgba(120,105,85,.25)'; for (let k = 6; k < h; k += 9) c.fillRect(x, y + k, 256, 2) }
-      c.fillStyle = 'rgba(255,255,255,.2)'; c.beginPath(); c.moveTo(x + 40, y); c.lineTo(x + 120, y); c.lineTo(x + 20, y + 256); c.lineTo(x - 60, y + 256); c.fill()
+      // A soft, shared horizon instead of an identical diagonal stripe on every pane.
+      const horizon = c.createLinearGradient(x, y + 76, x, y + 240)
+      horizon.addColorStop(0, 'rgba(209,231,246,0)')
+      horizon.addColorStop(0.4, 'rgba(213,224,222,0.2)')
+      horizon.addColorStop(0.63, 'rgba(53,73,68,0.18)')
+      horizon.addColorStop(1, 'rgba(33,40,44,0.06)')
+      c.fillStyle = horizon; c.fillRect(x, y, 256, 256)
       c.fillStyle = 'rgba(12,20,28,.45)'; c.fillRect(x, y, 256, 12); c.fillRect(x, y, 9, 256)
       c.restore()
     }

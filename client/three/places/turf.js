@@ -4,10 +4,10 @@ import { dusk } from '../surfaces.js'
 import { rng } from '../../core/config.js'
 import { coverAt, onPath } from '../../geo/cartography.js'
 import { blocked } from '../../geo/navigation.js'
-const REACH = 17, MAX = 1300
+const REACH = 14, MAX = 1300
 function patch() {
   const r = rng(77), p = [], n = [], c = [], a = new T.Color()
-  for (let i = 0; i < 230; i++) {
+  for (let i = 0; i < 182; i++) {
     const x = r() - 0.5, z = r() - 0.5, turn = r() * 6.283, h = 0.035 + r() * 0.045, w = 0.008 + r() * 0.005, lean = 0.02 + r() * 0.045
     const s = Math.sin(turn), k = Math.cos(turn), dry = r() > 0.94
     a.set(dry ? 0x9da559 : [0x6f9440, 0x648a3a, 0x7b9f48, 0x5b8035][i % 4])

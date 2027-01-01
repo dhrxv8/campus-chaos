@@ -70,7 +70,7 @@ export function scene({ me, hour, weather, npcs = [], players = [] }) {
     birds: rain ? 0 : between(hour, 5.5, 10) ? 1 : between(hour, 10, 18.5) ? 0.3 : 0,
   }
 }
-const loud = { wind: 0.05, rain: 0.04, cicadas: 0.012, crickets: 0.02, fountain: 0.11, murmur: 0.035, street: 0.12, room: 0.05 }
+const loud = { wind: 0.05, rain: 0.04, cicadas: 0.012, crickets: 0.02, fountain: 0.089, murmur: 0.035, street: 0.12, room: 0.05 }
 const PLANE_EVERY = 97
 
 function environment(ctx) {

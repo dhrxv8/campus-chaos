@@ -383,17 +383,33 @@ function union(k, rows) {
   { const q = up('S') && { a: [west1, 1276.4], t: [1, 0], n: [0, 1], l: 13 }, y = elevation(772, 1277.4), hex = 0xa5432f; k.on(q, 3.4, y + 0.3, 0.62, 0.34, 0.6, 0.34, hex); k.on(q, 3.4, y + 0.72, 0.62, 0.2, 0.3, 0.2, hex); for (const u of [4, 4.4, 4.8]) { k.on(q, u, y + 0.24, 0.62, 0.12, 0.48, 0.12, hex); k.on(q, u, y + 0.5, 0.62, 0.2, 0.1, 0.2, hex) } k.on(q, 4.1, y + 0.16, 0.62, 1.8, 0.12, 0.12, hex) }
   // Everyday west door into the food court wing, where the map puts the building's entrance.
   door(k, [id], 'mu', { name: '', wide: 3, high: 2.1, canopy: green, frame: dark })
-  // The front itself: folded canopy, white letters standing on it, and five pairs of doors.
+  // North entrance. The paired aluminium leaves sit between the canopy posts.
   const F = k.edges.find((e) => e.id === id && faces(e) === 'N' && Math.abs(e.mid[1] - 1209.3) < 0.2 && Math.abs(e.mid[0] - 771) < 1), y = base + 4.55 * M, folds = 5, [c0] = span(F, 767.1, 776.7), cl = 9.6, w = cl / folds, deep = 2.4, cm = c0 + cl / 2
   for (let i = 0; i < folds; i++) for (const s of [0, 1]) {
     const u0 = c0 + (i + s / 2) * w, u1 = u0 + w / 2, a = y + (s ? 0.42 : 0), b = y + (s ? 0 : 0.42), q = (u, h, o) => k.P(F, u, h, o)
     k.quad('paint', q(u0, a + 0.1, deep), q(u1, b + 0.1, deep), q(u1, b + 0.1, 0), q(u0, a + 0.1, 0), 0xb9b4a6); k.quad('paint', q(u0, a, 0), q(u1, b, 0), q(u1, b, deep), q(u0, a, deep), 0x7d7666)
-    k.quad('paint', q(u0, a - 0.02, deep + 0.01), q(u1, b - 0.02, deep + 0.01), q(u1, b + 0.14, deep + 0.01), q(u0, a + 0.14, deep + 0.01), 0x8f8a7c)
+    k.quad('paint', q(u0, a - 0.02, deep + 0.01), q(u1, b - 0.02, deep + 0.01), q(u1, b + 0.14, deep + 0.01), q(u0, a + 0.14, deep + 0.01), 0xaeb0aa)
+    for (let rib = 1; rib < 6; rib++) {
+      const t = rib / 6
+      k.on(F, u0 + (u1 - u0) * t, a + (b - a) * t - 0.016, deep / 2, 0.025, 0.04, deep, 0x555853)
+    }
   }
   for (let i = 0; i <= folds; i++) k.on(F, c0 + i * w, base + 2.27 * M, 0.35, 0.16, 4.54 * M, 0.16, green)
   k.on(F, cm, y + 0.58, deep - 0.25, cl * 0.92, 0.07, 0.1, white)
   letters(k, F, cm, y + 0.66, deep - 0.22, cl * 0.88, 0.7, 'MEMORIAL UNION', 0xf4f2ec)
-  for (let i = 0; i < 4; i++) { const u = c0 + cl * (0.14 + i * 0.24); k.on(F, u, base + 0.95, 0.14, 1.75, 1.92, 0.08, white, 'frlt'); for (const s of [-1, 1]) { k.pane(F, u + s * 0.43, base + 0.94, 0.19, 0.76, 1.74, 'lobby'); k.on(F, u + s * 0.08, base + 0.85, 0.22, 0.03, 0.6, 0.04, 0xc9cbcb) } }
+  const aluminium = 0xbfc2bf
+  for (let i = 0; i < folds; i++) {
+    const mid = c0 + (i + 0.5) * w
+    // A continuous transom and narrow vertical lights let the glazing read as one wall.
+    k.on(F, mid, base + 1.5, 0.18, w - 0.15, 0.065, 0.06, aluminium)
+    for (const s of [-1, 1]) {
+      const u = mid + s * 0.325
+      k.pane(F, u, base + 0.77, 0.18, 0.59, 1.34, 'lobby')
+      for (const side of [-1, 1]) k.on(F, u + side * 0.306, base + 0.76, 0.2, 0.038, 1.45, 0.044, aluminium)
+      k.on(F, u, base + 0.075, 0.2, 0.64, 0.12, 0.04, aluminium)
+      k.on(F, mid + s * 0.1, base + 0.68, 0.245, 0.022, 0.35, 0.035, 0x414747)
+    }
+  }
 }
 // ---- Coor Hall: a blue glass box on round columns, raw concrete stairs and sloping walls ----
 function coor(k, rows) {

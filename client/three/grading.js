@@ -114,6 +114,8 @@ vec3 throughAir(vec3 c){
   float rise=clamp(way.y*span*airShape.x,-4.,8.);
   float column=abs(rise)<.01?1.-rise*.5:(1.-exp(-rise))/rise;
   float depth=span*fogDensity*airShape.y*exp(-airShape.x*max(cameraPosition.y,0.))*column;
+  // Keep downward views legible without thinning the horizon or exposing the far clip.
+  depth*=1.-.26*smoothstep(18.,95.,cameraPosition.y)*smoothstep(.12,.72,-way.y);
   float edge=span/airShape.z;edge*=edge;edge*=edge;
   return mix(airColor(way),c,exp(-depth-edge*edge));
 }

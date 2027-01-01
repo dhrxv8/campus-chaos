@@ -1,5 +1,6 @@
 // Loading time, memory and draw work of the real page, per graphics setting. Not a pass or fail check.
 // node tests/measure.js [low medium high]    Frame rates mean nothing without a graphics card.
+import { execFileSync } from 'node:child_process'
 import { readFileSync, readdirSync } from 'node:fs'
 import { arena } from './arcade-kit.js'
 
@@ -10,7 +11,18 @@ const run = await arena({ shots: true })
 // Memory of every process this browser started, by what the process is for.
 function processes(root) {
   const parent = new Map(), info = new Map()
-  for (const pid of readdirSync('/proc').filter((p) => /^\d+$/.test(p))) {
+  if (process.platform === 'darwin') {
+    // Read resident sizes only for this browser's process tree. Never log the command lines.
+    const listing = execFileSync('ps', ['-axo', 'pid=,ppid=,rss=,command='], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 })
+    for (const line of listing.trim().split('\n')) {
+      const match = /^\s*(\d+)\s+(\d+)\s+(\d+)\s+(.+)/.exec(line)
+      if (!match) continue
+      const [, pid, ppid, rss, command] = match
+      parent.set(+pid, +ppid)
+      info.set(+pid, { mb: +rss / 1024, kind: /--type=([\w-]+)/.exec(command)?.[1] || 'browser' })
+    }
+  } else if (process.platform !== 'linux') return null
+  else for (const pid of readdirSync('/proc').filter((p) => /^\d+$/.test(p))) {
     try {
       const status = readFileSync(`/proc/${pid}/status`, 'utf8'), cmd = readFileSync(`/proc/${pid}/cmdline`, 'utf8')
       parent.set(+pid, +/PPid:\s+(\d+)/.exec(status)[1])
@@ -59,7 +71,9 @@ for (const quality of levels) {
   const stats = await page.evaluate(() => window.ccStats?.())
   const memory = await heap()
   const server = await run.browser.newBrowserCDPSession(), { processInfo } = await server.send('SystemInfo.getProcessInfo')
-  const rss = processes(processInfo.find((p) => p.type === 'browser').id)
+  let rss
+  try { rss = processes(processInfo.find((p) => p.type === 'browser').id) }
+  catch { rss = null }
   const round = (o) => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [k, typeof v === 'number' ? +v.toFixed(k === 'triangles' || k === 'calls' ? 0 : 1) : v]))
   console.log(JSON.stringify({ quality, mbit: MBIT, menuMs: menu, menuMB: +(menuBytes / 1e6).toFixed(2), playMs: playing, totalMB: +(bytes / 1e6).toFixed(2), ...memory, rss, stats: round(stats), errors }))
   await context.close()

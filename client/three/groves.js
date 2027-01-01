@@ -172,6 +172,7 @@ export function groveInstances(root, g, m, transforms, cast = true) {
   inst.receiveShadow = true
   inst.computeBoundingSphere()
   root.add(inst)
+  return inst
 }
 export function groves(root, elevation) {
   const rand = rng(780)
@@ -280,13 +281,9 @@ export function groves(root, elevation) {
     }),
   })
   function batches(geometry, mat, items) {
-    const chunks = new Map()
-    for (const row of items) {
-      const key = Math.floor(row[0] / 65) + Math.floor(row[2] / 65) * 64
-      if (!chunks.has(key)) chunks.set(key, [])
-      chunks.get(key).push(row)
-    }
-    for (const chunk of chunks.values()) groveInstances(root, geometry, mat, chunk)
+    // The campus culler compacts this list per instance, including shadow reach.
+    const mesh = groveInstances(root, geometry, mat, items)
+    if (mesh) mesh.frustumCulled = false
   }
   batches(g, bark, palms)
   batches(crown(rand), frond, heads)

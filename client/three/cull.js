@@ -4,15 +4,20 @@
 // a refill is noticed and copied again. Single meshes only a few pixels across are left out too.
 // Rendering only.
 import * as T from 'three'
+import { trimWidth } from './batch.js'
 
 // How far the camera may turn (radians) or move (world units) before the list is made again. The test
 // looks this much wider than the screen, so nothing is missing in between.
 const TURN = 0.05, MOVE = 1.2, WIDER = 12
 
 export function culler(root, camera) {
-  const meshes = [], single = []
+  const meshes = [], single = [], blocks = []
   root.updateMatrixWorld(true)
   root.traverse((o) => {
+    if (o.userData.block) {
+      blocks.push({ o, box: o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld) })
+      return
+    }
     if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && (o.geometry.boundingSphere || o.geometry.attributes.position.array)) single.push(o)
     // Only meshes that switched the usual culling off, and carry nothing per instance but place and colour.
     if (!o.isInstancedMesh || o.frustumCulled || Object.values(o.geometry.attributes).some((a) => a.isInstancedBufferAttribute)) return
@@ -116,6 +121,21 @@ export function culler(root, camera) {
       wide.fov = Math.min(170, fov + WIDER); wide.aspect = aspect * 1.08; wide.near = camera.near; wide.far = far
       wide.updateProjectionMatrix()
       frustum.setFromProjectionMatrix(screen.multiplyMatrices(wide.projectionMatrix, camera.matrixWorldInverse))
+    }
+    // A long building's bounding sphere often reaches well past its walls.
+    // Test the actual block bounds, keeping all potential nearby shadow casters.
+    const trimDistance = trimWidth * root.matrixWorld.getMaxScaleOnAxis() * height / (2 * Math.tan(fov * Math.PI / 360))
+    for (const {o, box} of blocks) {
+      const distance = box.distanceToPoint(eye)
+      if (moved) {
+        if (distance < 110 || frustum.intersectsBox(box)) o.layers.enable(0)
+        else o.layers.disable(0)
+      }
+      const g = o.geometry
+      if (g.userData.core) {
+        const full = g.drawRange.count !== g.userData.core
+        g.drawRange.count = distance > Math.max(110, trimDistance * (full ? 1.05 : 0.95)) ? g.userData.core : Infinity
+      }
     }
     for (const m of meshes) {
       const refilled = m.o.instanceMatrix.version !== m.seen

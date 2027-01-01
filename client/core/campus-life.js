@@ -8,6 +8,7 @@ import { dist, LAWN } from './config.js'
 import { sites, destinations, blocked } from './world.js'
 import { benches, openWalk, safePoint, tram } from '../geo/navigation.js'
 import { walkRoute, searched, bypass } from '../geo/walks.js'
+import { deckAt } from '../geo/bridge-decks.js'
 import { coverAt } from '../geo/cartography.js'
 import { props, platforms } from '../geo/streets-data.js'
 import { chats, lifeLines } from './npc-cast.js'
@@ -88,6 +89,9 @@ function lawnSpot(g, at) {
 // The mapped sidewalks, with the needless corners taken out and each walker keeping their own side.
 export function route(from, to, lane = 0) {
   if (dist(from, to) < 20 && openWalk(from, to, 0.3)) return [{ x: to.x, y: to.y }]
+  return longRoute(from, to, lane)
+}
+function longRoute(from, to, lane) {
   const path = walkRoute(from, to, LONGEST), out = []
   for (let i = 0; i < path.length - 1; ) {
     const before = out.at(-1) || from
@@ -112,9 +116,10 @@ export function route(from, to, lane = 0) {
 function planRoute(g, n, goal) {
   const life = g.npc.life
   if (life.budget <= 0) return false
-  n.route = route(n, goal, n.lane || 0)
+  const direct = dist(n, goal) < 20 && openWalk(n, goal, 0.3)
+  n.route = direct ? [{ x: goal.x, y: goal.y }] : longRoute(n, goal, n.lane || 0)
   // A short hop costs a little too.
-  life.budget -= 60 + searched
+  life.budget -= 60 + (direct ? 0 : searched)
   return n.route.length > 0
 }
 
@@ -139,8 +144,38 @@ const jobs = { food: ['food'], coffee: ['coffee'], gym: ['gym'], home: ['rest'],
 const notClass = new Set(['food', 'coffee', 'dance', 'party', 'rest', 'gym'])
 const notBuildings = new Set(['stadium', 'lake', 'hill', 'palm', 'plaza', 'mill'])
 const within = (g, n, list, near, far) => {
-  const found = list.filter((q) => { const d = dist(n, q); return d > near && d < far && q.id !== n.lastSite })
+  const found = list.filter((q) => { const d = dist(n, q); return d > near && d < far && (q.id == null || q.id !== n.lastSite) })
   return found[g.npc.int(found.length)]
+}
+// Short breaks use the same pool and route budget as ordinary walks. No new
+// actors arrive when someone enters a landmark. Keep bridge stops on the deck.
+const breaks = [
+  ...[[737,1115], [739,1142], [740,1170], [738,1184], [738,1213]].map(([x,y]) => ({ x, y, why: 'cady' })),
+  ...[[692,508], [701,507], [697,514]].map(([x,y]) => ({ x, y, why: 'summit' })),
+]
+export function localTrip(g, n) {
+  const hit = deckAt(n.x, n.y)
+  if (hit && (hit.path.road || hit.path.id === 'palm' || hit.path.id === 'main')) {
+    const { ux, uz, path } = hit
+    // Follow the near railing, with enough clearance to pass a stopped walker.
+    const segment = Math.max(1, path.at.findIndex(s => s >= hit.s))
+    const [startX, startY] = path.points[segment - 1]
+    const offset = (n.x - startX) * uz - (n.y - startY) * ux
+    const side = Math.sign(offset) || (g.npc.r() < 0.5 ? 1 : -1)
+    for (const sign of [side, -side]) for (const d of [10, -10, 6, -6]) {
+      const across = sign * (path.half - 0.8) - offset
+      const x = n.x + ux * d + uz * across, y = n.y + uz * d - ux * across
+      const end = deckAt(x, y)
+      if (end?.path !== path || end.off > path.half - 0.38 || !openWalk(n, { x, y }, 0.18)) continue
+      return { x, y, why: 'bridge', view: { x: x + uz * sign, y: y - ux * sign } }
+    }
+    return
+  }
+  if (night(hourOf(g))) return
+  const nearby = breaks.filter(q => dist(q, n) > 3 && dist(q, n) < 21 && !blocked(q))
+  if (nearby.length) return { ...nearby[g.npc.int(nearby.length)] }
+  const platform = stops().find(q => q.rail && dist(q, n) < 18 && dist(q, n) > 3 && !(g.npc.life.waiting.get(q)?.size >= 2))
+  if (platform) return { why: 'stop', stop: platform, x: platform.x, y: platform.y }
 }
 // Where somebody goes next: { why, x, y, site?, bench?, stop? }, or nothing if the place is full.
 export function destination(g, n, why = reason(g)) {
@@ -161,7 +196,7 @@ export function destination(g, n, why = reason(g)) {
   if (why === 'study') site = dist(n, sites.hayden) > 5 && dist(n, sites.hayden) < 110 && g.npc.r() < 0.6 ? sites.hayden : null
   if (jobs[why]) site = within(g, n, destinations.filter((q) => jobs[why].includes(q.job)), 4, 120)
   site ||= within(g, n, destinations.filter((q) => !notClass.has(q.job) && !notBuildings.has(q.id)), 14, 75)
-  if (!site) return
+  if (!site) return n.mount ? undefined : localTrip(g, n)
   const food = site.job === 'food' || site.job === 'coffee'
   const at = blocked(site) ? safePoint(site.x, site.y) : { x: site.x, y: site.y }
   return { why: food && (why === 'food' || why === 'coffee') ? 'queue' : why, site: site.id, ...at }
@@ -226,6 +261,8 @@ export function errand(g, p) {
   if (food) choices.push({ why: 'queue', site: food.id, x: food.x, y: food.y })
   const stop = stops().find((q) => dist(p, q) < 30 && dist(p, q) > 4 && !(waiting.get(q)?.size >= 2))
   if (stop) choices.push({ why: 'stop', stop, x: stop.x, y: stop.y })
+  const outing = localTrip(g, p)
+  if (outing && (!outing.stop || outing.stop !== stop)) choices.push(outing)
   const lawn = choices.length < 2 && lawnSpot(g, at)
   if (lawn) choices.push({ why: 'lawn', x: lawn.x, y: lawn.y })
   return choices[g.npc.int(choices.length)]
@@ -271,12 +308,24 @@ function arrive(g, n) {
     settled(g, n, bench)
     return
   }
+  if (['bridge', 'summit', 'cady'].includes(trip.why)) {
+    const why = trip.why
+    const seconds = (why === 'summit' ? 7 : 3) + 3 * g.npc.r()
+    n.activity = { why, until: g.time + seconds }
+    face(n, trip.view || (why === 'summit' ? sites.lake : sites.hayden))
+    pose(g, n, why === 'summit' ? npcPose.recover : why === 'bridge' ? npcPose.stretch : npcPose.check, seconds * 0.6)
+    remark(g, n, lifeLines[why], 9, 0.5)
+    return
+  }
   if (trip.why === 'lawn') {
     n.activity = { why: 'lawn', until: g.time + 16 + g.npc.r() * 30 }
     return
   }
   if (trip.why === 'stop') {
+    if (life.waiting.get(trip.stop)?.size >= 2) return
     n.stop = trip.stop
+    n.missed = false
+    n.watching = false
     if (!life.waiting.has(trip.stop)) life.waiting.set(trip.stop, new Set())
     life.waiting.get(trip.stop).add(n.id)
     n.heading = Math.round(trip.stop.a * 100) / 100
@@ -307,6 +356,12 @@ export function remark(g, n, list, reach = 10, chance = 0.5) {
 }
 function busyAt(g, n, dt, neighbors) {
   const a = n.activity, life = g.npc.life
+  if (['bridge', 'summit', 'cady'].includes(a.why)) {
+    stand(n)
+    if (g.time >= a.until) n.activity = null
+    else if (a.until - g.time < 1.6 && !(n.actEnd > g.time)) pose(g, n, a.why === 'cady' ? npcPose.wave : npcPose.listen, a.until - g.time)
+    return
+  }
   if (a.why === 'bench') {
     stand(n)
     glance(g, n, n.id.length % 2 ? npcPose.check : npcPose.listen, dt * 0.8, 4)
@@ -347,6 +402,17 @@ function busyAt(g, n, dt, neighbors) {
     stand(n)
     glance(g, n, npcPose.check, dt * 0.3, 2.8)
     const car = n.stop.rail && tram(g.time)
+    if (car && dist(car, n.stop) < 16) {
+      face(n, car)
+      if (!n.watching) {
+        n.watching = true
+        pose(g, n, npcPose.wave, 1.4)
+        remark(g, n, lifeLines.rail, 8, 0.45)
+      }
+    } else if (n.watching) {
+      n.heading = Math.round(n.stop.a * 100) / 100
+      n.watching = false
+    }
     if (car && dist(car, n.stop) < 4) {
       // Only ever boards where nobody is looking.
       if (unseen(g, n)) {

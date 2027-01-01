@@ -1,4 +1,4 @@
-// What the campus costs to draw from six fixed places on Medium, without a graphics card: it builds
+// What the campus costs to draw at spawn and six landmarks on Medium, without a graphics card: it builds
 // the campus the way view.js does and counts what one frame's main pass would draw. The limits sit
 // about a tenth over today's figures, so a change that makes the campus dearer shows up here.
 // Shadow passes, characters and downloaded pictures are not counted. For those use ?stats in the game.
@@ -11,19 +11,32 @@ import { culler } from '../client/three/cull.js'
 import { unit } from '../client/three/geometry.js'
 import { presets } from '../client/three/grading.js'
 import { slim } from '../client/three/slim.js'
+import { LAWN } from '../client/core/config.js'
+import { elevation } from '../client/geo/navigation.js'
+import { createBoom } from '../client/three/boom.js'
 import { views } from '../client/three/tour.js'
 
 // Draw calls and triangles for each place, then megabytes for the whole campus.
 // Targets still to reach at the spawn point on Medium, shadows included: 400 calls and 1.2 M triangles.
 const LIMIT = {
+  spawn: [310, 1_200_000],
   main: [350, 1_580_000], palm: [375, 1_870_000], hayden: [365, 1_450_000],
   mu: [350, 1_610_000], stadium: [280, 1_360_000], gammage: [280, 2_930_000],
   geometry: 230, pictures: 240,
 }
-const PLACES = { main: 0, palm: 1, hayden: 2, mu: 4, stadium: 5, gammage: 6 }
+// The free-roam camera faces Old Main. Use its actual arm, elevation and shoulder offset.
+function lawnView() {
+  const focus = new T.Vector3(LAWN.x, elevation(LAWN.x, LAWN.y), LAWN.y).multiplyScalar(unit)
+  const boom = createBoom(), pitch = 0.125
+  const arm = boom.place({ focus, yaw: Math.PI, dt: 1, eye: 1.18, shoulder: 0.347, pitch, wanted: 4.42 * Math.cos(pitch) })
+  const xyz = p => [p.x / unit, p.y / unit, p.z / unit]
+  return { eye: xyz(arm), target: xyz(arm.pivot), fov: 56 }
+}
+const PLACES = { spawn: -1, main: 0, palm: 1, hayden: 2, mu: 4, stadium: 5, gammage: 6 }
 
 function campus() {
   const paint = new Proxy({}, { get: () => () => paint })
+  globalThis.location = { search: '?quality=medium' }
   globalThis.document = { createElement: () => ({ getContext: () => paint }) }
   const scene = new T.Scene(), built = buildCampus(scene)
   batch(built.root)
@@ -41,7 +54,7 @@ function frame(scene, camera) {
     if (o.frustumCulled && !frustum.intersectsObject(o)) return
     const g = o.geometry
     calls += Array.isArray(o.material) ? g.groups.length : 1
-    triangles += ((g.index || g.attributes.position).count / 3) * (o.isInstancedMesh ? o.count : 1)
+    triangles += (Math.min(g.drawRange.count, (g.index || g.attributes.position).count) / 3) * (o.isInstancedMesh ? o.count : 1)
   })
   return [calls, Math.round(triangles)]
 }
@@ -59,13 +72,13 @@ function memory(scene) {
   return { geometry: bytes / 1048576, pictures: (pixels * 4 * 4) / 3 / 1048576 }
 }
 
-test('the campus stays within its drawing and memory budget at six places', () => {
+test('the campus stays within its drawing and memory budget at spawn and six landmarks', () => {
   const { scene, root, update } = campus()
   const camera = new T.PerspectiveCamera(56, 16 / 9, 0.055, presets.medium.far)
   const cull = culler(root, camera), sun = new T.Vector3(0.3, 0.9, 0.3)
   const over = [], seen = []
   for (const [name, i] of Object.entries(PLACES)) {
-    const { eye, target, fov } = views[i]
+    const { eye, target, fov } = i === -1 ? lawnView() : views[i]
     camera.position.set(...eye).multiplyScalar(unit)
     const focus = new T.Vector3(...target).multiplyScalar(unit)
     camera.fov = fov
@@ -87,5 +100,38 @@ test('the campus stays within its drawing and memory budget at six places', () =
     seen.push(`${key} ${value.toFixed(0)} MB`)
     if (value > LIMIT[key]) over.push(`${key}: ${value.toFixed(0)} MB, limit ${LIMIT[key]}`)
   }
+  if (process.env.BUDGET) console.log(seen.join('\n'))
   assert.deepEqual(over, [], seen.join('\n'))
+})
+
+test('a block drops subpixel trim, restores it up close and keeps every triangle', () => {
+  const root = new T.Group(), camera = new T.PerspectiveCamera(56, 16 / 9, 0.05, 460)
+  const g = new T.BufferGeometry(), vertices = [], indices = []
+  for (let i = 0; i < 640; i++) {
+    const y = i % 2 ? 0.04 : 1
+    vertices.push(0,0,0, 1,0,0, 0,y,0)
+    indices.push(i*3, i*3+1, i*3+2)
+  }
+  g.setAttribute('position', new T.Float32BufferAttribute(vertices, 3))
+  g.setIndex(indices)
+  const o = new T.Mesh(g, new T.MeshStandardMaterial())
+  o.name = 'Hall paint'
+  root.add(o)
+  batch(root)
+  slim(root)
+  const cull = culler(root, camera), sun = new T.Vector3(0, 1, 0)
+  camera.position.z = 300
+  cull(sun, 2.5, 1080)
+  assert.deepEqual(frame(root, camera), [1, 320])
+  assert.ok(g.index.array.slice(0, 960).every(i => Math.floor(i / 3) % 2 === 0))
+  camera.position.z = 5
+  cull(sun, 2.5, 1080)
+  assert.deepEqual(frame(root, camera), [1, 640])
+  assert.deepEqual([...g.index.array].sort((a,b) => a-b), indices)
+  camera.position.z = -300
+  cull(sun, 2.5, 1080)
+  assert.ok(!o.layers.test(camera.layers))
+  camera.lookAt(0,0,0)
+  cull(sun, 2.5, 1080)
+  assert.ok(o.layers.test(camera.layers))
 })

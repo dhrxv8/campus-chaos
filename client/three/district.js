@@ -135,7 +135,9 @@ export function furnishing(root){
  }
  for(const s of places.filter(p=>p.job||['GLVCC','STPV','BYENG','plaza','stage','mill','HLMK','BA','X96','w28740161','w418165470'].includes(p.id))){
    const a=Math.atan2(s.x-s.cx,s.y-s.cy)
-   const o=group(root,s.x+Math.cos(a)*(s.id==="plaza"?2.25:1.52),0,s.y-Math.sin(a)*1.52-(s.id==="plaza"?2.65:0))
+   // Keep the directory outside the curved cheeks of Old Main's front stair.
+   const side=s.id==='main'?4.65:1.52
+   const o=group(root,s.x+Math.cos(a)*(s.id==='plaza'?2.25:side),0,s.y-Math.sin(a)*side-(s.id==='plaza'?2.65:0))
    o.position.y=elevation(o.position.x,o.position.z)
    o.rotation.y=a
    signs.push({ o, at: o.position.clone().multiplyScalar(root.scale.x) })

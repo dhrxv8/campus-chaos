@@ -6,7 +6,9 @@ import { blocked, sites } from '../client/core/world.js'
 import { benches, tram, openWalk } from '../client/geo/navigation.js'
 import { walkRoute, searched } from '../client/geo/walks.js'
 import { npcTick, relocate, recall } from '../client/core/npcs.js'
-import { band, head, release, route, queueSpots, seatSide, freeBench, crowdTarget, reason, inWave, onlookers, PACE } from '../client/core/campus-life.js'
+import { deckAt } from '../client/geo/bridge-decks.js'
+import { npcPose } from '../client/core/npc-motion.js'
+import { band, localTrip, live, head, release, route, queueSpots, seatSide, freeBench, crowdTarget, reason, inWave, onlookers, PACE } from '../client/core/campus-life.js'
 import { topple } from '../client/core/falls.js'
 import { lifeLines } from '../client/core/npc-cast.js'
 
@@ -164,6 +166,50 @@ test('people look round when somebody goes over, and one of them films it', () =
     assert.ok(n.actEnd > g.time)
   }
   assert.equal(near.filter((n) => n.act === 22).length, 1)
+})
+
+test('local errands stay on the bridge, stop on Cady Mall and take a breather on the summit', () => {
+  for (const [x, y, why, pose] of [[738,1132,'cady',npcPose.check], [696,508,'summit',npcPose.recover],
+    [875.95,940,'bridge',npcPose.stretch], [431.3,200.5,'bridge',npcPose.stretch]]) {
+    const { g } = scene({ x, y })
+    const n = student(g, { x, y })
+    const trip = localTrip(g, n)
+    assert.equal(trip?.why, why)
+    assert.ok(!blocked(trip))
+    if (why === 'bridge') {
+      const start = deckAt(x, y), end = deckAt(trip.x, trip.y)
+      assert.equal(end.path, start.path)
+      assert.ok(end.off < start.path.half - 0.38)
+    }
+    head(g, n, trip)
+    n.route = route(n, trip)
+    assert.ok(n.route.length)
+    for (let tick = 0; tick < 650 && !n.activity; tick++) {
+      live(g, n, dt, [])
+      g.time += dt
+      assert.ok(!blocked(n))
+    }
+    assert.equal(n.activity?.why, why)
+    assert.equal(n.act, pose)
+    assert.ok(Number.isFinite(n.heading))
+    g.time = n.activity.until + 1
+    live(g, n, dt, [])
+    assert.equal(n.activity, null)
+  }
+})
+
+test('students take an open rail platform and turn toward a train before it arrives', () => {
+  const {g} = scene({x:422, y:565})
+  const trip = localTrip(g, {x:422, y:565})
+  assert.ok(trip.stop.rail)
+  const car = tram(g.time)
+  const n = student(g, {x:car.x + 7, y:car.y})
+  n.stop = {x:n.x, y:n.y, rail:true, a:0}
+  n.activity = {why:'stop', until:40}
+  live(g, n, dt, [])
+  assert.equal(n.act, npcPose.wave)
+  assert.equal(n.heading, -1.57)
+  assert.ok(!n.boarded)
 })
 
 test('nobody stands on the track while the light rail comes through', () => {

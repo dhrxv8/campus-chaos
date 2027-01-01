@@ -31,3 +31,7 @@ jobs:
       - name: Measure audio in muted Chromium
         if: ${{ !cancelled() }}
         run: node tests/sound-browser.js
+      - name: Sample spawn geometry and memory in muted Chromium
+        if: github.ref == 'refs/heads/codex/next'
+        timeout-minutes: 5
+        run: node tests/measure.js medium high

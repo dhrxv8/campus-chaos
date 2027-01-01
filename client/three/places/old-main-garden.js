@@ -239,7 +239,7 @@ export function build(root, { elevation }) {
   for (const [kind, items] of bins) {
     const m = new T.InstancedMesh(...kinds[kind], items.length)
     items.forEach(([matrix, color], i) => { m.setMatrixAt(i, matrix); m.setColorAt(i, color) })
-    m.castShadow = false; m.receiveShadow = true; m.computeBoundingSphere(); o.add(m)
+    m.castShadow = false; m.receiveShadow = true; m.frustumCulled = false; o.add(m)
   }
   plan.mulberries.forEach(([x, z], i) => { const m = new T.Mesh(weeper(7 + i * 12), kinds.yellow[1]); m.position.set(x, elevation(x, z) - 0.03, z); m.rotation.y = i * 2.1; m.castShadow = m.receiveShadow = true; o.add(m) })
   return (t, day, x, z) => { time.value = t; o.visible = Math.hypot(x - 802, z - 1028) < 80 }

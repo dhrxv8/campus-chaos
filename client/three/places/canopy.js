@@ -8,7 +8,7 @@ import { rng } from '../../core/config.js'
 import { group, cyl, rod, bake, texture } from '../geometry.js'
 import { glowThrough } from '../surfaces.js'
 import { palmLeaf, crown, trunk } from '../groves.js'
-const reach = [36, 110, 330] // outer distance of each level in game units
+const reach = [30, 87, 330] // outer distance of each level in game units
 
 // Fan palms (Washingtonia): round pleated leaves and a skirt of dry ones under the crown.
 function fanLeaf() {
@@ -284,12 +284,12 @@ export function build(root, { elevation }) {
   const levels = [
     [make(crownCards(270, 0.25, 3), leaf, 300, true), make(wood.geometry, wood.material, 400, true), make(crown(rand, 30, 5), frond, 250, true), make(palmTrunk, bark, 250, true)],
     // Beyond the sun's 25 unit shadow box, so no shadow pass.
-    [make(crownCards(60, 0.44, 5, 7), leaf, 1400, false), make(wood2.geometry, wood2.material, 1400, false), make(crown(rand, 26, 3), frond, 700, false), make(slim, bark, 900, false)],
+    [make(crownCards(43, 0.5, 5, 7), leaf, 1400, false), make(wood2.geometry, wood2.material, 1400, false), make(crown(rand, 26, 3), frond, 700, false), make(slim, bark, 900, false)],
     // Distant shade trees keep a plain trunk, so no crown floats.
     [make(crownCards(10, 0.95, 8, 1), leaf, 5000, false), make(new T.CylinderGeometry(0.06, 0.1, 0.85, 4, 1, true).translate(0, 0.42, 0), new T.MeshStandardMaterial({ color: 0x6b4e3a, roughness: 1 }), 5000, false), make(crown(rand, 13, 1), frond, 3000, false), make(slim, bark, 3000, false)],
   ]
-  const wisps = [make(crownCards(250, 0.27, 11), airy, 300, true), make(crownCards(56, 0.46, 12, 7), airy, 1000, false), make(crownCards(10, 0.95, 13, 1), airy, 3000, false)]
-  const bushes = [make(crownCards(290, 0.17, 21, 9, true), leaf, 300, true), make(crownCards(72, 0.33, 21, 9, true), leaf, 1000, false), null]
+  const wisps = [make(crownCards(250, 0.27, 11), airy, 300, true), make(crownCards(42, 0.51, 12, 7), airy, 1000, false), make(crownCards(10, 0.95, 13, 1), airy, 3000, false)]
+  const bushes = [make(crownCards(290, 0.17, 21, 9, true), leaf, 300, true), make(crownCards(48, 0.39, 21, 9, true), leaf, 1000, false), null]
   // Same three distances for fan palms: [crown, trunk].
   // From afar the leaf picture blurs into flat discs, so distant crowns have real fingers.
   const fan = soften(fanLeaf(), time, '.03'), [mast, husk] = fanTrunk(12), [pole2] = fanTrunk(6)
@@ -299,8 +299,8 @@ export function build(root, { elevation }) {
   const fans = [
     [make(fingerCrown(rand, 38, 38), fingers, 40, true), make(mast, husk, 120, true)],
     [make(fanCrown(rand, 38, 44, 4), fan, 120, true), make(mast, husk, 120, true)],
-    [make(starCrown(rand, 46, 24, 9), matte, 700, false), make(pole2, husk, 700, false)],
-    [make(starCrown(rand, 26, 10, 6), matte, 3000, false), make(pole2, husk, 3000, false)],
+    [make(starCrown(rand, 36, 18, 7), matte, 700, false), make(pole2, husk, 700, false)],
+    [make(starCrown(rand, 17, 7, 4), matte, 3000, false), make(pole2, husk, 3000, false)],
   ]
   const walk = trees.filter(inMall)
   // Vista del Sol's palm walk is planted with date palms too, as photographed.
