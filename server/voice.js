@@ -66,7 +66,10 @@ export function voiceMessage(s, m) {
   if (m.reset) out.reset = true
   else if (['offer', 'answer'].includes(m.sdp?.type) && typeof m.sdp.sdp === 'string')
     out.sdp = { type: m.sdp.type, sdp: m.sdp.sdp }
-  else if (typeof m.ice?.candidate === 'string') out.ice = m.ice
+  else if (typeof m.ice?.candidate === 'string') {
+    const { candidate, sdpMid, sdpMLineIndex, usernameFragment } = m.ice
+    out.ice = { candidate, sdpMid, sdpMLineIndex, usernameFragment }
+  }
   else return true
   room.g.send(q, out)
   return true

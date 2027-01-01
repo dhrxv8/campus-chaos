@@ -23,7 +23,7 @@ export function initSurprises(g) {
 export function startStorm(g, by, i) {
   const f = g.phone
   if (by) {
-    if (!starts[i]) return
+    if (!Number.isInteger(i) || !starts[i]) return
     if (f.storm?.live) return g.tip(by, 'There’s already a storm. Reply all like everybody else.')
     if (f.storm && g.time - f.storm.end < 300) return g.tip(by, 'The mail server is lying down. Give it a few minutes.')
     if (playing(by) || by.task) return g.tip(by, 'Finish what you’re doing first.')
@@ -53,7 +53,7 @@ function deliver(g, mail) {
 }
 export function replyAll(g, p, i) {
   const s = g.phone.storm
-  if (!s?.live || !s.to.has(p.id) || !replies[i]) return
+  if (!s?.live || !s.to.has(p.id) || !Number.isInteger(i) || !replies[i]) return
   const used = s.replied.get(p.id) || []
   if (used.includes(i)) return
   s.replied.set(p.id, [...used, i])

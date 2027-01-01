@@ -8,11 +8,16 @@ import { Limiter } from '../client/core/safety.js'
 import { resume, joinMatch } from '../client/core/arcade.js'
 import { bindAura } from '../client/core/aura.js'
 import { pair, voiceMessage } from './voice.js'
+import { guard, report } from './guard.js'
+import { valid } from './validate.js'
 import { randomBytes, randomInt } from 'node:crypto'
 import { Game, idle } from '../client/core/game.js'
 import { CAP, TICK } from '../client/core/config.js'
 // Seconds a player keeps their place after the line drops: same spot, mission, game seat, crew and call.
 export const GRACE = 60
+// A connection is dropped once its faults add up to this. A message that breaks a handler counts
+// for twenty, a malformed one for one. A campus that fails this many ticks running is closed.
+const FAULTS = 100, BROKEN = TICK * 5
 const unique = () => randomBytes(4).toString('hex')
 // No 0/O or 1/I/L, so a code survives being read out loud. 31^8 is about 850 billion.
 const letters = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
@@ -105,7 +110,7 @@ export class Hub {
   open(secret, code) {
     const clients = new Map()
     while (!code || this.rooms.has(code)) code = secret ? friendCode() : unique().slice(0, 6).toUpperCase()
-    const room = { code, clients, private: secret, bans: new Set(), g: new Game((p, m) => transmit(clients.get(p.id)?.ws ?? {}, m)) }
+    const room = { code, clients, private: secret, broken: 0, bans: new Set(), g: new Game((p, m) => transmit(clients.get(p.id)?.ws ?? {}, m)) }
     room.g.auraBook = this.auraBook
     room.g.best = this.db?.top
     room.g.record = this.db?.record
@@ -163,19 +168,34 @@ export class Hub {
     if (!s) return
     const { room, p } = s
     this.tickets.delete(s.ticket)
-    this.profiles?.release(ws.identity,p)
-    room.g.remove(p)
+    // Each step stands alone, so a broken player can still be taken off the campus.
+    guard('save', () => this.profiles?.release(ws.identity, p))
+    guard('leave', () => room.g.remove(p))
     room.clients.delete(p.id)
-    pair(room)
+    guard('voice', () => pair(room))
     this.sessions.delete(ws)
     if (!room.clients.size) this.rooms.delete(room.code)
     else if (p.id === room.host) room.host = room.clients.keys().next().value
     room.g.host = room.private ? room.host : null
   }
+  // A failure costs the sender, and nobody else.
+  fault(ws, weight) {
+    ws.faults = (ws.faults || 0) + weight
+    if (ws.faults < FAULTS) return
+    report('a connection', 'dropped after repeated faults')
+    guard('close', () => ws.close(1008))
+  }
   message(ws, msg, ip = '') {
-    if (!msg || typeof msg.t !== 'string') return
-    if (msg.t === 'input' && ![msg.x, msg.y].every(Number.isFinite)) return
-    if (msg.t === 'join' && msg.look != null && !Number.isFinite(msg.look)) return
+    if (ws.faults >= FAULTS) return
+    if (!valid(msg)) return this.fault(ws, 1)
+    try {
+      this.handle(ws, msg, ip)
+    } catch (err) {
+      report('message ' + msg.t, err)
+      this.fault(ws, 20)
+    }
+  }
+  handle(ws, msg, ip) {
     const s = this.sessions.get(ws)
     if (!s) {
       if (msg.t === 'join') this.join(ws, msg, ip)
@@ -248,30 +268,59 @@ export class Hub {
   }
   tick() {
     this.frame++
-    const weather = this.weather?.() ?? null
-    const won = this.frame % (TICK * 5) === 0 && this.ballot?.fresh()
-    if (won)
+    const weather = guard('weather', () => this.weather?.()) ?? null
+    guard('ballot', () => {
+      const won = this.frame % (TICK * 5) === 0 && this.ballot?.fresh()
+      if (!won) return
       for (const room of this.rooms.values()) {
         room.g.announce(houseName(won.id) + ' is house of the month!')
         room.g.phone.rev++
         for (const { ws } of room.clients.values()) transmit(ws, { t: 'champion', id: won.id })
       }
-    for (const [ws, s] of this.sessions) if (s.away && this.frame - s.away > GRACE * TICK) this.leave(ws)
+    })
+    for (const [ws, s] of this.sessions) if (s.away && this.frame - s.away > GRACE * TICK) guard('leave', () => this.leave(ws))
     for (const room of this.rooms.values()) {
-      room.g.weather = weather
-      for (const s of room.clients.values()) if (this.frame - s.last > 8) s.p.input = idle()
-      room.g.tick(1 / TICK)
-      if (this.frame % 3 === 0 || [...room.clients.values()].some((s) => s.zone !== s.p.zone)) {
-        pair(room)
-        for (const s of room.clients.values()) s.zone = s.p.zone
+      try {
+        this.step(room, weather)
+        room.broken = 0
+      } catch (err) {
+        report('campus tick', err)
+        if (++room.broken >= BROKEN) this.shut(room)
       }
-      // Reuse only public actor fields for this simulation step. Visibility
-      // and recipient-specific state are evaluated separately for every guest.
-      const publicActors = new Map()
-      for (const { p, ws, cache, away } of room.clients.values()) {
-        if (away || ws.bufferedAmount > 256 * 1024) continue
+    }
+  }
+  // A campus that can't be simulated any more is closed. Its players come back to a new one.
+  shut(room) {
+    for (const { ws, ticket } of [...room.clients.values()]) {
+      this.tickets.delete(ticket)
+      this.sessions.delete(ws)
+      guard('close', () => ws.close(1011))
+    }
+    room.clients.clear()
+    this.rooms.delete(room.code)
+  }
+  step(room, weather) {
+    room.g.weather = weather
+    for (const s of room.clients.values()) if (this.frame - s.last > 8) s.p.input = idle()
+    room.g.tick(1 / TICK)
+    if (this.frame % 3 === 0 || [...room.clients.values()].some((s) => s.zone !== s.p.zone)) {
+      pair(room)
+      for (const s of room.clients.values()) s.zone = s.p.zone
+    }
+    // Reuse only public actor fields for this simulation step. Visibility
+    // and recipient-specific state are evaluated separately for every guest.
+    const publicActors = new Map()
+    for (const s of room.clients.values()) {
+      const { p, ws, cache, away } = s
+      if (away || ws.bufferedAmount > 256 * 1024) continue
+      try {
         const state = room.g.snapshot(p, publicActors)
         transmit(ws, pack({ ...state, host: room.private ? room.host : null, private: room.private, count: room.clients.size }, cache))
+        s.broken = 0
+      } catch (err) {
+        report('snapshot', err)
+        // One player's view failing must not stop the others getting theirs.
+        if ((s.broken = (s.broken || 0) + 1) >= BROKEN) guard('close', () => ws.close(1011))
       }
     }
   }

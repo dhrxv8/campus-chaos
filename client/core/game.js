@@ -27,6 +27,8 @@ import { initAura, restoreAura, unbindAura, aura, auraAction, auraState, auraTic
 import { initArcade, matchAction, arcadeTick, arcadeState, leaveMatch } from './arcade.js'
 import { discardSummon, summon, summonState, summonTick, useSummon } from './summon.js'
 export const idle = () => ({ x: 0, y: 0, run: false })
+// A stick position. Anything that is not a number counts as centred.
+const axis = (v) => (typeof v === 'number' && v ? clamp(v, -1, 1) : 0)
 export class Game {
   constructor(send) {
     this.players = new Map()
@@ -139,7 +141,7 @@ export class Game {
       if(useSummon(this,p))return
     }
     if (a.t === 'input')
-      p.input = { x: clamp(+a.x || 0, -1, 1), y: clamp(+a.y || 0, -1, 1), run: !!a.run, up: clamp(+a.up || 0, -1, 1) }
+      p.input = { x: axis(a.x), y: axis(a.y), run: !!a.run, up: axis(a.up) }
     if (a.t !== 'input') community(this, p, a)
     if (a.t === 'chat') chat(this, p, a)
     if (a.t === 'story' && !p.task) {

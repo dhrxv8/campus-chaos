@@ -3,6 +3,7 @@ import { WebSocketServer } from 'ws'
 import { TICK } from '../client/core/config.js'
 import { leaderboard } from './ranking.js'
 import { Hub } from './hub.js'
+import { guard } from './guard.js'
 import { weather } from './weather.js'
 import { allowance } from './allowance.js'
 import { ballot } from './ballot.js'
@@ -20,7 +21,7 @@ export function serve(http) {
   walkRoute(sites.mu, sites.plaza) // Build the path network now, not during the first patrol call.
   weather.start()
   hub.weather = weather.now
-  setInterval(flush, 2500).unref()
+  setInterval(() => guard('save', flush), 2500).unref()
   process.on('exit', flush)
   process.on('SIGTERM', () => {
     flush()
@@ -41,11 +42,11 @@ export function serve(http) {
       }
     },
   })
-  wss.on('connection', (ws, req) => {
+  wss.on('connection', (ws, req) => guard('connection', () => {
     ws.identity=visitor(req)
     ws.alive = true
     const auth = setTimeout(() => {
-      if (!hub.sessions.has(ws)) ws.close(1008)
+      if (!hub.sessions.has(ws)) guard('auth', () => ws.close(1008))
     }, 8000)
     const spend = allowance()
     ws.on('pong', () => (ws.alive = true))
@@ -53,9 +54,9 @@ export function serve(http) {
     ws.on('close', (code) => {
       clearTimeout(auth)
       // 1006 is a line that went dead, 4000 a page that gave up on a silent one. Both come back.
-      hub.drop(ws, code === 1006 || code === 4000)
+      guard('close', () => hub.drop(ws, code === 1006 || code === 4000))
     })
-    ws.on('message', (bytes, binary) => {
+    ws.on('message', (bytes, binary) => guard('socket', () => {
       const state = spend()
       if (binary || state === 'flood') return ws.close(1008)
       let m
@@ -66,10 +67,10 @@ export function serve(http) {
       }
       if (state === 'late' && m?.t === 'input') return
       hub.message(ws, m, req.socket.remoteAddress)
-    })
-  })
-  setInterval(() => hub.tick(), 1000 / TICK)
-  setInterval(() => {
+    }))
+  }))
+  setInterval(() => guard('tick', () => hub.tick()), 1000 / TICK)
+  setInterval(() => guard('ping', () => {
     for (const ws of wss.clients) {
       if (!ws.alive) ws.terminate()
       else {
@@ -77,6 +78,6 @@ export function serve(http) {
         ws.ping()
       }
     }
-  }, 20000)
+  }), 20000)
   return hub
 }

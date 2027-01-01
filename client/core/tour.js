@@ -189,7 +189,7 @@ export const tour = {
   },
   action(g, r, p, a) {
     if (r.guide !== p.id) return false
-    if (a.t === 'crew' && r.stage === 'pick') { choose(g, r, +a.id); return true }
+    if (a.t === 'crew' && r.stage === 'pick') { if (typeof a.id === 'string') choose(g, r, Number(a.id)); return true }
     if (r.stage !== 'setup') return false
     if (a.t === 'crew' && a.id === 'turn') { r.until = Math.min(r.until, r.elapsed + 2); return true }
     if ((a.t === 'action' || (a.t === 'crew' && a.id === 'stall')) && r.stalled < 2) {

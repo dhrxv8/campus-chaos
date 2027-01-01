@@ -88,6 +88,8 @@ export async function respond(req, res) {
     res.setHeader('Content-Length', body.length)
     res.end(body)
   } catch {
+    // A half-sent answer can't be turned into an error, so the line is cut instead of left hanging.
+    if (res.headersSent && !res.writableEnded) return res.destroy()
     if (res.destroyed || res.headersSent) return
     res.writeHead(404)
     res.end()
