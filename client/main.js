@@ -84,10 +84,15 @@ let look = Number.isInteger(savedLook) && savedLook >= 0 && savedLook < 6 ? save
   point,
   lastHud = 0
 const bubbles = new Map()
+// One place shows or hides the code field, so the buttons around it cannot disagree with it.
+function askCode(on) {
+  $('#inviteField').hidden = !on
+  $('#play').textContent = on ? 'Join room' : 'Walk around campus'
+  $('#codeLabel').textContent = on ? 'Don’t join' : 'Join a friend'
+}
 if (url.get('room')) {
   $('#room').value = url.get('room')
-  $('#inviteField').hidden = false
-  $('#play').textContent = 'Join room'
+  askCode(true)
 }
 if (!scene3 && !url.has('flat')) toast('3D unavailable. Using the 2D compatibility mode.')
 if (location.protocol !== 'file:' && !url.has('solo'))
@@ -559,8 +564,7 @@ function menu(a) {
       opening.play()
       break
     case 'title':
-      $('#inviteField').hidden = true
-      $('#play').textContent = 'Walk around campus'
+      askCode(false)
       intro.change('poster')
       break
     case 'chooseStory':
@@ -607,9 +611,8 @@ function menu(a) {
       intro.change('cast')
       if (!$('#inviteField').hidden) break
     case 'code':
-      $('#inviteField').hidden = !$('#inviteField').hidden
+      askCode($('#inviteField').hidden)
       intro.change('cast')
-      $('#play').textContent=$('#inviteField').hidden?'Walk around campus':'Join room'
       if(!$('#inviteField').hidden)$('#room').focus()
       break
     case 'sound':

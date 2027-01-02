@@ -46,7 +46,6 @@ World data, the wire format (`client/core/wire.js`, `server/validate.js`) and th
 None of these stops play.
 
 - Silver dye also whitens eyebrows. Light skin looks pale in direct noon sun.
-- The invite form still offers "Join a friend" while it already shows the room code field.
 - On 568x320 the character picker's side panel is cramped, and at 667x320 it scrolls by a few pixels.
 - Long names are cut short on the pool scoreboard on a narrow phone.
 - The phone's Boards app is a placeholder.
