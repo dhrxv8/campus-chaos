@@ -1,0 +1,45 @@
+<!doctype html><meta charset=utf-8><style>html,body{margin:0;background:#222}canvas{display:block;width:100vw;height:100vh}</style>
+<canvas id=c></canvas><script>localStorage.setItem('cc:quality','high')</script>
+<script type=importmap>{"imports":{"three":"/vendor/three.module.min.js"}}</script>
+<script type=module>
+import * as T from 'three'
+import {student,vehicle} from '/three/actors.js'
+import {load,lens,bodyOf} from '/three/people.js'
+import {applyNpcGesture,restoreNpcGesture} from '/three/npc-gestures.js'
+import {grading} from '/three/grading.js'
+import {seatHeight} from '/three/geometry.js'
+const renderer=new T.WebGLRenderer({canvas:c,antialias:true}),scene=new T.Scene()
+renderer.setPixelRatio(1);renderer.setSize(innerWidth,innerHeight,false);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
+const cam=new T.PerspectiveCamera(30,innerWidth/innerHeight,.055,390)
+const sun=new T.DirectionalLight(0xffd09b,2.22),amb=new T.HemisphereLight(0xfff1e4,0x9e8392,1.7),fill=new T.DirectionalLight(0xffeddc,1.16)
+fill.position.set(3,4,6);scene.add(sun,sun.target,amb,fill)
+sun.castShadow=true;sun.shadow.mapSize.setScalar(1024);Object.assign(sun.shadow.camera,{left:-7,right:7,top:7,bottom:-7,near:.5,far:150});sun.shadow.bias=-.00023;sun.shadow.normalBias=.031
+const floor=new T.Mesh(new T.PlaneGeometry(60,60),new T.MeshStandardMaterial({color:0x9a9086,roughness:.95}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor)
+const line=new T.Mesh(new T.BoxGeometry(30,.006,.012),new T.MeshBasicMaterial({color:0xe04040}));line.visible=false;scene.add(line)
+const grade=grading(renderer,scene,cam,sun)
+const added=[]
+window.draw=async spec=>{
+  renderer.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight
+  for(const o of added){scene.remove(o)};added.length=0
+  const night=spec.night
+  scene.background=new T.Color(night?0x0c1230:0xaebfcd)
+  sun.color.set(night?0x8aa2e8:0xffd09b);sun.intensity=night?.5:2.22;amb.color.set(night?0x55639a:0xfff1e4);amb.groundColor.set(night?0x2a2430:0x9e8392);amb.intensity=night?.85:1.7;fill.color.set(night?0xffb060:0xffeddc);fill.intensity=night?.55:1.16
+  cam.position.set(...spec.cam);cam.fov=spec.fov||30;cam.updateProjectionMatrix();cam.lookAt(...spec.look);cam.updateMatrixWorld()
+  lens.copy(spec.lens?new T.Vector3(...spec.lens):cam.position)
+  line.visible=spec.line!=null;line.position.set(0,0,spec.line??0)
+  await Promise.all(spec.people.map(q=>load(bodyOf(q.p))))
+  for(const q of spec.people){
+    Math.random=()=>.35;const hold=new T.Group(),o=student(q.p);hold.add(o);hold.position.set(q.x||0,0,q.z||0);hold.rotation.y=q.r||0;scene.add(hold);added.push(hold)
+    const mode=q.mode||0
+    if(mode){const v=vehicle(mode,0x9c1435);hold.add(v);o.position.set(0,[0,.23,.134,.07,-.016,0,0,0,0][mode],mode===3?-.216:0);if(mode===2)o.rotation.y=1.17}
+    hold.updateMatrixWorld(true)
+    const S=q.t??1.5
+    for(let t=0;t<=S+1e-6;t+=1/60){const lift=q.jump!=null?Math.max(0,4.905*(t-(S-q.jump))*(.74-(t-(S-q.jump)))):0;o.position.y=(mode?o.position.y:lift);o.userData.phone=q.phone;o.userData.talking=q.talk;if(q.pose)restoreNpcGesture(o);o.userData.animate(t,q.speed||0,q.emote||0,mode,(!!q.sit&&t>=(q.sitAt||0)&&!(q.upAt&&t>=q.upAt))&&(q.sit==='grass'?'grass':true),lift,q.hands||'');if(q.pose)applyNpcGesture(o,String(q.p.id||'npc1'),q.pose,t,q.speed||0)}
+    if(q.sit&&q.sit!=='grass'){const b=new T.Mesh(new T.BoxGeometry(.95,.06,.46),new T.MeshStandardMaterial({color:0x6b5a48}));b.position.set(0,seatHeight-.03,-.53);b.castShadow=b.receiveShadow=true;hold.add(b);for(const k of[-.4,.4]){const l=new T.Mesh(new T.BoxGeometry(.06,seatHeight-.06,.4),new T.MeshStandardMaterial({color:0x33302c}));l.position.set(k,seatHeight/2-.03,-.53);l.castShadow=true;hold.add(l)}}
+  }
+  sun.position.set(...(spec.sun||[30,38,40]))
+  grade.draw(sun.position,night?.0:1,1);grade.draw(sun.position,night?0:1,1.1);renderer.getContext().finish()
+  let tris=0,calls=0;scene.traverse(o=>{if(o.isSkinnedMesh&&o.visible){calls++;tris+=o.geometry.index.count/3}});return {tris,calls}
+}
+window.ready=true
+</script>
