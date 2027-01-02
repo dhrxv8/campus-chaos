@@ -245,6 +245,8 @@ function signal({ up, same }) {
 function receive(m) {
   if (m.t === 'champion') champion = m.id
   if (m.t === 'line') return signal(m)
+  // Arrived by invitation: look at whoever sent it.
+  if (m.t === 'face') return void scene3?.enter(m.yaw)
   // Back in the same body after a dropped line: nothing on screen has to start over.
   if (m.t === 'welcome' && m.back) return void voice.message(m)
   if (m.t === 'welcome') {
@@ -967,7 +969,7 @@ if(detailed){
  window.ccView=scene3
 }
 const readout=s=>`${s.fps} fps · ${s.quality} · ${s.width} × ${s.height}
-frame ${s.frame} ms · slowest 5% ${s.slowest} ms · script ${s.script} ms
+frame ${s.frame} ms · slowest 5% ${s.slowest} ms · script ${s.script} ms${s.graphics===null?'':` · graphics ${s.graphics} ms`}
 ${s.calls} draw calls · ${(s.triangles/1e6).toFixed(2)} M triangles
 geometry ${Math.round(s.geometryGpu)} MB (${Math.round(s.geometryCpu)} MB also in memory)
 textures ${Math.round(s.textures)} MB (${Math.round(s.canvases)} MB of canvases)${s.heap?`

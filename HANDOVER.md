@@ -45,10 +45,10 @@ World data, the wire format (`client/core/wire.js`, `server/validate.js`) and th
 
 None of these stops play.
 
-- Faces are dim at night and people against the sun are very dark. Backpack straps stand slightly off the shoulders. Silver dye also whitens eyebrows.
+- Backpack straps stand slightly off the shoulders. Silver dye also whitens eyebrows. Light skin looks pale in direct noon sun.
 - A story objective marker can show a diagonal arrow at "0 m".
 - The invite form still offers "Join a friend" while it already shows the room code field.
-- An invited friend starts very close to the host; two players with the default look overlap.
+- Two hint bars show much the same controls at the start of a walk.
 - On 568x320 the character picker's side panel is cramped, and at 667x320 it scrolls by a few pixels.
 - Long names are cut short on the pool scoreboard on a narrow phone.
 - The phone's Boards app is a placeholder.
@@ -56,7 +56,7 @@ None of these stops play.
 
 ## Before any release
 
-- Five recording packs, two texture sheets and the film's sound have no recorded source ([ASSET_LICENSES.md](ASSET_LICENSES.md)). Document or replace them.
+- The film's sound has no recorded source ([ASSET_LICENSES.md](ASSET_LICENSES.md)). Five old recording packs have none either; the game no longer plays them, so delete them or document them.
 - The trailer scripts use a commercial song without cleared rights.
 - The game's own code has no licence file.
 - Frame rate on a real graphics card, physical phones, Safari, Firefox and a real voice relay are unchecked.
