@@ -5,6 +5,8 @@ Grouped by the date of the commits. There are no version numbers yet, and nothin
 ## 2027-01-02
 
 People
+- A friend's mission stays in the hint bar and on top of the mission list, and you are told when a friend leaves. The Group Project card says why a desk refuses you, counts down while you type and warns of the professor.
+- Losing the server, being refused and a blocked microphone stay on screen and say what to press.
 - Chapter 4 can be finished by a newcomer. Each question is asked in peace with its seconds counting down, and the red Fs rain for four seconds afterwards. They used to strike while the question was being read.
 - A failed mission gives its plain reason and a dry line of its own, a new one on each retry.
 - The goal label stays clear of the quest card. The practice and timed missions show one message at a time.
@@ -33,6 +35,8 @@ People
 - The wardrobe sells clothes, shoes, bags, hats, glasses and hair dye. Faces and skin belong to the body.
 
 Map, graphics and campus life
+- The camera stays out of big bushes, tall hedges and the mulberries at Old Main's steps, and draws in by degrees before a corner instead of snapping.
+- The summoned scooter rides along a wall and rounds corners instead of stopping dead.
 - The stadium's south forecourt, the promenade by Tooker House, the foot of the University Drive bridge and the beds in Hayden Library's west court follow the aerial photo.
 - Treetops reflected in windows are soft, and some panes show a roofline.
 - The sandy court north of Orange Mall has its two rows of trees, Orange Mall its northern row, and the south gate of Hayden Library's court its planting, all from the aerial photo.

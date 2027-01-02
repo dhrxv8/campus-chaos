@@ -11,6 +11,7 @@ import { unit } from '../client/three/geometry.js'
 import { sites } from '../client/core/world.js'
 import { plans, planOf, reach } from '../client/core/rooms.js'
 import { palm, main } from '../client/geo/bridge-decks.js'
+import { canopy } from '../client/geo/planting.js'
 import { deckHeight } from '../client/three/places/bridges.js'
 import { rng } from '../client/core/config.js'
 
@@ -102,6 +103,50 @@ test('walking past things, the arm pulls in at once and eases back out without j
     }
   }
   assert.ok(worst < 0.4, 'snapped out by ' + worst + ' in one frame')
+})
+test('the camera is never inside one of the big bushes, with the player standing clear of it', () => {
+  const big = canopy.filter((c) => c[4] === 2 && c[3] >= 1.2)
+  let shots = 0, total = 0
+  for (const [bx, by, h, br] of big.filter((_, i) => i % 3 === 0)) {
+    for (let k = 0; k < 4; k++) {
+      const a = (k * Math.PI) / 2 + r(), p = { x: bx + Math.sin(a) * (br + 0.9), y: by + Math.cos(a) * (br + 0.9) }
+      if (!open(p.x, p.y)) continue
+      // The camera looks at the player from the far side of the bush.
+      const arm = settle(p, Math.atan2(bx - p.x, by - p.y), 0.125, 4.4, null, floor(p.x * unit, p.y * unit))
+      const out = Math.hypot(arm.x / unit - bx, arm.z / unit - by) / (br * 0.85)
+      const top = h * unit * 0.72 * (1 - 0.4 * out * out)
+      assert.ok(arm.back <= 0.05 || out >= 1 || arm.y - floor(arm.x, arm.z) >= top, 'in the leaves at ' + where(p, a, 0))
+      shots++
+      total += arm.back
+    }
+  }
+  assert.ok(shots > 100 && total / shots > 1.2, shots + ' shots, mean arm ' + total / shots)
+})
+test('the camera is not inside the mulberry by the front steps of Old Main', () => {
+  // Walking east along the top of the steps, where the whole screen used to be leaves.
+  const p = { x: 802.1, y: 1027.4 }, boom = createBoom()
+  let arm
+  for (let i = 0; i < 60; i++) arm = boom.place({ focus: { x: p.x * unit, y: floor(p.x * unit, p.y * unit), z: p.y * unit }, eye: 1.18, shoulder: 0.347, yaw: -Math.PI / 2, pitch: 0.125, wanted: 4.4, dt })
+  const out = Math.hypot(arm.x / unit - 799.35, arm.z / unit - 1028.4)
+  assert.ok(out > 1.3 || arm.y - floor(arm.x, arm.z) > 3.65, 'in the leaves, ' + out.toFixed(2) + ' from the trunk and ' + (arm.y - floor(arm.x, arm.z)).toFixed(2) + ' up')
+})
+test('coming past a corner, the arm comes in by degrees and not in one picture', () => {
+  // Three walks on which the arm used to snap in by two and a half metres or more.
+  for (const [x0, y0, heading, yaw] of [[1068.5, 1588.9, 2.356, 3.928], [1082.5, 1357.2, 0.785, 5.497], [671.2, 954.6, 3.142, 4.713]]) {
+    const boom = createBoom()
+    let x = x0, y = y0, last = null, worst = 0, longest = 0
+    for (let i = 0; i < 120; i++) {
+      x += Math.sin(heading) * 1.9 * dt
+      y += Math.cos(heading) * 1.9 * dt
+      assert.ok(open(x, y), 'the walk is blocked at ' + where({ x, y }, yaw, 0))
+      const arm = boom.place({ focus: { x: x * unit, y: floor(x * unit, y * unit), z: y * unit }, eye: 1.18, shoulder: 0.347, yaw, pitch: 0.125, wanted: 4.37, dt })
+      if (arm.back > 0.05) assert.ok(!hit(arm.x, arm.y, arm.z, 0.04), 'inside at ' + where({ x, y }, yaw, 0))
+      if (last != null) worst = Math.max(worst, last - arm.back)
+      longest = Math.max(longest, arm.back)
+      last = arm.back
+    }
+    assert.ok(longest > 3.5 && worst < 0.6, 'came in by ' + worst.toFixed(2) + ' in one frame near ' + x0 + ',' + y0)
+  }
 })
 test('it stops short of a person or a truck standing where it would go', () => {
   const p = { x: 802.2, y: 985 }, y = floor(p.x * unit, p.y * unit), free = settle(p, 0, 0.125, 4.4, null, y)

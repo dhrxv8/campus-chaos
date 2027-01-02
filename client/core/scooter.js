@@ -26,13 +26,28 @@ export function scooterSweep(x, y, fromX, fromY, heading) {
     openWalk({ x: fromX - dx, y: fromY - dy }, { x: x - dx, y: y - dy }, .105)
 }
 
+// Room to ride a quarter of a tile that way, nose first.
+const way = (p, heading) => {
+  const x = p.x + Math.sin(heading) * 0.25, y = p.y + Math.cos(heading) * 0.25
+  return scooterClear(x, y, heading) && openWalk(p, { x, y }, 0.105)
+}
+// A wall dead ahead is ridden along, and a corner rounded, as a walker does: the bars go to the nearest open line
+// to where the rider is pushing. Lines close to the way the scooter already points come first, so it does not dither.
+const ROUND = [0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4, 1.571, -1.571, 1.75, -1.75]
+function around(p, target, heading) {
+  if (way(p, target)) return target
+  const open = ROUND.map((a) => target + a).filter((h) => way(p, h))
+  return open.sort((a, b) => Math.abs(angleDelta(a, heading)) - Math.abs(angleDelta(b, heading)))[0] ?? target
+}
+
 export function scooterVelocity(p, input, dt) {
   let heading = p.scooterHeading
   // Negative while walking it backwards out of a corner.
   const back = p.vx * Math.sin(heading) + p.vy * Math.cos(heading) < -0.05
   const speed = (back ? -1 : 1) * Math.hypot(p.vx, p.vy), fraction = clamp(Math.abs(speed) / p.speed, 0, 1)
   const request = clamp(Math.hypot(input.x, input.y), 0, 1)
-  const target = Math.atan2(input.x, input.y)
+  let target = Math.atan2(input.x, input.y)
+  if (!input.run && request > 0.08) target = around(p, target, heading)
   let pinned = false
   if (!input.run && request > 0.08) {
     const turn = angleDelta(target, heading), step = (7.8 - fraction * 4.15) * dt
