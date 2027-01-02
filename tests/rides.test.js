@@ -48,3 +48,35 @@ test('riding into somebody knocks them over and costs you your speed', () => {
   assert.ok(n.fellAt != null, 'over they go')
   assert.ok(Math.hypot(p.vx, p.vy) < 3)
 })
+// A long straight run of open ground, heading toward larger y.
+const strip = (mode) => {
+  const g = new Game(() => {}), p = g.add('a', { start: 'lawn' })
+  Object.assign(p, { x: 1245.1, y: 1147, vx: 0, vy: 0, vehicle: mode, speed: SPEED[mode] })
+  const drive = (y, seconds, back = y < 0) => {
+    for (let i = 0; i < seconds * 20; i++) move(p, { x: 0, y, back }, 0.05)
+  }
+  return { p, drive }
+}
+for (const mode of [4, 5, 8])
+  test(MODES[mode] + ': pulling back brakes, then backs up gently with the nose still forward', () => {
+    const { p, drive } = strip(mode)
+    drive(1, 1.5)
+    const top = p.vy
+    drive(-1, 0.05)
+    assert.ok(p.vy > 0 && p.vy < top, 'braking first, going ' + p.vy)
+    drive(-1, 3)
+    assert.ok(p.vy < -2 && p.vy > -2.6, 'creeping backwards at ' + p.vy)
+    assert.ok(Math.abs(p.rideHeading) < 0.01, 'nose still forward, heading ' + p.rideHeading)
+    drive(1, 2)
+    assert.ok(p.vy > 5, 'and away again at ' + p.vy)
+    assert.ok(Math.abs(p.rideHeading) < 0.01)
+  })
+test('a bike pulled back brakes first and then comes round, with no reverse gear', () => {
+  const { p, drive } = strip(3)
+  drive(1, 1.5)
+  drive(-1, 0.05)
+  assert.ok(p.vy > 0, 'still rolling forward, going ' + p.vy)
+  drive(-1, 3)
+  assert.ok(p.vy < -6, 'came round, going ' + p.vy)
+  assert.ok(Math.abs(Math.abs(p.rideHeading) - Math.PI) < 0.01, 'facing the way it goes, heading ' + p.rideHeading)
+})

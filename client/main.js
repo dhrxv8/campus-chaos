@@ -978,7 +978,9 @@ setInterval(() => {
    const turn=p.vehicle===3?2.26:p.vehicle===4?1.98:p.vehicle===7?1.5:1.71
    scene3.turn(-x*turn*(1-.38*v)/TICK,0)
   }
-  send('input', { ...(scene3?.input(steer ? 0 : x, y) || { x, y }), run:sprinting, ...(FLIGHT[state.me.vehicle] && { up }) })
+  // Pulling back on a ride: from a standstill, that is reverse.
+  const back = !!state.me.vehicle && y > 0.4
+  send('input', { ...(scene3?.input(steer ? 0 : x, y) || { x, y }), run:sprinting, ...(back && { back }), ...(FLIGHT[state.me.vehicle] && { up }) })
 }, 1000 / TICK)
 setInterval(save, 2000)
 document.addEventListener('visibilitychange', () => {

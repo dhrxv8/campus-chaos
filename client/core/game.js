@@ -152,7 +152,7 @@ export class Game {
       if(useSummon(this,p))return
     }
     if (a.t === 'input')
-      p.input = { x: axis(a.x), y: axis(a.y), run: !!a.run, up: axis(a.up) }
+      p.input = { x: axis(a.x), y: axis(a.y), run: !!a.run, up: axis(a.up), back: !!a.back }
     if (a.t !== 'input') community(this, p, a)
     if (a.t === 'chat') chat(this, p, a)
     if (a.t === 'story' && !p.task) {

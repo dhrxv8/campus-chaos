@@ -82,6 +82,8 @@ export const door = (z) => sites[z] || (library(z) ? sites.hayden : sites.loft)
 // Acceleration, lift-off, corner grip and braking rates in inverse seconds.
 // Indexed like SPEED. Longboards coast and cars take time to change direction.
 export const handling=[null,[4.5,3.9,8,9],[3.6,1.7,5.1,6],[3.2,2.5,7.1,8],[2.6,3.4,5.5,7.5],[1.87,2.1,3.75,6.2],[2.2,1.5,2.4,3],[1.1,.8,1.5,1.6],[2.5,2,4.2,6.6]]
+// The rides with a reverse gear (cart, delivery car, sports car), and how fast it goes: 9 mph.
+export const GEARED = new Set([4, 5, 8]), REVERSE = 2.5
 // Feet, in tiles (1.6 m) a second: a 1.4 m/s walk, a 3 m/s jog and a 6.5 m/s sprint.
 export const GAIT = { walk: 0.875, jog: 1.9, sprint: 4.1, indoors: 1.45 }
 // Pushing off, winding up into the sprint and stopping, in tiles a second each second. Then how
@@ -186,10 +188,15 @@ export function move(p, input, dt) {
     ;[vx, vy] = scooterVelocity(p, input, dt)
   } else if (p.vehicle) {
     const [throttle,drag,grip,brake]=handling[p.vehicle]||handling[1]
-    const desired=Math.hypot(vx,vy)
+    let desired=Math.hypot(vx,vy)
     const nx=desired?vx/desired:0,ny=desired?vy/desired:0
-    const forward=nx*p.vx+ny*p.vy
-    const braking=input.run&&!FLIGHT[p.vehicle] // up high, that key means down
+    const forward=nx*p.vx+ny*p.vy, going=Math.hypot(p.vx,p.vy)
+    // Reverse is chosen at a standstill, by pulling back.
+    if(player&&desired&&going<=0.3)p.reverse=!!input.back&&GEARED.has(p.vehicle)
+    if(p.reverse)desired=Math.min(desired,REVERSE)
+    // Pulling against the way you are rolling is the brake, not a way to go there at once.
+    const against=player&&going>0.3&&forward<-0.5*going
+    const braking=(input.run||against)&&!FLIGHT[p.vehicle] // up high, that key means down
     const slow=braking||forward<0
     const retain=Math.exp(-dt*(slow?brake:desired?grip:drag))
     const boost = p.vehicle === 1 && !p.task ? mod(p, 'scooterPull', 1) : 1
@@ -204,7 +211,10 @@ export function move(p, input, dt) {
   if (flying) hover(p, input, dt)
   if (Math.abs(vx) > 0.25) p.face = Math.sign(vx)
   // A ride left standing keeps pointing the way it was last going.
-  if (p.vehicle && Math.hypot(vx, vy) > 0.4) p.rideHeading = Math.round(Math.atan2(vx, vy) * 100) / 100
+  if (p.vehicle && Math.hypot(vx, vy) > 0.4) {
+    const nose = p.reverse ? -1 : 1
+    p.rideHeading = Math.round(Math.atan2(nose * vx, nose * vy) * 100) / 100
+  }
   const d = door(p.zone), room = reach(p.zone)
   const grounded = !(flying && p.alt > 0)
   // Put somebody who ended up inside something (a teleport, a landing) back on open ground.

@@ -14,7 +14,7 @@ const target = { id: key }
 const social = { id: key, site: str(200), key: str(64), i: num, text: str(2000), phone: flag }
 export const types = {
   join: { name: str(200), look: num, room: str(64), guest: str(100), party: str(64), private: flag, match: str(64), start: str(16), ticket: str(64) },
-  input: { x: num, y: num, up: num, run: plain, seq: num },
+  input: { x: num, y: num, up: num, run: plain, back: flag, seq: num },
   campus: { room: str(64), private: flag, crew: flag },
   voice: { on: flag },
   talk: { on: flag },

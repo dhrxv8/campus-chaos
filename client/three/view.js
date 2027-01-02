@@ -1,6 +1,6 @@
 import { propStage } from './props.js'
 import { rise } from '../core/carry.js'
-import { GAIT, library as isLibrary } from '../core/world.js'
+import { GAIT, GEARED, REVERSE, library as isLibrary } from '../core/world.js'
 import {opening, runaway} from './opening.js'
 import { lobby, lobbyHour } from './lobby.js'
 import {cast} from '../core/story.js'
@@ -736,7 +736,10 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
         person.userData.shove = shoved >= 0 && shoved < 0.5 ? shoved : null
         const prop = held.get(q.id), couch = prop?.kind === 'couch'
         if (!flat && (speed > 0.21 || prop || q.heading != null || q.scooterHeading != null)) {
-          const facing = q.scooterHeading ?? (prop ? Math.atan2(prop.x - q.x, prop.y - q.y) : speed > 0.21 ? Math.atan2(q.vx, q.vy) : q.heading)
+          // A car backing up keeps its nose where it was. For other people that is told from the model itself.
+          const going = Math.atan2(q.vx, q.vy)
+          const reversing = GEARED.has(mode) && speed > 0.21 && (q === p ? q.reverse : speed < REVERSE + 0.5 && Math.cos(going - root.rotation.y) < -0.5)
+          const facing = q.scooterHeading ?? (prop ? Math.atan2(prop.x - q.x, prop.y - q.y) : speed > 0.21 ? going + (reversing ? Math.PI : 0) : q.heading)
           const delta = facing - root.rotation.y
           // Bodies come round at a limited rate, so a flick of the stick is a turn and not a snap.
           // Someone standing takes their time, and their feet step round.
