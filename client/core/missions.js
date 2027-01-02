@@ -378,9 +378,11 @@ function exam(g, r, team) {
   const duration = [11, 9.5, 8][phase]
   // A question, then a short rain of Fs. Nobody has to dodge while they are still reading.
   const asked = r.round >= 0 && r.rest === undefined
-  if (asked && (r.elapsed >= r.newRound || phase > r.phase || team.every((p) => p.task.hp <= 0 || p.task.answered !== undefined))) {
+  // Counted in answers, because the last phase has no next one to move on to.
+  const passed = r.correct >= (r.phase + 1) * 2
+  if (asked && (r.elapsed >= r.newRound || passed || team.every((p) => p.task.hp <= 0 || p.task.answered !== undefined))) {
     for (const p of team) {
-      if (phase === r.phase && p.task.answered === undefined && p.task.hp > 0) p.task.hp--
+      if (!passed && p.task.answered === undefined && p.task.hp > 0) p.task.hp--
       // None strikes the moment it appears, and one rain costs one heart at most.
       p.task.safe = Math.max(p.task.safe || 0, r.elapsed + 1.5)
     }

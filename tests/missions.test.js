@@ -206,3 +206,14 @@ test('an exam question can be read standing still, and the Fs fly only between q
   assert.equal(a.task.answers, true)
   assert.equal(r.notes.length, 0)
 })
+test('the answer that clears a phase costs nobody a heart, even on the last tick of the clock', () => {
+  for (const before of [1, 3, 5]) {
+    const { a, b, act, tick, g } = setup(5)
+    tick()
+    const r = g.runs.get(a.task.id), mine = b.task
+    Object.assign(r, { correct: before, phase: Math.floor(before / 2), newRound: r.elapsed })
+    act(a, 'answer', { value: question(r.seed, r.round).answer })
+    tick()
+    assert.equal(mine.hp, 3, before + 1 + ' correct')
+  }
+})
