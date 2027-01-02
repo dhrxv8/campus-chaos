@@ -290,6 +290,30 @@ export function settled(g, n, bench) {
   n.activity = { why: 'bench', until: g.time + 25 + g.npc.r() * 40 }
 }
 
+// Nobody snaps onto a seat they are seen to take. They walk the last step to the front of it,
+// turn round and then sit, and getting up they stand a moment before walking off.
+function settling(g, n, dt, neighbors) {
+  const a = n.activity, bench = benches[a.bench]
+  if (a.step === 'rise') {
+    stand(n)
+    if (g.time < a.until) return
+    if (g.npc.life.seats.get(n.seat_) === n.id) g.npc.life.seats.delete(n.seat_)
+    Object.assign(n, { seat_: null, activity: null, heading: undefined })
+    return
+  }
+  // A player got there first, or something is in the way.
+  if ([...g.players.values()].some((p) => p.seated === a.bench) || (a.step === 'approach' && g.time > a.until)) return release(g, n)
+  if (a.step === 'approach') {
+    const side = seatSide(bench)
+    if (!movePedestrian(n, seatAt(bench, side), 0.07, dt, 0.8, neighbors)) return
+    n.heading = side === 1 ? 0 : 3.14
+    n.activity = { why: 'bench', step: 'turn', bench: a.bench, until: g.time + 0.6 }
+    return
+  }
+  stand(n)
+  if (g.time >= a.until) settled(g, n, bench)
+}
+
 // ---- Arriving -------------------------------------------------------------------------
 function arrive(g, n) {
   const trip = n.trip, life = g.npc.life
@@ -304,7 +328,7 @@ function arrive(g, n) {
       n.trip = trip
       return giveUp(g, n)
     }
-    settled(g, n, bench)
+    n.activity = { why: 'bench', step: 'approach', bench: trip.bench, until: g.time + 5 }
     return
   }
   if (['bridge', 'summit', 'cady'].includes(trip.why)) {
@@ -362,12 +386,13 @@ function busyAt(g, n, dt, neighbors) {
     return
   }
   if (a.why === 'bench') {
+    if (a.step) return settling(g, n, dt, neighbors)
     stand(n)
     glance(g, n, n.id.length % 2 ? npcPose.check : npcPose.listen, dt * 0.8, 4)
     if (g.time % 9 < dt) remark(g, n, lifeLines.study, 7, 0.25)
     if (g.time > a.until) {
-      life.seats.delete(n.seat_)
-      Object.assign(n, { seat_: null, seated: undefined, sitSide: undefined, activity: null, quiet: 0 })
+      Object.assign(n, { seated: undefined, sitSide: undefined, quiet: 0 })
+      n.activity = { why: 'bench', step: 'rise', until: g.time + 0.7 }
     }
     return
   }

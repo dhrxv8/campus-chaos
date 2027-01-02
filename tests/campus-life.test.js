@@ -94,15 +94,28 @@ test('a student sits on a real bench, holds the seat against a player, and gets 
   head(g, n, { why: 'bench', bench: bench.index, x: bench.x, y: bench.y + seatSide(bench) * 0.392 })
   assert.notEqual(freeBench(g, bench, 0.1)?.index, bench.index)
   n.route = [{ x: n.trip.x, y: n.trip.y }]
-  advance(g, 4)
+  // Not snapped onto the seat: a walk to its front, a turn, then down.
+  let jump = 0, last = { x: n.x, y: n.y }, turned = 0
+  advance(g, 6, () => {
+    jump = Math.max(jump, dist(n, last))
+    last = { x: n.x, y: n.y }
+    if (n.activity?.step === 'turn') turned++
+  })
   assert.equal(n.seated, bench.index)
   assert.ok(n.sitSide === 1 || n.sitSide === -1)
+  assert.ok(jump < 0.15, 'moved ' + jump.toFixed(2) + ' in one tick')
+  assert.ok(turned >= 5, 'turned for ' + turned + ' ticks')
   Object.assign(p, { x: bench.x, y: bench.y - seatSide(bench) * 0.9, zone: '', vehicle: 0 })
   g.action(p, { t: 'sit' })
   assert.notEqual(p.seated, bench.index)
   n.activity.until = g.time
   advance(g, 0.1)
   assert.equal(n.seated, undefined)
+  // On their feet where they sat, for a moment, before they walk off.
+  const up = { x: n.x, y: n.y }
+  advance(g, 0.4)
+  assert.ok(dist(n, up) < 0.05 && g.npc.life.seats.has(bench.index))
+  advance(g, 0.6)
   assert.ok(!g.npc.life.seats.has(bench.index))
 })
 
