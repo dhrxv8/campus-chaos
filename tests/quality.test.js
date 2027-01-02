@@ -27,6 +27,15 @@ test('slow computers step down to a floor, fewer pixels first', () => {
   assert.deepEqual(play(pace('high'), 1 / 40, 10), [], 'a short drop does not count')
   assert.deepEqual(play(pace('high'), 1, 60), [], 'loading pauses do not count')
 })
+test('a browser that holds frames at thirty is not taken for a slow card', () => {
+  const sample = pace('high')
+  assert.deepEqual(play(sample, 1 / 30, 14), ['high 0.72'], 'it steps down within seconds')
+  assert.deepEqual(play(sample, 1 / 30, 80, 14), ['medium 1', 'medium 0.72', 'low 1', 'low 0.8', 'high 1'])
+  assert.deepEqual(play(sample, 1 / 30, 300, 94), [], 'then it stays')
+  assert.equal(play(sample, 1 / 20, 30, 394)[0], 'high 0.72', 'a real slowdown still counts')
+  const slow = pace('low')
+  assert.deepEqual(play(slow, 1 / 30, 120), ['low 0.8', 'low 1'], 'from any setting')
+})
 test('a steady computer tries a step up, and leaves a step that fails alone for longer', () => {
   assert.deepEqual(play(pace('high'), 1 / 60, 120), [], 'there is nothing above the top')
   const sample = pace('medium')

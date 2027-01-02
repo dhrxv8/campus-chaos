@@ -50,9 +50,13 @@ export const preference = (mode = chosen()) => {
 // Watches frame times in Automatic mode and answers with a new step when one is due, else nothing.
 // Eight seconds under 48 frames a second go one step down (four, if under 30). Half a minute of a
 // steady 60 tries one step up; a step that then fails is left alone twice as long each time.
+// A browser saving power holds frames to thirty a second whatever is drawn. If the floor is reached
+// from thirty and the frames still come at thirty, quality was not the reason: go back and stay.
+const halved = (mean) => Math.abs(mean * 30 - 1) < 0.07
 export function pace(quality, from = remembered()) {
   let rung = from !== null && ladder[from]?.[0] === quality ? from : ladder.findIndex(([q]) => q === quality)
   let time = 0, frames = 0, late = 0, slow = 0, fast = 0, clock = 0, last, tried = null
+  let descent = null, held = false
   const barred = ladder.map(() => ({ until: 0, wait: 120 }))
   const move = (to) => {
     rung = to; slow = fast = 0; clock = 0
@@ -74,14 +78,23 @@ export function pace(quality, from = remembered()) {
     time = frames = late = 0
     if (mean > 1 / 48) {
       fast = 0
-      if ((++slow >= 2 || mean > 1 / 30) && rung < ladder.length - 1) {
+      if (held && halved(mean)) return
+      held = false
+      if (++slow < 2 && mean <= 1 / 30) return
+      if (rung < ladder.length - 1) {
         // A step up that did not hold is not tried again for a while.
         if (tried === rung) { barred[rung].until = now + barred[rung].wait; barred[rung].wait *= 2 }
         tried = null
+        descent ??= { rung, capped: halved(mean) }
         return move(rung + 1)
       }
+      if (descent?.capped && halved(mean)) {
+        const back = descent.rung
+        held = true; descent = null
+        return move(back)
+      }
     } else {
-      slow = 0
+      slow = 0; descent = null; held = false
       if (mean < 1 / 57 && jerky < 0.03) fast++
       else fast = 0
       if (fast >= 8 && rung > 0 && now >= barred[rung - 1].until) { tried = rung - 1; return move(rung - 1) }
