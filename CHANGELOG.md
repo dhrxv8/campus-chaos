@@ -6,7 +6,8 @@ Grouped by the date of the commits. There are no version numbers yet, and nothin
 
 People
 - Players who press sit now walk to the front of the bench, turn and sit. A movement key calls it off.
-- Students no longer stop walking everywhere when one of them wants to go somewhere that cannot be reached.
+- Students on lawns, bridges and A Mountain no longer get stuck, and one unreachable goal no longer stops everybody walking.
+- A friend who joins by invitation arrives a few steps from the host, facing them.
 - Passers-by speak with a voice that fits the person shown.
 - Every key press in the library can be heard.
 - Hands hang relaxed beside the body. Passers-by listen, explain, check a phone, stretch, flinch, nod, wave, catch their breath and lounge in ways that can be read from across the path.
