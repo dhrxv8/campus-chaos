@@ -89,6 +89,13 @@ export const plazas=[
  [3,[[720.4,1174.8],[727,1174.6],[729.8,1175.6],[730.8,1178.8],[726.5,1180],[720.4,1178.8]]],
  // South of the stadium: the red brick forecourt of the south building, drawn as pale paving, and the lawn
  // east of it. The white strip across the forecourt is left alone: the 2020 lidar has nothing standing there.
+ // The walk from the stadium back to Palm Walk: the brick promenade under Tooker House with its planting,
+ // terrace bay and slab end, and the paving at the foot of the University Drive bridge.
+ [4,[[855.6,879.2],[885.6,879.2],[885.6,886],[855.6,886]]],
+ [4,[[866.4,886],[867,888],[868.5,889.6],[871,890.2],[873.8,889.6],[875.4,888],[876,886]]],
+ [2,[[866.8,879.6],[878.4,879.6],[878.4,882.4],[866.8,882.4]]],
+ slab(885.6,879.2,908,886,9),
+ [5,[[872.2,916.1],[876.2,913],[880.7,916.1],[882,919.2],[879.8,921],[873.6,920.6]]],
  [4,[[846,725.4],[850.1,725.7],[859.7,728.8],[866.6,730.2],[872.1,730.9],[881.7,730.5],[881.7,733],[879.6,733.3],[879.3,735.3],[880.3,736.8],[877.9,746],[872.7,743.6],[866.6,742.4],[861.8,735.6],[846,730.4]]],
  [1,[[904.8,727.6],[907.4,727.1],[924.9,730.9],[929.5,736.1],[925.4,738.9],[921,737.9],[917.1,734.5],[913,739],[918.9,743.3],[914,755],[898.9,752.3],[902.2,738.4],[902.7,736.6],[909.5,737.2],[910.5,734],[903.8,732.4]]],
  // Four lawns round the fountain, from the reflectance of the laser survey: the corner by the fountain follows the brick circle.
