@@ -29,7 +29,9 @@ The join at `30260f5` passes 577 of 577 unit tests, the offline check, the two-p
 
 Faces near a player were counted every two seconds over six simulated walks of three minutes, tour groups and named characters included. Two people with one face were within 42 m in 29% of moments before the change and in none of 540 after it. Chapter 4 was played to the end in a browser, once from its checkpoint. Couch Commute was played by two browsers from start to finish, and the Group Project with its slide deck filled by the test to reach the vote. The other missions have not been played through by two people on this version.
 
-The join of `4c75200` passes 630 of 630, the offline check, and the two-player, layout, Couch Commute and error message browser checks.
+The join of `4c75200` passes 630 of 630, the offline check, and the two-player, layout, Couch Commute and error message browser checks. The join of `1f1518f` passes 634 of 634, the offline check, and the two-player, summon and Couch Commute browser checks. With Mill Avenue (`988d7f9`) it is 636 of 636, and the offline and two-player checks pass.
+
+The camera was sent along the same 1,500 simulated walks before and after. Pictures in which the lens moved more than 1.2 m went from 194 to 46, and pictures taken from inside leaves from 375 to 6. In 6,000 scooter runs into walls, the rider ended up stuck in 3.6% instead of 11.2%, mostly in pockets too narrow for the scooter.
 
 Your own student, as drawn in an online game, was timed frame by frame before and after the prediction fix. The spread of speed while jogging fell from 14% to 8%, while sprinting from 24% to 13% and while turning from 31% to 10%. Reaching nine tenths of jogging speed after the key went down fell from 358 ms to 165 ms, and the jump back after letting go is gone.
 
@@ -89,6 +91,8 @@ The next run at `63af1d1` caught a heavier Medium frame. The two snapshots below
 | High | 665 | 2,031,610 | 227.3 MiB | 245.0 MiB | 15.48 s | 5.65 s |
 
 To account for shadow refreshes, the revised measurement script collects up to 48 distinct frames after settling and reports mean, median, 95th percentile and maximum. A successful sample means it returned valid data without page errors. It does not certify the performance targets. Compare both median and peak submissions with 400 calls and 1.2 million triangles. The measured loader missed ten seconds on the throttled software runner. High textures alone were below 300 MB. High textures and geometry combined exceeded 300 MB, before render targets or process overhead. The meter estimates storage from the scene. Heap, process memory and GPU storage overlap on some platforms and should not be added together. Painted frame rate, local load time and device memory pressure remain unverified on Mac.
+
+Tried and dropped on January 2: making the roughly 96 buildings beyond the camera's reach only after the menu showed brought the menu 0.7 s sooner at 20 Mbit on the software runner (12.8 to 12.1 s, median of three), but Play took about 1 s longer for anyone who pressed it at once, and the budget views drew 6 to 11 more calls for the second set of batches. Leave loading alone until there is a reading from a real computer.
 
 ### Repeated measurements
 
