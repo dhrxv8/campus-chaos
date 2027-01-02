@@ -18,7 +18,7 @@ const bots = [
   'Curve Wrecker', 'Dorm RA Greg', 'Parking Ticket', 'Group Project', 'Syllabus Steve', '8 AM Survivor',
   'Free Pizza Guy', 'Office Hours', 'Wi-Fi Pending', 'Extra Credit',
 ]
-const styleKeys = ['look', 'outfit', 'hat', 'hair', 'extra', 'skin', 'features', 'shoes', 'pack']
+const styleKeys = ['look', 'outfit', 'hat', 'hair', 'extra', 'dye', 'shoes', 'pack', 'body']
 const style = (p) => Object.fromEntries(styleKeys.map((k) => [k, p[k]]))
 const blocks = (a, b) => a.blocks.has(b.id) || b.blocks.has(a.id)
 
@@ -52,7 +52,7 @@ function botSeat(m) {
   const i = look[(Math.random() * look.length) | 0] ?? 0
   return {
     id: null, bot: true, name: names[(Math.random() * names.length) | 0], wins: 0,
-    style: { look: i, outfit: (Math.random() * 8) | 0, hair: (Math.random() * 6) | 0, hat: (Math.random() * 4) | 0, skin: (Math.random() * 6) | 0 },
+    style: { look: i, outfit: (Math.random() * 8) | 0, hair: (Math.random() * 6) | 0, hat: (Math.random() * 4) | 0 },
   }
 }
 const humanSeat = (g, p) => ({ id: p.id, bot: false, name: p.name, wins: 0, style: style(p), key: g.keys.get(p) })

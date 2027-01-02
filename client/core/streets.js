@@ -215,7 +215,6 @@ export function chase(g, p, dt) {
       kind: 'security',
       npc: true,
       look: i % 6,
-      hat: 1,
       vehicle: i % 3 === 1 ? 1 : 0,
       speed: 6,
       face: 1,

@@ -2,10 +2,19 @@
 //   node tests/golf-browser.js holes | play | duo | phone | gap | reel
 import assert from 'node:assert/strict'
 import { mkdirSync, rmdirSync, statSync } from 'node:fs'
+import { setTimeout as wait } from 'node:timers/promises'
 import { arena, play } from './arcade-kit.js'
 const [job = 'holes', only = '0,1,2,3,4,5'] = process.argv.slice(2), out = 'test-results/golf', lock = '/tmp/campus-chaos-browser.lock'
 mkdirSync(out, { recursive: true })
-try { mkdirSync(lock) } catch { if (Date.now() - statSync(lock).mtimeMs < 9e5) { console.error('Another browser run holds the lock.'); process.exit(3) } }
+// Wait for another arcade check to finish. A lock older than 15 minutes was left behind.
+for (let waiting = false; ; waiting = true) {
+  try { mkdirSync(lock); break } catch (e) {
+    if (e.code !== 'EEXIST') throw e
+    if (Date.now() - statSync(lock).mtimeMs >= 9e5) break
+    if (!waiting) console.log('Waiting for', lock)
+    await wait(2500)
+  }
+}
 const a = await arena()
 // Solo rules run in the page, so a capture may pick its hole by rewriting the order it is served.
 const order = (page, list) => page.context().route('**/core/games/golf/holes.js', async (r) => { const res = await r.fetch(); await r.fulfill({ response: res, body: (await res.text()).replace(/export const quick = .*/, `export const quick = [[${list}]]`) }) })

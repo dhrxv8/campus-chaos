@@ -391,9 +391,9 @@ function receive(m) {
 }
 function save() {
   if (net && !net.online && state) {
-    const { aura, chapter, cash, gpa, score, outfit, hair, hat, extra, owned, look, skin, shoes, features, pack } = state.me
+    const { aura, chapter, cash, gpa, score, outfit, hair, hat, extra, owned, look, dye, shoes, pack } = state.me
     const { points, today, ...list } = state.bucket
-    store('solo', { list, aura, auraLog: net.saveAura?.(), chapter, cash, gpa, score, look, style: { outfit, hair, hat, extra, owned, skin, shoes, features, pack } })
+    store('solo', { list, aura, auraLog: net.saveAura?.(), chapter, cash, gpa, score, look, style: { outfit, hair, hat, extra, owned, dye, shoes, pack } })
   }
 }
 window.addEventListener('pagehide', () => {

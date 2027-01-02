@@ -20,7 +20,7 @@ export const team = (g, r) => r.members.map((id) => g.players.get(id))
 export function classmate(r, x, y, zone = '') {
   const n = r.hired = (r.hired || 0) + 1, i = Number(r.id) * 3 + n * 5
   const bot = {
-    id: 'mate' + r.id + '-' + n, name: students[i % students.length], look: i % 6, outfit: (i + 2) % 8,
+    id: 'mate' + r.id + '-' + n, name: students[i % students.length], look: i % 6, body: 7 + i % 15, outfit: (i + 2) % 8,
     npc: true, kind: 'classmate', x, y, zone, vx: 0, vy: 0, face: 1, energy: 100, hunger: 100,
     emote: 0, input: { x: 0, y: 0, run: false },
   }

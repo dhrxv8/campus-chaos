@@ -1,4 +1,4 @@
-import { closet, price, stations } from './core/community.js'
+import { closet, owns, stations } from './core/community.js'
 import { outfitReward } from './core/aura-rewards.js'
 import { closest, places } from './core/world.js'
 import { dist, EMOTES } from './core/config.js'
@@ -58,12 +58,12 @@ export function communityMenu(cmd, arg, s, net, send) {
         .map(
           ([k, items]) =>
             '<b>' +
-            k.toUpperCase() +
+            ({ outfit: 'TOP', dye: 'HAIR COLOUR', extra: 'GLASSES AND EARRINGS', pack: 'BACKPACK' }[k] || k.toUpperCase()) +
             '</b><div class="row">' +
             items
               .map((name, i) => {
                 const val = k + '-' + i,
-                  owned = p.owned.includes(val) || !price(k, i),
+                  owned = owns(p.owned, k, i),
                   reward = outfitReward(k, i)
                 if (reward && reward.peak > (s.auraProgress?.peak ?? 0))
                   return `<button type="button" disabled>${escape(name)} · ${reward.peak.toLocaleString('en-US')} Aura</button>`

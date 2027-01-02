@@ -16,7 +16,7 @@
 | Multiplayer and voice | Partial | Local browsers exercised chat, private and open rooms, invitations, decline, rematch, fake-microphone WebRTC links, voice range, library rules, crew chat and a two-player couch delivery with 100% condition. Physical microphones, separate networks and a deployed relay remain untested. |
 | Controls and rendering | Partial | Movement, action keys, steering, camera orbit, recenter, sensitivity persistence, quality controls and day and night captures passed. Graphics checks collected browser errors and failed asset requests. No such failures appeared in the completed runs. Real phones and gamepads need device testing. |
 | Server and persistence | Pass locally | `node tests/staging-probe.js` exercised the production entry point, allowed and rejected origins, two guests, movement, chat, a purchase and a restart. `npm run load -- 100 360` simulated 100 clients in two rooms over 360 ticks. The 95th percentile was 8.69 ms and the 99th was 10.37 ms with zero ticks over budget. Hosted capacity is unknown. |
-| Hosting | Planned | [Deployment and rollback](DEPLOYMENT.md) covers a single Node service, shared HTTPS and WebSocket origin, persistent disk, health checks and TURN. No public deployment or paid infrastructure was created. |
+| Hosting | Planned | [Deployment and rollback](../DEPLOYMENT.md) covers a single Node service, shared HTTPS and WebSocket origin, persistent disk, health checks and TURN. No public deployment or paid infrastructure was created. |
 
 ## What the map checks establish
 

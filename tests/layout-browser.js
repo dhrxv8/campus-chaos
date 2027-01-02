@@ -103,15 +103,41 @@ try {
       await page.keyboard.press('Escape')
       await page.locator('#dialog[open]').waitFor({ state: 'detached' })
     }
+    // A notice must not land on something the player is reading or pressing.
+    const notice = (under) => page.evaluate(async (under) => {
+      const at = new URL('.', document.querySelector('script[src$="main.js"]').src).href
+      ;(await import(at + 'ui.js')).toast('Paper cut! Dodge the red Fs.')
+      const a = document.querySelector('#toast').getBoundingClientRect(), el = document.querySelector(under), b = el.getBoundingClientRect()
+      const over = a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top
+      document.querySelector('#toast').hidden = true
+      return !el.closest('[hidden]') && b.width > 0 && !over
+    }, under)
+    // The audit lets a panel scroll. These must be in view without scrolling.
+    const inView = async (screen, panel, ...controls) => {
+      const lost = await page.evaluate(([panel, controls]) => {
+        const p = document.querySelector(panel).getBoundingClientRect()
+        return controls.filter((c) => { const r = document.querySelector(c).getBoundingClientRect(); return r.top < p.top - 1 || r.bottom > p.bottom + 1 || r.left < p.left - 1 || r.right > p.right + 1 })
+      }, [panel, controls])
+      if (lost.length) failures.push(size + ' · ' + screen + ' · out of view: ' + lost.join(' '))
+    }
     await page.goto(url + '/?muted')
     await page.waitForFunction(() => document.querySelector('#loading').hidden)
     await page.waitForTimeout(1000)
     await check('title')
     await click('#bypass')
     await check('character picker')
+    await inView('character picker', '#join', '#play', '#code')
+    if (width > height && touch) {
+      // The shortest phones held sideways.
+      await page.setViewportSize({ width: 667, height: 340 })
+      await page.waitForTimeout(600)
+      await inView('short character picker', '#join', '#play', '#code', '#nick')
+      await page.setViewportSize({ width, height })
+    }
     await click('#play')
     await page.waitForFunction(() => document.querySelector('#loading').hidden && !document.querySelector('#game').hidden && document.querySelector('#stats').children.length)
     await page.waitForTimeout(5000)
+    if (await page.locator('#skit:not([hidden])').count()) assert.ok(await notice('#skit'), size + ': a notice covers the arrival shout')
     await check('campus')
     await click('#stats')
     await check('status open', '#game')
@@ -132,6 +158,13 @@ try {
     await page.locator('#phone').waitFor({ state: 'hidden' })
     await click('[data-do=pause]')
     await click('#content [data-do=close]')
+    await click('[data-do=missions]')
+    await click('#content [data-do=cancel]')
+    await page.locator('#quest').waitFor({ state: 'hidden' })
+    await click('[data-do=missions]')
+    await click('#content [data-do="start:5"]')
+    await page.locator('#questAnswers').waitFor()
+    assert.ok(await notice('#questAnswers'), size + ': a notice covers the quiz answers')
     await click('[data-do=missions]')
     await click('#content [data-do=cancel]')
     await click('#comms [data-do=chat]')
@@ -181,6 +214,25 @@ try {
     }
     await page.waitForFunction(() => /putt|Drag back/.test(document.querySelector('.golf .tip:not(.off)')?.textContent || ''), null, { timeout: 180000 })
     await check('mini golf')
+    if (touch) {
+      // The aiming bar of a game, not only its buttons, must stay clear of the social buttons.
+      await page.keyboard.press('Escape')
+      await click('#arcade [data-go=leave]')
+      await page.locator('body.gaming').waitFor({ state: 'detached' })
+      await click('[data-do=games]')
+      await click('#arcade [data-go="solo:hoops"]')
+      await page.waitForTimeout(3000)
+      if (await page.locator('#arcade [data-go=start]').count()) await click('#arcade [data-go=start]')
+      await page.locator('.hoops .dock .dial').waitFor({ timeout: 180000 })
+      const under = await page.evaluate(() => {
+        const a = document.querySelector('.hoops .dock').getBoundingClientRect()
+        return [...document.querySelectorAll('#comms button')].some((el) => {
+          const b = el.getBoundingClientRect()
+          return b.width && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top
+        })
+      })
+      if (under) failures.push(size + ' · hoops · the social buttons cover the aiming bar')
+    }
     assert.deepEqual(errors, [], size + ' page errors')
     await context.close()
   }

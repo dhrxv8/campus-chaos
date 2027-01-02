@@ -51,7 +51,7 @@ test('the page points at this build and lists every script it needs at once', as
   assert.equal(listed.length, scripts.length)
   assert.ok(listed.length > 120)
   for (const path of listed) assert.equal((await get(path)).status, 200, path)
-  assert.ok(!scripts.some((s) => s.includes('/people/t')), 'files fetched later are not listed')
+  assert.ok(!scripts.some((s) => s.includes('/people/b_')), 'files fetched later are not listed')
   // A returning guest keeps the cookie and only checks the page.
   const cookie = home.headers['set-cookie'][0].split(';')[0]
   assert.equal((await get('/', { cookie })).headers['cache-control'], 'no-cache')

@@ -80,7 +80,8 @@ function dress(g, n, i) {
   const { int } = g.npc
   Object.assign(n, {
     zone: '', mood: moods[(i * 7) % moods.length],
-    skin: int(6), hair: int(8), shoes: int(5), pack: int(5), outfit: int(8), extra: int(4),
+    // The first seven bodies are the playable cast and Sterling; passers-by wear the rest.
+    body: 7 + int(15), hair: int(8), shoes: 0, pack: int(5), outfit: int(8), extra: [0, 0, 0, 0, 1, 2, 3, 0][int(8)],
     hat: int(3) ? 0 : 1 + int(3), stride: 0.89 + (i % 13) * 0.018,
   })
 }

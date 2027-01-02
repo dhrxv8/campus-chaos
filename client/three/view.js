@@ -212,8 +212,8 @@ function rig(p) {
 function key(p) {
   return [
     p.look,
-    p.skin,
-    p.features,
+    p.body,
+    p.dye,
     p.shoes,
     p.pack,
     p.outfit,
@@ -731,13 +731,25 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
         const poseMode = q.summonRide ? mountPose(q, state.time) : mode
         const lounge = npcGesture === npcPose.lounge && speed < 0.1 && !flat && !poseMode
         const seated = q.seated != null || (lounge && 'grass')
-        person.userData.animate(t + (q.look || 0) * 0.472, speed, npcGesture ? 0 : q.emote, poseMode, seated, mode === 6 ? (q.alt || 0) * unit : lift, couch ? (prop.up ? 'carry' : 'reach') : prop ? 'type' : '')
+        // Feet find steps and slopes under them, and a body moving against its facing walks backwards.
+        const afoot = !poseMode && !seated && !flat && !q.zone
+        person.userData.ground = afoot && (q === p || dist(p, q) < 10) ? (x, z) => height(x / unit, z / unit, q) - root.position.y : null
+        const backing = speed > 0.21 && Math.cos(Math.atan2(q.vx, q.vy) - root.rotation.y) < -0.5
+        // Heads turn: to the person being spoken with or nearby and speaking, yours to where the camera looks.
+        let gaze = null
+        const other = chat?.to ? [p, ...state.players, ...state.npcs].find((o) => o.id === chat.to) : q !== p && speed <= 0.21 && (person.userData.talking || dist(p, q) < 2.2) ? p : null
+        if (other) {
+          const turn = Math.atan2(other.x - q.x, other.y - q.y) - root.rotation.y, yawTo = Math.atan2(Math.sin(turn), Math.cos(turn))
+          if (Math.abs(yawTo) < 1.6) gaze = { yaw: yawTo, pitch: 0 }
+        } else if (q === p && !lens) {
+          const turn = yaw + Math.PI - root.rotation.y, yawTo = Math.atan2(Math.sin(turn), Math.cos(turn))
+          if (Math.abs(yawTo) < 1.9) gaze = { yaw: yawTo, pitch: 0 }
+        }
+        person.userData.gaze = gaze
+        person.userData.animate(t + (q.look || 0) * 0.472, backing ? -speed : speed, npcGesture ? 0 : q.emote, poseMode, seated, mode === 6 ? (q.alt || 0) * unit : lift, couch ? (prop.up ? 'carry' : 'reach') : prop ? 'type' : '')
         if (q.npc) applyNpcGesture(person, q.id, flat || poseMode ? 0 : npcGesture, t, speed)
         if (q.seated != null) root.rotation.y = q.sitSide === -1 ? Math.PI : 0
-        if (!mode) {
-          person.position.y = lift
-          person.position.z = q.seated != null ? -0.5 : 0
-        }
+        if (!mode) person.position.y = lift
         const fall = sprawl(wrap, person, q, state.time, root.rotation.y, q.pack !== 4)
         if (q.scooterStep && !fall) scooterPose(wrap, person, q, state.time, root.rotation.y)
         else if (model.stepping) {
