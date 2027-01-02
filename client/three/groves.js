@@ -280,13 +280,18 @@ export function groves(root, elevation) {
       c.fillRect(0, 0, 128, 128)
     }),
   })
-  function batches(geometry, mat, items) {
+  function batches(geometry, mat, items, distant) {
     // The campus culler compacts this list per instance, including shadow reach.
     const mesh = groveInstances(root, geometry, mat, items)
-    if (mesh) mesh.frustumCulled = false
+    if (!mesh) return
+    mesh.frustumCulled = false
+    if (distant) mesh.userData.distant = distant
   }
-  batches(g, bark, palms)
-  batches(crown(rand), frond, heads)
+  // Both levels share the same fronds, tips, UVs and bend. Sample the
+  // centre and ends of each blade in the distance, skipping four rows.
+  const seed = Math.floor(rand() * 0x7fffffff)
+  batches(g, bark, palms, new T.CylinderGeometry(0.186, 0.236, 1, 7, 2))
+  batches(crown(rng(seed)), frond, heads, crown(rng(seed), 34, 2))
   batches(tree.geometry, tree.material, woody)
   batches(plain, foliage, canopy)
   batches(plain, foliage, shrubs)

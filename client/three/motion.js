@@ -512,6 +512,13 @@ export function motion(root, options = {}) {
   let turned = 0, settle = 0
   function film(t, dt, jog, moving, emote, e, spin) {
     turned += (clamp(spin * 0.09, -0.3, 0.3) - turned) * (1 - exp(-dt * 6))
+    // The recorded hands are spread for tracking. Let the fingers relax at
+    // the bottom of each swing and close a little on the way into a run.
+    if (!emote) for (const k of both) {
+      const swingPhase = moving ? k * sin(phase * PI * 2 - 0.5) : 0.25 * sin(t * 1.75 + seed + k)
+      curl(k, 0.16 + 0.32 * jog + 0.04 * swingPhase, 0.42 + 0.21 * jog)
+      swing(Q, WRIST[k], 0.055 * swingPhase, 0, 0)
+    }
     plant()
     if (moving) {
       const a = phase * PI * 2, u = min(1, v / (0.9 * tall)) * (1 - 0.45 * jog), side = cos(a), drop = 0.5 + 0.5 * cos(a * 2), late = cos(a * 2 - 1.1)

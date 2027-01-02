@@ -797,13 +797,84 @@ function lowRow(k, rows) {
     }
   }
 }
+// The Marshall on Apache. Six residential levels above the lobby and parking.
+// July 2026 contractor photos show the Apache and west elevations. Retain the
+// original mapped height and solid perimeter until the parking plan is surveyed.
+const marshall = 1539836605
+function marshallFlats(k, rows) {
+  const pale = 0xe8e6df, sand = 0xdac7ab, slate = 0x706e69, rust = 0x9d5038
+  const frame = 0x303339, blue = 0x237999, tint = 0x587684
+  for (const row of rows[marshall]) {
+    const from = k.edges.length
+    k.tower(row, () => ({ type: 'none' }), { roof: 0xdbd9d6, parapet: { h: 0.28, hex: pale } })
+    for (const e of k.edges.slice(from)) {
+      const front = faces(e) === 'N', base = e.y0 + 4.4 * M, top = e.y1
+      const storefront = front ? e.l * 0.22 : 0
+      if (front) k.zone(cut(e, storefront, e.l - storefront), e.y0, base,
+        { type: 'curtain', col: 1.5, rows: 1, frame, tint, spandrel: { h: 0.14, hex: frame } })
+      // Recess the dark backing behind the parking piers.
+      for (const [a, b] of front ? [[0, storefront], [e.l - storefront, e.l]] : [[0, e.l]]) {
+        k.face(e, a, b, e.y0, base, 'paint', 0x39393c, -0.18)
+        const bays = Math.max(2, Math.round((b - a) / 4.9))
+        for (let j = 0; j <= bays; j++) {
+          k.on(e, a + (b - a) * j / bays, (base + e.y0) / 2, 0, 0.34, base - e.y0, 0.45, pale, 'frl')
+        }
+      }
+      k.on(e, e.l / 2, base, 0, e.l, 0.17, 0.55, sand, 'frltu')
+      const bays = front ? 14 : Math.round(e.l / 2.55), w = e.l / bays
+      for (let i = 0; i < bays; i++) {
+        const edge = Math.min(i, bays - i - 1)
+        const hex = edge === 0 ? slate : front ? [slate,pale,sand,rust,sand,pale,pale,sand,pale,pale,rust,sand,pale,slate][i] : i % 4 === 2 ? sand : pale
+        const wide = (front ? [0,2,6,9,11,13].includes(i) : i % 3 === 0)
+        const bay = cut(e, i * w, (i + 1) * w)
+        k.zone(bay, base, top, { type: 'open', mat: 'panel', hex, rows: 6, count: 1, margin: 0.15,
+          win: { w: wide ? 2 : 1.05, h: 1.53, sill: 0.82, in: 0.15, cols: wide ? 2 : 1, frame, tint } })
+        if (edge === 1) for (let j = 0; j < 6; j++) {
+          const y = base + j * (top - base) / 6, x = w * (j % 2 ? 0.09 : 0.77)
+          k.face(bay, x, x + 0.16 * w, y, y + (top - base) / 6, 'paint', rust, 0.04)
+        }
+      }
+      if (!front) continue
+      k.entrance(e, e.l * 0.5, { wide: 5.6, high: 2.55, deep: 0.3, frame, canopy: frame, lamps: false })
+      for (const side of [-1, 1]) {
+        const x = e.l * 0.5 + side * 5 * w
+        k.on(e, x, (top + base) / 2, 0.14, 0.24, top - base, 0.32, blue)
+        k.on(e, x + side * w, top, 0.14, 2 * w, 0.25, 0.32, blue)
+        k.on(e, x - side * w * 0.5, base, 0.14, w, 0.22, 0.32, blue)
+      }
+      for (let j = 0; j < 4; j++) k.on(e, e.l * (0.66 + j * 0.08), top + 0.73, -0.36, 0.12, 1.46, 0.14, frame)
+      k.on(e, e.l * 0.78, top + 1.47, -0.47, e.l * 0.27, 0.22, 1.6, blue, 'frltub')
+    }
+  }
+}
+
 // Culinary Dropout by the tracks: a row of white metal sheds under pale roofs, with dark glazed fronts.
 const dropout = 625701364
 function whiteSheds(k, rows) {
   for (const row of rows[dropout]) {
     const from = k.edges.length, white = 0xe9ebe9, dark = 0x33393c
     k.tower(row, () => [{ type: 'none' }], { roof: 0xf0f1ef, parapet: { h: 0.4, w: 0.25, out: 0.08, hex: 0xd3d7d6 }, plant: { mat: 'ribbed', hex: white } })
-    for (const e of k.edges.slice(from)) k.zone(e, e.y0, e.y1, e.l > 6 && !e.level ? { type: 'open', mat: 'ribbed', hex: white, bay: 6, rows: 1, win: { w: 3.6, h: 2.4, sill: 0.2, in: 0.3, cols: 3, frame: dark, tint: 0x46545a } } : { mat: 'ribbed', hex: white })
+    for (const e of k.edges.slice(from)) {
+      // South parking court. The centre entrance sits under a tall dark
+      // surround, with a shaded garage opening and clerestory on each side.
+      if (!e.level && faces(e) === 'S' && e.l > 14) {
+        const mid = e.l / 2, y = e.y0
+        const frame = { frame: dark, tint: 0x42505b, in: 0.05, bar: 0.09 }
+        k.face(e, 0, e.l, y, e.y1, 'ribbed', white)
+        for (const side of [-1, 1]) {
+          const x = mid + side * 4.5
+          k.hole(e, x - 1.95, x + 1.95, y, y + 2.15, 0.07, { ...frame, cols: 5, rows: [0.57] })
+          k.hole(e, x - 2.05, x + 2.05, y + 2.65, y + 3.26, 0.07, { ...frame, cols: 4 })
+          k.on(e, x, y + 2.22, 0.52, 4.5, 0.1, 1.05, dark, 'frltub')
+          k.on(e, mid + side * 2, y + 1.96, 0.16, 0.16, 3.92, 0.32, dark, 'frltu')
+        }
+        k.hole(e, mid - 1.42, mid + 1.42, y, y + 1.85, 0.08, { ...frame, cols: 4, rows: [0.79] })
+        k.on(e, mid, y + 3.9, 0.15, 4.16, 0.16, 0.32, dark, 'frltub')
+        k.sign(e, mid, y + 2.83, 0.16, 3.6, 0.65, 'KITCHEN INCOMPLETE', '#f9efe4', '#8e4035')
+      } else {
+        k.zone(e, e.y0, e.y1, e.l > 6 && !e.level ? { type: 'open', mat: 'ribbed', hex: white, bay: 6, rows: 1, win: { w: 3.6, h: 2.4, sill: 0.2, in: 0.3, cols: 3, frame: dark, tint: 0x46545a } } : { mat: 'ribbed', hex: white })
+      }
+    }
     nameSign(k, k.edges.slice(from), 'W', 'KITCHEN INCOMPLETE', 6, 0.7, '#f3efe6', '#33393c', 0.6); nameSign(k, k.edges.slice(from), 'E', 'KITCHEN INCOMPLETE', 6, 0.7, '#f3efe6', '#33393c', 0.6)
   }
 }
@@ -914,7 +985,8 @@ export const buildings = [
   { ids: [inn], name: 'University Inn', match: 'approximate', refs: [], build: motel },
   { ids: [driveIn, grill], name: 'Two food places', match: 'approximate', refs: [], build: foodPlaces },
   { ids: [encore, farmer], name: 'Farmer Avenue flats', match: 'approximate', refs: [], build: farmerFlats },
-  { ids: [dropout], name: 'Culinary Dropout', match: 'approximate', refs: [], build: whiteSheds },
+  { ids: [marshall], name: 'The Marshall', match: 'approximate', refs: ['https://www.armays.com/the-marshall-tempe'], build: marshallFlats },
+  { ids: [dropout], name: 'Culinary Dropout', match: 'approximate', refs: ['https://www.trademarkvisual.com/projects/farmer-arts-district', 'https://www.dtrlandscapedevelopment.com/project/culinary-dropout'], build: whiteSheds },
   { ids: [westSix], name: 'West 6th', match: 'approximate', refs: [], build: westSixTowers },
   { ids: [sonesta], name: 'Sonesta', match: 'approximate', refs: [], build: sonestaCourt },
   { ids: [towne], name: 'Tempe Towne Centre', match: 'approximate', refs: [], build: towneCentre },

@@ -38,7 +38,6 @@ export const looks = [
   [/west 6/i, 'balcony', 0xe2dccf, 0xe4e0d6, true],
   [/vertex/i, 'balcony', 0xd6c3a6, 0xe9e5da],
   [/nexa/i, 'balcony', 0xd5d0c6, 0xb4b3ad, true],
-  [/the marshall/i, 'balcony', 0xb98d74, 0xdfd9cc, true],
   [/norte town/i, 'balcony', 0xcfc6b4, 0xe4e0d6],
   [/mirabella/i, 'balcony', 0xb9886d, 0xc8c6c0],
   [/^university towers$/i, 'balcony', 0xc9ae91, 0xe4e0d6],
@@ -49,7 +48,7 @@ export const looks = [
   ...[0xd9c4a4, 0xe6ddcd, 0xc09a7c, 0xcbbfae, 0xb98f73].map((hex, n) => [blocksOf(n), 'balcony', hex, 0xe6e1d6]),
   [strip, 'blank', 0xd8c3a0, 0xdcd6ca, true],
 ]
-const accents = [[/union tempe/i, 0xa88a5c], [/west 6/i, 0x7d4a38], [/vertex/i, 0x8a4a34], [/nexa/i, 0xc2673a], [/marshall/i, 0x3a4046], [/norte/i, 0x4f7078], [/mirabella/i, 0x6b3f33], [/^university towers$/i, 0x7a5a45], [/district on|carmin|canvas|verve|922|vero|^mira /i, 0x6f5140], [/liv tempe/i, 0x3b4d55], [/westin/i, 0x5b4434], [/^canopy$|moxy/i, 0x2f5a5f], [/ac hotel|residence inn|holiday inn/i, 0x6b4a3a]]
+const accents = [[/union tempe/i, 0xa88a5c], [/west 6/i, 0x7d4a38], [/vertex/i, 0x8a4a34], [/nexa/i, 0xc2673a], [/norte/i, 0x4f7078], [/mirabella/i, 0x6b3f33], [/^university towers$/i, 0x7a5a45], [/district on|carmin|canvas|verve|922|vero|^mira /i, 0x6f5140], [/liv tempe/i, 0x3b4d55], [/westin/i, 0x5b4434], [/^canopy$|moxy/i, 0x2f5a5f], [/ac hotel|residence inn|holiday inn/i, 0x6b4a3a]]
 // Balcony in units of one facade bay by one storey, hung on the bays that district.js paints.
 function balcony(solid) {
   const pos = [], col = [], quad = (a, b, c, d, v) => { pos.push(...a, ...b, ...c, ...a, ...c, ...d); for (let i = 0; i < 6; i++) col.push(v, v, v) }

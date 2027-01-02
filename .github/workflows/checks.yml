@@ -24,6 +24,8 @@ jobs:
       - run: npm test
       - name: Build and test offline play
         run: npm run smoke
+      - name: Check two private guests and persisted saves on loopback
+        run: node tests/staging-probe.js
       - name: Install test browser
         run: ./node_modules/.bin/playwright-core install --only-shell chromium
       - name: Check multiplayer, voice and the tutorial in muted Chromium

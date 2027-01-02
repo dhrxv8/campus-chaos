@@ -25,6 +25,20 @@ export function culler(root, camera) {
     const size = o.instanceMatrix.count
     meshes.push({ o, size, place: new Float32Array(size * 16), tone: null, ball: new Float32Array(size * 4), total: 0, seen: -1 })
   })
+  // The native film renderer uses the full tree. Only the interactive
+  // culler needs a second draw for the lighter geometry beyond the shadows.
+  for (const m of meshes) {
+    const { o, size } = m
+    if (!o.userData.distant || o.instanceColor) continue
+    const far = m.distant = new T.InstancedMesh(o.userData.distant, o.material, size)
+    far.count = 0
+    far.frustumCulled = false
+    far.receiveShadow = o.receiveShadow
+    far.matrixAutoUpdate = false
+    far.matrix.copy(o.matrix)
+    o.parent.add(far)
+    m.coarse = new Uint8Array(size)
+  }
   const wide = new T.PerspectiveCamera(), frustum = new T.Frustum(), screen = new T.Matrix4(), at = new T.Matrix4()
   const eye = new T.Vector3(), turned = new T.Quaternion(), sun = new T.Vector3(), spot = new T.Vector3(), quat = new T.Quaternion()
   let fov = 0, aspect = 0, far = 0
@@ -79,7 +93,8 @@ export function culler(root, camera) {
   function pick(m, toSun) {
     const { o, place, tone, ball } = m, to = o.instanceMatrix.array, colour = tone && o.instanceColor.array, planes = frustum.planes
     const high = Math.max(0.25, Math.abs(toSun.y))
-    let shown = 0
+    let shown = 0, distantCount = 0
+    const switchAt = Math.max(90, 55 / Math.tan(fov * Math.PI / 360))
     for (let i = 0; i < m.total; i++) {
       const x = ball[i * 4], y = ball[i * 4 + 1], z = ball[i * 4 + 2], r = ball[i * 4 + 3] + MOVE
       // A caster also covers the ground its shadow reaches: a line from it away from the sun.
@@ -91,15 +106,26 @@ export function culler(root, camera) {
         if (normal.x * x + normal.y * y + normal.z * z + constant < -r && normal.x * X + normal.y * Y + normal.z * Z + constant < -r) { inside = false; break }
       }
       if (!inside) continue
+      if (m.distant) {
+        const distance2 = (x - eye.x) ** 2 + (y - eye.y) ** 2 + (z - eye.z) ** 2
+        m.coarse[i] = distance2 > (switchAt + (m.coarse[i] ? -5 : 5)) ** 2
+        if (m.coarse[i]) {
+          const target = m.distant.instanceMatrix.array
+          for (let k = 0, a = i * 16, b = distantCount * 16; k < 16; k++) target[b + k] = place[a + k]
+          distantCount++
+          continue
+        }
+      }
       for (let k = 0, a = i * 16, b = shown * 16; k < 16; k++) to[b + k] = place[a + k]
       if (colour) for (let k = 0; k < 3; k++) colour[shown * 3 + k] = tone[i * 3 + k]
       shown++
     }
     o.count = shown
-    for (const [attribute, width] of [[o.instanceMatrix, 16], [colour && o.instanceColor, 3]]) {
+    if (m.distant) m.distant.count = distantCount
+    for (const [attribute, width, count] of [[o.instanceMatrix, 16, shown], [colour && o.instanceColor, 3, shown], [m.distant?.instanceMatrix, 16, distantCount]]) {
       if (!attribute) continue
       attribute.clearUpdateRanges()
-      if (shown) attribute.addUpdateRange(0, shown * width)
+      if (count) attribute.addUpdateRange(0, count * width)
       attribute.needsUpdate = true
     }
     m.seen = o.instanceMatrix.version

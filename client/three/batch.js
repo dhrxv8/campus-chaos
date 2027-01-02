@@ -81,6 +81,9 @@ export function batch(root) {
     o.geometry.computeBoundingBox(); o.geometry.computeBoundingSphere()
     for (const old of list) { old.removeFromParent(); old.geometry.dispose() }
     root.add(o)
+    // Newly attached meshes start with an identity matrix. The campus is scaled
+    // in metres, so still() must see the inherited transform on the next pass.
+    o.updateMatrixWorld(true)
     joined += list.length
   }
   root.traverse((o) => {

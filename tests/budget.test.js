@@ -19,7 +19,7 @@ import { views } from '../client/three/tour.js'
 // Draw calls and triangles for each place, then megabytes for the whole campus.
 // Targets still to reach at the spawn point on Medium, shadows included: 400 calls and 1.2 M triangles.
 const LIMIT = {
-  spawn: [310, 1_200_000],
+  spawn: [310, 1_025_000],
   main: [350, 1_580_000], palm: [375, 1_870_000], hayden: [365, 1_450_000],
   mu: [350, 1_610_000], stadium: [280, 1_360_000], gammage: [280, 2_930_000],
   geometry: 230, pictures: 240,
@@ -102,6 +102,51 @@ test('the campus stays within its drawing and memory budget at spawn and six lan
   }
   if (process.env.BUDGET) console.log(seen.join('\n'))
   assert.deepEqual(over, [], seen.join('\n'))
+})
+
+test('a palm switches detail once per crossing and keeps its original transform', () => {
+  const root = new T.Group(), camera = new T.PerspectiveCamera(56, 16 / 9, 0.05, 460)
+  const near = new T.InstancedMesh(new T.CylinderGeometry(), new T.MeshStandardMaterial(), 2)
+  near.frustumCulled = false
+  near.userData.distant = new T.CylinderGeometry(1, 1, 1, 5)
+  near.setMatrixAt(0, new T.Matrix4().makeTranslation(0, 0, -8))
+  near.setMatrixAt(1, new T.Matrix4().makeTranslation(0, 0, -175))
+  root.add(near)
+  const cull = culler(root, camera), sun = new T.Vector3(0, 1, 0)
+  const far = root.children.find(o => o.geometry === near.userData.distant)
+  for (const [z, nearZ, farZ] of [[0, [-8], [-175]], [130, [], [-8, -175]], [0, [-8], [-175]], [-120, [-175], []]]) {
+    camera.position.z = z
+    cull(sun, 2.5, 1080)
+    for (const [mesh, expected] of [[near, nearZ], [far, farZ]]) {
+      assert.deepEqual(Array.from({length: mesh.count}, (_, i) => mesh.instanceMatrix.array[16 * i + 14]), expected)
+    }
+  }
+})
+
+test('neighbouring walls inherit the campus scale before distant trim is selected', () => {
+  const root = new T.Group(), material = new T.MeshStandardMaterial()
+  root.scale.setScalar(unit)
+  // Two small walls share paint. Only their joined block passes the size threshold.
+  for (const name of ['East', 'West']) {
+    const g = new T.BufferGeometry(), points = [], indices = []
+    for (let i = 0; i < 320; i++) {
+      points.push(0, 0, 0, 1, 0, 0, 0, i % 2 ? 0.04 : 1, 0)
+      indices.push(i * 3, i * 3 + 1, i * 3 + 2)
+    }
+    g.setAttribute('position', new T.Float32BufferAttribute(points, 3))
+    g.setIndex(indices)
+    const wall = new T.Mesh(g, material)
+    wall.name = name + ' paint'
+    root.add(wall)
+  }
+  assert.equal(batch(root), 2)
+  const camera = new T.PerspectiveCamera(56, 16 / 9, 0.05, 460)
+  const cull = culler(root, camera), sun = new T.Vector3(0, 1, 0)
+  for (const [z, triangles] of [[330, 320], [5, 640], [330, 320]]) {
+    camera.position.z = z
+    cull(sun, 2.5, 1080)
+    assert.deepEqual(frame(root, camera), [1, triangles])
+  }
 })
 
 test('a block drops subpixel trim, restores it up close and keeps every triangle', () => {
