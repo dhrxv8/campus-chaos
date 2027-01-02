@@ -1,10 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Group, MeshStandardMaterial, ShaderChunk, ShaderLib } from 'three'
+import { BoxGeometry, Color, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, MeshStandardMaterial, ShaderChunk, ShaderLib } from 'three'
 import { chosen, pace, preference, presets } from '../client/three/grading.js'
 import { terrain } from '../client/three/terrain.js'
 import { weathered } from '../client/three/surfaces.js'
 import { painted } from '../client/three/geometry.js'
+import { shareCars } from '../client/three/places/streetscape.js'
 import { geo } from '../client/geo/tempe.js'
 
 // Feeds a steady frame time for a while and returns every step taken.
@@ -107,4 +108,21 @@ test('terrain starts with complete near coverage and repaints its existing mesh 
   } finally {
     delete globalThis.document
   }
+})
+
+test('a parked car has its full shape only when it is close, and keeps its place and colour', () => {
+  const list = [[0, 0], [30, 0], [60, 0]], light = new InstancedMesh(new BoxGeometry(), new MeshStandardMaterial(), list.length)
+  list.forEach(([x, z], i) => { light.setMatrixAt(i, new Matrix4().makeTranslation(x, 0, z)); light.setColorAt(i, new Color(i / 2, 0, 0)) })
+  const full = new InstancedMesh(new BoxGeometry(), light.material, list.length)
+  full.instanceColor = new InstancedBufferAttribute(new Float32Array(list.length * 3), 3)
+  light.userData.cars = { full, list, places: light.instanceMatrix.array.slice(), tones: light.instanceColor.array.slice() }
+  // [how far along, red] of each car a mesh draws.
+  const shown = (mesh) => Array.from({ length: mesh.count }, (_, i) => [mesh.instanceMatrix.array[i * 16 + 12], mesh.instanceColor.array[i * 3]])
+  shareCars(light, 0, 0)
+  assert.deepEqual([shown(full), shown(light)], [[[0, 0]], [[30, 0.5], [60, 1]]])
+  shareCars(light, 55, 0)
+  assert.deepEqual([shown(full), shown(light)], [[[60, 1]], [[0, 0], [30, 0.5]]])
+  shareCars(light, 500, 0)
+  assert.equal(full.count, 0)
+  assert.equal(light.count, 3)
 })
