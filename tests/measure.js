@@ -3,6 +3,11 @@
 import { execFileSync } from 'node:child_process'
 import { readFileSync, readdirSync } from 'node:fs'
 import { arena } from './arcade-kit.js'
+import { skipPainting, slowPaint } from './no-gpu.js'
+
+// The software runner can measure submitted work without rasterizing. Never
+// report frame timing for this path. The Mac always runs the full renderer.
+const sceneOnly = slowPaint && process.env.SCENE_ONLY === '1'
 
 const MBIT = +(process.env.MBIT || 20), SIZE = { width: 1920, height: 1080 }
 const levels = process.argv.slice(2).length ? process.argv.slice(2) : ['low', 'medium', 'high']
@@ -41,7 +46,8 @@ function processes(root) {
 for (const quality of levels) {
   const context = await run.browser.newContext({ viewport: SIZE })
   const page = await context.newPage()
-  page.setDefaultTimeout(240000)
+  page.setDefaultTimeout(sceneOnly ? 80000 : 240000)
+  if (sceneOnly) await skipPainting(page)
   const errors = []
   page.on('pageerror', (e) => errors.push(String(e.stack || e)))
   await page.addInitScript((q) => localStorage.setItem('cc:quality', q), quality)
@@ -56,26 +62,30 @@ for (const quality of levels) {
     return { heap: Math.round(usedSize / 1048576), buffers: Math.round((backingStorageSize || 0) / 1048576) }
   }
   let began = Date.now()
-  await page.goto(run.base + '/?stats&muted&solo')
+  console.log('Opening', quality, sceneOnly ? 'scene counters' : 'with painting')
+  await page.goto(run.base + '/?stats&muted&solo', { waitUntil: 'domcontentloaded' })
   await page.locator('body.three').waitFor({ state: 'attached' })
   await page.locator('#loading').waitFor({ state: 'hidden' })
   const menu = Date.now() - began, menuBytes = bytes
-  if (await page.locator('#bypass').isVisible()) await page.click('#bypass')
+  await page.click('#bypass')
   await page.locator('#nick').fill('Meter')
   began = Date.now()
   await page.click('#play')
   await page.locator('#loading').waitFor({ state: 'hidden' })
   await page.locator('body.gaming, #campus:visible').first().waitFor({ state: 'attached' })
   const playing = Date.now() - began
+  console.log('Joined', quality, 'free roam')
   await page.waitForTimeout(+(process.env.SETTLE || 20000))
   const stats = await page.evaluate(() => window.ccStats?.())
+  if (!stats?.calls || !stats?.triangles || errors.length) throw Error('Invalid rendering sample ' + JSON.stringify({ stats, errors }))
+  if (sceneOnly) for (const field of ['fps', 'frame', 'slowest', 'script']) delete stats[field]
   const memory = await heap()
   const server = await run.browser.newBrowserCDPSession(), { processInfo } = await server.send('SystemInfo.getProcessInfo')
   let rss
   try { rss = processes(processInfo.find((p) => p.type === 'browser').id) }
   catch { rss = null }
   const round = (o) => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [k, typeof v === 'number' ? +v.toFixed(k === 'triangles' || k === 'calls' ? 0 : 1) : v]))
-  console.log(JSON.stringify({ quality, mbit: MBIT, menuMs: menu, menuMB: +(menuBytes / 1e6).toFixed(2), playMs: playing, totalMB: +(bytes / 1e6).toFixed(2), ...memory, rss, stats: round(stats), errors }))
+  console.log(JSON.stringify({ quality, sceneOnly, mbit: MBIT, menuMs: menu, menuMB: +(menuBytes / 1e6).toFixed(2), playMs: playing, totalMB: +(bytes / 1e6).toFixed(2), ...memory, rss, stats: round(stats), errors }))
   await context.close()
 }
 await run.close()

@@ -64,7 +64,7 @@ function shape(o,moving){
    color.toArray(matrices,19*i+16)
   }
  }else{ o.matrixWorld.toArray(matrices);matrices.set([1,1,1],16) }
- const flags=(tint?.length===31?128:0)|(m.alphaTest>0||m.transparent?1:0)|(m.isMeshBasicMaterial||m.emissive?.getHex()&&m.emissiveIntensity>.3?2:0)|(o.isSkinnedMesh?4:0)|(m.name?.includes('facade ')?8:0)|
+ const flags=(channels.get(m)?.everyday?.value ? 2048 : 0)|(tint?.length===31?128:0)|(m.alphaTest>0||m.transparent?1:0)|(m.isMeshBasicMaterial||m.emissive?.getHex()&&m.emissiveIntensity>.3?2:0)|(o.isSkinnedMesh?4:0)|(m.name?.includes('facade ')?8:0)|
  (m.metalness>.28||/glass|pane|window|glaz/i.test(m.name)?16:0)|(m.name==='open water'?32:0)|(o.name==='USGS terrain'?64:0)
  raw.shape(floats([n,(ix?.length||n)/3,count,id,flags,+moving,...(m.color||new T.Color()).toArray(),...sphere.center.toArray(),sphere.radius,targets.length,...(o.morphTargetInfluences||[])]),
  matrices,pos,nor,m.vertexColors?col:null,uv,ix,skin,rig,morph,tint,masks)

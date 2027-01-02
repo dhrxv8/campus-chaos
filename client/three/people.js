@@ -120,18 +120,27 @@ function faceDetail(g, { eye: [ex, ey, ez] }, look) {
 function fitShirt(g, bones, look) {
   const { position: p, tint, shade } = g.attributes
   const shoulder = bones.find(b => b[0] === 'shoulder1')[6]
-  const waist = bones[0][6]
+  const waist = bones[0][6], tee = look === 1 || look === 2
   for (let i = 0; i < p.count; i++) {
-    if (tint.getX(i) !== 1) continue
+    const slot = tint.getX(i)
+    if (slot !== 1 && !(tee && slot === 2)) continue
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i)
     const side = Math.abs(x), down = shoulder - y
     const weight = T.MathUtils.smoothstep(side, 0.17, 0.295) * Math.exp(-(((down - 0.036) / 0.103) ** 2))
+    if (slot === 2) {
+      // The exposed upper arm continues into the sleeve. Move its hidden cap
+      // with the fabric and taper back to the original elbow without a ledge.
+      if (down > 0 && down < 0.23 && side > 0.17) {
+        const cap = weight * (1 - T.MathUtils.smoothstep(down, 0.09, 0.2))
+        p.setXYZ(i, x - Math.sign(x) * cap * 0.026, y, z * (1 - cap * 0.1))
+      }
+      continue
+    }
     const fold = Math.sin((y - waist) * 85 + 4 * Math.sin(x * 13 + look) + z * 12)
     const gather = Math.exp(-(((y - waist - 0.07) / 0.092) ** 2))
-    const tee = look === 1 || look === 2
-    const tuck = (tee ? 0.039 : 0.009) * weight
+    const tuck = (tee ? 0.022 : 0.009) * weight
     const seam = tee ? weight * T.MathUtils.smoothstep(down, -0.015, 0.1) : 0
-    p.setXYZ(i, x - Math.sign(x) * tuck, y - 0.04 * seam, z * (1 - 0.16 * weight + 0.029 * gather * fold))
+    p.setXYZ(i, x - Math.sign(x) * tuck, y - 0.045 * seam, z * (1 - 0.09 * weight + 0.029 * gather * fold))
     shade.setX(i, 1 - 0.12 * seam - 0.16 * gather * (0.5 - fold * 0.5))
   }
 }
@@ -142,7 +151,12 @@ function relaxBrows(g, { eye: [, ey] }, look) {
   // Facial hair uses its own pigment even on dyed hairstyles.
   g.attributes.tint.array.fill(7)
   for (let i = 0; i < pos.count; i++) {
-    if (uv.getX(i) >= 0.6) continue
+    if (uv.getX(i) >= 0.6) {
+      // Tuck the lash strips closer to the lids, with shorter lashes on the first three rigs.
+      const length = look < 3 || look === 6 ? 0.76 : 0.9
+      pos.setY(i, ey + (pos.getY(i) - ey) * length)
+      continue
+    }
     const x = Math.abs(pos.getX(i))
     const inside = 1 - T.MathUtils.smoothstep(x, 0.013, 0.046)
     const lift = [0.003, 0.004, 0.006, 0.001, 0.005, 0.007, 0.004][look] * inside
@@ -229,7 +243,7 @@ async function read(look) {
   // textures only, as the president needs independently fitted geometry.
   const high = preference() === 'high'
   const [[color, normal], hair] = await Promise.all([fileMaps[look === 6 ? 2 : look] ??= Promise.all([
-    image(file.color, true, high ? 1536 : 1024), image(file.normal, false, high ? 768 : 512),
+    image(file.color, true, high ? 1280 : 1024), image(file.normal, false, high ? 640 : 512),
   ]), wigs])
   const model = { ...file.meta, fit: file.meta.fit.slice(), parts, color, normal, hair, fitted: [] }
   if (look === 6) await sterling(model)

@@ -302,7 +302,7 @@ export function motion(root, options = {}) {
     for (let n = 0; n < 3; n++) H[n] *= leg
     // The hips pivot above the underside of the jeans. Set them once here.
     // Foot targets use the individual shin and thigh lengths, including short rigs.
-    H[1] = (grass ? 0 : options.seat ?? seatHeight) + (cast ? 0.104 : 0.11) - waist
+    H[1] = (grass ? 0.091 : (options.seat ?? seatHeight) + (cast ? 0.104 : 0.11)) - waist
     H[2] = 0
     if (grass) {
       swing(Q, SPINE, -0.14, 0, 0)
@@ -314,7 +314,7 @@ export function motion(root, options = {}) {
       const ahead = grass ? (k > 0 ? 0.91 : 0.62) * leg : thigh + 0.06 + k * 0.045
       step(k, k * spread, 0.009, ahead, k * 0.1, grass && k > 0 ? -0.82 : 0, grass ? 0.38 : 0.12)
     }
-    lap()
+    lap(0.14)
     swing(Q, NECK, 0.03 * sin(t * 0.9 + seed), 0.22 * sin(t * 0.37 + seed) * sin(t * 0.23), 0)
   }
   function gripBar(k, g, down, y = 0) { // knuckles over a bar that runs left to right
@@ -383,11 +383,11 @@ export function motion(root, options = {}) {
       if (!drive) lap()
     }
   }
-  function lap() { // hands resting on the thighs
+  function lap(height = 0.115) { // hands resting on the thighs
     forward()
     for (const k of both) {
       const h = HIP[k] * 3, n = KNEE[k] * 3, x = P[h] * 0.35 + P[n] * 0.65, y = P[h + 1] * 0.35 + P[n + 1] * 0.65, z = P[h + 2] * 0.35 + P[n + 2] * 0.65
-      arm(k, x, y + 0.115, z - 0.06, 1, -0.3, -0.6); hand(k, -k * 0.2, -0.12, 1, -k, 0.15, 0); curl(k, 0.2)
+      arm(k, x, y + height, z - 0.06, 1, -0.3, -0.6); hand(k, -k * 0.2, -0.12, 1, -k, 0.15, 0); curl(k, 0.2)
     }
   }
 

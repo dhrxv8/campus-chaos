@@ -65,7 +65,10 @@ inline V illuminate(int x,int y,const Pixel&p,V ray){
    c+=key*(powf(spec,32)*.042f*day*visibility);
    float rim=powf(sat(simd_dot(n,norm(U*.4f+R*.52f-d))),18.f);
    c+=V{.019,.018,.016}*rim;
-   if(p.flags&Eye)c+=V{.46,.44,.41}*powf(rim,10);
+   if(p.flags&Eye){
+     float glint=sat(simd_dot(n,norm(U*.46f-R*.30f-d)));
+     c+=V{.60,.65,.70}*powf(glint,140);
+   }
  }
  if(p.flags&2)c+=p.color*(.29f+1.52f*(1-day));
  if(p.flags&16){

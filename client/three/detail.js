@@ -2,4 +2,4 @@
 // later by Automatic changes the drawing, not the pictures.
 import { preference } from './grading.js'
 
-export const fine = () => (preference() === 'high' ? 0.75 : 0.5)
+export const fine = () => (preference() === 'high' ? 0.5625 : 0.5)

@@ -86,8 +86,8 @@ test('every student contacts the bench and grass with shoes at ground level', ()
         else if (z < root.userData.bones.hips.position.z + 0.08) jeans = Math.min(jeans, y)
       }
       const height = pose === 'grass' ? 0 : seatHeight
-      assert.ok(Math.abs(jeans - height) < 0.035, 'seat contact ' + look + ' at ' + jeans)
-      assert.ok(Math.abs(soles) < 0.025, 'sole contact ' + look + ' at ' + soles)
+      assert.ok(Math.abs(jeans - height) < 0.02, 'seat contact ' + look + ' at ' + jeans)
+      assert.ok(Math.abs(soles) < 0.02, 'sole contact ' + look + ' at ' + soles)
     }
     release(root)
   }

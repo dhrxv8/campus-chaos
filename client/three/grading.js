@@ -17,7 +17,7 @@ export const presets = {
   },
   high: {
     pixels: 1920 * 1080, shadows: [1536, 1280], shadowFar: 68, farShadowFrames: 5,
-    far: 920, tiny: 1.5, haze: 0.0026, ao: 1, bloom: 0.06, terrain: [2048, 1024], rain: 1,
+    far: 920, tiny: 1.5, haze: 0.0026, ao: 1, bloom: 0.06, terrain: [2048, 640], rain: 1,
     samples: 4, shadeScale: 2, taps: 8, contact: 6, blooms: 4, shafts: 0.5, sharpen: 0.16,
   },
 }

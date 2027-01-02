@@ -65,7 +65,7 @@ function worker(done) {
 }
 export function terrain(root){
  const chunks = new Map(), far = distant(root)
- const defaultDetail = [2048, 1024]
+ const defaultDetail = [2048, 640]
  function tile(i, j, detail) {
   const x = i * size, z = j * size
   const map = texture(detail, detail, (c) => {
