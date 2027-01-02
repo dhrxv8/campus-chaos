@@ -29,7 +29,9 @@ The join at `30260f5` passes 577 of 577 unit tests, the offline check, the two-p
 
 Faces near a player were counted every two seconds over six simulated walks of three minutes, tour groups and named characters included. Two people with one face were within 42 m in 29% of moments before the change and in none of 540 after it. Chapter 4 was played to the end in a browser, once from its checkpoint. Couch Commute was played by two browsers from start to finish, and the Group Project with its slide deck filled by the test to reach the vote. The other missions have not been played through by two people on this version.
 
-The join of `4c75200` passes 630 of 630, the offline check, and the two-player, layout, Couch Commute and error message browser checks.
+The join of `4c75200` passes 630 of 630, the offline check, and the two-player, layout, Couch Commute and error message browser checks. The join of `1f1518f` passes 634 of 634, the offline check, and the two-player, summon and Couch Commute browser checks. With Mill Avenue (`988d7f9`) it is 636 of 636, and the offline and two-player checks pass.
+
+The camera was sent along the same 1,500 simulated walks before and after. Pictures in which the lens moved more than 1.2 m went from 194 to 46, and pictures taken from inside leaves from 375 to 6. In 6,000 scooter runs into walls, the rider ended up stuck in 3.6% instead of 11.2%, mostly in pockets too narrow for the scooter.
 
 Your own student, as drawn in an online game, was timed frame by frame before and after the prediction fix. The spread of speed while jogging fell from 14% to 8%, while sprinting from 24% to 13% and while turning from 31% to 10%. Reaching nine tenths of jogging speed after the key went down fell from 358 ms to 165 ms, and the jump back after letting go is gone.
 

@@ -340,7 +340,7 @@ test('mount and dismount timing gate movement and require a safe braking speed',
   assert.equal(p.summonRide, ride.id)
 })
 
-test('steering turns progressively, brakes faster than coasting and stops at solid geometry', () => {
+test('steering turns progressively, brakes faster than coasting, and never gets through solid geometry', () => {
   const actor = { x: 39, y: 44, vx: 0, vy: 0, speed: 5.65, vehicle: 1, summonRide: 'monsoon:12', scooterHeading: Math.PI / 2 }
   for (let i = 0; i < 12; i++) move(actor, { x: 1, y: 0 }, dt)
   assert.ok(actor.vx > 4.8 && actor.vx < actor.speed)
@@ -355,10 +355,25 @@ test('steering turns progressively, brakes faster than coasting and stops at sol
   assert.ok(turning.scooterHeading > .01 && turning.scooterHeading < .7)
   assert.ok(turning.vy > turning.vx)
   addSolid([[47, 42], [47.05, 42], [47.05, 47], [47, 47]])
-  for (let i = 0; i < 35; i++) move(actor, { x: 1, y: 0 }, dt)
-  assert.ok(actor.x > 46 && actor.x < 46.68)
-  assert.equal(actor.vx, 0)
-  assert.ok(scooterClear(actor.x, actor.y, actor.scooterHeading))
+  let nearest = 0
+  for (let i = 0; i < 35; i++) {
+    move(actor, { x: 1, y: 0 }, dt)
+    nearest = Math.max(nearest, actor.x)
+    assert.ok(scooterClear(actor.x, actor.y, actor.scooterHeading))
+  }
+  assert.ok(nearest > 46 && nearest < 46.9, 'reached the wall and did not get through it: ' + nearest)
+  assert.ok(Math.abs(actor.y - 44) > 1, 'met head-on, it turns and rides along the wall: ' + actor.y)
+})
+
+test('a scooter that clips the corner of a wall glances off it and carries on', () => {
+  // The wall starts a few centimetres inside the line of the ride. (Open ground at y 54.)
+  addSolid([[57, 54.1], [57.05, 54.1], [57.05, 59], [57, 59]])
+  const actor = { x: 52, y: 54, vx: 0, vy: 0, speed: 5.65, vehicle: 1, summonRide: 'monsoon:13', scooterHeading: Math.PI / 2 }
+  for (let i = 0; i < 40; i++) {
+    move(actor, { x: 1, y: 0 }, dt)
+    assert.ok(scooterClear(actor.x, actor.y, actor.scooterHeading))
+  }
+  assert.ok(actor.x > 59 && Math.abs(actor.y - 54) < 1.5, 'stuck at the corner: ' + actor.x.toFixed(2) + ',' + actor.y.toFixed(2))
 })
 
 test('the 3D delivery descends, presents the scooter, salutes, ascends and releases its geometry', () => {

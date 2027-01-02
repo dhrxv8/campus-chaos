@@ -3,6 +3,8 @@
 import * as T from 'three'
 import { geo } from '../../geo/tempe.js'
 import { canopy } from '../../geo/planting.js'
+import { millIslands } from '../../geo/plazas.js'
+import { rng } from '../../core/config.js'
 const near = new Map(), key = (x, z) => Math.floor(x / 8) + Math.floor(z / 8) * 1000
 for (const [x, z] of canopy) { const k = key(x, z); if (!near.has(k)) near.set(k, []); near.get(k).push([x, z]) }
 const treeBy = (x, z, r) => { for (let i = -2; i < 3; i++) for (let j = -2; j < 3; j++) for (const [u, v] of near.get(key(x, z) + i + j * 1000) || []) if (Math.hypot(u - x, v - z) < r) return true; return false }
@@ -35,6 +37,46 @@ export function medianAt(x, z) {
   for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const m of samples.get(key(x, z) + i + j * 1000) || []) if (Math.hypot(m.x - x, m.z - z) < Math.max(1.1, m.half) && Math.abs((x - m.x) * -m.uz + (z - m.z) * m.ux) < m.half - 0.3) return true
   return false
 }
+// A kerb round each hand-traced island, gravel inside and a few low desert plants.
+function islands(quad, root, elevation) {
+  const stone = new T.Color(0xcfc2ae), gravel = new T.Color(0xab9478), random = rng(53), spots = []
+  const at = ([x, z], y) => [x, elevation(x, z) + y, z]
+  for (const ring of millIslands) {
+    const pts = ring.map(([x, z]) => new T.Vector2(x, z)), turn = Math.sign(T.ShapeUtils.area(pts))
+    for (const face of T.ShapeUtils.triangulateShape(pts, [])) {
+      const [a, b, d] = face.map((i) => ring[i])
+      quad(at(a, 0.09), at(b, 0.09), at(d, 0.09), at(d, 0.09), gravel, [0, 1, 0])
+    }
+    ring.forEach((a, i) => {
+      const b = ring[(i + 1) % ring.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]), steps = Math.ceil(l / 2)
+      if (!steps) return
+      // Towards the inside of the island.
+      const u = (-(b[1] - a[1]) / l) * turn, v = ((b[0] - a[0]) / l) * turn
+      for (let j = 0; j < steps; j++) {
+        const q = [a[0] + ((b[0] - a[0]) * j) / steps, a[1] + ((b[1] - a[1]) * j) / steps], w = [a[0] + ((b[0] - a[0]) * (j + 1)) / steps, a[1] + ((b[1] - a[1]) * (j + 1)) / steps]
+        quad(at(q, 0.105), at(w, 0.105), at(w, -0.05), at(q, -0.05), stone, [-u, 0, -v])
+        quad(at(q, 0.105), at(w, 0.105), at([w[0] + u * 0.12, w[1] + v * 0.12], 0.105), at([q[0] + u * 0.12, q[1] + v * 0.12], 0.105), stone, [0, 1, 0])
+      }
+    })
+    // Plants every few steps down the middle, where the island is wide enough to hold them.
+    const zs = ring.map((q) => q[1])
+    for (let z = Math.min(...zs) + 1.5; z < Math.max(...zs) - 1; z += 2.6) {
+      const across = []
+      ring.forEach((a, i) => { const b = ring[(i + 1) % ring.length]; if ((a[1] - z) * (b[1] - z) < 0) across.push(a[0] + ((b[0] - a[0]) * (z - a[1])) / (b[1] - a[1])) })
+      across.sort((a, b) => a - b)
+      if (across.length < 2 || across[1] - across[0] < 1.1) continue
+      const x = across[0] + 0.45 + random() * (across[1] - across[0] - 0.9)
+      spots.push([x, z + (random() - 0.5), 0.2 + random() * 0.18, random()])
+    }
+  }
+  const bush = new T.InstancedMesh(new T.SphereGeometry(1, 9, 6), new T.MeshStandardMaterial({ roughness: 0.95 }), spots.length)
+  const spot = new T.Object3D(), tones = [0x6f7f4a, 0x8a9160, 0x9a8f55]
+  spots.forEach(([x, z, r, tone], i) => {
+    spot.position.set(x, elevation(x, z) + 0.09 + r * 0.45, z); spot.scale.set(r, r * 0.7, r); spot.updateMatrix()
+    bush.setMatrixAt(i, spot.matrix); bush.setColorAt(i, new T.Color(tones[Math.floor(tone * 3)]))
+  })
+  bush.name = 'Median plants'; bush.receiveShadow = true; root.add(bush)
+}
 export function build(root, { elevation }) {
   const p = [], c = [], n = [], stone = new T.Color(0xcfc2ae), bed = new T.Color(0xa98563)
   const quad = (a, b, d, e, col, nor) => { for (const q of [a, b, d, a, d, e]) { p.push(...q); c.push(col.r, col.g, col.b); n.push(...nor) } }
@@ -49,6 +91,7 @@ export function build(root, { elevation }) {
     }
     quad(at(m, m.half - 0.16, 0.09), at(o, o.half - 0.16, 0.09), at(o, -o.half + 0.16, 0.09), at(m, -m.half + 0.16, 0.09), bed, [0, 1, 0])
   })
+  islands(quad, root, elevation)
   if (!p.length) return
   const g = new T.BufferGeometry()
   for (const [k, v] of [['position', p], ['normal', n], ['color', c]]) g.setAttribute(k, new T.Float32BufferAttribute(v, 3))

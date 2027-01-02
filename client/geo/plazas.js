@@ -3,11 +3,49 @@
 import {mall} from './additions.js'
 import {sites} from './levels.js'
 const slab=(a,b,c,d,kind=8)=>[kind,[[a,b],[c,b],[c,d],[a,d]]]
+// Both diagonals of stripes, w wide and pitch apart, cut to a convex outline.
+function lattice(clip,pitch,w){
+ const area=clip.reduce((a,p,i)=>{const q=clip[(i+1)%clip.length];return a+p[0]*q[1]-q[0]*p[1]},0),turn=Math.sign(area)
+ const cut=ring=>clip.reduce((r,a,i)=>{
+  const b=clip[(i+1)%clip.length],side=p=>turn*((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0])),out=[]
+  r.forEach((p,j)=>{const q=r[(j+1)%r.length],u=side(p),v=side(q);if(u>=0)out.push(p);if(u*v<0){const t=u/(u-v);out.push([p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t])}})
+  return out
+ },ring)
+ const h=Math.SQRT1_2,mid=clip.reduce((a,p)=>[a[0]+p[0]/clip.length,a[1]+p[1]/clip.length],[0,0]),out=[]
+ for(const s of[1,-1]){
+  const at=(c,t)=>[c*h+t*h,s*(c*h-t*h)],across=clip.map(p=>(p[0]+s*p[1])*h),along=(mid[0]-s*mid[1])*h
+  for(let c=Math.ceil(Math.min(...across)/pitch)*pitch;c<Math.max(...across);c+=pitch){
+   const r=cut([at(c-w/2,along-20),at(c+w/2,along-20),at(c+w/2,along+20),at(c-w/2,along+20)])
+   if(r.length>2)out.push(r)
+  }
+ }
+ return out
+}
+// Bare, kerbed islands down the middle of Mill Avenue, south to north.
+export const millIslands=[
+ [[451.2,874],[451.7,874],[451.7,879.4],[452.1,880.3],[452.8,883],[453.7,885.7],[454.3,887.5],[454.6,890.2],[454.7,893.8],[454.8,899.2],[455,902.8],[455.3,908.2],[455.4,912],[455,912],[454.9,908.2],[454.7,904.6],[454.3,901.9],[453.2,899.2],[452.1,896.5],[451.6,893.8],[451.4,891.3],[451.2,879.4]],
+ [[451.5,717],[452.3,717],[452.5,726.4],[453.5,731],[453.5,747],[451.6,747],[451.6,726.4]],
+ [[451.3,639.7],[451.8,639.7],[452.1,644.4],[454.2,653.8],[451.6,653.8],[451.4,644.4]],
+ [[451.2,580],[451.7,580],[451.7,597],[452.4,597],[453.5,601.5],[453.7,626.7],[451.4,626.7],[451.2,600]],
+ [[450.8,489],[453,486.3],[453,493.8]],
+ [[450.7,448],[453,448],[453.05,470],[452.2,480],[451.2,484.8],[450.7,484.8]],
+]
 export const plazas=[
  // Mill Avenue: red brick pavements on both sides, and the brick crossing with pale rings at 5th Street.
  ...[[441.7,570,445.6,606],[442.5,606,445.6,626],[444,640,445.6,691],[440.2,711.5,445.6,733],[443.7,733,445.6,771.5],[443.3,788,445.6,848],[458.5,570,461.8,627],[458.5,633,461.9,691],[458.5,712,463.5,770],[458.5,788,462.7,850]].map(([a,b,c,d])=>[4,[[a,b],[c,b],[c,d],[a,d]]]),
  [4,[[445.9,693.2],[458.3,693.2],[458.3,707.2],[445.9,707.2]]],
  ...[[5.3,4.9],[2.6,2.25]].flatMap(([o,i])=>Array.from({length:16},(_,k)=>{const a=k*Math.PI/8,b=a+Math.PI/8,p=(r,t)=>[452.1+r*Math.cos(t),700.2+r*Math.sin(t)];return[5,[p(o,a),p(o,(a+b)/2),p(o,b),p(i,b),p(i,(a+b)/2),p(i,a)]]})),
+ // University Drive to 7th Street, and the corner plaza: red brick crossed by two sets of cream
+ // stripes, then the bare building lot behind the east pavement (USGS aerial, September 2023).
+ [4,[[441.8,866],[446.2,866],[446,902],[445.5,902.6],[444.4,904.2],[444,906.2],[443.9,926],[441.8,926]]],
+ [4,[[458.5,866],[462.8,866],[464,935],[460.3,935],[460.4,908],[458.7,879]]],
+ [4,[[423,933.2],[427.7,928.5],[433,929.7],[436.8,932.2],[440.6,928.8],[443.1,925.3],[443.9,925.3],[443.9,937.4],[442.7,939.6],[423,939.6]]],
+ ...lattice([[426.8,929.4],[443.5,926.1],[443.5,937.3],[442.6,938.9],[430,938.9],[426.8,934]],2.35,.4).map(r=>[5,r]),
+ [3,[[463,873.5],[475,880],[485,883],[485,892],[463,892]]],
+ // The two bare lots north of 3rd Street.
+ [3,[[419,449.5],[441,449.5],[441,486],[419,486]]],
+ [3,[[461.5,473],[489,473],[489,498],[461.5,498]]],
+ ...millIslands.map(r=>[3,r]),
  // Hassayampa: bare tan ground under the trees beside the tracks, then pale paving along Mohave Hall.
  [3,[[1042,1356.2],[1053.3,1344.3],[1064,1336.7],[1070.5,1337],[1071,1346],[1076.7,1360.3],[1060.4,1361.2],[1048.3,1359.8]]],
  [5,[[1040,1357.5],[1042,1356.2],[1048.3,1359.8],[1060.4,1361.2],[1076.7,1360.3],[1078.3,1362],[1078.3,1368],[1037.5,1368]]],
@@ -170,6 +208,10 @@ export const inBed=(x,z,pad=0)=>{
 // Mill Avenue street trees [x, z, height, crown, kind, type], read from the 2025 aerial; those on the shaded side are spaced to match.
 export const millTrees=[...[592,599,615,621,647,654,661,672.7,680,686,714,722,732.5,743.7,755.5,762.5,791,798,808.5,815,823,834,841,876,882].map((z,i)=>[445.1+(i%3)*.15,z,4.7+(i%4)*.35,2.05+(i%3)*.22,0]),
  ...[628,643,651,659.5,667,674,682,716,727.7,738,745,753,762,792.5,799,808,817,826,836].map((z,i)=>[459.1+(i%3)*.15,z,4.6+(i%4)*.35,1.95+(i%3)*.2,0]),
+ // Where the 2023 aerial shows more: two in the island at 6th Street, five on the west pavement north
+ // of 3rd, two by its stop, and the palms and young trees of the corner plaza at University Drive.
+ ...[[451.4,738.4,5.5,2.3],[452.8,745.4,5,2],[445,507.7,5.2,1.5],[444.8,513.4,4.8,1.4],[445,531.7,4.8,1.4],[445.2,538.2,5.4,1.6],[444.8,543.9,5.2,1.6],[459.2,528.4,5,1.7],[459.1,533.7,5,1.6],[429.8,935.2,3.2,1],[431.3,936.6,3.2,1],[424,926.5,4.5,1.6]].map(t=>[...t,0]),
+ ...[[428.8,930.2],[432.1,933.5]].map(([x,z])=>[x,z,8.5,1.1,1,'fan']),
  ...[[443.4,589.8],[442.6,592.4],[439.4,590.2],[436.4,592],[434.6,589.6],[441.2,587]].map(([x,z],i)=>[x,z,6.4+(i%3)*.4,1.8,1,'date'])]
 // Greek Village street walls: [path, gates]. Along Rural Road the wall is already in the survey.
 const terraceWall=[[1303.4,1137.4],[1316.4,1151.4],[1331.4,1167.8],[1345.4,1183]]
