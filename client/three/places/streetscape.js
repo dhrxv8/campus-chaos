@@ -142,7 +142,7 @@ export function build(root, { geo, elevation }) {
     g.addColorStop?.(0, '#ffd59a'); g.addColorStop?.(.45, '#7a5a30'); g.addColorStop?.(1, '#000000')
     c.fillStyle = g; c.fillRect(0, 0, 64, 64)
   })
-  const pool = new T.MeshBasicMaterial({ map: halo, transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 })
+  const pool = new T.MeshBasicMaterial({ map: halo, transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 })
 
   // One sheet for every sign, so that signs cost one draw call for each cell.
   const labels = [...data.names, ...new Set(data.platforms.map((p) => p[1]).filter(Boolean))], rows = Math.ceil(labels.length / 2), tall = 160 + rows * 64

@@ -4,7 +4,7 @@ import { GAIT, library as isLibrary } from '../core/world.js'
 import {opening, runaway} from './opening.js'
 import { lobby, lobbyHour } from './lobby.js'
 import {cast} from '../core/story.js'
-import { chosen, grading, isQuality, pace, preference, presets } from './grading.js'
+import { chosen, direct, grading, isQuality, pace, preference, presets } from './grading.js'
 import { houseName } from '../core/houses.js'
 import { imagery } from '../geo/imagery.js'
 import { tram } from '../geo/navigation.js'
@@ -127,6 +127,7 @@ function nightLights(campus) {
   const warm = new T.SpriteMaterial({
     map: glowMap([[0, 'ff'], [0.1, '90'], [0.25, '30'], [0.5, '0c'], [0.8, '02'], [1, '00']]),
     color: 0xffb349,
+    toneMapped: false,
     blending: T.AdditiveBlending,
     transparent: true,
     depthWrite: false,
@@ -134,10 +135,13 @@ function nightLights(campus) {
   const pavement = new T.MeshBasicMaterial({
     map,
     color: 0xffc16a,
+    toneMapped: false,
     transparent: true,
     depthWrite: false,
     blending: T.AdditiveBlending,
   })
+  // A broader pool for Low, whose glows miss the night exposure that stretches Medium's outwards.
+  const wide = glowMap([[0, 'ff'], [0.55, 'b8'], [0.8, '50'], [1, '00']])
   const pool = new T.PlaneGeometry(7, 7)
   for (const [x, z] of lights) {
     const light = new T.Sprite(warm)
@@ -152,6 +156,7 @@ function nightLights(campus) {
   const neon = new T.MeshBasicMaterial({
     map,
     color: 0xff457d,
+    toneMapped: false,
     transparent: true,
     depthWrite: false,
     blending: T.AdditiveBlending,
@@ -167,9 +172,13 @@ function nightLights(campus) {
     const glow = 1 - T.MathUtils.smoothstep(day, 0.03, 0.96)
     layer.visible = glow > 0.001
     if (!layer.visible) return
+    // Low draws straight to the screen, where the night exposure does not reach these layers.
+    const lift = direct.value ? 1.5 : 1
+    pavement.map = direct.value ? wide : map
+    pavement.color.set(direct.value ? 0xffac55 : 0xffc16a)
     warm.opacity = glow * 0.57
-    pavement.opacity = glow * 0.46
-    neon.opacity = glow * (0.5 + 0.11 * Math.sin(t * 4))
+    pavement.opacity = glow * 0.46 * lift
+    neon.opacity = glow * (0.5 + 0.11 * Math.sin(t * 4)) * lift
   }
 }
 function ring(color, r = 1, width = 0.07) {
