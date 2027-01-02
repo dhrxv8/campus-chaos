@@ -348,7 +348,7 @@ test('everything somebody was holding is given back when they leave', () => {
 test('over a few minutes people are seen doing things, and the first look is never a crowd', () => {
   const seen = new Set(), kinds = ['group', 'bench', 'jog'], all = () => kinds.every((kind) => seen.has(kind))
   // Only a few people in a hundred jog, so after three places keep looking a little longer for them.
-  for (const [n, id] of ['palm', 'mu', 'hayden', 'main', 'gym', 'dorm'].entries()) {
+  for (const [n, id] of ['palm', 'mu', 'hayden', 'main', 'gym', 'dorm', 'mill', 'plaza', 'cafe', 'stadium'].entries()) {
     if (n > 2 && all()) break
     const g = new Game(() => {}), p = g.add('a', {})
     Object.assign(p, { x: sites[id].x + 2, y: sites[id].y + 2 })
