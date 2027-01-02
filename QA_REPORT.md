@@ -25,6 +25,8 @@ Results for the joined version at `0671bf8`, run in the cloud on four cores with
 
 Layout, phone, phone games, story, summon, Couch Commute, aura and phone challenges also passed in a browser. Those eight ran while the roof colours, batched building materials and the walk to the bench were being joined, so they cover a mix of the last four commits and not `0671bf8` alone.
 
+After the next join, `71e7c16`, 574 of 574 unit tests, the offline check and the two-player browser check pass again.
+
 Measured by the graphics work at `25fed9f` in a software renderer at 1080p, near the starting point with 10 to 12 students in view:
 
 | | Medium | High |
