@@ -35,6 +35,8 @@ People
 - The wardrobe sells clothes, shoes, bags, hats, glasses and hair dye. Faces and skin belong to the body.
 
 Map, graphics and campus life
+- The camera stays out of big bushes, tall hedges and the mulberries at Old Main's steps, and draws in by degrees before a corner instead of snapping.
+- The summoned scooter rides along a wall and rounds corners instead of stopping dead.
 - The stadium's south forecourt, the promenade by Tooker House, the foot of the University Drive bridge and the beds in Hayden Library's west court follow the aerial photo.
 - Treetops reflected in windows are soft, and some panes show a roofline.
 - The sandy court north of Orange Mall has its two rows of trees, Orange Mall its northern row, and the south gate of Hayden Library's court its planting, all from the aerial photo.
