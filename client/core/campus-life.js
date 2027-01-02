@@ -7,7 +7,7 @@
 import { dist, LAWN } from './config.js'
 import { sites, destinations, blocked } from './world.js'
 import { benches, openWalk, safePoint, seatAt, seatSide, tram } from '../geo/navigation.js'
-import { walkRoute, searched, bypass } from '../geo/walks.js'
+import { walkRoute, searched, bypass, pieceAt } from '../geo/walks.js'
 import { deckAt } from '../geo/bridge-decks.js'
 import { coverAt } from '../geo/cartography.js'
 import { props, platforms } from '../geo/streets-data.js'
@@ -145,21 +145,34 @@ export function route(from, to, lane = 0) {
 }
 // Out on a lawn or a lot there may be no sidewalk near enough to start a search from, and whoever stood
 // there never got another route. Walk straight to the nearest place that has one.
-function onRamp(from, to) {
+const ramps = new Map() // by spot and piece: the map does not move, and a hopeless spot is asked about often
+function nearestOn(from, goal) {
   for (let r = 3; r <= 24; r += 3) {
     for (let k = 0; k < 12; k++) {
       const q = { x: from.x + Math.sin((k * Math.PI) / 6) * r, y: from.y + Math.cos((k * Math.PI) / 6) * r }
-      if (!openWalk(from, q, 0.1)) continue
-      const path = walkRoute(q, to, LONGEST)
-      if (path.length) return [{ x: from.x, y: from.y }, ...path]
+      if (openWalk(from, q, 0.1) && pieceAt(q) === goal) return q
     }
   }
-  return []
+  return null
+}
+function onRamp(from, to) {
+  // Only if starting somewhere else could help.
+  const goal = pieceAt(to)
+  if (!goal || pieceAt(from) === goal) return []
+  const key = `${Math.round(from.x)},${Math.round(from.y)},${goal}`
+  let q = ramps.get(key)
+  // The same square is not quite the same spot, so a remembered way is looked along again.
+  if (q === undefined || (q && !openWalk(from, q, 0.1))) {
+    if (ramps.size > 2000) ramps.clear()
+    ramps.set(key, (q = nearestOn(from, goal)))
+  }
+  const path = q ? walkRoute(q, to, LONGEST) : []
+  return path.length ? [{ x: from.x, y: from.y }, ...path] : []
 }
 function longRoute(from, to, lane) {
   let path = walkRoute(from, to, LONGEST)
   const out = []
-  if (!path.length && !blocked(from) && !blocked(to)) path = onRamp(from, to)
+  if (!path.length) path = onRamp(from, to)
   for (let i = 0; i < path.length - 1; ) {
     const before = out.at(-1) || from
     let next = i + 1
