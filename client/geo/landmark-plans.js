@@ -43,9 +43,15 @@ const along = (run, v) => {
   for (const [b, g] of run) { if (v <= b) return h + ((g - h) * (v - a)) / (b - a || 1); a = b; h = g }
   return h
 }
+// The front stair is drawn as two flights of ten treads. Feet follow the line through the middle of
+// the treads, from the lowest one, so they are never more than half a step in or above one.
+const treads = (() => {
+  const [a, b, c, d] = foot.run, flight = ([z0, low], [z1, high]) => [[z0, low + (high - low) / 20], [z1 - (z1 - z0) / 20, high], [z1, high]]
+  return [...flight(a, b), ...flight(c, d)]
+})()
 // Height in metres of a stair, porch or landing at this spot, or null on open ground.
 export function raised(x, z) {
-  if (z >= 1026.5 && z <= 1032.08 && Math.abs(x - foot.x) <= foot.half + 0.1 + (foot.flare - foot.half) * Math.max(0, (1028.7 - z) / 2.2)) return o.lawn + along(foot.run, z)
+  if (z >= foot.run[0][0] && z <= 1032.08 && Math.abs(x - foot.x) <= foot.half + 0.1 + (foot.flare - foot.half) * Math.max(0, (1028.7 - z) / 2.2)) return o.lawn + along(treads, z)
   for (const [x0, z0, x1, z1, axis, run, base] of floors) if (x >= x0 && x <= x1 && z >= z0 && z <= z1) return base + along(run, axis ? z : x)
   return null
 }

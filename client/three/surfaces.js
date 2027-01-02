@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { texture } from './geometry.js'
+import { sport } from '../geo/school-fields.js'
 
 // The picture sheets are the largest download. They come in beside the campus build, not before it:
 // placeholders stand in until each sheet is decoded. Each crop has a small inset against bleeding.
@@ -131,6 +132,9 @@ vec4 cliff(vec3 c){
 }
 #endif
 `
+// A painted colour as the shader sees it, in linear light.
+const linear = (hex) => `vec3(${new T.Color(hex).toArray().map((v) => v.toFixed(3))})`
+
 export function paving(canvas) {
   const m = new T.MeshStandardMaterial({ map: canvas, roughness: 0.88 })
   const [, aggregate, grass] = textures()
@@ -140,7 +144,7 @@ export function paving(canvas) {
     shader.uniforms.dusk = dusk
     shader.fragmentShader =
       'uniform float dusk;uniform sampler2D aggregateMap; uniform sampler2D grassMap;\n' +
-      shader.fragmentShader.replace('void main() {', groundKinds + 'void main() {').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vec3(.75,1.,.7)*dusk*lawn*.34;').replace(
+      shader.fragmentShader.replace('void main() {', groundKinds + 'float offBlend(vec3 c,vec3 a,vec3 b){vec3 d=b-a;return distance(c,a+d*clamp(dot(c-a,d)/dot(d,d),0.,1.));}\nvoid main() {').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vec3(.75,1.,.7)*dusk*lawn*.34;').replace(
         '#include <map_fragment>',
         `
      #include <map_fragment>
@@ -162,6 +166,10 @@ export function paving(canvas) {
      // Fired brick is much redder than sand of the same brightness.
      float brick=smoothstep(.3,.36,(diffuseColor.r-diffuseColor.g)/max(diffuseColor.r,.001))*(1.-lawn);loose*=1.-brick;
      float paved=(1.-loose)*(1.-lawn)*smoothstep(.02,.05,diffuseColor.r-diffuseColor.b);
+     // The school's running track and ball diamonds are as red as brick, but they are rubber and clay.
+     // Their edges blend into the turf beside them, so the whole blend counts.
+     float sport=1.-step(.02,min(offBlend(diffuseColor.rgb,${linear(sport.track)},${linear(sport.turf)}),offBlend(diffuseColor.rgb,${linear(sport.clay)},${linear(sport.grass)})));
+     brick*=1.-sport;paved*=1.-sport;loose=mix(loose,.5,sport);
      // Large light concrete slabs with a saw-cut joint. Each slab has a tone of its own.
      vec2 slab=vMapUv*vec2(40.),cell=floor(slab),gap=abs(fract(slab)-.5),px=fwidth(slab);
      vec2 cut=smoothstep(vec2(.488)-px,vec2(.494),gap),lip=smoothstep(vec2(.47)-px,vec2(.486),gap);
