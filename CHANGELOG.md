@@ -29,7 +29,8 @@ People
 Map, graphics and campus life
 - Lamp-post and stage banners carry the game's own mark, a saguaro in sunglasses, instead of a burst of rays that looked like the university's.
 - Name tags of people standing close together make room for each other. The phone's Boards app shows the rankings. Event notices name the key to press.
-- Brick and painted walls vary gently in tone. Cady Mall has its paved court.
+- Windows show sky and what stands across the way. A mission result stays up when it arrives while you are still pressing a key.
+- On High, brick and painted walls vary gently in tone. Cady Mall has its paved court.
 - The ground along Palm Walk follows the 2023 aerial photo. Players get round a thick trunk met head-on.
 - The far ground is drawn in sixteen pieces, so those off screen are skipped. Medium near the start now averages 1.20 million triangles.
 - The character picker fits short phones held sideways.
