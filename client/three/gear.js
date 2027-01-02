@@ -79,11 +79,22 @@ export function headwear(p, model) {
   if (hat === 3) return 'beanie'
   return own && i === 5 && !hat ? 'helmet' : null
 }
+// Another list of triangles over the same vertices, sharing their memory and leaving out the face morphs.
+export function lighter(full, index, normal) {
+  const g = new T.BufferGeometry()
+  for (const [name, attribute] of Object.entries(full.attributes)) g.setAttribute(name, attribute)
+  g.setAttribute('normal', normal)
+  g.setIndex(index)
+  g.boundingSphere = full.boundingSphere
+  return g
+}
 // The same mesh with its hair pressed inside a hat, made once for each body, level and hat.
 export function flattened(model, level, kind) {
   const key = level + kind, made = (model.flat ??= {})
   return (made[key] ??= (() => {
-    const from = model.parts[level], g = from.clone(), a = g.attributes.position, S = skull(model), d = domes[kind]
+    const light = model.parts[level]
+    if (level !== 'body') return lighter(flattened(model, 'body', kind), light.index, light.attributes.normal)
+    const from = model.parts.body, g = from.clone(), a = g.attributes.position, S = skull(model), d = domes[kind]
     const head = model.bones.findIndex(([n]) => n === 'head'), ji = g.attributes.skinIndex, jw = g.attributes.skinWeight
     for (let i = 0; i < a.count; i++) {
       if (ji.getX(i) !== head || jw.getX(i) < 0.9) continue
