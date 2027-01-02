@@ -30,3 +30,20 @@ test('the goal label moves out from behind the quest card', () => {
   // A short screen the card nearly fills: beside it.
   assert.deepEqual(besideCard(110, 90, 95, { left: 8, right: 240, top: 60, bottom: 260 }, 320, 667), [341, 90])
 })
+
+// A bubble of `lines` lines over a head at `head`, as the view lays one out.
+const bubble = (x, head, lines, far, tag, w = 150) => ({ x, y: head - 18.5 - 10.5 * lines, h: 21 * lines + 1, w, far, tag })
+const clear = (a, b) => Math.abs(a.x - b.x) >= (a.w + b.w) / 2 || Math.abs(a.y - a.lift - (b.y - b.lift)) >= ((a.h ?? 22) + (b.h ?? 22)) / 2
+
+test('a name and a speech bubble never share the same spot, whoever is nearer', () => {
+  const me = tag('Priya', 100, 200, 3), mine = bubble(100, 200, 2, 3, me)
+  assert.deepEqual([placeTags([me], [mine]).length, me.lift, mine.lift], [1, 0, 0], 'your own bubble stays on your head')
+  // Someone farther, whose name would sit inside the nearer bubble.
+  const near = tag('Ann', 100, 200, 3), words = bubble(100, 200, 2, 3, near), far = tag('Bo', 130, 160, 6)
+  placeTags([near, far], [words])
+  assert.ok(clear(far, words) && !far.faint && far.lift > 0)
+  // A farther speaker, whose words would lie across the nearer name.
+  const front = tag('Cy', 100, 170, 2), back = tag('Di', 110, 205, 7), said = bubble(110, 205, 1, 7, back)
+  placeTags([front, back], [said])
+  assert.ok(clear(said, front) && clear(said, back))
+})

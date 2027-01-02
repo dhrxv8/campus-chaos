@@ -801,23 +801,26 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
         if (q !== p && dist(p, q) < 16) framed.push(a)
         if (fall?.over > 0.75 && state.time - q.fellAt > 0.45 && dist(p, q) < 13) dizzy(q, root.position, t)
         let tag
+        const far = root.position.distanceTo(camera.position)
         if ((!q.npc && q !== p) || q.guide || ['security', 'classmate', 'visitor'].includes(q.kind) || q.speaking || (named(q) && dist(p, q) < (speechOf(q) ? 13 : 7))) {
           const text = (q.guide ? '★ GUIDE  ' : '') + (q.speaking ? '◖))  ' : '') + q.name + (Math.abs(q.aura) >= 100 ? '  ✦' + q.aura.toLocaleString('en-US') : '')
-          tags.push((tag = { x: a.x, y: a.y, text, w: ctx.measureText(text).width + 16, far: root.position.distanceTo(camera.position), color: q.speaking ? '#7cffbd' : '#ffdc74' }))
+          tags.push((tag = { x: a.x, y: a.y, text, w: ctx.measureText(text).width + 16, far, color: q.speaking ? '#7cffbd' : '#ffdc74' }))
         }
         const speech = speechOf(q)
         if (speech?.end > t || (q.emote && !q.npc)) {
           const lines = (speech?.end > t ? speech.text : q.emote === 7 ? cast[q.look].signature : EMOTES[q.emote - 1]).match(/.{1,30}(?:\s+|$)|.{1,30}/gu)
-          talk.push({ x: a.x, y: a.y, lines, tag })
+          // The box its lines fill above the head, for laying out around names.
+          const w = Math.max(...lines.map((line) => ctx.measureText(line).width)) + 16
+          talk.push({ x: a.x, y: a.y - 18.5 - 10.5 * lines.length, h: 21 * lines.length + 1, w, far, lines, tag, head: a.y })
         }
       }
-      for (const tag of placeTags(tags)) {
+      for (const tag of placeTags(tags, talk)) {
         ctx.globalAlpha = tag.faint ? 0.4 : 1
         label(ctx, tag.x, tag.y - tag.lift, tag.text, tag.color)
       }
       ctx.globalAlpha = 1
-      for (const { x, y, lines, tag } of talk)
-        lines.forEach((s, j) => label(ctx, x, y - (tag?.lift || 0) - 8 - (lines.length - j) * 21, s, '#171823', '#fff9eb'))
+      for (const { x, head, lines, lift } of talk.sort((a, b) => b.far - a.far))
+        lines.forEach((s, j) => label(ctx, x, head - lift - 8 - (lines.length - j) * 21, s, '#171823', '#fff9eb'))
       if (skit && !insideRoom && !skit(t, p, yaw, height)) skit = null
       for (const [id, a] of rigs)
         if (!visited.has(id)) {
