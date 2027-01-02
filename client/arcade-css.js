@@ -60,5 +60,14 @@ export const css = `
 @media(max-width:760px) and (max-height:760px) and (orientation:portrait){#arcade:has(#arcade-panel.done) #arcade-cheers{top:108px}}
 @media(max-width:760px){#arcade-count{top:118px}}
 @media(prefers-reduced-motion:reduce){#arcade-float span,#arcade-panel.done{animation-duration:.01s}}
+/* On phones the social buttons drop to the corner, clear of the aiming bars and pose keys. */
+@media(max-width:760px),(max-height:520px){.gaming #comms{bottom:8px}.gaming #campus{display:none}}
+@media(max-height:520px) and (orientation:landscape){
+.gaming #comms{left:8px;right:auto;transform:none}
+#arcade #arcade-panel.done{top:8px;bottom:auto;max-height:calc(100% - 64px);padding:8px 16px}
+#arcade #arcade-panel.done .verdict h2{font-size:21px}#arcade #arcade-panel.done .verdict p{margin:0}
+#arcade #arcade-panel.done .places{margin:5px 0;gap:4px}#arcade #arcade-panel.done .places li{padding:2px 10px}
+#arcade #arcade-panel.done .big{margin-top:6px;padding:8px;font-size:16px}
+}
 @media(pointer:coarse){#arcade button,#arcade #arcade-panel .x,#arcade #arcade-seats .x,#arcade #arcade-cheers button{min-width:44px;min-height:44px}.gaming:not(:has(.pool:not([hidden]))) #comms button{min-width:44px;min-height:44px}}
 `

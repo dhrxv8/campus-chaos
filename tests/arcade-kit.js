@@ -60,14 +60,18 @@ export async function arena({ shots = false, inside = false, light = false } = {
       await page.locator('#campus').filter({ hasText: query.includes('solo') ? 'Solo' : 'online' })
         .waitFor({ state: rejoin ? 'attached' : 'visible' })
       if (rejoin) await page.locator('body.gaming').waitFor({ state: 'attached' })
+      await uncovered(page)
       return page
     },
     room: async (page) => (await page.locator('#campus').innerText()).split(' ')[0],
     async close() { await browser.close(); if (proc) proc.kill() },
   }
 }
+// The game takes no keys until the loading cover has gone.
+export const uncovered = (page) => page.locator('#loading').waitFor({ state: 'hidden' })
 // Opens the picker and starts one game. mode: 'solo' (bots) or 'create' (a lobby for friends).
 export async function play(page, game, mode = 'solo') {
+  await uncovered(page)
   await page.keyboard.press('g')
   await page.click(`[data-go="${mode}:${game}"]`)
   await page.locator('body.gaming').waitFor({ state: 'attached' })

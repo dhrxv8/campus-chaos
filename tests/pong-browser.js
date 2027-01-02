@@ -31,7 +31,9 @@ async function solo({ width = 1280, height = 720, touch = false, options = {}, s
   if (await page.locator('#bypass').isVisible()) await page.click('#bypass')
   await page.locator('#nick').fill('Dhruv')
   await page.evaluate(async ({ options, seats }) => {
-    const rules = (await import('/core/games/pong.js')).default, table = await import('/core/games/pong/table.js'), { rng } = await import('/core/config.js'), begin = rules.begin
+    // Scripts are served under a build name. Only the same address gives the game's own copy.
+    const at = new URL('.', document.querySelector('script[src$="main.js"]').src).href
+    const rules = (await import(at + 'core/games/pong.js')).default, table = await import(at + 'core/games/pong/table.js'), { rng } = await import(at + 'core/config.js'), begin = rules.begin
     rules.begin = function (m) {
       Object.assign(m.options, options)
       m.rand = rng(20)

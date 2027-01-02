@@ -1,6 +1,6 @@
 # Campus Chaos verification
 
-The integrated game is on [codex/next](https://github.com/dhrxv8/campus-chaos/tree/codex/next). This report distinguishes the game tests, an instrumented software browser and local native renders. No public release was made.
+The integrated game is on [claude/project-thread-aedjig](https://github.com/dhrxv8/campus-chaos/tree/claude/project-thread-aedjig). The runs below were made on `codex/next`, which it contains; results for the joined version are under [January 2](#january-2). This report distinguishes the game tests, an instrumented software browser and local native renders. No public release was made.
 
 ## Test coverage
 
@@ -14,13 +14,13 @@ The integrated game is on [codex/next](https://github.com/dhrxv8/campus-chaos/tr
 
 ## Students
 
-[The cast on Palm Walk](docs/screens/students.jpg) is a staged native render of the six playable rigs in their actual walking poses, with cinematic lighting. It is separate from browser screenshots and the pre-rendered opening movie. The native comparison also covered faces, casual students and seated poses. Inspect the live picker and moving shoulders, hands, hair and backpacks before approving the look. The rigs are still visibly game models.
+[The playable cast](docs/screens/students.jpg) and [the bench poses](docs/screens/bench.jpg) are drawn by the game's own renderer in a plain studio scene with the campus light. They are the same bodies, clothes and movement as in play, seen closer and without the campus around them.
 
-The bench surface is 0.318 map units, or 0.5088 metres at the campus scale. The rig accounts for that height once. The old extra downward translation is gone. A separate pose rests on grass. The tests deform the actual jeans and shoes and require seat and sole contact within two centimetres for each student. The geometry check covers the settled poses. Sliding during transitions still merits visual review.
+Unit tests run on the 23 packed bodies themselves. They check the skeleton, skin weights, height, triangle counts and file sizes; that a planted foot slides less than 3 cm at walking, jogging and sprinting pace; that shoes rest on slopes; that everyone settled on a bench or on the grass touches it within 2.5 cm, with shoes at ground level (skirts and open coats drape and are left out of the seat check); that sitting down and getting up move the hips less than 3.5 cm between frames; and that no clip, ride or emote bends a joint further than a person can.
 
-A visual check at Palm Walk bench 95 found that players could face through the backrest when approaching from the rear. Players, NPCs and furniture now use the same front direction. After the change both approaches produced the same orientation in the native render. A two-player snapshot test verifies the remote seat and direction. All 47 focused checks passed locally on this revision.
+The bench surface is 0.318 map units, 0.509 metres. Players, students and furniture share one front direction, so nobody faces through a backrest whichever side they come from. A two-player snapshot test checks the other player's seat and direction.
 
-![A student sitting on the Palm Walk bench after approaching from behind](docs/screens/bench.jpg)
+Not yet checked: dusk, the change between levels of detail while walking past, walking backwards and every emote in a painted scene, and the look on a real graphics card.
 
 ## Performance
 

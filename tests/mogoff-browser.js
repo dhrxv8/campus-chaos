@@ -19,7 +19,9 @@ const phase = (page, want, beat = -99) => page.waitForFunction(([w, b]) => { con
 const shot = (page, name) => page.screenshot({ path: `${out}/${name}.png` })
 // Solo rules run in the page, so a capture can start from any moment of a match.
 const stageAt = (page, jump) => page.evaluate(async (jump) => {
-  const rules = (await import('/core/games/mogoff.js')).default, begin = rules.begin
+  // Scripts are served under a build name. Only the same address gives the game's own copy.
+  const at = new URL('.', document.querySelector('script[src$="main.js"]').src).href
+  const rules = (await import(at + 'core/games/mogoff.js')).default, begin = rules.begin
   rules.begin = (m) => {
     begin(m)
     const p = m.play
