@@ -12,11 +12,8 @@ const TURN = 0.05, MOVE = 1.2, WIDER = 12
 
 export function culler(root, camera) {
   const meshes = [], single = [], blocks = [], parts = []
-  // Takes in a tree of meshes: the campus at the start, and buildings made later (later.js).
-  function take(from) {
-  from.updateMatrixWorld(true)
-  const had = meshes.length
-  from.traverse((o) => {
+  root.updateMatrixWorld(true)
+  root.traverse((o) => {
     if (o.isBatchedMesh) {
       for (const { id, box, thin } of o.userData.parts || []) parts.push({ o, id, thin, box: box.clone().applyMatrix4(o.matrixWorld), near: true, fine: true })
       return
@@ -34,7 +31,7 @@ export function culler(root, camera) {
   })
   // The native film renderer uses the full tree. Only the interactive
   // culler needs a second draw for the lighter geometry beyond the shadows.
-  for (const m of meshes.slice(had)) {
+  for (const m of meshes) {
     const { o, size } = m
     if (!o.userData.distant || o.instanceColor) continue
     const far = m.distant = new T.InstancedMesh(o.userData.distant, o.material, size)
@@ -46,8 +43,6 @@ export function culler(root, camera) {
     o.parent.add(far)
     m.coarse = new Uint8Array(size)
   }
-  }
-  take(root)
   const wide = new T.PerspectiveCamera(), frustum = new T.Frustum(), screen = new T.Matrix4(), at = new T.Matrix4()
   const eye = new T.Vector3(), turned = new T.Quaternion(), sun = new T.Vector3(), spot = new T.Vector3(), quat = new T.Quaternion()
   let fov = 0, aspect = 0, far = 0
@@ -55,8 +50,7 @@ export function culler(root, camera) {
   // Meshes smaller on screen than `least` pixels in radius leave the camera's layer. Their own
   // `visible` switches stay theirs. An eighth are looked at each frame, all of them after a jump,
   // and a little hysteresis stops one from blinking at the edge.
-  let balls = new Float64Array(single.length * 7).fill(NaN)
-  const looked = new T.Vector3(Infinity, 0, 0)
+  const balls = new Float64Array(single.length * 7).fill(NaN), looked = new T.Vector3(Infinity, 0, 0)
   let next = 0
   function sizes(least, height) {
     spot.setFromMatrixPosition(camera.matrixWorld)
@@ -142,7 +136,7 @@ export function culler(root, camera) {
   }
 
   // Call once a frame, after the meshes are filled and the camera is placed, before drawing.
-  function cull(toSun, least, height) {
+  return function cull(toSun, least, height) {
     camera.updateMatrixWorld()
     sizes(least, height)
     quat.setFromRotationMatrix(camera.matrixWorld)
@@ -178,14 +172,4 @@ export function culler(root, camera) {
       if (refilled || moved) pick(m, sun)
     }
   }
-  cull.add = (from) => {
-    take(from)
-    const wider = new Float64Array(single.length * 7).fill(NaN)
-    wider.set(balls)
-    balls = wider
-    // Look at everything again at the next frame.
-    fov = 0
-    looked.set(Infinity, 0, 0)
-  }
-  return cull
 }

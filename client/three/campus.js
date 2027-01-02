@@ -12,7 +12,7 @@ import {court} from './fountain.js'
 import {places as detail} from './places/index.js'
 export {elevation}
 const glass=0x385468
-export function buildCampus(scene,reach){
+export function buildCampus(scene){
  const root=group(scene),m=materials()
  root.scale.setScalar(unit)
  masonry(m)
@@ -24,8 +24,7 @@ export function buildCampus(scene,reach){
  groves(root,elevation)
  const directories=furnishing(root)
  const gardens=courtyards(root)
- const rest=[]
- const nearby=detail(root,{geo,elevation,m,reach,rest})
+ const nearby=detail(root,{geo,elevation,m})
  function update(t,day,focus,clock=t,detail,eye){
    directories(eye,focus)
    const x=focus.x/unit,z=focus.z/unit
@@ -59,5 +58,5 @@ export function buildCampus(scene,reach){
     }
   }
   bake(train)
-  return { root, train, update, glass: m.glass, rest }
+  return { root, train, update, glass: m.glass }
 }

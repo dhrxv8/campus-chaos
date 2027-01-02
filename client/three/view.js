@@ -27,7 +27,6 @@ import { group, unit, release, texture } from './geometry.js'
 import { buildCampus, elevation } from './campus.js'
 import { batch } from './batch.js'
 import { culler } from './cull.js'
-import { later } from './later.js'
 import { slim } from './slim.js'
 import { student, vehicle } from './actors.js'
 import { lens as sight } from './people.js'
@@ -284,14 +283,11 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
   const gauge = meter(renderer, scene)
   let shot = null,
     reading
-  // Buildings the camera could not see from the start are made after the menu is up.
-  const { root: campus, update, rest } = buildCampus(scene, presets[quality].far / unit + 40),
+  const { root: campus, update } = buildCampus(scene),
     rooms = roomStage(scene)
   batch(campus)
   slim(campus)
   const cull = culler(campus, camera)
-  const others = later(campus, rest, cull)
-  globalThis.addEventListener?.('campus-ready', others.soon, { once: true })
   const partyLight = new T.PointLight(0xc723ff, 0, 15)
   scene.add(partyLight)
   const hearing = ring(0x81ffbf, 1, 0.008),
@@ -507,8 +503,6 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
     campus.visible = !insideRoom
     if (reading) reading.visible = library
     const cinematic = !p && !shot && intro >= 0 && intro !== null
-    // Nothing but the start screen may look at a campus with buildings missing.
-    if (p || shot || cinematic) others.now()
     start.root.visible = !p && !shot && !cinematic
     if (playing) {
       for (const list of [rigs, parking]) {
