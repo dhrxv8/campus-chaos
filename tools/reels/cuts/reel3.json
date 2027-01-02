@@ -1,0 +1,129 @@
+{
+ "name": "reel3-linkedin-guy",
+ "size": [
+  1080,
+  1920
+ ],
+ "clips": [
+  {
+   "take": "networking",
+   "from": 0.0,
+   "to": 11.5
+  }
+ ],
+ "captions": [
+  {
+   "text": "POV: the LinkedIn guy\nfrom your business class",
+   "from": 0,
+   "to": 2.2,
+   "y": 1360,
+   "size": 80,
+   "pop": false
+  },
+  {
+   "text": "just keep walking",
+   "from": 2.3,
+   "to": 4.3,
+   "y": 1360,
+   "size": 88,
+   "pop": true
+  },
+  {
+   "text": "RUN 😭",
+   "from": 4.45,
+   "to": 6.4,
+   "y": 1360,
+   "size": 130,
+   "pop": true
+  },
+  {
+   "text": "connection\ndeclined ❌",
+   "from": 9.6,
+   "to": 11.5,
+   "y": 1360,
+   "size": 96,
+   "pop": true
+  }
+ ],
+ "end": {
+  "take": "networking",
+  "from": 11.4,
+  "seconds": 1.8,
+  "y": 0.37,
+  "lines": [
+   {
+    "text": "tag your LinkedIn\nfriend 👇",
+    "y": 0.59,
+    "size": 72
+   },
+   {
+    "text": "not out yet · unofficial fan game",
+    "y": 0.72,
+    "size": 38,
+    "stroke": 5,
+    "weight": "Bold"
+   },
+   {
+    "text": "not affiliated with ASU · map © OpenStreetMap contributors",
+    "y": 0.752,
+    "size": 28,
+    "stroke": 4,
+    "weight": "Bold"
+   }
+  ]
+ },
+ "sfx": [
+  {
+   "t": 2.14,
+   "name": "whoosh"
+  },
+  {
+   "t": 2.2,
+   "name": "concrete",
+   "len": 2.2,
+   "gain": 3
+  },
+  {
+   "t": 4.4,
+   "name": "gasp",
+   "gain": 3
+  },
+  {
+   "t": 4.5,
+   "name": "concrete",
+   "len": 2.4,
+   "gain": 4
+  },
+  {
+   "t": 6.9,
+   "name": "concrete",
+   "len": 2.0,
+   "gain": 4
+  },
+  {
+   "t": 9.38,
+   "name": "impact",
+   "gain": 0.9
+  },
+  {
+   "t": 9.48,
+   "name": "bonk",
+   "gain": 2.6
+  },
+  {
+   "t": 9.5,
+   "name": "oof",
+   "gain": 3
+  },
+  {
+   "t": 11.5,
+   "name": "boom"
+  }
+ ],
+ "beds": [
+  {
+   "name": "campus",
+   "gain": 1.6
+  }
+ ]
+}
