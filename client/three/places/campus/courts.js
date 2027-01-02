@@ -1,5 +1,6 @@
 // Courts and monuments between the buildings.
 import { elevation, lawn, court } from '../../../geo/navigation.js'
+import { courtBeds } from '../../../geo/additions.js'
 const terra = 0xd08e6c, cap = 0xe0a686, dusk = 0xb9775a, timber = 0x8f8378
 // Hayden Library west court, one storey below the lawn. Position and size are from the aerial.
 function libraryCourt(k) {
@@ -70,6 +71,16 @@ function libraryCourt(k) {
   for (const x of [720.9, 722.7, 724.4]) for (const z of [1153.3, 1155.3, 1157.4, 1159.4]) {
     k.lathe(x, z, [[0.05, f], [0.05, f + 0.44], [0.36, f + 0.44], [0.36, f + 0.48], [0, f + 0.48]], 0xf0ede6, 12)
     for (let i = 0; i < 3; i++) { const t = i * 2.1 + x, c = x + Math.sin(t) * 0.62, d = z + Math.cos(t) * 0.62; k.box(c, f + 0.28, d, 0.28, 0.04, 0.28, 0x4d4a48, t); k.box(c + Math.sin(t) * 0.14, f + 0.45, d + Math.cos(t) * 0.14, 0.28, 0.32, 0.03, 0x4d4a48, t); k.box(c, f + 0.13, d, 0.2, 0.26, 0.2, 0x6a6663, t, 'frbl') }
+  }
+  // Planting beds inside low walls in the south corners, as the 2023 aerial shows them.
+  for (const [bx0, bz0, bx1, bz1] of courtBeds) {
+    const cx = (bx0 + bx1) / 2, cz = (bz0 + bz1) / 2, w = bx1 - bx0, d = bz1 - bz0
+    k.box(cx, f + 0.17, cz, w - 0.3, 0.34, d - 0.3, 0x5b4a3a, 0, 't')
+    for (const [u, v, bw, bd] of [[cx, bz0 + 0.09, w, 0.18], [cx, bz1 - 0.09, w, 0.18], [bx0 + 0.09, cz, 0.18, d - 0.36], [bx1 - 0.09, cz, 0.18, d - 0.36]]) k.box(u, f + 0.21, v, bw, 0.42, bd, cap)
+    for (let i = 0; i < 7; i++) {
+      const x = bx0 + 0.85 + ((i * 0.37) % 1) * (w - 1.7), z = bz0 + 0.8 + (i / 6) * (d - 1.6), r = 0.4 + (i % 3) * 0.12
+      k.lathe(x, z, [[0.05, f + 0.34], [r, f + 0.34 + r * 0.6], [r * 0.7, f + 0.34 + r * 1.3], [0, f + 0.34 + r * 1.55]], i % 2 ? 0x6f8c45 : 0x5f7d42, 7)
+    }
   }
   // Sculpted metal date palms in square planters on the east side.
   for (const [x, z] of [[731, 1154], [731, 1156], [731, 1158], [733.6, 1155], [733.6, 1157], [733.6, 1159]]) {
