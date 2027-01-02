@@ -159,8 +159,8 @@ export const rides = {
   3: { grip: [0.235, 1.082, 0.606], saddle: [0.91, -0.075], crank: [0.26, 0.216, 0.17], pedal: 0.116 },
   4: { seat: [0.885, -0.13], wheel: [0, 1.168, 0.427, 0.159, 0.623], floor: 0.4, feet: 0.33, recline: -0.12 },
   6: { grip: [0.25, 1.06, 0.34] },
-  7: { seat: [0.92, 0.02], wheel: [0, 1.17, 0.36, 0.05, 0.4], floor: 0.68, feet: 0.4, recline: -0.08 },
-  8: { seat: [0.53, 0], wheel: [0, 0.86, 0.4, 0.17, 0.42], floor: 0.34, feet: 0.5, recline: -0.2 },
+  7: { seat: [0.92, 0.02], wheel: [0, 1.17, 0.41, 0.05, 0.4], floor: 0.68, feet: 0.4, recline: -0.08 },
+  8: { seat: [0.53, 0], wheel: [0, 0.86, 0.34, 0.17, 0.42], floor: 0.34, feet: 0.5, recline: -0.2 },
   5: { seat: [0.56, -0.34], wheel: [0, 1.03, 0.2, 0.17, 0.42], floor: 0.24, feet: 0.4, recline: -0.26 },
 }
 
@@ -198,7 +198,7 @@ export function motion(root, options = {}) {
   // Nobody hangs their arms evenly: each side keeps its own air beside the leg and its own bend.
   const slack = { 1: random(11), '-1': random(12) }
   const busier = random(13) < 0.8 ? -1 : 1 // most people wave and point with the right
-  let hanging = 0, poseWas = 0, poseAt = 0
+  let hanging = 0, poseWas = 0, poseAt = 0, handsWas = ''
   let tracked = false, mixed = false
   let last, v = 0, phase = random(1), key = 0, began = 0, emoteWas = 0, fade = 0, span = 0.28, yawWas, lean = 0, push = 0, frame = floor(random(2) * 8), wait = 0
   let glance = 4 + random(3) * 9, glances = 0, fidget = 'look', texting = 0, chat = 0, gazeYaw = 0, gazePitch = 0, stepping = 0, satAt = -9, rose = -9, seated = false, landed = -9, air = 0, liftWas = 0, rolling = random(4) * 6, crank = 0, steer = 0
@@ -446,16 +446,91 @@ export function motion(root, options = {}) {
       step(k, k * spread, 0.009, ahead, k * 0.1, grass && k > 0 ? -0.82 : 0, grass ? 0.38 : 0.12)
     }
   }
-  function gripBar(k, g, down, y = 0) { // knuckles over a bar that runs left to right
-    const c = cos(down), s = sin(down)
-    arm(k, k * g[0], g[1] + y + 0.03 + s * palm * 0.8, g[2] - c * palm * 0.8, 1, -0.75, -0.35)
-    hand(k, -k * 0.1, -s, c, -k, 0, 0); curl(k, 0.78, 0.9)
+  // The couch and the keyboard. A carrier stands at a fixed spot beyond the end of the couch
+  // (carry.js and props.js), so its arm roll is a known reach ahead. far is how far off the desk is.
+  function handle(kind, t, far, moving) {
+    if (!moving) plant()
+    const type = kind === 'type', lift = kind === 'carry', lean = type ? smooth(far, 0.5, 0.95) : lift ? 0 : 1
+    swing(Q, SPINE, type ? 0.36 + 0.06 * lean : lift ? 0.08 : 0.3, 0, 0); swing(Q, CHEST, type ? 0.18 + 0.04 * lean : lift ? 0.03 : 0.12, 0, 0)
+    swing(Q, NECK, type ? -0.12 : lift ? -0.08 : -0.1, 0, 0); swing(Q, HEAD, type ? -0.06 : lift ? -0.06 : -0.1, 0, 0)
+    for (const k of both) swing(Q, CLAVICLE[k], 0, 0, k * (lift ? 0.05 : 0))
+    // Where side 1's wrist goes: out, up, forward.
+    const x = type ? 0.115 : 0.17, y = type ? 0.825 : lift ? 0.895 : 0.88
+    const z = type ? clamp(far - 0.17, 0.22, 0.64) - palm * 0.75 : lift ? 0.31 : 0.36
+    if (!moving) {
+      // A low desk is typed at from the hips: seat back, trunk forward, knees only just soft.
+      H[1] -= (type ? 0.02 : lift ? 0.035 : 0.12) * tall
+      H[2] += (type ? -0.035 : lift ? 0.03 : -0.11) * tall
+      // Short arms get their reach from the hips and knees, not from hands left in the air.
+      forward()
+      const most = (humerus + fore) * 0.985
+      let short = 0, drop = 0
+      for (const k of both) short = max(short, z - P[SHOULDER[k] * 3 + 2] - most * 0.82)
+      if (short > 0) {
+        H[2] += min(0.14, short * 0.6)
+        swing(Q, SPINE, min(0.3, short), 0, 0); swing(Q, HEAD, -min(0.2, short * 0.7), 0, 0)
+        forward()
+      }
+      for (const k of both) {
+        const j = SHOULDER[k] * 3, room = sqrt(max(0, most * most - (z - P[j + 2]) ** 2 - (k * x - P[j]) ** 2))
+        drop = max(drop, P[j + 1] - y - room)
+      }
+      H[1] -= clamp(drop, 0, type ? 0.15 : 0.16)
+      keep()
+    }
+    forward()
+    for (const k of both) {
+      if (type) {
+        // Palms down over the keys, elbows by the ribs, fingers going.
+        const tap = max(0, sin(t * 17 + k * 1.9 + seed))
+        arm(k, k * (x + 0.008 * sin(t * 2.3 + k)), y + 0.008 * tap, z, 1, -1, -0.45)
+        hand(k, -k * 0.18, -0.2, 1, -k, 0.14, 0); curl(k, 0.22 + 0.14 * max(0, sin(t * 19 + k * 2.3)), 0.1)
+      } else if (lift) {
+        // Palms up under the couch arm, fingers hooked round its lip; props.js holds it that high.
+        arm(k, k * x, y + 0.018 * sin(t * 11), z, 1, -1, -0.35)
+        hand(k, -k * 0.08, 0.05, 1, k, 0.06, 0); curl(k, 0.52, 0.2)
+      } else {
+        // Waiting for the other end: hands already on the arm roll.
+        arm(k, k * x, y, z, 1, -0.4, -0.6)
+        hand(k, -k * 0.12, -0.25, 1, -k, 0.2, 0); curl(k, 0.38, 0.3)
+      }
+    }
   }
-  function wheelGrip(k, w, a) { // hands at the sides of a tilted steering wheel, turned by a
-    const h = k > 0 ? a + 0.35 : PI - 0.35 + a, x = cos(h) * w[3], u = sin(h) * w[3], c = cos(w[4]), s = sin(w[4])
-    const ax = -sin(h) * k, ay = cos(h) * k // up the rim
-    arm(k, w[0] + x * 1.12, w[1] + u * c - ay * 0.02 + 0.005, w[2] + u * s - palm * 0.8, 0.8, -1, -0.2)
-    hand(k, -k * 0.35, 0.05, 1, ax * 0.6, ay * c, ay * s); curl(k, 0.72, 0.8)
+  // Where each wrist has to be to hold a bar that runs left to right, or the rim of a wheel.
+  const wristAt = new Float32Array(3)
+  function barSpot(k, g, down, y = 0) {
+    wristAt[0] = k * g[0]; wristAt[1] = g[1] + y + 0.03 + sin(down) * palm * 0.8; wristAt[2] = g[2] - cos(down) * palm * 0.8
+    return wristAt
+  }
+  function gripBar(k, g, down, y = 0) { // knuckles over the bar
+    const [x, h, z] = barSpot(k, g, down, y)
+    arm(k, x, h, z, 1, -0.75, -0.35)
+    hand(k, -k * 0.1, -sin(down), cos(down), -k, 0, 0); curl(k, 0.78, 0.9)
+  }
+  const round = (k, a) => (k > 0 ? a + 0.35 : PI - 0.35 + a) // a hand's place on the rim, turned by a
+  function wheelSpot(k, w, a) {
+    // The rim runs through the palm, so the back of the hand is outside it. A stick is just clasped.
+    const h = round(k, a), out = w[3] > 0.1 ? 0.03 : 0, x = cos(h) * (w[3] * 1.12 + out), u = sin(h) * (w[3] + out), c = cos(w[4]), s = sin(w[4])
+    wristAt[0] = w[0] + x; wristAt[1] = w[1] + u * c - cos(h) * k * 0.02 + 0.005; wristAt[2] = w[2] + u * s - palm * 0.8
+    return wristAt
+  }
+  function wheelGrip(k, w, a) { // hands at the sides of a tilted steering wheel
+    const [x, y, z] = wheelSpot(k, w, a), h = round(k, a), ay = cos(h) * k
+    arm(k, x, y, z, 0.8, -1, -0.2)
+    hand(k, -k * 0.35, 0.05, 1, -sin(h) * k * 0.6, ay * cos(w[4]), ay * sin(w[4])); curl(k, 0.72, 0.8)
+  }
+  // Short arms lean in until they get there, rather than holding the air just short of it.
+  function leanTo(to) {
+    for (let pass = 0; pass < 2; pass++) {
+      let short = 0
+      for (const k of both) {
+        const [x, y, z] = to(k), j = SHOULDER[k] * 3
+        short = max(short, hypot(x - P[j], y - P[j + 1], z - P[j + 2]) - (humerus + fore) * 0.965)
+      }
+      if (short <= 0) return
+      swing(Q, SPINE, min(0.35, short * 2.8), 0, 0); swing(Q, HEAD, -min(0.25, short * 2), 0, 0)
+      forward()
+    }
   }
   function ride(t, dt, mode, speed, state) {
     const r = rides[mode], bump = sin(t * 13 + seed) * 0.003 * min(1, speed / 4) + sin(t * 1.9) * 0.004, tilt = clamp(lean, -0.18, 0.18)
@@ -466,6 +541,7 @@ export function motion(root, options = {}) {
       set(Q, SPINE, 0.13, 0, tilt * 0.4); set(Q, CHEST, 0.1, 0, 0); set(Q, NECK, -0.14, 0.12 * sin(t * 0.5 + seed), 0); set(Q, HIPS, 0.03, 0.12, -tilt * 0.3)
       forward()
       step(1, 0.045, r.ground, 0.1, 0.18, 0, 0.35); step(-1, -0.05, r.ground, -0.26, -0.42, 0, 0.5)
+      leanTo((k) => barSpot(k, r.grip, 0.32))
       for (const k of both) gripBar(k, r.grip, 0.32)
     } else if (mode === 2) {
       // Sideways on the deck, knees soft, arms out for balance, eyes down the road.
@@ -484,6 +560,7 @@ export function motion(root, options = {}) {
       H[1] = r.saddle[0] + 0.085 - waist + bump; H[2] = r.saddle[1] - rest[2]; H[0] = rock * 0.25
       set(Q, HIPS, 0.24, 0, rock); set(Q, SPINE, 0.2, 0, -rock); set(Q, CHEST, 0.14, 0, -rock * 0.5); set(Q, NECK, -0.3, 0.1 * sin(t * 0.6 + seed), 0); set(Q, HEAD, -0.2, 0, 0)
       forward()
+      leanTo((k) => barSpot(k, r.grip, 0.5))
       for (const k of both) {
         // The left pedal starts at the top, as the bike is built, and goes forward and down.
         const a = crank + (k > 0 ? 0 : PI) - PI / 2, tip = 0.16 + 0.2 * -sin(a)
@@ -500,6 +577,7 @@ export function motion(root, options = {}) {
         set(Q, HIP[k], up * (-0.32 + 0.16 * kick + 0.2 * go), 0, k * 0.07 * up); set(Q, KNEE[k], up * (0.7 - 0.22 * kick), 0, 0); set(Q, ANKLE[k], up * 0.45, 0, 0)
       }
       forward()
+      leanTo((k) => barSpot(k, r.grip, 0.2))
       for (const k of both) gripBar(k, r.grip, 0.2)
     } else {
       const drive = !state.passenger
@@ -508,8 +586,11 @@ export function motion(root, options = {}) {
       set(Q, HIPS, r.recline, 0, 0); set(Q, SPINE, 0.04, 0, -tilt * 0.5); set(Q, CHEST, 0.06, 0, 0); set(Q, NECK, -r.recline * 0.5, 0.16 * sin(t * 0.45 + seed) + steer * 0.25, 0); set(Q, HEAD, -r.recline * 0.3, 0, 0)
       forward()
       step(1, 0.14, r.floor, r.feet, 0.12, 0, 0.3); step(-1, -0.12, r.floor, r.feet + 0.04 * min(1, speed), -0.08, 0, 0.25)
-      for (const k of both) if (drive) wheelGrip(k, r.wheel, -steer)
       if (!drive) lap()
+      else {
+        leanTo((k) => wheelSpot(k, r.wheel, -steer))
+        for (const k of both) wheelGrip(k, r.wheel, -steer)
+      }
     }
   }
   function lap(height = 0.115) { // hands resting on the thighs
@@ -703,8 +784,10 @@ export function motion(root, options = {}) {
     if (mode || sitting || lift || !((emote >= 1 && emote <= emotes.length) || emote === 99) || (emote >= 8 && emote < 99 && speed > 2.56)) emote = 0
     // A passer-by's pose, set by the view on the person or on the wrapper around a stand-in.
     const posing = mode || emote ? 0 : (root.userData.pose ?? root.parent?.userData.pose ?? 0), pose = poses[posing]
-    const switched = posing !== poseWas && last !== undefined
-    const easing = (poses[posing] || poses[poseWas])?.ease
+    const grip = mode || sitting ? '' : state.hands || ''
+    const switched = (posing !== poseWas || grip !== handsWas) && last !== undefined
+    const easing = grip !== handsWas ? 0.28 : (poses[posing] || poses[poseWas])?.ease
+    handsWas = grip
     if (posing !== poseWas) { poseAt = t; poseWas = posing }
 
     // Turning speed comes from where the person was facing in the frames already drawn.
@@ -795,10 +878,15 @@ export function motion(root, options = {}) {
     }
     liftWas = lift
     if (pose) draw(pose, t - poseAt, moving && !sitting, sitting)
+    if (grip) {
+      if (moving) { B.set(Q); BH.set(H) }
+      handle(grip, t, root.userData.far ?? root.parent?.userData.far ?? 0.7, moving)
+      if (moving) { for (let b = 0; b < N * 4; b++) if (!upper[b >> 2]) Q[b] = B[b]; H.set(BH) }
+    }
     if (texting > 0.5 && posing !== npcPose.check) kit.thumb(-1, max(0, sin((t + seed) * 9)) * (sin((t + seed) * 1.3) > -0.3 ? 1 : 0))
 
     // The eyes lead and the head follows: towards whoever is talking, or where the camera looks.
-    const gaze = !mode && !emote && !pose?.away && state.gaze
+    const gaze = !mode && !emote && !grip && !pose?.away && state.gaze
     gazeYaw += ((gaze ? clamp(gaze.yaw, -1.1, 1.1) : 0) - gazeYaw) * (1 - exp(-dt * 5))
     gazePitch += ((gaze ? clamp(gaze.pitch, -0.35, 0.35) : 0) - gazePitch) * (1 - exp(-dt * 5))
     if (abs(gazeYaw) + abs(gazePitch) > 0.005) {
@@ -829,7 +917,7 @@ export function motion(root, options = {}) {
       for (let n = 0; n < 3; n++) H[n] += offH[n] * f
       fade = max(0, fade - dt / span)
     }
-    hang(first ? 1 : dt, now === 1 && !pose?.own, s, moving)
+    hang(first ? 1 : dt, now === 1 && !pose?.own && !grip, s, moving)
     if (now === 1 && moving && way > 0 && speed > 0.05 && (mixed || abs(creep[0]) + abs(creep[1]) > 1e-3)) pace(dt, mixed ? speed : -1, jog)
     else { tracked = false; creep[0] *= 0.8; creep[1] *= 0.8 }
     // Soles meet the ground: never below it, and not above it either unless running or airborne.

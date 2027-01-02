@@ -119,7 +119,8 @@ export function propStage(scene) {
         m.o.position.set(p.x * unit, ground, p.y * unit)
         m.o.rotation.set(0, p.angle, 0)
         if (p.kind === 'couch') {
-          m.lift += ((p.up ? 0.44 : 0) - m.lift) * (1 - Math.exp(-dt * 9))
+          // Up is hip height, where arms hanging nearly straight take it from underneath.
+          m.lift += ((p.up ? 0.66 : 0) - m.lift) * (1 - Math.exp(-dt * 9))
           m.o.position.y += m.lift + (p.up ? 0.018 * Math.sin(t * 11) : 0)
           m.o.rotation.order = 'YXZ'
           m.o.rotation.x = p.tilt || 0
