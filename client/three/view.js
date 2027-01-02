@@ -611,6 +611,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
       const arm = boom.place({
         focus, yaw, dt, room: walls,
         eye: (p.vehicle >= 4 ? 1.34 : 1.18) + hoist * 0.42,
+        head: p.vehicle ? 2.05 : 1.8,
         shoulder: p.vehicle >= 4 ? 0 : 0.347 + hoist * 1.15,
         pitch: walls ? Math.max(pitch, 0.2) : pitch,
         wanted: walls ? Math.min(wanted, 3.4) : wanted,
@@ -620,7 +621,8 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
       camera.position.set(arm.x, arm.y + shake * Math.sin(t * 133), arm.z)
       // Look through the shoulder point and on, so that a short arm keeps the same view.
       const past = Math.max(0, 1.2 - back)
-      const aim = new T.Vector3(arm.pivot.x - Math.sin(yaw) * past, atY - arm.tan * past, arm.pivot.z - Math.cos(yaw) * past)
+      // A lens lifted over the shoulder looks a little higher too, or the view would be all pavement.
+      const aim = new T.Vector3(arm.pivot.x - Math.sin(yaw) * past, atY - arm.tan * past + arm.up * 0.7, arm.pivot.z - Math.cos(yaw) * past)
       camera.lookAt(aim)
       if (arrive) {
         const k = clamp((t - arrive.t) / 1.6, 0, 1), e = k * k * (3 - 2 * k)
@@ -701,7 +703,10 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
         // Nobody else gets to fill the screen by walking into the lens.
         // The phone camera shows you only in a selfie. Someone standing inside you is never worth drawing.
         if (q === p) {
-          const solid = lens ? Number(lens.selfie) : clamp((back - 0.45) / 0.9, 0, 1)
+          // Gone only if the lens is all but touching you: a half-faded body shows its insides.
+          const above = Math.max(0, camera.position.y - root.position.y - (p.vehicle ? 2.05 : 1.8))
+          const away = Math.hypot(camera.position.x - root.position.x, camera.position.z - root.position.z, above)
+          const solid = lens ? Number(lens.selfie) : clamp((away - 0.32) / 0.08, 0, 1)
           root.visible = solid > 0.05
           if (root.visible) fade(root, solid)
         } else root.visible = !(q.npc && dist(p, q) < 0.4) && Math.hypot(root.position.x - camera.position.x, root.position.z - camera.position.z) > 0.85

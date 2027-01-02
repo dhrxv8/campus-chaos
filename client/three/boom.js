@@ -104,6 +104,8 @@ export function cameraDistance(p, yaw, wanted, y = floor(p.x * unit, p.y * unit)
 const ease = (a, b, rate, dt) => a + (b - a) * (1 - Math.exp(-rate * dt))
 // How far ahead the arm looks, in seconds, so that it is already coming in when a corner arrives.
 const AHEAD = [0.15, 0.3, 0.5, 0.75], UNHURRIED = 0.9
+// An arm shorter than this lifts the lens.
+const CLOSE = 2.6
 export function createBoom() {
   let boom = null, side = 0, lift = 0, climb = 0, was = null, vx = 0, vz = 0, spin = 0, turns = 0
   const seen = [] // how far the arm will reach at each of the moments ahead
@@ -113,8 +115,9 @@ export function createBoom() {
       side = lift = climb = vx = vz = spin = turns = seen.length = 0
     },
     // focus: the player's feet. eye: height looked at above them. shoulder: how far to the right.
-    // Returns the camera point, the point to look at and the arm length.
-    place({ focus, eye, shoulder, yaw, pitch, wanted, dt, room = null, extras = [] }) {
+    // head: how high the top of the player's head is. Returns the camera point, the point to look
+    // at, the arm length and how far the lens was lifted to see over the shoulder.
+    place({ focus, eye, shoulder, yaw, pitch, wanted, dt, room = null, extras = [], head = 1.8 }) {
       const pivot = { x: focus.x, y: focus.y + eye, z: focus.z }, rx = Math.cos(yaw), rz = -Math.sin(yaw)
       if (room) pivot.y = Math.min(pivot.y, 2.6)
       // Step away from a wall at the player's elbow.
@@ -181,13 +184,14 @@ export function createBoom() {
       boom = boom == null ? soft : Math.min(now, ease(boom, soft, soft < boom ? 8 : 4, dt))
       let k = short(pivot, yaw, boom)
       boom = k
-      // Backed into a wall with no room behind: lift a little, to see past your own head. Any
-      // higher and the view is all pavement.
-      let rise = room ? 0 : Math.max(0, 1 - k) * 0.45
-      while (rise > 0 && hit(eyePoint.x, eyePoint.y + rise, eyePoint.z, Math.min(RADIUS, 0.05 + k * 0.25), extras)) rise -= 0.2
+      // Short of room behind, as with your back to a wall: come up over your own head and look past
+      // your shoulder, rather than into your back.
+      let rise = Math.max(0, Math.min(1, (CLOSE - k) / 1.5)) * Math.max(0, focus.y + head + 0.28 - eyePoint.y)
+      while (rise > 0 && hit(eyePoint.x, eyePoint.y + rise, eyePoint.z, Math.min(RADIUS, 0.05 + k * 0.25), extras, room)) rise -= 0.2
       climb = ease(climb, Math.max(0, rise), 8, dt)
-      if (climb > 0.01 && !hit(eyePoint.x, eyePoint.y + climb, eyePoint.z, Math.min(RADIUS, 0.05 + k * 0.25), extras, room)) eyePoint.y += climb
-      return { ...eyePoint, pivot, back: k, tan }
+      const lifted = climb > 0.01 && !hit(eyePoint.x, eyePoint.y + climb, eyePoint.z, Math.min(RADIUS, 0.05 + k * 0.25), extras, room) ? climb : 0
+      eyePoint.y += lifted
+      return { ...eyePoint, pivot, back: k, tan, up: lifted }
     },
   }
 }
