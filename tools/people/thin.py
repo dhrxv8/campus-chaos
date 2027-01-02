@@ -63,6 +63,10 @@ class Mesh:
         s.held={}
         for t in s.T:
             if t:k=s.of_part(t);s.held[k]=s.held.get(k,0)+1
+    def sheet(s,t):
+        """The area of a triangle on the texture sheet."""
+        (a,b),(c,d),(e,f)=s.uv[t[0]],s.uv[t[1]],s.uv[t[2]]
+        return abs((c-a)*(f-b)-(e-a)*(d-b))/2
     def of_part(s,t):
         a,b,c=(s.part[s.point[w]] for w in t);return b if b==c else a
     def near(s,p):
@@ -96,6 +100,10 @@ class Mesh:
         for i in shared:
             ends={point[w]:w for w in T[i]};swap[ends[u]]=ends[v]
         faces=[];cost=0.;area_u=0.
+        # How much of the sheet each side of u covers, by the vertex it uses, before and after.
+        grown={}
+        for i in s.of[u]:
+            w=next(w for w in T[i] if point[w]==u);grown[w]=grown.get(w,0.)-s.sheet(T[i])
         for i in sorted(s.of[u]):
             t=T[i];p=[P[point[w]] for w in t];old=cross(sub(p[1],p[0]),sub(p[2],p[0]));area=size(old)/2;area_u+=area
             if i in shared:continue
@@ -113,6 +121,7 @@ class Mesh:
             if relax<3 and(size(new)<1e-9 or turn<(.2 if relax<2 else -.2)):return None
             cost+=area*(1-turn)*1e-4
             faces.append((i,k,wu))
+            moved=list(t);moved[k]=swap[wu];grown[wu]+=s.sheet(moved)
         # How far the texture that was at u slides once the faces around it no longer pass through there.
         best=None;here=P[u]
         for i,k,wu in faces:
@@ -131,6 +140,17 @@ class Mesh:
         d=sub(P[u],P[v]);long=dot(d,d)
         cost+=max(error(s.Q[u],P[v])+error(s.Q[v],P[v]),0)+long*1e-7
         if best:cost+=area_u*best[1]**2*.05
+        # Inside one piece of the sheet the faces on one side of u cover the same patch before and after. More means
+        # a face now reaches past the piece's edge, as across the top of a V-neck, and shows what lies there.
+        for w,g in grown.items():
+            if g<1e-4 or relax:continue
+            rim={}
+            for i in s.of[u]:
+                if w in T[i]:
+                    for q in T[i]:
+                        if q!=w:rim[q]=rim.get(q,0)+1
+            ends=[q for q,c in rim.items() if c==1]
+            if len(ends)==2 and g>.08*gap(uv[ends[0]],uv[ends[1]])**2:return None
         # Joints must still bend, so points that move differently stay apart.
         cost+=long*area_u*s.differ(u,v)*.003
         return cost*s.W[u],shared,faces,swap
