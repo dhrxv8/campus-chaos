@@ -330,10 +330,21 @@ function receive(m) {
     $('#game').hidden = true
     $('#lobby').hidden = false
     soundtrack('title')
-    toast(m.text)
+    // A toast is gone in seconds, and being turned away needs an answer that waits.
+    show('You’re off campus', '<p>' + escape(m.text) + '</p>' + btn('close', 'Back to the title screen', 'primary'), true)
     return
   }
-  if (m.t === 'offline' || m.t === 'tip') toast(m.text)
+  // "Where did my friends go" waits on screen too, with the way back.
+  // The opening film swallows clicks, so a panel over it could not be answered.
+  if (m.t === 'offline' && opening.active()) toast(m.text)
+  else if (m.t === 'offline')
+    show(
+      'Lost the server',
+      '<p>You’re on the solo campus now, so friends can’t see you.</p>' +
+        btn('close', 'Keep playing solo', 'primary') + btn('quit', 'Title screen, to rejoin'),
+      true,
+    )
+  if (m.t === 'tip') toast(m.text)
   if (m.t === 'chat') {
     for (const [id, b] of bubbles) if (b.end < performance.now() / 1000) bubbles.delete(id)
     if(!m.global)bubbles.set(m.id, { text: m.text, end: performance.now() / 1000 + 6 })
@@ -476,7 +487,7 @@ function help() {
   redraw = help
   show(
     'How to play',
-    `<p>Hang out on Palm Walk, beat the bell and find your people. Murdock Lecture Hall is west of Palm Walk.</p>
+    `<p>Hang out on Palm Walk, beat the bell and find your people. ${touchy() ? 'Tap Missions' : 'Press J'} for the story and everything else worth doing.</p>
 <section class="settings tile">${controlList()}</section><p>Follow the gold marker. Cool off under palms or duck inside when your heat meter fills.</p>` +
       btn('close', 'Got it', 'primary'),
   )
