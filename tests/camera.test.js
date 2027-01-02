@@ -122,6 +122,24 @@ test('the camera is never inside one of the big bushes, with the player standing
   }
   assert.ok(shots > 100 && total / shots > 1.2, shots + ' shots, mean arm ' + total / shots)
 })
+test('coming past a corner, the arm comes in by degrees and not in one picture', () => {
+  // Three walks on which the arm used to snap in by two and a half metres or more.
+  for (const [x0, y0, heading, yaw] of [[1068.5, 1588.9, 2.356, 3.928], [1082.5, 1357.2, 0.785, 5.497], [671.2, 954.6, 3.142, 4.713]]) {
+    const boom = createBoom()
+    let x = x0, y = y0, last = null, worst = 0, longest = 0
+    for (let i = 0; i < 120; i++) {
+      x += Math.sin(heading) * 1.9 * dt
+      y += Math.cos(heading) * 1.9 * dt
+      assert.ok(open(x, y), 'the walk is blocked at ' + where({ x, y }, yaw, 0))
+      const arm = boom.place({ focus: { x: x * unit, y: floor(x * unit, y * unit), z: y * unit }, eye: 1.18, shoulder: 0.347, yaw, pitch: 0.125, wanted: 4.37, dt })
+      if (arm.back > 0.05) assert.ok(!hit(arm.x, arm.y, arm.z, 0.04), 'inside at ' + where({ x, y }, yaw, 0))
+      if (last != null) worst = Math.max(worst, last - arm.back)
+      longest = Math.max(longest, arm.back)
+      last = arm.back
+    }
+    assert.ok(longest > 3.5 && worst < 0.6, 'came in by ' + worst.toFixed(2) + ' in one frame near ' + x0 + ',' + y0)
+  }
+})
 test('it stops short of a person or a truck standing where it would go', () => {
   const p = { x: 802.2, y: 985 }, y = floor(p.x * unit, p.y * unit), free = settle(p, 0, 0.125, 4.4, null, y)
   assert.equal(free.back, 4.4)

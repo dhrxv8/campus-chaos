@@ -100,12 +100,15 @@ export function cameraDistance(p, yaw, wanted, y = floor(p.x * unit, p.y * unit)
 }
 
 const ease = (a, b, rate, dt) => a + (b - a) * (1 - Math.exp(-rate * dt))
+// How far ahead the arm looks, in seconds, so that it is already coming in when a corner arrives.
+const AHEAD = [0.15, 0.3, 0.5, 0.75], UNHURRIED = 0.9
 export function createBoom() {
-  let boom = null, side = 0, lift = 0, climb = 0
+  let boom = null, side = 0, lift = 0, climb = 0, was = null, vx = 0, vz = 0, spin = 0, turns = 0
+  const seen = [] // how far the arm will reach at each of the moments ahead
   return {
     reset() {
-      boom = null
-      side = lift = climb = 0
+      boom = was = null
+      side = lift = climb = vx = vz = spin = turns = seen.length = 0
     },
     // focus: the player's feet. eye: height looked at above them. shoulder: how far to the right.
     // Returns the camera point, the point to look at and the arm length.
@@ -138,17 +141,43 @@ export function createBoom() {
       }
       lift = ease(lift, up, up > lift ? 9 : 2.5, dt)
       let tan = level + lift
-      let back = clear(pivot, yaw, tan, wanted, room)
-      if (!room) back = cameraReach({ x: pivot.x, y: pivot.y - eye, z: pivot.z }, eye, yaw, Math.atan(tan), back)
-      boom = boom == null || back < boom ? back : ease(boom, back, 4, dt)
-      // The lens itself must stay out of trunks, people and parked trucks: stop short of them.
-      let k = boom
-      const at = () => ({ x: pivot.x + Math.sin(yaw) * k, y: pivot.y + tan * k, z: pivot.z + Math.cos(yaw) * k })
-      let eyePoint = at()
-      while (k > 0 && hit(eyePoint.x, eyePoint.y, eyePoint.z, Math.min(RADIUS, 0.05 + k * 0.25), extras, room)) {
-        k = Math.max(0, k - 0.12)
-        eyePoint = at()
+      const arm = (from, turn, length) => {
+        let back = length ?? clear(from, turn, tan, wanted, room)
+        if (!room) back = cameraReach({ x: from.x, y: from.y - eye, z: from.z }, eye, turn, Math.atan(tan), back)
+        return back
       }
+      // The lens itself must stay out of trunks, people and parked trucks: stop short of them.
+      let eyePoint
+      const short = (from, turn, k) => {
+        const at = () => ({ x: from.x + Math.sin(turn) * k, y: from.y + tan * k, z: from.z + Math.cos(turn) * k })
+        eyePoint = at()
+        while (k > 0 && hit(eyePoint.x, eyePoint.y, eyePoint.z, Math.min(RADIUS, 0.05 + k * 0.25), extras, room)) {
+          k = Math.max(0, k - 0.12)
+          eyePoint = at()
+        }
+        return k
+      }
+      // Where the player and the view are heading. A jump to somewhere else is not a heading.
+      if (was && dt > 0 && Math.hypot(focus.x - was.x, focus.z - was.z) < 30 * dt) {
+        vx = ease(vx, (focus.x - was.x) / dt, 10, dt)
+        vz = ease(vz, (focus.z - was.z) / dt, 10, dt)
+        spin = ease(spin, Math.max(-4, Math.min(4, Math.atan2(Math.sin(yaw - was.yaw), Math.cos(yaw - was.yaw)) / dt)), 10, dt)
+      }
+      was = { x: focus.x, z: focus.z, yaw }
+      // The arm may never be longer than is free now. What is about to be in the way draws it in early
+      // and by degrees, so that it does not snap when the moment comes. One of the moments ahead is
+      // looked at in each picture, which is soon enough and a quarter of the work.
+      const now = arm(pivot, yaw)
+      let soft = now
+      if (Math.hypot(vx, vz) > 0.3 || Math.abs(spin) > 0.3) {
+        const i = turns++ % AHEAD.length, ahead = AHEAD[i], from = { x: pivot.x + vx * ahead, y: pivot.y, z: pivot.z + vz * ahead }
+        const turn = yaw + spin * ahead
+        // Nothing to prepare for where the player cannot go.
+        seen[i] = solid(from.x, from.y, from.z, 0, room) ? wanted : short(from, turn, arm(from, turn))
+        seen.forEach((then, j) => (soft = Math.min(soft, then + (wanted - then) * (AHEAD[j] / UNHURRIED))))
+      } else seen.length = 0
+      boom = boom == null ? soft : Math.min(now, ease(boom, soft, soft < boom ? 8 : 4, dt))
+      let k = short(pivot, yaw, boom)
       boom = k
       // Backed into a wall with no room behind: lift a little, to see past your own head. Any
       // higher and the view is all pavement.
