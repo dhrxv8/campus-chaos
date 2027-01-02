@@ -4,7 +4,7 @@ import { clear, readingTime, TALK } from './core/npcs.js'
 import { dist } from './core/config.js'
 import { npcVoice, hushCrowd, audible, speaking, speechLevel } from './dialogue.js'
 import { vocal, kindFor } from './dialogue-sounds.js'
-import { studentVoiceSlot } from './core/npc-cast.js'
+import { female } from './core/bodies.js'
 import { levels } from './core/spatial.js'
 import { takes } from './dialogue-takes.js'
 import { down } from './core/falls.js'
@@ -21,7 +21,7 @@ function grunt(state, q, direct) {
   if (ctx.state !== 'running') return
   nextNoise = state.time + (direct ? 2 : 6)
   const { volume, pan } = levels(state.me, q, state.yaw)
-  vocal(ctx, ctx.destination, kindFor(q.line), { pitch: studentVoiceSlot(q) ? 0.66 : 1.08, level: 0.085 * volume * (1 - d / 10) * speechLevel(), pan })
+  vocal(ctx, ctx.destination, kindFor(q.line), { pitch: female(q) ? 1.08 : 0.66, level: 0.085 * volume * (1 - d / 10) * speechLevel(), pan })
 }
 const voiceFor = q => {
   const id = q.id.slice(2)

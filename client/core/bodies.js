@@ -6,3 +6,8 @@ export const bodies = [
   ['f01', 'f'], ['f03', 'f'], ['f06', 'f'], ['f08', 'f'], ['bf01', 'f'], ['md01', 'f'], ['fp02', 'f'], ['sf02', 'f'],
   ['sec', 'm'],
 ]
+export const female = (actor) => bodies[actor.body ?? actor.look ?? 0]?.[1] === 'f'
+const passing = (sex) => bodies.flatMap(([, s], i) => (i > 6 && i < bodies.length - 1 && s === sex ? [i] : []))
+const women = passing('f'), men = passing('m')
+// A body for a passer-by. Voice slot 0 is the higher of the two student voices, so the voice fits who is shown.
+export const passerBy = (slot, n) => { const list = slot ? men : women; return list[n % list.length] }

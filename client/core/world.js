@@ -262,16 +262,17 @@ export function move(p, input, dt) {
   if (!p.vx && !p.vy) delete p.pace
 }
 export const shaded=p=>p.zone||inShade(p)
+// A name that suggests a woman sits at an even place and one that suggests a man at an odd one (see passerBy).
 export const students = [
   'Kai',
   'Mo',
   'Nia',
   'Rey',
   'Sunny',
-  'Bea',
+  'Jay',
   'Ash',
   'Max',
-  'Jay',
+  'Bea',
   'Pip',
   'River',
   'Sky',
