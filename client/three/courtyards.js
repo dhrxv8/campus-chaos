@@ -66,23 +66,27 @@ function pennant() {
     c.fillRect(0, 0, w, h)
     c.fillStyle = '#641028'
     c.fillRect(0, 293, w, 201)
-    c.translate(128, 185)
-    c.fillStyle = '#ffc536'
-    for (let i = 0; i < 24; i++) {
-      c.rotate(Math.PI / 12)
-      c.fillRect(-4, -92, 8, i % 2 ? 24 : 37)
+    // The game's own mark, a saguaro in sunglasses: a burst of rays on maroon belongs to the university.
+    c.translate(128, 168)
+    c.strokeStyle = '#ffc536'
+    c.lineCap = c.lineJoin = 'round'
+    const path = (...pts) => { c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))) }
+    for (const [wide, ...pts] of [[42, [0, 82], [0, -88]], [26, [0, 20], [-58, 20], [-58, -26]], [26, [0, 2], [58, 2], [58, -52]]]) {
+      c.lineWidth = wide
+      path(...pts)
+      c.stroke()
     }
-    c.beginPath()
-    c.arc(0, 0, 44, 0, Math.PI * 2)
+    c.fillStyle = '#2a0d16'
+    path([-24, -72], [24, -72], [24, -66], [21, -66], [18, -50], [4, -50], [2, -64], [-2, -64], [-4, -50], [-18, -50], [-21, -66], [-24, -66])
     c.fill()
     c.textAlign = 'center'
     c.font = 'bold 47px Arial'
     c.fillStyle = '#fff8da'
-    c.fillText('TEMPE', 0, 205)
+    c.fillText('TEMPE', 0, 222)
     c.font = 'bold 22px Arial'
-    c.fillText('A R I Z O N A', 0, 244)
+    c.fillText('A R I Z O N A', 0, 261)
     c.fillStyle = '#efaf23'
-    c.fillRect(-128, 306, 256, 22)
+    c.fillRect(-128, 323, 256, 22)
   })
   return new T.MeshStandardMaterial({ map, side: T.FrontSide, roughness: 0.9 })
 }

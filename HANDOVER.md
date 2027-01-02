@@ -48,7 +48,7 @@ None of these stops play.
 - A dye looks patchy on the one student with thinning hair, and silver leaves a ragged sideburn on another.
 - Shorter people squat low under the couch. The jump hardly swings the arms. A shove leaves someone in a seated vehicle sitting.
 - Speech bubbles can cover name tags when several people stand close together.
-- The opening film still shows the earlier cast.
+- The opening film still shows the earlier cast, and the earlier banners with a burst of rays.
 
 ## Before any release
 

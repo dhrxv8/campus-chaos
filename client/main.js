@@ -1009,7 +1009,7 @@ function frame(ms) {
   }
   requestAnimationFrame(frame)
   cover.tick(ms, state)
-  state = net?.sample?.() || state
+  state = net?.sample?.(t) || state
   receivePendingStory()
   state.bubbles = bubbles
   const p = state.me

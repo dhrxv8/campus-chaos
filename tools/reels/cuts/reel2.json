@@ -1,0 +1,145 @@
+{
+ "name": "reel2-parking-appeal",
+ "size": [
+  1080,
+  1920
+ ],
+ "clips": [
+  {
+   "take": "parking",
+   "from": 0.0,
+   "to": 12.3
+  }
+ ],
+ "captions": [
+  {
+   "text": "ASU parking\nenforcement be like",
+   "from": 0,
+   "to": 2.2,
+   "y": 1360,
+   "size": 92,
+   "pop": false
+  },
+  {
+   "text": "me, appealing\nmy ticket",
+   "from": 4.4,
+   "to": 7.1,
+   "y": 1360,
+   "size": 88,
+   "pop": true
+  },
+  {
+   "text": "second appeal",
+   "from": 7.25,
+   "to": 9.7,
+   "y": 1360,
+   "size": 88,
+   "pop": true
+  },
+  {
+   "text": "appeal denied 😭",
+   "from": 10.5,
+   "to": 12.3,
+   "y": 1360,
+   "size": 96,
+   "pop": true
+  }
+ ],
+ "end": {
+  "take": "parking",
+  "from": 12.2,
+  "seconds": 1.8,
+  "y": 0.37,
+  "lines": [
+   {
+    "text": "tag someone who got\na ticket 🎫",
+    "y": 0.59,
+    "size": 72
+   },
+   {
+    "text": "not out yet · unofficial fan game",
+    "y": 0.72,
+    "size": 38,
+    "stroke": 5,
+    "weight": "Bold"
+   },
+   {
+    "text": "not affiliated with ASU · map © OpenStreetMap contributors",
+    "y": 0.752,
+    "size": 28,
+    "stroke": 4,
+    "weight": "Bold"
+   }
+  ]
+ },
+ "sfx": [
+  {
+   "t": 2.14,
+   "name": "whoosh"
+  },
+  {
+   "t": 4.45,
+   "name": "impact",
+   "gain": 0.9
+  },
+  {
+   "t": 4.55,
+   "name": "bonk",
+   "gain": 2.6
+  },
+  {
+   "t": 4.57,
+   "name": "oof",
+   "gain": 3
+  },
+  {
+   "t": 7.3,
+   "name": "impact",
+   "gain": 0.9
+  },
+  {
+   "t": 7.4,
+   "name": "bonk",
+   "gain": 2.6
+  },
+  {
+   "t": 7.42,
+   "name": "oof",
+   "gain": 3
+  },
+  {
+   "t": 9.3,
+   "name": "riser",
+   "len": 1.1
+  },
+  {
+   "t": 10.33,
+   "name": "impact"
+  },
+  {
+   "t": 10.43,
+   "name": "bonk",
+   "gain": 2.6
+  },
+  {
+   "t": 10.45,
+   "name": "oof",
+   "gain": 3
+  },
+  {
+   "t": 11.2,
+   "name": "laugh",
+   "gain": 2.4
+  },
+  {
+   "t": 12.3,
+   "name": "boom"
+  }
+ ],
+ "beds": [
+  {
+   "name": "mill",
+   "gain": 1.4
+  }
+ ]
+}

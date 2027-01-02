@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { texture, mesh, bake } from './geometry.js'
-import { weathered } from './surfaces.js'
+import { glazed, weathered } from './surfaces.js'
 import { rng } from '../core/config.js'
 
 // Surfaces repeat in campus units. Generate the detail once, including the
@@ -16,7 +16,8 @@ export function surface(name, color, span, painter, params = {}) {
   })
   map.wrapS = map.wrapT = T.RepeatWrapping
   map.anisotropy = 8
-  const mat = weathered(new T.MeshStandardMaterial({ map, roughness: 0.9, ...params }))
+  const plain = new T.MeshStandardMaterial({ map, roughness: 0.9, ...params })
+  const mat = name === 'glazing' ? glazed(plain) : weathered(plain)
   mat.name = name
   mat.userData.span = span
   cache.set(name, mat)
