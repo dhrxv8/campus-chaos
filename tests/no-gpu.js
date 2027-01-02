@@ -11,6 +11,18 @@ export async function skipPainting(target) {
       const real = gl[k]
       gl[k] = function (...a) { if (window.painting) return real.apply(this, a) }
     }
+    // Batched meshes draw through an extension, which has its own calls.
+    const extension = gl.getExtension
+    gl.getExtension = function (name) {
+      const found = extension.call(this, name)
+      if (name !== 'WEBGL_multi_draw' || !found || found.quiet) return found
+      for (const k of ['multiDrawArraysWEBGL', 'multiDrawElementsWEBGL', 'multiDrawArraysInstancedWEBGL', 'multiDrawElementsInstancedWEBGL']) {
+        const real = found[k].bind(found)
+        found[k] = (...a) => { if (window.painting) return real(...a) }
+      }
+      found.quiet = true
+      return found
+    }
   })
 }
 export async function paint(page, path) {

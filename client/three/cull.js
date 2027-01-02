@@ -11,9 +11,13 @@ import { trimWidth } from './batch.js'
 const TURN = 0.05, MOVE = 1.2, WIDER = 12
 
 export function culler(root, camera) {
-  const meshes = [], single = [], blocks = []
+  const meshes = [], single = [], blocks = [], parts = []
   root.updateMatrixWorld(true)
   root.traverse((o) => {
+    if (o.isBatchedMesh) {
+      for (const { id, box, thin } of o.userData.parts || []) parts.push({ o, id, thin, box: box.clone().applyMatrix4(o.matrixWorld), near: true, fine: true })
+      return
+    }
     if (o.userData.block) {
       blocks.push({ o, box: o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld) })
       return
@@ -151,17 +155,16 @@ export function culler(root, camera) {
     // A long building's bounding sphere often reaches well past its walls.
     // Test the actual block bounds, keeping all potential nearby shadow casters.
     const trimDistance = trimWidth * root.matrixWorld.getMaxScaleOnAxis() * height / (2 * Math.tan(fov * Math.PI / 360))
-    for (const {o, box} of blocks) {
-      const distance = box.distanceToPoint(eye)
-      if (moved) {
-        if (distance < 110 || frustum.intersectsBox(box)) o.layers.enable(0)
-        else o.layers.disable(0)
-      }
-      const g = o.geometry
-      if (g.userData.core) {
-        const full = g.drawRange.count !== g.userData.core
-        g.drawRange.count = distance > Math.max(110, trimDistance * (full ? 1.05 : 0.95)) ? g.userData.core : Infinity
-      }
+    if (moved) for (const { o, box } of blocks) {
+      if (box.distanceToPoint(eye) < 110 || frustum.intersectsBox(box)) o.layers.enable(0)
+      else o.layers.disable(0)
+    }
+    // Parts of a batch are switched one by one, and their thin trim goes first with distance.
+    for (const part of parts) {
+      const distance = part.box.distanceToPoint(eye)
+      if (moved) part.near = distance < 110 || frustum.intersectsBox(part.box)
+      if (part.thin) part.fine = distance <= Math.max(110, trimDistance * (part.fine ? 1.05 : 0.95))
+      part.o.setVisibleAt(part.id, part.near && (!part.thin || part.fine))
     }
     for (const m of meshes) {
       const refilled = m.o.instanceMatrix.version !== m.seen
