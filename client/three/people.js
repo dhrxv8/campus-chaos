@@ -174,6 +174,8 @@ vec3 recolour(vec3 c,vec3 base,vec4 to,float keep){
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=rough;')
       // Strands scatter the sun: a dome of hair must not shine like a helmet.
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor*=gloss;material.specularF90*=gloss;')
+      // At the very edge of an arm or a cheek the shine runs away and leaves white specks. Cap it.
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n if(kind!=0)reflectedLight.directSpecular=min(reflectedLight.directSpecular,diffuseColor.rgb*.35+.04);')
       .replace('#include <opaque_fragment>', `
   // A wet eye catches the sky, close up only: from across the path the point would read as a glowing eye.
   if(kind==0){vec3 h=normalize(normalize(vViewPosition)+vec3(-.25,.45,.86));outgoingLight+=vec3(.45)*pow(saturate(dot(normal,h)),180.)*min(1.,grey(outgoingLight)*5.)*(1.-smoothstep(1.2,3.,length(vViewPosition)));}

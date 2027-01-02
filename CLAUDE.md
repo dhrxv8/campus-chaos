@@ -16,6 +16,7 @@ npm run smoke          # build Tempe-Simulator.html (offline solo) and test it
 node tests/sound-browser.js   # levels of every sound, rendered offline
 BUDGET=1 node tests/budget.test.js   # draw calls and triangles of fixed cameras
 node tests/measure.js medium high    # the same over many frames in the real page
+node tests/studio/people.js jobs.json   # pictures of students in any pose, see the file's header
 node tests/staging-probe.js   # the production entry point on a temporary port
 npm run load -- 100 360       # simulation and serialisation cost
 ```
