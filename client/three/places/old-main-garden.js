@@ -5,6 +5,7 @@ import { rng } from '../../core/config.js'
 import { oldMain as plan } from '../../geo/landmark-plans.js'
 import { group } from '../geometry.js'
 import { translucent } from '../surfaces.js'
+import { leafSpray } from '../groves.js'
 
 // Collects triangles with a colour and a normal for every corner.
 class Shape {
@@ -196,22 +197,41 @@ export function garden() {
   }
   return (kit = { kinds, matte, time })
 }
-// Weeping mulberry: hanging shoots of broad leaves all the way down, over a dark core.
+// Weeping mulberry: a dome of leafy sprays hanging to the ground, the same sprays the shade trees
+// are made of. A darker layer inside stands where a trunk and old growth would, so nothing smooth
+// or solid shows through the gaps.
 function weeper(seed) {
-  const s = new Shape(), r = rng(seed), dark = s.rgb(0x24401f), deep = s.rgb(0x35572a), greens = [0x5d8a38, 0x6f9c44, 0x4f7b31, 0x82ab52]
+  const r = rng(seed), p = [], n = [], uv = [], c = [], tall = 2.35
   // Outline of the crown: radius at a height between 0 and 1, lumpy like the clipped plant.
-  const wide = (h, a) => (h > 0.82 ? Math.sqrt(Math.max(0, 1 - ((h - 0.82) / 0.18) ** 2)) : 0.9 + 0.1 * Math.sin(h * 3.6)) * (1.32 + 0.12 * Math.sin(a * 3 + seed) + 0.08 * Math.sin(a * 7 + h * 5)), tall = 2.35
-  s.grid(10, 22, (u, v) => { const a = v * 6.28318, R = wide(u, a) * 0.84; return { p: [Math.cos(a) * R, u * tall * 0.95, Math.sin(a) * R], c: mix(dark, deep, u) } }, -1)
-  for (let i = 0; i < 300; i++) {
-    const a = i * 2.39996 + r() * 0.3, top = 0.62 + 0.38 * Math.sqrt(r()), low = Math.max(0.03, top - 0.3 - r() * 0.62), n = Math.round((top - low) * 17) + 3, tone = 0.72 + r() * 0.45
-    for (let k = 0; k < n; k++) {
-      const h = top + ((low - top) * k) / (n - 1), A = a + Math.sin(k * 0.7 + i) * 0.05, R = wide(h, A) * (0.93 + r() * 0.12), l = 0.085 + r() * 0.05, w = l * 0.62, side = (k % 2 ? 1 : -1) * (0.5 + r() * 0.5)
-      const c = [Math.cos(A) * R, h * tall, Math.sin(A) * R], out = [Math.cos(A), 0.45, Math.sin(A)], along = [-Math.sin(A) * side * 0.7 + Math.cos(A) * 0.25, -0.75, Math.cos(A) * side * 0.7 + Math.sin(A) * 0.25], across = [-Math.sin(A) * 0.8, side * 0.45, Math.cos(A) * 0.8]
-      const at = (p, q) => c.map((o, j) => o + along[j] * p + across[j] * q), g = s.rgb(greens[(i + k) % 4], tone * (0.62 + 0.5 * h)), e = g.map((x) => x * 1.22)
-      s.quad(at(-l * 0.4, 0), at(l * 0.4, -w), at(l * 1.3, 0), at(l * 0.4, w), [out, out, out, out], [g, g, e, g])
+  const wide = (h, a) => (h > 0.82 ? Math.sqrt(Math.max(0, 1 - ((h - 0.82) / 0.2) ** 2)) : 0.9 + 0.1 * Math.sin(h * 3.6)) * (1.3 + 0.12 * Math.sin(a * 3 + seed) + 0.08 * Math.sin(a * 7 + h * 5))
+  const card = (a, h, out, w, long, tint) => {
+    const R = wide(h, a) * out, at = [Math.cos(a) * R, h * tall, Math.sin(a) * R], yaw = a + (r() - 0.5) * 0.9, flat = Math.max(0, h - 0.72) * 4.8 + (r() - 0.5) * 0.4, roll = (r() - 0.5) * 0.45
+    const side = [-Math.sin(yaw), 0, Math.cos(yaw)], up = [-Math.cos(yaw) * Math.sin(flat), Math.cos(flat), -Math.sin(yaw) * Math.sin(flat)]
+    const right = side.map((x, j) => x * Math.cos(roll) + up[j] * Math.sin(roll)), rise = up.map((x, j) => x * Math.cos(roll) - side[j] * Math.sin(roll))
+    // Light falls on the dome as one shape, not card by card.
+    const lit = [Math.cos(a), 0.35 + h * 0.7, Math.sin(a)], l = Math.hypot(...lit)
+    for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) {
+      const q = at.map((x, j) => x + right[j] * (u - 0.5) * w + rise[j] * (v - 0.5) * long)
+      q[1] = Math.max(0.03, q[1])
+      p.push(...q); uv.push(u, v); n.push(lit[0] / l, lit[1] / l, lit[2] / l)
+      // Darker toward the bottom of each spray and of the whole plant.
+      const shade = (0.82 + 0.28 * v) * (0.72 + 0.4 * h)
+      c.push(tint[0] * shade, tint[1] * shade, tint[2] * shade)
     }
   }
-  return s.geometry()
+  // Hanging shoots, each with its own green, so the crown falls in streaks and does not read as a
+  // clipped ball.
+  for (let i = 0; i < 66; i++) {
+    const a = i * 2.39996 + r() * 0.3, top = 0.55 + 0.45 * Math.sqrt(r()), low = Math.max(0.1, top - 0.42 - r() * 0.6), count = Math.round((top - low) * 6) + 2, tone = 0.62 + r() * 0.72, out = 0.9 + r() * 0.17, warm = r()
+    for (let k = 0; k < count; k++) {
+      const h = top + ((low - top) * k) / (count - 1)
+      card(a + Math.sin(k * 0.9 + i) * 0.07, h, out + (r() - 0.5) * 0.06, 0.26 + r() * 0.14, 0.6 + r() * 0.26, [(1.02 + 0.3 * warm) * tone, 1.16 * tone, 0.85 * tone])
+    }
+  }
+  for (let i = 0; i < 110; i++) card(i * 2.39996 + 1.1, 0.08 + 0.86 * ((i + 0.5) / 110), 0.5 + r() * 0.2, 0.8, 0.9, [0.48, 0.56, 0.42])
+  const g = new T.BufferGeometry()
+  for (const [name, list, size] of [['position', p, 3], ['normal', n, 3], ['uv', uv, 2], ['color', c, 3]]) g.setAttribute(name, new T.Float32BufferAttribute(list, size))
+  return g
 }
 // Flower borders in front of Old Main, along the curve of the brick walk, and the two weeping mulberries at the stair.
 export function build(root, { elevation }) {
@@ -241,6 +261,7 @@ export function build(root, { elevation }) {
     items.forEach(([matrix, color], i) => { m.setMatrixAt(i, matrix); m.setColorAt(i, color) })
     m.castShadow = false; m.receiveShadow = true; m.frustumCulled = false; o.add(m)
   }
-  plan.mulberries.forEach(([x, z], i) => { const m = new T.Mesh(weeper(7 + i * 12), kinds.yellow[1]); m.position.set(x, elevation(x, z) - 0.03, z); m.rotation.y = i * 2.1; m.castShadow = m.receiveShadow = true; o.add(m) })
+  const leaves = translucent(new T.MeshStandardMaterial({ map: leafSpray().map, vertexColors: true, side: T.DoubleSide, alphaTest: 0.41, roughness: 0.92 }), 0.35)
+  plan.mulberries.forEach(([x, z], i) => { const m = new T.Mesh(weeper(7 + i * 12), leaves); m.position.set(x, elevation(x, z) - 0.03, z); m.rotation.y = i * 2.1; m.castShadow = m.receiveShadow = true; o.add(m) })
   return (t, day, x, z) => { time.value = t; o.visible = Math.hypot(x - 802, z - 1028) < 80 }
 }
