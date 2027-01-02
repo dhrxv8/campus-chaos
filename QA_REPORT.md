@@ -12,6 +12,30 @@ The integrated game is on [claude/project-thread-aedjig](https://github.com/dhrx
 - Browser checks launch Chromium with `--mute-audio`. Two separate sessions exercise a room join, chat, remote voice tracks with fake microphones, push-to-talk, mute and movement through the first mission. The separate in-memory client test covers both directions of chat and disconnection. Real microphones, a TURN relay on two networks, prolonged voice quality and real-device group play still need a playtest.
 - The audio test measures samples generated in an offline audio context. The fountain gain was reduced from 0.11 to 0.089. In the 549-test run, the fountain measured −27.8 dB RMS, the lawn at noon −32.7 dB and the lawn during speech −39.6 dB. The Music slider silenced the mini-game cue at zero. These measurements leave the Mac speaker and headphone listening check open.
 
+## January 2
+
+Results for the joined version at `0671bf8`, run in the cloud on four cores without a graphics card.
+
+| Check | Result |
+| --- | --- |
+| Unit tests | 562 of 562 pass, none skipped |
+| Syntax check of every script | passes |
+| Offline single file: menu, movement, tutorial, reload | passes |
+| Two players in a browser: join, chat, voice tracks, first mission | passes in 44 s |
+
+Layout, phone, phone games, story, summon, Couch Commute, aura and phone challenges also passed in a browser. Those eight ran while the roof colours, batched building materials and the walk to the bench were being joined, so they cover a mix of the last four commits and not `0671bf8` alone.
+
+Measured by the graphics work at `25fed9f` in a software renderer at 1080p, near the starting point with 10 to 12 students in view:
+
+| | Medium | High |
+| --- | ---: | ---: |
+| Draw calls for students, shadows included | 22 | 42 |
+| Triangles for students, shadows included | 63,000 | 113,000 |
+| Textures for students | 27 MB | 80 MB |
+| Textures in total | 192 MB | 273 MB |
+
+A whole Medium frame averages 307 draw calls and 1.24 million triangles. Twelve student files are 4.5 MB on the wire and load behind the menu; on a simulated 20 Mbit line the last one arrives after about 14 s and the menu after about 12 s. The frame rate on a real graphics card has not been measured for this version.
+
 ## Students
 
 [The playable cast](docs/screens/students.jpg) and [the bench poses](docs/screens/bench.jpg) are drawn by the game's own renderer in a plain studio scene with the campus light. They are the same bodies, clothes and movement as in play, seen closer and without the campus around them.
