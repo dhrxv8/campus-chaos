@@ -188,7 +188,10 @@ export class Game {
     for (const p of this.players.values()) {
       const locked = (p.task?.i === 4 && this.runs.get(p.task.id)?.elapsed < 9) || p.task?.hp === 0 || down(p, this.time)
       if (locked && p.toSeat) { delete p.toSeat; delete p.heading }
-      move(p, locked ? idle() : seatWalk(this, p, socialTick(this, p)), dt)
+      const input = locked ? idle() : seatWalk(this, p, socialTick(this, p))
+      // A turn given on arrival lasts until they move off or sit down.
+      if (p.heading != null && !p.toSeat && (input.x || input.y || p.seated != null || p.vehicle)) delete p.heading
+      move(p, input, dt)
       bump(this, p)
       if (p.hop && (this.time > p.hop || down(p, this.time) || jump(this, p))) delete p.hop
       p.heat = clamp(
