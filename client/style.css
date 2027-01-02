@@ -1297,6 +1297,7 @@ body.three #dialog input[type=range]{accent-color:#9c2342}
 .mission-result strong{min-width:1.55em;color:var(--gold);font-size:44px;line-height:1;text-align:center}
 .mission-result p{margin:3px 0 0}
 .checkpoint{color:#a2f5cf;font-weight:750}
+.quip{font-style:italic}
 .chapter-result{border-top:1px solid #fff3;padding-top:10px}
 body.three #dialog .chapter-list{color:#6b4450}
 body.three #dialog .chapter-list [aria-current=step]{color:#7d1532}

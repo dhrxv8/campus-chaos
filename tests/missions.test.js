@@ -176,3 +176,15 @@ test('a departing taco carrier cannot relay the bag to a remote finish camper', 
   tick()
   assert.equal(results()[0].reward, 80)
 })
+test('a failed mission gives the plain reason and a line of its own, a new one on the retry', () => {
+  const { a, g, tick, act, results } = setup(0, 1)
+  a.task.left = 0.01
+  g.runs.get(a.task.id).left = 0.01
+  tick()
+  act(a, 'retryTask')
+  g.runs.get(a.task.id).left = 0.01
+  tick()
+  const [first, second] = results()
+  assert.equal(first.note, 'Time ran out.')
+  assert.ok(first.quip && second.quip && first.quip !== second.quip)
+})
