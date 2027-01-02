@@ -4,6 +4,7 @@
 //
 // Speech is plain actor state (line, lineAt, lineTo), never a separate message.
 // Reactions come from watching players, so missions and social code need no hooks here.
+import { passerBy } from './bodies.js'
 import { characters, byId, moods, crowdLines, roomLines, gags, studentDialogue, studentMore, chats, studentVoiceSlot, lifeLines, spent } from './npc-cast.js'
 import { dist, rng, LAWN } from './config.js'
 import { roofAt, inShade, seatAt } from '../geo/navigation.js'
@@ -81,7 +82,7 @@ function dress(g, n, i) {
   Object.assign(n, {
     zone: '', mood: moods[(i * 7) % moods.length],
     // The first seven bodies are the playable cast and Sterling; passers-by wear the rest.
-    body: 7 + int(15), hair: int(8), shoes: 0, pack: int(5), outfit: int(8), extra: [0, 0, 0, 0, 1, 2, 3, 0][int(8)],
+    body: passerBy(studentVoiceSlot(n), int(56)), hair: int(8), shoes: 0, pack: int(5), outfit: int(8), extra: [0, 0, 0, 0, 1, 2, 3, 0][int(8)],
     hat: int(3) ? 0 : 1 + int(3), stride: 0.89 + (i % 13) * 0.018,
   })
 }
