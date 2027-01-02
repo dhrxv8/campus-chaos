@@ -264,3 +264,55 @@ test('hats press the hair without touching the mesh others share', () => {
     assert.deepEqual(model.parts.body.attributes.position.array, before)
   }
 })
+
+// How far each hand hangs from the trunk or leg beside it, in the drawn mesh. Negative is inside.
+function handGaps(root, model) {
+  root.updateMatrixWorld(true)
+  const near = root.children.find((o) => o.userData.person), { position, skinIndex } = near.geometry.attributes
+  near.skeleton.update()
+  const name = model.bones.map((b) => b[0]), hands = { 1: [], '-1': [] }, body = []
+  for (let i = 0; i < position.count; i++) {
+    const bone = name[skinIndex.getX(i)], hand = bone.match(/^(?:wrist|fingers|tips|thumb)(-?1)$/)
+    if (hand) hands[hand[1]].push(near.getVertexPosition(i, new T.Vector3()))
+    else if (/^(hips|spine|chest|hip-?1|knee-?1)$/.test(bone)) body.push(near.getVertexPosition(i, new T.Vector3()))
+  }
+  return [1, -1].map((k) => {
+    let gap = Infinity
+    for (const p of hands[k]) {
+      let edge = -Infinity
+      for (const q of body) if (Math.abs(q.y - p.y) < 0.02 && Math.abs(q.z - p.z) < 0.025 && q.x * k > 0) edge = Math.max(edge, q.x * k)
+      if (edge > -Infinity) gap = Math.min(gap, p.x * k - edge)
+    }
+    return gap
+  })
+}
+
+// Standing at ease, before the first idle glance. Loose cloth may touch; broad bodies get more air.
+const broad = ['sm04', 'sec']
+test('resting hands hang beside the legs, never far out like a shop dummy and never inside', (t) => {
+  const thumb = new T.Vector3(), finger = new T.Vector3()
+  const random = Math.random
+  t.after(() => { Math.random = random })
+  for (const seed of [0.05, 0.37, 0.73]) for (const [i, model] of models.entries()) {
+    Math.random = () => seed
+    const [name] = bodies[i], root = person(who(i, { npc: i > 6 }))
+    let f = 0
+    for (let seconds = 1; seconds < 3.9; seconds += 0.4) {
+      for (; f <= seconds * 30; f++) root.userData.animate(f / 30, 0, 0, 0)
+      for (const gap of handGaps(root, model)) {
+        assert.ok(gap > -0.02, `${name} has a hand ${(-gap * 100).toFixed(1)} cm inside the body at ${seconds.toFixed(1)} s`)
+        assert.ok(gap < (broad.includes(name) ? 0.14 : 0.085), `${name} holds a hand ${(gap * 100).toFixed(1)} cm out at ${seconds.toFixed(1)} s`)
+      }
+    }
+    const { bones } = root.userData
+    for (const k of [1, -1]) {
+      // The scan's thumb points forward and out; at rest it lies beside the first finger.
+      thumb.set(0.06 * k, -0.84, 0.54).normalize().applyQuaternion(bones['thumb' + k].quaternion)
+      finger.set(0, -1, 0).applyQuaternion(bones['fingers' + k].quaternion)
+      assert.ok(thumb.angleTo(finger) < 35 * DEG, `${name} sticks out thumb ${k}: ${(thumb.angleTo(finger) / DEG).toFixed(0)} degrees`)
+      const curl = (bones['fingers' + k].quaternion.angleTo(q.identity()) + bones['tips' + k].quaternion.angleTo(q)) / DEG
+      assert.ok(curl > 20 && curl < 65, `${name} curls fingers ${k} by ${curl.toFixed(0)} degrees at rest`)
+    }
+    release(root)
+  }
+})
