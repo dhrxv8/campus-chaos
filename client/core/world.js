@@ -247,12 +247,13 @@ export function move(p, input, dt) {
       return true
     })
     if (slid) continue
-    // Dead on a post or the last few centimetres of a corner: step round it.
+    // Dead on a post or the last few centimetres of a corner: step round it. A thick trunk met head-on
+    // leaves no way forward within 0.7 of straight, so look nearly sideways too.
     if (player && !p.zone && !p.summonRide) {
       const len = Math.hypot(p.vx, p.vy), dx = p.vx / len, dy = p.vy / len
       const side = [1, -1].find((k) => {
         const x = p.x - k * dy * 0.12, y = p.y + k * dx * 0.12
-        return !blocked({ x, y }) && [0, 0.7, -0.7].some((a) => !blocked({ x: x + (dx * Math.cos(a) + dy * Math.sin(a)) * 0.12, y: y + (dy * Math.cos(a) - dx * Math.sin(a)) * 0.12 }))
+        return !blocked({ x, y }) && [0, 0.7, -0.7, 1.3, -1.3].some((a) => !blocked({ x: x + (dx * Math.cos(a) + dy * Math.sin(a)) * 0.12, y: y + (dy * Math.cos(a) - dx * Math.sin(a)) * 0.12 }))
       })
       if (side && step(p.x - side * dy * len * h, p.y + side * dx * len * h)) continue
     }

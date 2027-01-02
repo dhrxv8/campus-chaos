@@ -45,7 +45,7 @@ World data, the wire format (`client/core/wire.js`, `server/validate.js`) and th
 
 None of these stops play.
 
-- Backpack straps stand slightly off the shoulders. Silver dye also whitens eyebrows. Light skin looks pale in direct noon sun.
+- Silver dye also whitens eyebrows. Light skin looks pale in direct noon sun.
 - Long names are cut short on the pool scoreboard on a narrow phone.
 - The phone's Boards app is a placeholder.
 - The opening film still shows the earlier cast.
@@ -54,5 +54,6 @@ None of these stops play.
 
 - The film's sound has no recorded source ([ASSET_LICENSES.md](ASSET_LICENSES.md)). Five old recording packs have none either; the game no longer plays them, so delete them or document them.
 - The trailer scripts use a commercial song without cleared rights.
+- "Forks up", used as an emote name, a goal and in passers-by's lines, is the university's own slogan. Ask for permission or rename it. The gold letter on Hayden Butte is the real landmark and needs the same question.
 - The game's own code has no licence file.
 - Frame rate on a real graphics card, physical phones, Safari, Firefox and a real voice relay are unchecked.

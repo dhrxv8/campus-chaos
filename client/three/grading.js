@@ -19,7 +19,7 @@ export const presets = {
   high: {
     pixels: 1920 * 1080, shadows: [1536, 1280], shadowFar: 68, farShadowFrames: 5,
     far: 920, tiny: 1.5, haze: 0.0026, ao: 1, bloom: 0.06, terrain: [2048, 640], rain: 1,
-    samples: 4, shadeScale: 2, taps: 8, contact: 6, blooms: 4, shafts: 0.5, sharpen: 0.16,
+    samples: 4, shadeScale: 2, taps: 8, contact: 6, blooms: 4, shafts: 0.5, sharpen: 0.16, soft: 1,
   },
 }
 
@@ -50,9 +50,13 @@ export const preference = (mode = chosen()) => {
 // Watches frame times in Automatic mode and answers with a new step when one is due, else nothing.
 // Eight seconds under 48 frames a second go one step down (four, if under 30). Half a minute of a
 // steady 60 tries one step up; a step that then fails is left alone twice as long each time.
+// A browser saving power holds frames to thirty a second whatever is drawn. If the floor is reached
+// from thirty and the frames still come at thirty, quality was not the reason: go back and stay.
+const halved = (mean) => Math.abs(mean * 30 - 1) < 0.07
 export function pace(quality, from = remembered()) {
   let rung = from !== null && ladder[from]?.[0] === quality ? from : ladder.findIndex(([q]) => q === quality)
   let time = 0, frames = 0, late = 0, slow = 0, fast = 0, clock = 0, last, tried = null
+  let descent = null, held = false
   const barred = ladder.map(() => ({ until: 0, wait: 120 }))
   const move = (to) => {
     rung = to; slow = fast = 0; clock = 0
@@ -74,14 +78,23 @@ export function pace(quality, from = remembered()) {
     time = frames = late = 0
     if (mean > 1 / 48) {
       fast = 0
-      if ((++slow >= 2 || mean > 1 / 30) && rung < ladder.length - 1) {
+      if (held && halved(mean)) return
+      held = false
+      if (++slow < 2 && mean <= 1 / 30) return
+      if (rung < ladder.length - 1) {
         // A step up that did not hold is not tried again for a while.
         if (tried === rung) { barred[rung].until = now + barred[rung].wait; barred[rung].wait *= 2 }
         tried = null
+        descent ??= { rung, capped: halved(mean) }
         return move(rung + 1)
       }
+      if (descent?.capped && halved(mean)) {
+        const back = descent.rung
+        held = true; descent = null
+        return move(back)
+      }
     } else {
-      slow = 0
+      slow = 0; descent = null; held = false
       if (mean < 1 / 57 && jerky < 0.03) fast++
       else fast = 0
       if (fast >= 8 && rung > 0 && now >= barred[rung - 1].until) { tried = rung - 1; return move(rung - 1) }
@@ -122,6 +135,20 @@ vec3 throughAir(vec3 c){
 }
 #endif`
 chunk.fog_fragment = ''
+// A soft shadow edge reads the map sixteen times for every lit pixel, a large part of what a picture
+// costs. High keeps that. The other settings read nine, which gives an edge about two thirds as wide.
+// A light says which through its radius (1 soft, 0 nine reads), so changing setting needs no recompile.
+swap('shadowmap_pars_fragment', '#elif defined( SHADOWMAP_TYPE_PCF_SOFT )', `#elif defined( SHADOWMAP_TYPE_PCF_SOFT )
+if (shadowRadius < 0.5) {
+  vec2 texel = 1.0 / shadowMapSize, at = shadowCoord.xy * shadowMapSize, near = floor(at), lean = (at - near - 0.5) * 0.5;
+  vec2 uv = (near + 0.5) * texel, low = 0.25 - lean, high = 0.25 + lean;
+  #define LIT(x, y) texture2DCompare(shadowMap, uv + texel * vec2(x, y), shadowCoord.z)
+  shadow = low.y * (low.x * LIT(-1.0, -1.0) + 0.5 * LIT(0.0, -1.0) + high.x * LIT(1.0, -1.0))
+    + 0.5 * (low.x * LIT(-1.0, 0.0) + 0.5 * LIT(0.0, 0.0) + high.x * LIT(1.0, 0.0))
+    + high.y * (low.x * LIT(-1.0, 1.0) + 0.5 * LIT(0.0, 1.0) + high.x * LIT(1.0, 1.0));
+  #undef LIT
+} else {`)
+swap('shadowmap_pars_fragment', '#elif defined( SHADOWMAP_TYPE_VSM )', '}\n#elif defined( SHADOWMAP_TYPE_VSM )')
 // Rain on everything that faces the sky: darker and glossier, with puddles that mirror the sky and
 // rings where drops land. This chunk runs after the normal is known and before any light is added.
 chunk.clearcoat_normal_fragment_begin += `
@@ -510,6 +537,7 @@ export function grading(renderer, scene, camera, sun, initial = preference()) {
     split.maxFar = config.shadowFar
     split.lights.forEach((l, i) => {
       l.shadow.normalBias = i ? 0.075 : 0.028
+      l.shadow.radius = config.soft || 0
       if (l.shadow.mapSize.x !== config.shadows[i]) {
         l.shadow.mapSize.setScalar(config.shadows[i])
         l.shadow.map?.dispose()

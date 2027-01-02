@@ -7,6 +7,11 @@
 //   t      seconds of movement to run before the picture (1.5)
 //   speed, emote, mode (vehicle 1 to 8), hands, talk, phone, pose (npcPose 20 to 28)
 //   jump   seconds since take-off; sit (true or 'grass') with sitAt and upAt in seconds
+//   fall   seconds since being pushed over, with back true or false; shove seconds since pushing
+//   go     [[until, speed, heading], ...] to walk the person about, from x and z
+//   far    metres to the desk being typed on
+//   ride (a passenger), seat (1 to 3), lift (metres off the ground on leaf blowers)
+// `props` lists couches and desks in game units, as a snapshot carries them.
 import { createServer } from 'node:http'
 import { readFileSync } from 'node:fs'
 import { chromium } from 'playwright-core'
