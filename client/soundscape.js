@@ -9,6 +9,7 @@ import { levels } from './core/spatial.js'
 import { dist, clamp } from './core/config.js'
 import { sites, fountain } from './core/world.js'
 import * as kit from './sound-kit.js'
+import { palms as loop } from './voices/set.js'
 
 // Which floor or ground is underfoot, by name in kit.SURFACES.
 const outdoor = { 1: 'grass', 2: 'dirt', 3: 'gravel', 4: 'brick', 5: 'concrete', 6: 'asphalt', 7: 'water', 8: 'court' }
@@ -81,18 +82,17 @@ function environment(ctx) {
   const beds = {}
   for (const kind of Object.keys(loud)) beds[kind] = kit.bed(ctx, out, kind)
   const made = { out, filter, palms, beds, wheels: new Map(), rang: new Map(), next: {}, zone: undefined, flight: null, source: null }
-  import('./voices/palms.js').then(({ default: clip }) => decode(ctx, clip)).then(buffer => {
+  loop(ctx, decode).then(({ buffer, from, to }) => {
     if (made !== mix || !audible()) return
     const source = ctx.createBufferSource()
     source.buffer = buffer
     source.loop = true
-    // MP3 encoder delay and end padding. Join inside the pre-crossfaded part.
-    source.loopStart = .04
-    source.loopEnd = Math.min(buffer.duration, source.loopStart + 26)
+    source.loopStart = from
+    source.loopEnd = Math.min(buffer.duration, to)
     source.connect(palms)
     source.start(0, source.loopStart)
     made.source = source
-  }).catch(() => {}) // Keep everything else if the optional recording is unavailable.
+  }).catch(() => {}) // Keep everything else if the optional ambience is unavailable.
   return made
 }
 let mix, feet = new Map(), last = -Infinity
