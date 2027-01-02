@@ -53,3 +53,24 @@ test('a crew invite leads to the crew, and survives the crew breaking up', () =>
   assert.equal(code(d), code(a))
   assert.equal(session(hub, d).p.crew, crew)
 })
+test('a friend arrives a few steps off and facing the host, and not on top of another friend', () => {
+  const hub = new Hub(), host = socket(hub, { private: true, start: 'lawn' }), p = session(hub, host).p
+  Object.assign(p, { x: 876, y: 1100 })
+  const friends = [0, 1].map(() => socket(hub, { room: code(host), start: 'lawn' }))
+  const [q, r] = friends.map((ws) => session(hub, ws).p)
+  for (const f of [q, r]) {
+    assert.ok(dist(p, f) >= 2.2 && dist(p, f) <= 3.4, 'a few steps, ' + dist(p, f).toFixed(2))
+    assert.ok(Math.abs(Math.sin(f.heading) - (p.x - f.x) / dist(p, f)) < 0.01)
+    assert.ok(Math.abs(Math.cos(f.heading) - (p.y - f.y) / dist(p, f)) < 0.01)
+  }
+  assert.ok(dist(q, r) > 1.2)
+  // The camera starts behind them looking nearly the same way, far enough round that they do not hide the host.
+  const off = friends[0].msgs.findLast((m) => m.t === 'face').yaw - Math.atan2(q.x - p.x, q.y - p.y)
+  assert.ok(off > 0.2 && off < 0.6, 'off by ' + off)
+  assert.ok(!host.msgs.some((m) => m.t === 'face'))
+  // Once they walk off, the turn they were given is forgotten.
+  q.input = { x: 1, y: 0, run: false }
+  session(hub, friends[0]).room.g.tick(0.05)
+  assert.equal(q.heading, undefined)
+  assert.ok(r.heading != null)
+})

@@ -17,12 +17,13 @@ import { blocked, openWalk } from '../client/geo/navigation.js'
 import { door } from '../client/core/world.js'
 import { randomBytes, randomInt } from 'node:crypto'
 import { Game, idle } from '../client/core/game.js'
-import { CAP, TICK } from '../client/core/config.js'
+import { CAP, TICK, dist } from '../client/core/config.js'
 // Seconds a player keeps their place after the line drops: same spot, mission, game seat, crew and call.
 export const GRACE = 60
 // A connection is dropped once its faults add up to this. A message that breaks a handler counts
 // for twenty, a malformed one for one. A campus that fails this many ticks running is closed.
 const FAULTS = 100, BROKEN = TICK * 5
+const ASIDE = 0.35 // radians the arriving camera sits off the line to the host
 // How long an invite still works after everyone has gone: a little over ten minutes.
 const KEEP = TICK * 660
 // What a muted player can't do. Everything else still works.
@@ -254,16 +255,26 @@ export class Hub {
     }
     return ended
   }
-  // Whoever came by invitation starts beside the crew or the host, on ground they could walk from.
+  // Whoever came by invitation starts a few steps from the crew or the host and facing them, on ground
+  // they could walk from.
   beside(room, p) {
     const mate = room.g.phone.crews.get(p.crew)?.ids.find((id) => id !== p.id)
     const host = room.clients.get(mate ?? room.host)?.p
     if (!host || host === p || p.blocks.has(host.id) || host.blocks.has(p.id) || host.zone?.startsWith('game:')) return
     const at = host.zone ? door(host.zone) : host
-    for (let i = 0; i < 30; i++) {
-      const a = i * 2.4, r = 1.1 + i * 0.1, q = { x: at.x + Math.sin(a) * r, y: at.y + Math.cos(a) * r }
-      if (!blocked(q) && openWalk(at, q)) return Object.assign(p, q)
+    const others = [...room.g.players.values()].filter((o) => o !== p && !o.zone)
+    // Closer in only where there is no room further out, between walls or among friends.
+    const spot = (near, far, apart) => {
+      for (let i = 0; i < 40; i++) {
+        const a = i * 2.4, r = near + ((far - near) * i) / 40, q = { x: at.x + Math.sin(a) * r, y: at.y + Math.cos(a) * r }
+        if (!blocked(q) && openWalk(at, q, 0.1) && others.every((o) => dist(o, q) > apart)) return q
+      }
     }
+    const q = spot(2.2, 3.4, 1.2) || spot(1.1, 2.2, 0.7)
+    if (!q) return
+    // Turned their way, body and camera. The camera a little off the line, or the newcomer's own back hides them.
+    Object.assign(p, q, { heading: Math.atan2(at.x - q.x, at.y - q.y) })
+    room.g.send(p, { t: 'face', yaw: Math.atan2(q.x - at.x, q.y - at.y) + ASIDE })
   }
   // The socket closed. Someone who left is gone; someone who was cut off gets a minute to return.
   drop(ws, cut) {
