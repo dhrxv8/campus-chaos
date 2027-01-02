@@ -79,7 +79,7 @@ function libraryCourt(k) {
     for (const [u, v, bw, bd] of [[cx, bz0 + 0.09, w, 0.18], [cx, bz1 - 0.09, w, 0.18], [bx0 + 0.09, cz, 0.18, d - 0.36], [bx1 - 0.09, cz, 0.18, d - 0.36]]) k.box(u, f + 0.21, v, bw, 0.42, bd, cap)
     for (let i = 0; i < 7; i++) {
       const x = bx0 + 0.85 + ((i * 0.37) % 1) * (w - 1.7), z = bz0 + 0.8 + (i / 6) * (d - 1.6), r = 0.4 + (i % 3) * 0.12
-      k.lathe(x, z, [[0.05, f + 0.34], [r, f + 0.34 + r * 0.6], [r * 0.7, f + 0.34 + r * 1.3], [0, f + 0.34 + r * 1.55]], i % 2 ? 0x6f8c45 : 0x5f7d42, 7)
+      k.lathe(x, z, [[0.05, f + 0.34], [r * 0.75, f + 0.34 + r * 0.22], [r, f + 0.34 + r * 0.65], [r * 0.82, f + 0.34 + r * 1.08], [r * 0.45, f + 0.34 + r * 1.34], [0, f + 0.34 + r * 1.42]], i % 2 ? 0x6f8c45 : 0x5f7d42, 11)
     }
   }
   // Sculpted metal date palms in square planters on the east side.
