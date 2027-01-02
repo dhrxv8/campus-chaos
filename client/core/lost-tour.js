@@ -6,6 +6,7 @@ import { dist } from './config.js'
 import { passerBy } from './bodies.js'
 import { places, blocked, closest } from './world.js'
 import { down } from './falls.js'
+import { recast } from './campus-life.js'
 import { say, pick, walk, stand, spot, unseen, relocate, clear, crowded, recall, outdoors, vibe, busy, REPEAT, SEEN, AWAKE, AWAY, entry } from './npcs.js'
 
 const VISITORS = 3, LEASH = 5.5, FLAIL = 3
@@ -31,6 +32,7 @@ function gather(g, t, at) {
   relocate(g, t.guide, at)
   t.trail = [{ x: at.x, y: at.y }]
   t.group.forEach((n) => relocate(g, n, spot(g, at, 0.8, 2.6, (q) => clear(q, at) && unseen(g, q)) || at))
+  recast(g)
   Object.assign(t, { stage: 'walk', since: g.time, route: [], cues: [], fan: null })
 }
 
@@ -100,6 +102,8 @@ function arrive(g, t) {
   const p = outdoors(g).filter((p) => due(g, p) && g.time - recall(g, p).born > 22)[0]
   if (!p) return
   const at = entry(g, p)
+  // The guide is always the same person, so she waits while a student with her face is in view.
+  if (g.npcs.some((n) => n !== t.guide && !n.zone && n.body === t.guide.body && !unseen(g, n))) return
   const goal = at && spot(g, p, 2.5, 5, (q) => clear(q, p))
   const route = goal ? findWay(at, goal) : []
   if (!route.length) return

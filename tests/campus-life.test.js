@@ -416,11 +416,11 @@ test('no two passers-by around a player share a face, and nobody in a room does'
   const g = new Game(() => {}), p = g.add('a', {})
   let moments = 0, doubles = 0
   advance(g, 90, () => {
-    const faces = g.npcs.filter((n) => !n.zone && !n.tour && dist(n, p) < 26).map((n) => n.body)
+    const faces = g.npcs.filter((n) => !n.zone && dist(n, p) < 26).map((n) => n.body)
     moments++
     if (new Set(faces).size < faces.length) doubles++
   })
-  // People who set out from different places may still pass each other now and then.
+  // Named characters keep their face, so one of them may still walk up to somebody who has it.
   assert.ok(doubles < moments * 0.12, `${doubles} of ${moments}`)
   for (let i = 0; i < 12; i++) {
     g.npc.rooms.clear()

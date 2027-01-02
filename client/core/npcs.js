@@ -16,7 +16,7 @@ import { REPEAT, rested, startle } from './surprise-timer.js'
 import { gossip } from './shove.js'
 import { visitors, initTour, tourTick, tourMove, findWay } from './lost-tour.js'
 import { movePedestrian, npcPose, passingPlayer, pedestrianClear, pedestrianGrid, pedestrianNeighbors, roomWalk } from './npc-motion.js'
-import { initLife, lifeTick, live, release, company, newFace, facesNear, errand, settled, head, freeBench, seatSide, crowdTarget, inWave, route, remark } from './campus-life.js'
+import { initLife, lifeTick, live, release, company, newFace, facesNear, recast, errand, settled, head, freeBench, seatSide, crowdTarget, inWave, route, remark } from './campus-life.js'
 
 export { REPEAT }
 export const SEEN = 38.5 // the 3D view draws characters up to 38 tiles away
@@ -665,6 +665,7 @@ function populate(g) {
     relocate(g, n, at)
     Object.assign(n, { route: findWay(at, p), visit: p.id, visitEnd: g.time + 60, met: false, lap: null, far: dist(n, p) })
   }
+  recast(g)
 }
 // Buildings and parties get people when somebody walks in, and forget them when it empties.
 function house(g) {

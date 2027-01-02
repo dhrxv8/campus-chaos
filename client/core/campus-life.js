@@ -4,6 +4,7 @@
 //
 // Nothing here is sent separately. A student on a bench has `seated`, a rider has `vehicle`, and
 // everything else is position and an ordinary pose, so any renderer already draws most of it.
+import { standIns } from './bodies.js'
 import { dist, LAWN } from './config.js'
 import { sites, destinations, blocked } from './world.js'
 import { benches, openWalk, safePoint, seatAt, seatSide, tram } from '../geo/navigation.js'
@@ -321,12 +322,20 @@ export function band(g, members) {
   return group
 }
 // The bodies to be seen around a spot. Two students with one face side by side give the crowd away.
-export const facesNear = (g, at, reach = 40) => new Set(g.npcs.filter((n) => !n.zone && dist(n, at) < reach).map((n) => n.body))
+export const facesNear = (g, at, but) => new Set(g.npcs.filter((n) => n !== but && !n.zone && dist(n, at) < 80).map((n) => n.body))
+const freshen = (n, worn) => { if (worn.has(n.body)) n.body = standIns(n.body).find((b) => !worn.has(b)) ?? n.body }
 // Takes somebody out of `pool` at random, passing over faces already to be seen around `at`.
 export function newFace(g, pool, at) {
   const start = g.npc.int(pool.length), worn = facesNear(g, at)
   const order = pool.map((_, i) => (start + i) % pool.length)
-  return pool.splice(order.find((i) => !worn.has(pool[i].body)) ?? start, 1)[0]
+  const n = pool.splice(order.find((i) => !worn.has(pool[i].body)) ?? start, 1)[0]
+  freshen(n, worn)
+  return n
+}
+// Groups and walkers meet long after they set out, so whoever is out of sight and heading for somebody
+// with their own face gets another one first.
+export function recast(g) {
+  for (const n of g.npcs) if (!n.zone && !n.who && n.body !== undefined && unseen(g, n)) freshen(n, facesNear(g, n, n))
 }
 // A share of newcomers jog, ride or come with friends. `bring` puts each friend beside the first.
 export function company(g, n, pool, bring) {
