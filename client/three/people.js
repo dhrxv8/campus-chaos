@@ -223,7 +223,7 @@ export function person(p) {
   const skin = dress(new T.MeshStandardMaterial({ map: model.color, normalMap: model.normal, side: T.DoubleSide, alphaToCoverage: true }), own)
   // The sheets are unwrapped top down, so the normal map's green runs the other way.
   skin.normalScale.set(1, -1)
-  const hat = headwear(p)
+  const hat = headwear(p, model)
   const levels = ['body', 'mid', 'lod'].map((k) => {
     const mesh = new T.SkinnedMesh(hat ? flattened(model, k, hat) : model.parts[k], skin)
     mesh.bind(skeleton, new T.Matrix4())

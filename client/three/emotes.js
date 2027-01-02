@@ -7,6 +7,7 @@ import { emotes } from '../core/emotes.js'
 //   p  pelvis offset in metres     r  pelvis rotation     s, c, n  spine, chest, neck rotation
 //   A, B    hands on side 1 and -1: [outward, height, forward] in the chest's own space
 //   Ae, Be  direction the elbow points     Aw, Bw  wrist rotation
+//   Ah, Bh  how closed that hand is, 0 flat to 1 fist
 //   Af, Bf  feet: [outward, height, forward, pitch], turned with the pelvis yaw. Positive pitch
 //           stands on the toes. Height is that of the lowest part of the sole.
 // The pelvis is lowered by itself when a foot would be out of reach.
@@ -19,8 +20,8 @@ export const first = { waist: 0.925, hip: 0.092, thigh: 0.416, shin: 0.42, knee:
 let body = first
 const rest = {
   p: [0, 0, 0], r: [0, 0, 0], s: [0, 0, 0], c: [0, 0, 0], n: [0, 0, 0],
-  A: [0.281, 0.802, 0.16], Ae: [0.1, 0, -1], Aw: [0, 0, 0], Af: [0.135, 0, 0, 0],
-  B: [0.281, 0.802, 0.16], Be: [0.1, 0, -1], Bw: [0, 0, 0], Bf: [0.135, 0, 0, 0],
+  A: [0.281, 0.802, 0.16], Ae: [0.1, 0, -1], Aw: [0, 0, 0], Af: [0.135, 0, 0, 0], Ah: [0.22],
+  B: [0.281, 0.802, 0.16], Be: [0.1, 0, -1], Bw: [0, 0, 0], Bf: [0.135, 0, 0, 0], Bh: [0.22],
 }
 const { sin, cos, abs, min, max, PI, floor } = Math
 const wave = (t, hz) => sin(t * hz * PI * 2)
@@ -47,11 +48,12 @@ function play(t, keys) {
 const both = (hand, elbow = [1, 0, -0.4], wrist = [0, 0, 0]) => ({ A: hand, B: hand, Ae: elbow, Be: elbow, Aw: wrist, Bw: wrist })
 const feet = (...f) => ({ Af: [...f, 0, 0, 0].slice(0, 4), Bf: [...f, 0, 0, 0].slice(0, 4) })
 const onHip = [0.27, 1.0, 0.04], out = [1, 0, -0.3]
+const hands = (a, b = a) => ({ Ah: [a], Bh: [b] })
 
 const gags = {
   'aura-farm'(t) {
     const low = { ...both([0.3, 0.86, 0.1]), n: [0.42, 0, 0], s: [0.06, 0, 0], p: [0, -0.07, 0], ...feet(0.07) }
-    const risen = { ...both([0.62, 1.16, 0.12], [0.3, -0.2, -1], [0, 0, 0.5]), n: [-0.34, 0, 0], s: [-0.09, 0, 0], p: [0, 0.075, 0], Af: [0.05, 0, 0.02, 0.62], Bf: [0.05, 0.03, -0.12, 0.95] }
+    const risen = { ...hands(0.1), ...both([0.62, 1.16, 0.12], [0.3, -0.2, -1], [0, 0, 0.5]), n: [-0.34, 0, 0], s: [-0.09, 0, 0], p: [0, 0.075, 0], Af: [0.05, 0, 0.02, 0.62], Bf: [0.05, 0.03, -0.12, 0.95] }
     const peak = { ...risen, ...both([0.69, 1.38, 0.1], [0.3, -0.4, -1], [0, 0, 0.7]) }
     const q = play(t, [[0, {}], [0.55, low], [0.8], [2.7, risen], [3.6, peak], [4.35], [4.62, { ...both([0.27, 0.8, 0.12]), n: [0.12, 0, 0], p: [0, -0.06, 0], ...feet(0.1) }, 'fall'], [5, {}]])
     // Barely moving. That is the whole joke.
@@ -60,8 +62,8 @@ const gags = {
   },
   'frame-check'(t) {
     const side = { r: [0, 1.32, 0], ...feet(0.17) }
-    const wide = (g) => ({ ...side, c: [-0.05 - g * 0.05, -0.55, 0], n: [-0.06, -0.72, 0], ...both([0.3 + g * 0.17, 0.94 + g * 0.14, 0.04], [1, 0.1 + g * 0.35, -0.15]) })
-    const jaw = { ...wide(1.9), n: [-0.2, -0.82, 0.1], A: [-0.02, 1.57, 0.21], Ae: [1, -0.15, 0.1] }
+    const wide = (g) => ({ ...side, ...hands(0.9), c: [-0.05 - g * 0.05, -0.55, 0], n: [-0.06, -0.72, 0], ...both([0.3 + g * 0.17, 0.94 + g * 0.14, 0.04], [1, 0.1 + g * 0.35, -0.15]) })
+    const jaw = { ...wide(1.9), ...hands(0.45, 0.9), n: [-0.2, -0.82, 0.1], A: [-0.02, 1.57, 0.21], Ae: [1, -0.15, 0.1] }
     const q = play(t, [[0, {}], [0.2, { r: [0, -0.2, 0], p: [0, -0.06, 0], c: [0.08, 0, 0] }], [0.6, { ...side, n: [0, -0.2, 0] }],
       [0.85], [1.0, wide(0.4), 'snap'], [1.3], [1.45, wide(1.2), 'snap'], [1.75], [1.9, wide(2), 'snap'], [2.25],
       [2.6, jaw], [3.3, { ...jaw, n: [-0.27, -1.0, 0.16] }], [3.5], [4, {}]])
@@ -84,7 +86,7 @@ const gags = {
     return q
   },
   cooked(t) {
-    const floorSit = { p: [0, -0.785, -0.3], ...feet(0.2, 0.03, 0.36, -0.35) }
+    const floorSit = { p: [0, -0.85, -0.3], ...hands(0.35), ...feet(0.2, 0, 0.36, -0.35) }
     const up = [0.3, 2.0, -0.12]
     const slump = { ...floorSit, s: [0.24, 0, 0.2], c: [0.1, 0, 0.08], n: [0.42, 0, 0.42], B: [0.4, 0.98, 0.16], Be: [1, 0, -0.5], A: [0.3, 2.02, -0.12], Ae: [1, 0, 0] }
     const q = play(t, [[0, {}], [0.4, { s: [-0.12, 0, 0], n: [-0.3, 0, 0], p: [0, 0, 0.02] }],
@@ -93,7 +95,7 @@ const gags = {
       [1.15, { p: [0.04, -0.4, -0.12], s: [0.4, 0, -0.12], n: [0.3, 0, -0.1], A: [0.4, 1.5, 0.25], Ae: out, B: [0.5, 0.95, 0.1], Be: out, ...feet(0.2) }, 'fall'],
       [1.5],
       [1.75, { ...floorSit, s: [0.12, 0, 0], n: [-0.1, 0, 0], A: up, Ae: [1, 0, 0], B: [0.55, 1.1, 0.1], Be: out }, 'fall'],
-      [1.88, { ...floorSit, p: [0, -0.73, -0.3], s: [0.05, 0, 0], n: [-0.25, 0, 0], A: up, Ae: [1, 0, 0], B: [0.55, 1.25, 0.1], Be: out }],
+      [1.88, { ...floorSit, p: [0, -0.8, -0.3], s: [0.05, 0, 0], n: [-0.25, 0, 0], A: up, Ae: [1, 0, 0], B: [0.55, 1.25, 0.1], Be: out }],
       [2.02, { ...floorSit, s: [0.14, 0, 0], n: [0.1, 0, 0], A: up, Ae: [1, 0, 0], B: [0.45, 1.0, 0.15], Be: out }, 'fall'],
       [2.9, slump], [4.0], [4.2, { ...slump, A: [0.55, 1.5, 0.2], Ae: [1, 0.6, 0] }, 'fall'], [4.45],
       [4.8, { p: [0, -0.4, -0.18], s: [0.4, 0, 0], ...feet(0.18), ...both([0.3, 0.9, 0.3]) }], [5.2, {}]])
@@ -102,7 +104,7 @@ const gags = {
     return q
   },
   nonchalant(t) {
-    const lean = { p: [0.25, 0, 0], r: [0, 0, -0.22], s: [0, 0, -0.08], n: [-0.14, -0.55, 0.16], A: [0.68, 1.78, 0.02], Ae: [0.3, -1, -0.2], Aw: [0, 0, 1.1], B: onHip, Be: out, Af: [0.05, 0, 0, 0], Bf: [-0.2, 0, 0.14, 0.95] }
+    const lean = { ...hands(0.06, 0.4), p: [0.25, 0, 0], r: [0, 0, -0.22], s: [0, 0, -0.08], n: [-0.14, -0.55, 0.16], A: [0.68, 1.78, 0.02], Ae: [0.3, -1, -0.2], Aw: [0, 0, 1.1], B: onHip, Be: out, Af: [0.05, 0, 0, 0], Bf: [-0.2, 0, 0.14, 0.95] }
     const slip = { p: [0.36, -0.2, 0], r: [0, 0, -0.5], s: [0, 0, -0.22], n: [-0.1, 0.3, 0.5], A: [0.7, 1.25, 0.15], Ae: [0, -1, -0.3], B: [0.55, 1.75, 0.1], Be: [0.2, -1, 0], Af: [0.52, 0, 0.04, 0], Bf: [0.05, 0.1, 0.1, 0.3] }
     const save = { p: [0.16, -0.17, 0], r: [0, 0, 0.05], s: [0.1, 0, 0.12], n: [-0.05, 0, 0], ...both([0.62, 1.4, 0.12], [0.2, -1, -0.2]), Af: [0.46, 0, 0.04, 0], Bf: [0.2, 0, 0, 0] }
     const cool = { p: [-0.04, 0, 0], r: [0, 0, 0.04], n: [-0.2, 0.75, -0.1], A: [0.14, 1.82, -0.02], Ae: [1, 0.2, 0], B: onHip, Be: out, Af: [0.17, 0, 0.1, 0] }
@@ -119,8 +121,9 @@ const gags = {
     const q = play(t, [[0, {}], [4, {}]])
     const pump = (s, from) => { const f = 0.5 + 0.5 * s; return [0.27 - f * 0.09, 1.02 + f * 0.36, -0.2 + f * 0.52].map((v, i) => from[i] + (v - from[i]) * go) }
     const to = (a, b, f) => a.map((v, i) => v + (b[i] - v) * f)
-    q.A = to(pump(-beat, rest.A), [-0.1, 1.5 + 0.035 * wave(t, 5), 0.33], tap)
-    q.B = to(pump(beat, rest.B), [0.02, 1.47, 0.36], watch)
+    q.A = to(pump(-beat, rest.A), [-0.05, 1.27 + 0.03 * wave(t, 5), 0.37], tap)
+    q.B = to(pump(beat, rest.B), [0.04, 1.23, 0.33], watch)
+    q.Ah = [0.22 + 0.45 * go]; q.Bh = [0.22 + 0.45 * go]
     q.Ae = to(rest.Ae, [1, 0.1, 0], tap); q.Be = to(to(rest.Be, [0.5, 0, -1], go), [1, 0.5, 0], watch)
     q.Af = [0.135 - 0.015 * go, max(0, beat) * 0.45 * go, 0.05 * go * max(0, beat), 0.25 * go * max(0, beat)]
     q.Bf = [0.135 - 0.015 * go, max(0, -beat) * 0.45 * go, 0.05 * go * max(0, -beat), 0.25 * go * max(0, -beat)]
@@ -132,7 +135,7 @@ const gags = {
   },
   'main-character'(t) {
     const turn = (y) => [0, y, 0], hair = [0.15, 1.78, 0.06], up = [1, 0.3, 0.1]
-    const last = { r: [0, PI * 2, 0], p: [-0.13, 0, 0], s: [-0.08, 0, 0.14], c: [0, 0, 0.06], n: [-0.34, 0.45, -0.24], A: [0.13, 1.82, -0.1], Ae: [1, 0.5, 0.1], B: onHip, Be: out, Af: [0.24, 0, 0.12, 0.5], Bf: [0.1, 0, 0, 0] }
+    const last = { ...hands(0.12), r: [0, PI * 2, 0], p: [-0.13, 0, 0], s: [-0.08, 0, 0.14], c: [0, 0, 0.06], n: [-0.34, 0.45, -0.24], A: [0.13, 1.82, -0.1], Ae: [1, 0.5, 0.1], B: onHip, Be: out, Af: [0.24, 0, 0.12, 0.5], Bf: [0.1, 0, 0, 0] }
     const q = play(t, [[0, {}], [0.55, { r: turn(-0.45), p: [0, -0.06, 0], n: [0.34, -0.45, 0.12], A: hair, Ae: up, B: [0.3, 0.85, 0.1] }], [0.7],
       [1.5, { r: turn(PI * 0.8), n: [-0.35, 0.5, -0.3], s: [-0.1, 0, 0], A: [0.24, 1.86, -0.12], Ae: up, B: [0.5, 0.95, 0], Be: out }],
       [2.5, last], [2.9], [3.15, { ...last, A: [0.76, 1.6, 0.02], Ae: [0, -1, -0.3], Aw: [0, 0, 0.8], n: [-0.3, -0.6, 0.2] }, 'snap'], [3.8], [4.4, { r: turn(PI * 2) }]])
@@ -149,7 +152,7 @@ const gags = {
     if (t > 3.0) u = 1.2 + (t - 3.0) * 3.6
     const back = smooth(3.65, 4.2, t), hi = smooth(0, 0.35, min(u, 1.2)) * (1 - back), s = sin(u * 13.5)
     const hop = smooth(0.4, 0.95, min(u, 1.2)) * (1 - smooth(3, 3.2, t))
-    const q = play(hi, [[0, {}], [1, { A: [0.4, 1.86, 0.1], Ae: [1, -0.6, 0], Aw: [0, 0, 0], B: [0.42, 0.95, 0.05], Be: out, n: [-0.08, 0, -0.12], s: [0, 0, -0.06] }, 'linear']])
+    const q = play(hi, [[0, {}], [1, { ...hands(0.05, 0.3), A: [0.4, 1.86, 0.1], Ae: [1, -0.6, 0], Aw: [0, 0, 0], B: [0.42, 0.95, 0.05], Be: out, n: [-0.08, 0, -0.12], s: [0, 0, -0.06] }, 'linear']])
     q.A[0] += 0.2 * s * hi; q.A[1] -= 0.06 * s * hi
     q.Aw[2] = 0.3 * s * hi
     q.s[2] += 0.05 * s * hi
@@ -159,7 +162,7 @@ const gags = {
     return q
   },
   'group-project'(t) {
-    const arm = [0.84, 1.46, 0.08], down = [0, -1, -0.4], idle = { B: [0.27, 0.95, 0.12], Be: out }
+    const arm = [0.84, 1.46, 0.08], down = [0, -1, -0.4], idle = { ...hands(0.12), B: [0.27, 0.95, 0.12], Be: out }
     const left = { A: arm, Ae: down, ...idle, n: [0, 0.95, 0], c: [0, 0.2, 0], p: [0.05, -0.03, 0], r: [0, 0, -0.05] }
     const right = { B: arm, Be: down, A: idle.B, Ae: out, n: [0, -0.95, 0], c: [0, -0.2, 0], p: [-0.05, -0.03, 0], r: [0, 0, 0.05] }
     const you = { A: [0.06, 1.5, 0.63], Ae: down, ...idle, B: onHip, s: [0.12, -0.15, 0], n: [-0.05, 0.1, 0], p: [0, -0.04, 0.04] }
@@ -174,13 +177,13 @@ const gags = {
   },
   'parking-rage'(t) {
     const seat = { p: [0, -0.42, -0.3], ...feet(0.19, 0, 0.12), s: [0.1, 0, 0] }
-    const wheel = (a) => ({ A: [0.27 * cos(a), 1.3 + 0.27 * sin(a), 0.38], B: [0.27 * cos(a), 1.3 - 0.27 * sin(a), 0.38], Ae: [1, 0.1, -0.2], Be: [1, 0.1, -0.2] })
+    const wheel = (a) => ({ ...hands(0.85), A: [0.27 * cos(a), 1.3 + 0.27 * sin(a), 0.38], B: [0.27 * cos(a), 1.3 - 0.27 * sin(a), 0.38], Ae: [1, 0.1, -0.2], Be: [1, 0.1, -0.2] })
     const turn = (a) => ({ ...seat, ...wheel(a), s: [0.1, 0, a * 0.2], n: [0, a * 0.45, -a * 0.1] })
     const reverse = { ...seat, ...wheel(0), A: [0.72, 1.5, -0.05], Ae: [0.2, -1, -0.2], c: [0, 0.45, 0], n: [0, 1.0, 0] }
     const bump = { ...seat, ...wheel(0), p: [0, -0.38, -0.2], s: [0.42, 0, 0], n: [0.25, 0, 0] }
-    const honk = { ...seat, ...wheel(0), A: [0.02, 1.62, 0.22], Ae: [1, 0.3, 0], s: [-0.06, 0, 0] }
+    const honk = { ...seat, ...wheel(0), ...hands(0.1, 0.85), A: [0.02, 1.62, 0.22], Ae: [1, 0.3, 0], s: [-0.06, 0, 0] }
     const hit = { ...honk, A: [0.02, 1.26, 0.42], s: [0.3, 0, 0], n: [-0.2, 0, 0] }
-    const why = { ...seat, p: [0, -0.34, -0.26], ...both([0.5, 1.93, 0.1], [1, -0.3, 0]), s: [-0.12, 0, 0], n: [-0.4, 0, 0] }
+    const why = { ...seat, ...hands(0.05), p: [0, -0.34, -0.26], ...both([0.5, 1.93, 0.1], [1, -0.3, 0]), s: [-0.12, 0, 0], n: [-0.4, 0, 0] }
     const despair = { ...seat, ...both([0.085, 1.68, 0.19], [1, -0.6, 0.2]), s: [0.4, 0, 0], c: [0.12, 0, 0], n: [0.42, 0, 0] }
     const q = play(t, [[0, {}], [0.4, turn(0)], [0.75, turn(1.15)], [0.9], [1.25, turn(-1.15)], [1.35], [1.65, reverse], [2.1],
       [2.2, bump, 'fall'], [2.45], [2.58, honk], [2.68, hit, 'fall'], [2.8, honk], [2.9, hit, 'fall'], [3.02, honk], [3.12, hit, 'fall'], [3.3],
@@ -190,7 +193,7 @@ const gags = {
     return q
   },
   'npc-mode'(t) {
-    const idle = { ...both([0.42, 0.88, 0.08], [0.6, 0.2, -1]), ...feet(0.17), s: [-0.03, 0, 0] }
+    const idle = { ...hands(0.08), ...both([0.42, 0.88, 0.08], [0.6, 0.2, -1]), ...feet(0.17), s: [-0.03, 0, 0] }
     const look = (y, r = 0, more) => ({ ...idle, n: [0, y, 0], r: [0, r, 0], ...more })
     // The arm comes up in four notches, straight from the elbow.
     const notch = (f) => ({ A: [0.36 + 0.1 * sin(f * PI), 1.05 + 0.75 * f, 0.3 * sin(f * PI) + 0.03], Ae: [1, 0.1 - f, -0.2] })
@@ -207,10 +210,11 @@ const gags = {
   },
   'key-shake'(t) {
     const go = smooth(0, 0.35, t) * (1 - smooth(3.2, 3.6, t)), swap = smooth(1.65, 1.95, t)
-    const high = [0.2, 2.0, 0.08], fist = [0.24, 1.3, 0.3]
+    const high = [0.2, 2.0, 0.08], low = onHip
     const to = (a, b, f) => a.map((v, i) => v + (b[i] - v) * f)
     const q = play(t, [[0, {}], [3.6, {}]]), jig = wave(t, 5.5), hop = abs(wave(t, 1.25)), sway = wave(t, 1.25)
-    q.A = to(rest.A, to(high, fist, swap), go); q.B = to(rest.B, to(fist, high, swap), go)
+    q.A = to(rest.A, to(high, low, swap), go); q.B = to(rest.B, to(low, high, swap), go)
+    q.Ah = [0.22 + go * (0.68 - 0.4 * swap)]; q.Bh = [0.22 + go * (0.28 + 0.4 * swap)]
     q.Ae = to(rest.Ae, [1, 0, 0], go); q.Be = to(rest.Be, [1, 0, 0], go)
     const a = go * (1 - swap), b = go * swap
     q.A[0] += 0.1 * jig * a; q.B[0] += 0.1 * jig * b
@@ -269,6 +273,7 @@ export function pose(i, t, j, size = first) {
   const q = gag ? gag(min(seconds, max(0, t))) : rest
   const set = (n, r) => { j[n].x = r[0]; j[n].y = r[1]; j[n].z = r[2] }
   set('hips', q.r); set('spine', q.s); set('chest', q.c); set('neck', q.n)
+  j.curl = [q.Ah[0], q.Bh[0]] // sides 1 and -1, for rigs that have fingers
   read(hq, j.hips); yq.setFromAxisAngle(Y, q.r[1])
   const px = q.p[0] * scale, pz = q.p[2] * scale
   let y = body.waist + q.p[1] * scale

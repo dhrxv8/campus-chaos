@@ -6,6 +6,7 @@ import { cast } from '../client/core/story.js'
 import { bodies } from '../client/core/bodies.js'
 import { auraOutfits } from '../client/core/aura-rewards.js'
 import { load, ready, person, lens } from '../client/three/people.js'
+import { headwear } from '../client/three/gear.js'
 import { npcPose } from '../client/core/npc-motion.js'
 import { clips, SIT, STAND, BACK } from '../client/three/motion.js'
 import { bones as order } from '../client/three/people/motion-data.js'
@@ -269,6 +270,47 @@ test('hats press the hair without touching the mesh others share', () => {
   }
 })
 
+test('no hat goes over a hood, a headscarf or a uniform cap', () => {
+  for (const [i, model] of models.entries()) {
+    const [name] = bodies[i]
+    assert.equal(headwear({ look: 0, hat: 1 }, model), ['m18', 'f06', 'sec'].includes(name) ? null : 'cap', name)
+  }
+})
+
+test('backpack straps lie on the clothes and stay put when the head turns', () => {
+  const ray = new T.Raycaster(), both = new T.MeshBasicMaterial({ side: T.DoubleSide })
+  let all = 0, under = 0
+  for (const [i, model] of models.entries()) {
+    const [name] = bodies[i], root = person(who(i, { npc: true, pack: 0 }))
+    const neck = model.bones.find(([n]) => n === 'neck')[6], cloth = new T.Mesh(model.parts.body, both)
+    let seen = 0, sunk = 0, adrift = 0
+    for (const { geometry } of root.children.filter((o) => o.userData.gear)) {
+      const { position, skinIndex, skinWeight } = geometry.attributes
+      for (let v = 0; v < position.count; v++) {
+        for (let j = 0; j < 4; j++) if (skinWeight.getComponent(v, j) > 0.05) assert.doesNotMatch(model.bones[skinIndex.getComponent(v, j)][0], /^(head|neck)$/, name)
+        const x = position.getX(v), y = position.getY(v), z = position.getZ(v)
+        // The front of the chest, where the cloth faces forward.
+        if (z < 0.04 || y > neck - 0.08 || y < neck - 0.3 || Math.abs(x) > 0.11) continue
+        ray.set(new T.Vector3(x, y, 1), new T.Vector3(0, 0, -1))
+        const hit = ray.intersectObject(cloth)[0]
+        if (!hit) continue
+        seen++
+        if (z < hit.point.z - 0.01) sunk++
+        if (z > hit.point.z + 0.03) adrift++
+      }
+    }
+    release(root)
+    // A headscarf hangs over the straps, as it would.
+    if (name === 'f06') continue
+    assert.ok(seen > 60, name + ': only ' + seen + ' strap points on the chest')
+    assert.ok(adrift < seen * 0.05, name + ': ' + adrift + ' of ' + seen + ' strap points stand off the cloth')
+    assert.ok(sunk < seen * 0.2, name + ': ' + sunk + ' of ' + seen + ' strap points are under the cloth')
+    all += seen
+    under += sunk
+  }
+  assert.ok(under < all * 0.05, under + ' of ' + all + ' strap points are under the cloth')
+})
+
 // How far each hand hangs from the trunk or leg beside it, in the drawn mesh. Negative is inside.
 function handGaps(root, model) {
   root.updateMatrixWorld(true)
@@ -455,5 +497,35 @@ test('carriers and typists have their hands on the couch and over the keys', (t)
       release(root)
     }
     props.clear()
+  }
+})
+
+test('emotes are what they say on every body: a palm over the eyes, a shrug you can see, a seat on the ground', (t) => {
+  still(t)
+  const spot = new T.Vector3(), quat = new T.Quaternion()
+  for (const [i, [name]] of bodies.entries()) {
+    const play = (emote, until) => {
+      const root = person(who(i))
+      for (let f = 0; f <= until * 30; f++) root.userData.animate(f / 30, 0, emote, 0)
+      root.updateMatrixWorld(true)
+      return root
+    }
+    const facepalm = play(5, 1.6)
+    // The middle of the palm, against a point just in front of the eyes, in the head's own frame.
+    const eyes = at(facepalm, 'head').add(spot.set(0, 0.05, 0.12).applyQuaternion(facepalm.userData.bones.head.getWorldQuaternion(quat)))
+    const palm = at(facepalm, 'wrist1').lerp(at(facepalm, 'fingers1'), 0.6)
+    assert.ok(palm.distanceTo(eyes) < 0.1, `${name}: the facepalm misses the face by ${(palm.distanceTo(eyes) * 100).toFixed(0)} cm`)
+    const shrug = play(4, 1.2), rest = play(0, 1.2)
+    for (const k of [1, -1]) {
+      const moved = at(shrug, 'wrist' + k).distanceTo(at(rest, 'wrist' + k))
+      assert.ok(moved > 0.18, `${name}: the shrug moves hand ${k} only ${(moved * 100).toFixed(0)} cm`)
+    }
+    const cooked = play(11, 2.9), near = cooked.children.find((o) => o.userData.person), { position, skinIndex } = near.geometry.attributes
+    near.skeleton.update()
+    let seat = Infinity
+    for (let v = 0; v < position.count; v++)
+      if (/^hips$|^hip-?1$/.test(models[i].bones[skinIndex.getX(v)][0])) seat = Math.min(seat, near.getVertexPosition(v, spot).y)
+    if (!draped.includes(name)) assert.ok(seat < 0.05, `${name}: cooked sits ${(seat * 100).toFixed(0)} cm above the ground`)
+    for (const root of [facepalm, shrug, rest, cooked]) release(root)
   }
 })
