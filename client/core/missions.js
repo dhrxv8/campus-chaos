@@ -354,13 +354,14 @@ function raceGoal(g, p, r) {
 
 function examGoal(g, p, r) {
   const m = p.task, phase = r.phase + 1
-  const answers = m.hp > 0 && r.round >= 0 && m.answered === undefined && r.correct < phase * 2
+  const asking = r.round >= 0 && r.rest === undefined
+  const answers = m.hp > 0 && asking && m.answered === undefined && r.correct < phase * 2
   const canRevive = m.hp > 0 && r.members.some((id) => id !== p.id && !g.players.get(id).task.hp && dist(p, g.players.get(id)) < 2.6)
   const q = answers ? question(r.seed, r.round) : null
   const hint = !m.hp ? 'A teammate can revive you with Space nearby.'
-    : answers ? q.text : r.round < 0 ? 'Get ready for the first question.' : 'Dodge the red Fs and grab coffee between questions.'
+    : answers ? q.text : r.rest !== undefined ? 'Here come the red Fs. Keep moving and grab the coffee.' : asking ? 'Your answer is in. Waiting for your team.' : 'Get ready for the first question.'
   set(p, m.hp ? 'Pass the scooter’s exam' : 'Down in the exam', hint, {
-    done: r.correct, total: 6, status: 'Phase ' + phase + '/3 · ' + m.hp + (m.hp === 1 ? ' heart' : ' hearts') + ' · ' + r.correct + '/6 correct',
+    done: r.correct, total: 6, status: 'Phase ' + phase + '/3 · ' + m.hp + (m.hp === 1 ? ' heart' : ' hearts') + ' · ' + r.correct + '/6 correct' + (answers ? ' · ' + Math.ceil(r.newRound - r.elapsed) + ' s to answer' : ''),
     milestone: r.correct ? (r.correct % 2 ? 'Correct answer!' : 'Exam phase cleared') : '',
     action: canRevive ? 'Revive teammate' : '', answers, choices: q?.choices ?? null,
   })
@@ -372,12 +373,21 @@ function exam(g, r, team) {
   const phase = Math.min(2, Math.floor(r.correct / 2))
   // Long enough to read a sentence and three choices.
   const duration = [11, 9.5, 8][phase]
-  if (r.round < 0 || r.elapsed >= r.newRound) {
+  // A question, then a short rain of Fs. Nobody has to dodge while they are still reading.
+  const asked = r.round >= 0 && r.rest === undefined
+  if (asked && (r.elapsed >= r.newRound || phase > r.phase || team.every((p) => p.task.hp <= 0 || p.task.answered !== undefined))) {
+    for (const p of team) {
+      if (phase === r.phase && p.task.answered === undefined && p.task.hp > 0) p.task.hp--
+      // None strikes the moment it appears, and one rain costs one heart at most.
+      p.task.safe = Math.max(p.task.safe || 0, r.elapsed + 1.5)
+    }
+    r.rest = r.elapsed + 4
+  }
+  if (r.round < 0 || r.elapsed >= r.rest) {
     const cleared = phase > r.phase
-    if (!cleared && r.round >= 0) for (const p of team)
-      if (p.task.answered === undefined && p.task.hp > 0) p.task.hp--
     r.phase = phase
     r.round++
+    delete r.rest
     r.newRound = r.elapsed + duration
     for (const p of team) {
       delete p.task.answered
@@ -388,12 +398,12 @@ function exam(g, r, team) {
     }
   }
   const notes = []
-  for (let i = 0; i < 4 + phase * 2; i++) {
+  for (let i = 0; r.rest !== undefined && i < 4 + phase * 2; i++) {
     const a = r.elapsed * (0.83 + 0.16 * phase) + i * 1.95,
       rad = 1.24 + (i % 4) * 1.12
     notes.push({ x: sites.plaza.x + Math.sin(a) * rad, y: sites.plaza.y + Math.cos(a * 1.198) * rad, coffee: false })
   }
-  notes.push({
+  if (r.rest !== undefined) notes.push({
     x: sites.plaza.x + 3 * Math.sin(r.elapsed * 0.37),
     y: sites.plaza.y + 2.56 * Math.cos(r.elapsed * 0.367),
     coffee: true,
@@ -427,7 +437,7 @@ export function missionAction(g, p, a) {
   if (!r) return false
   const team = r.members.map((id) => g.players.get(id))
   if (r.i === 5 && a.t === 'answer') {
-    if (m.hp <= 0 || m.answered !== undefined || r.round < 0 || r.correct >= (r.phase + 1) * 2) return true
+    if (m.hp <= 0 || m.answered !== undefined || r.round < 0 || r.rest !== undefined || r.correct >= (r.phase + 1) * 2) return true
     // The server holds the answers. Only the kind of answer this question asks for counts.
     const q = question(r.seed, r.round)
     if (q.choices ? !q.choices[a.value] || !Number.isInteger(a.value) : typeof a.value !== 'boolean') return true
