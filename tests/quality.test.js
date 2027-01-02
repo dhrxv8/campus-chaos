@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Group } from 'three'
+import { Group, ShaderChunk } from 'three'
 import { chosen, pace, preference, presets } from '../client/three/grading.js'
 import { terrain } from '../client/three/terrain.js'
 import { geo } from '../client/geo/tempe.js'
@@ -15,6 +15,10 @@ function play(sample, gap, seconds, from = 0) {
   return steps
 }
 
+test('only High reads the shadow map sixteen times for each pixel', () => {
+  assert.deepEqual(Object.keys(presets).filter((name) => presets[name].soft), ['high'])
+  assert.match(ShaderChunk.shadowmap_pars_fragment, /SHADOWMAP_TYPE_PCF_SOFT \)\s*if \(shadowRadius < 0\.5\) \{/)
+})
 test('computers start on High', () => assert.equal(preference(), 'high'))
 test('slow computers step down to a floor, fewer pixels first', () => {
   assert.deepEqual(play(pace('high'), 1 / 20, 120), ['high 0.72', 'medium 1', 'medium 0.72', 'low 1', 'low 0.8'])

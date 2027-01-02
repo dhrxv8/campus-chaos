@@ -18,7 +18,7 @@ export const presets = {
   high: {
     pixels: 1920 * 1080, shadows: [1536, 1280], shadowFar: 68, farShadowFrames: 5,
     far: 920, tiny: 1.5, haze: 0.0026, ao: 1, bloom: 0.06, terrain: [2048, 640], rain: 1,
-    samples: 4, shadeScale: 2, taps: 8, contact: 6, blooms: 4, shafts: 0.5, sharpen: 0.16,
+    samples: 4, shadeScale: 2, taps: 8, contact: 6, blooms: 4, shafts: 0.5, sharpen: 0.16, soft: 1,
   },
 }
 
@@ -121,6 +121,20 @@ vec3 throughAir(vec3 c){
 }
 #endif`
 chunk.fog_fragment = ''
+// A soft shadow edge reads the map sixteen times for every lit pixel, a large part of what a picture
+// costs. High keeps that. The other settings read nine, which gives an edge about two thirds as wide.
+// A light says which through its radius (1 soft, 0 nine reads), so changing setting needs no recompile.
+swap('shadowmap_pars_fragment', '#elif defined( SHADOWMAP_TYPE_PCF_SOFT )', `#elif defined( SHADOWMAP_TYPE_PCF_SOFT )
+if (shadowRadius < 0.5) {
+  vec2 texel = 1.0 / shadowMapSize, at = shadowCoord.xy * shadowMapSize, near = floor(at), lean = (at - near - 0.5) * 0.5;
+  vec2 uv = (near + 0.5) * texel, low = 0.25 - lean, high = 0.25 + lean;
+  #define LIT(x, y) texture2DCompare(shadowMap, uv + texel * vec2(x, y), shadowCoord.z)
+  shadow = low.y * (low.x * LIT(-1.0, -1.0) + 0.5 * LIT(0.0, -1.0) + high.x * LIT(1.0, -1.0))
+    + 0.5 * (low.x * LIT(-1.0, 0.0) + 0.5 * LIT(0.0, 0.0) + high.x * LIT(1.0, 0.0))
+    + high.y * (low.x * LIT(-1.0, 1.0) + 0.5 * LIT(0.0, 1.0) + high.x * LIT(1.0, 1.0));
+  #undef LIT
+} else {`)
+swap('shadowmap_pars_fragment', '#elif defined( SHADOWMAP_TYPE_VSM )', '}\n#elif defined( SHADOWMAP_TYPE_VSM )')
 // Rain on everything that faces the sky: darker and glossier, with puddles that mirror the sky and
 // rings where drops land. This chunk runs after the normal is known and before any light is added.
 chunk.clearcoat_normal_fragment_begin += `
@@ -509,6 +523,7 @@ export function grading(renderer, scene, camera, sun, initial = preference()) {
     split.maxFar = config.shadowFar
     split.lights.forEach((l, i) => {
       l.shadow.normalBias = i ? 0.075 : 0.028
+      l.shadow.radius = config.soft || 0
       if (l.shadow.mapSize.x !== config.shadows[i]) {
         l.shadow.mapSize.setScalar(config.shadows[i])
         l.shadow.map?.dispose()
