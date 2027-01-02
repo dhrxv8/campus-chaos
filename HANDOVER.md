@@ -56,7 +56,7 @@ None of these stops play.
 
 ## Before any release
 
-- Five recording packs, two texture sheets and the film's sound have no recorded source ([ASSET_LICENSES.md](ASSET_LICENSES.md)). Document or replace them.
+- Five recording packs and the film's sound have no recorded source ([ASSET_LICENSES.md](ASSET_LICENSES.md)). Document or replace them.
 - The trailer scripts use a commercial song without cleared rights.
 - The game's own code has no licence file.
 - Frame rate on a real graphics card, physical phones, Safari, Firefox and a real voice relay are unchecked.
