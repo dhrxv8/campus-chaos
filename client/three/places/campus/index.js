@@ -1,5 +1,6 @@
 // Campus buildings modelled one by one from photographs, on surveyed outlines and roof heights.
 import * as T from 'three'
+import { LAWN } from '../../../core/config.js'
 import { find } from '../halls-kit.js'
 import { Campus } from './kit.js'
 import { buildings as main } from './old-main.js'
@@ -27,12 +28,23 @@ export const buildings = [...main, ...library, ...mall, ...courts, ...edges, ...
 export const owns = buildings.flatMap((b) => b.ids)
 export const looks = []
 export const report = []
-export function build(root, { m }) {
+// Whether every corner of a building is further than `reach` map units from the lawn.
+const beyondReach = (b, reach) => {
+  let near = Infinity
+  for (const id of b.ids) for (const [, rings] of find(id)) for (const [x, z] of rings[0]) near = Math.min(near, Math.hypot(x - LAWN.x, z - LAWN.y))
+  return near > reach && near < Infinity
+}
+export function build(root, { m, reach, rest }) {
   report.length = 0
-  for (const b of buildings) {
+  const make = (b, into) => {
     const k = new Campus(b.name, m)
     b.build(k, Object.fromEntries(b.ids.map((id) => [id, find(id)])))
-    const o = new T.Group(); o.name = b.name; root.add(o)
+    const o = new T.Group(); o.name = b.name; into.add(o)
     report.push(k.build(o))
+  }
+  // With a reach given, what cannot be seen from the start is left in `rest` for later (later.js).
+  for (const b of buildings) {
+    if (reach && beyondReach(b, reach)) rest.push((into) => make(b, into))
+    else make(b, root)
   }
 }

@@ -8,6 +8,7 @@ import * as T from 'three'
 import { batch } from '../client/three/batch.js'
 import { buildCampus } from '../client/three/campus.js'
 import { culler } from '../client/three/cull.js'
+import { later } from '../client/three/later.js'
 import { unit } from '../client/three/geometry.js'
 import { presets } from '../client/three/grading.js'
 import { slim } from '../client/three/slim.js'
@@ -34,11 +35,11 @@ function lawnView() {
 }
 const PLACES = { spawn: -1, main: 0, palm: 1, hayden: 2, mu: 4, stadium: 5, gammage: 6 }
 
-function campus() {
+function campus(reach) {
   const paint = new Proxy({}, { get: () => () => paint })
   globalThis.location = { search: '?quality=medium' }
   globalThis.document = { createElement: () => ({ getContext: () => paint }) }
-  const scene = new T.Scene(), built = buildCampus(scene)
+  const scene = new T.Scene(), built = buildCampus(scene, reach)
   batch(built.root)
   slim(built.root)
   return { scene, ...built }
@@ -206,4 +207,19 @@ test('a wall drops subpixel trim, restores it up close and keeps every triangle'
   camera.lookAt(0,0,0)
   cull(sun, 2.5, 1080)
   assert.deepEqual(frame(root, camera), [1, 320])
+})
+
+test('buildings out of sight of the start are made afterwards, and none is lost or shared', () => {
+  const names = (root) => root.children.filter((o) => o.isGroup && o.name).map((o) => o.name).sort()
+  const whole = campus(), { root, rest } = campus(presets.medium.far / unit + 40)
+  assert.ok(rest.length > 40, `only ${rest.length} buildings wait`)
+  const late = new T.Group(), cull = culler(root, new T.PerspectiveCamera())
+  later(root, rest, cull).now()
+  assert.equal(rest.length, 0)
+  const added = root.children.at(-1)
+  assert.deepEqual([...names(root), ...names(added)].filter((n) => n).sort(), names(whole.root))
+  // A shape used on both sides would have lost its points by the time the later half wanted them.
+  const early = new Set()
+  for (const child of root.children) if (child !== added) child.traverse((o) => { if (o.geometry) early.add(o.geometry) })
+  added.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && o.geometry.type === 'BufferGeometry') assert.ok(!early.has(o.geometry), o.name) })
 })
