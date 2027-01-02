@@ -166,7 +166,7 @@ export function start(g, p, i, checkpoint = null) {
   g.runs.set(r.id, r)
   enroll(g, p, r)
   // One announcement per player every half minute, however often they start and leave.
-  if (i && allow(g, p, 'announce')) g.announce(p.name + ' started ' + missions[i][0] + '. Press J to join.')
+  if (i && allow(g, p, 'announce')) g.announce(p.name + ' started ' + missions[i][0] + '. Press J to join.', p)
 }
 export function join(g, p, id) {
   const r = g.runs.get(id)
@@ -193,15 +193,18 @@ const available = (r) => r.crew ? canJoin(r) :
 // Use the same reach rule for the prompt, explicit relay and a departing
 // carrier. A distant teammate can collect a replacement at the counter.
 const canPass = (p, q) => q && q !== p && q.zone === p.zone && dist(p, q) < 3 && (p.zone || openWalk(p, q, 0))
-export function leave(g, p) {
+// `walkedOut`: they chose to go or lost the line, so whoever is left is told why there is a gap.
+export function leave(g, p, walkedOut = false) {
   const r = g.runs.get(p.task?.id)
   if (!r) return
   if (r.i === 4) drop(g, p)
+  const mates = r.bots?.length
   if (r.crew) leaveCrew(g, r, p)
   r.members = r.members.filter((id) => id !== p.id)
   p.task = null
   if (r.carrier === p.id) r.carrier = r.members.find(id => canPass(p, g.players.get(id)))
   if (!r.members.length) g.runs.delete(r.id)
+  else if (walkedOut) for (const id of r.members) g.tip(g.players.get(id), p.name + ' left.' + (r.bots?.length > mates ? ' A classmate is filling in.' : ''))
 }
 export function award(g, p, amount) {
   p.cash += amount
@@ -375,9 +378,11 @@ function exam(g, r, team) {
   const duration = [11, 9.5, 8][phase]
   // A question, then a short rain of Fs. Nobody has to dodge while they are still reading.
   const asked = r.round >= 0 && r.rest === undefined
-  if (asked && (r.elapsed >= r.newRound || phase > r.phase || team.every((p) => p.task.hp <= 0 || p.task.answered !== undefined))) {
+  // Counted in answers, because the last phase has no next one to move on to.
+  const passed = r.correct >= (r.phase + 1) * 2
+  if (asked && (r.elapsed >= r.newRound || passed || team.every((p) => p.task.hp <= 0 || p.task.answered !== undefined))) {
     for (const p of team) {
-      if (phase === r.phase && p.task.answered === undefined && p.task.hp > 0) p.task.hp--
+      if (!passed && p.task.answered === undefined && p.task.hp > 0) p.task.hp--
       // None strikes the moment it appears, and one rain costs one heart at most.
       p.task.safe = Math.max(p.task.safe || 0, r.elapsed + 1.5)
     }

@@ -5,6 +5,8 @@ Grouped by the date of the commits. There are no version numbers yet, and nothin
 ## 2027-01-02
 
 People
+- A friend's mission stays in the hint bar and on top of the mission list, and you are told when a friend leaves. The Group Project card says why a desk refuses you, counts down while you type and warns of the professor.
+- Losing the server, being refused and a blocked microphone stay on screen and say what to press.
 - Chapter 4 can be finished by a newcomer. Each question is asked in peace with its seconds counting down, and the red Fs rain for four seconds afterwards. They used to strike while the question was being read.
 - A failed mission gives its plain reason and a dry line of its own, a new one on each retry.
 - The goal label stays clear of the quest card. The practice and timed missions show one message at a time.

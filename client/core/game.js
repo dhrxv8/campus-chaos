@@ -105,7 +105,7 @@ export class Game {
   remove(p) {
     closeHandset(this, p)
     leaveMatch(this, p)
-    leave(this, p)
+    leave(this, p, true)
     drop(this, p)
     discardSummon(this, p)
     unbindAura(p)
@@ -162,7 +162,7 @@ export class Game {
     }
     if (a.t === 'start') start(this, p, a.i)
     if (a.t === 'joinTask') join(this, p, a.id)
-    if (a.t === 'leaveTask') leave(this, p)
+    if (a.t === 'leaveTask') leave(this, p, true)
     if (a.t === 'retryTask') retry(this, p)
     if (crewAction(this, p, a)) return
     if (a.t === 'use' && p.task?.i !== 5) interact(this, p)

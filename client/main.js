@@ -233,6 +233,13 @@ function aim(p) {
 }
 // Sterling's box names the walking keys until the first steps, so the hint along the bottom leaves them to it.
 const teaching = () => !!document.querySelector('#skit:not([hidden]) small:not(:empty)')
+// A crew that needs people stays in the hint bar. The news that announced it is gone in seconds.
+function crewCall({ me, runs }) {
+  const r = !me.task && runs?.find((r) => r.count < r.max)
+  if (!r) return ''
+  const what = escape(r.name) + '’s ' + missions[r.i][0]
+  return touchy() ? 'Missions button: join ' + what : '<kbd>J</kbd> Join ' + what
+}
 function teach(p) {
   if (!lesson) return
   if (p.task) return endLesson()
@@ -323,10 +330,21 @@ function receive(m) {
     $('#game').hidden = true
     $('#lobby').hidden = false
     soundtrack('title')
-    toast(m.text)
+    // A toast is gone in seconds, and being turned away needs an answer that waits.
+    show('You’re off campus', '<p>' + escape(m.text) + '</p>' + btn('close', 'Back to the title screen', 'primary'), true)
     return
   }
-  if (m.t === 'offline' || m.t === 'tip') toast(m.text)
+  // "Where did my friends go" waits on screen too, with the way back.
+  // The opening film swallows clicks, so a panel over it could not be answered.
+  if (m.t === 'offline' && opening.active()) toast(m.text)
+  else if (m.t === 'offline')
+    show(
+      'Lost the server',
+      '<p>You’re on the solo campus now, so friends can’t see you.</p>' +
+        btn('close', 'Keep playing solo', 'primary') + btn('quit', 'Title screen, to rejoin'),
+      true,
+    )
+  if (m.t === 'tip') toast(m.text)
   if (m.t === 'chat') {
     for (const [id, b] of bubbles) if (b.end < performance.now() / 1000) bubbles.delete(id)
     if(!m.global)bubbles.set(m.id, { text: m.text, end: performance.now() / 1000 + 6 })
@@ -469,7 +487,7 @@ function help() {
   redraw = help
   show(
     'How to play',
-    `<p>Hang out on Palm Walk, beat the bell and find your people. Murdock Lecture Hall is west of Palm Walk.</p>
+    `<p>Hang out on Palm Walk, beat the bell and find your people. ${touchy() ? 'Tap Missions' : 'Press J'} for the story and everything else worth doing.</p>
 <section class="settings tile">${controlList()}</section><p>Follow the gold marker. Cool off under palms or duck inside when your heat meter fills.</p>` +
       btn('close', 'Got it', 'primary'),
   )
@@ -757,8 +775,8 @@ function menu(a) {
               btn('close', 'Back to mission', 'primary') +
               (p.task.i === 4 && p.task.mark ? btn('retryTask', 'Reset to last gate') : '') +
               btn('cancel', 'Leave mission')
-          : chapterMenu(p.chapter) + errandTile(state) + btn('scores', 'Leaderboards') +
-              state.runs
+          // A friend waiting for you comes before anything you could start alone.
+          : state.runs
                 .map((r) =>
                   btn(
                     'joinTask:' + r.id,
@@ -767,6 +785,7 @@ function menu(a) {
                   ),
                 )
                 .join('') +
+              chapterMenu(p.chapter) + errandTile(state) + btn('scores', 'Leaderboards') +
               missions
                 .map(
                   ([title, info], i) =>
@@ -1104,6 +1123,7 @@ function frame(ms) {
           ? (vehicleLevels[v.mode] || 1) > levelAt(state.bucket?.points || 0) ? MODES[v.mode] + ' unlocks at level ' + vehicleLevels[v.mode] + ' · <kbd>L</kbd> Bucket list' : '<kbd>E</kbd> Ride ' + MODES[v.mode]
           : passenger
             ? '<kbd>E</kbd> Ride with ' + escape(passenger.name)
+            : crewCall(state) ? crewCall(state)
             : npcHint(state) ? npcHint(state)
             : dist(p, s) < 3.3 && s.id === 'plaza'
               ? ' <kbd>E</kbd> Plaza vote · <kbd>J</kbd> Missions · <kbd>C</kbd> Social'
