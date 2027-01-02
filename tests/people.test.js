@@ -574,6 +574,19 @@ test('starting, stopping, turning and jumping leave a planted shoe where it is',
     assert.ok(slid < most, `${bodies[body][0]} slides ${(slid * 100).toFixed(0)} cm in the ${name}`)
   }
 })
+test('a shove takes a skater off the board and onto the ground', (t) => {
+  still(t)
+  const root = person(who(2))
+  for (let f = 0; f < 60; f++) root.userData.animate(f / 60, 3, 0, 2)
+  for (let f = 0; f <= 52; f++) {
+    root.userData.fall = { age: f / 60, back: false, pack: false }
+    root.userData.animate(1 + f / 60, 3, 0, 2)
+  }
+  root.updateMatrixWorld(true)
+  assert.ok(at(root, 'hips').y < 0.25, `still riding, hips ${at(root, 'hips').y.toFixed(2)}`)
+  release(root)
+})
+
 test('a shove puts them on the ground and they get up again like a person', (t) => {
   still(t)
   for (const [i, [name]] of bodies.entries()) for (const back of [true, false]) {

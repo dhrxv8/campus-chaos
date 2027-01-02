@@ -34,7 +34,7 @@ import { lampsNear } from './people-light.js'
 import { cat } from './cat.js'
 import { flag } from './flag.js'
 import { sprawl, straighten } from './flop.js'
-import { down } from '../core/falls.js'
+import { down, FALL } from '../core/falls.js'
 import { npcPose } from '../core/npc-motion.js'
 import { readingTime } from '../core/npcs.js'
 import { named } from '../npc-ui.js'
@@ -190,10 +190,12 @@ function rig(p) {
   root.add(halo)
   halo.position.y = 0.04
   const mode = p.kind === 'skater' ? 2 : p.vehicle || 0
+  let board
   if (mode && !p.ride) {
     const v = p.summonRide ? monsoonScooter() : p.kind === 'security' && mode === 4 ? patrolCart() : vehicle(mode)
     root.add(v)
     root.userData.flash = v.userData.flash
+    if (mode === 2) board = v
   }
   if (mode === 2) person.rotation.y = 1.17
   if (mode === 5) person.visible = false
@@ -208,7 +210,7 @@ function rig(p) {
     person.position.z = mode >= 4 ? 0 : -0.587
   }
   if (mode === 4 && !p.ride) person.position.x = -0.336
-  return { root, wrap, person, halo, mode }
+  return { root, wrap, person, halo, mode, board }
 }
 function key(p) {
   return [
@@ -697,12 +699,21 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
         } else root.visible = !(q.npc && dist(p, q) < 0.4) && Math.hypot(root.position.x - camera.position.x, root.position.z - camera.position.z) > 0.85
         const facingWas = root.rotation.y
         // Someone going down turns as they go, to land forwards or backwards, whichever is nearer.
-        if (flat) {
-          if (model.fellAt !== q.fellAt) { model.fellAt = q.fellAt; model.back = Math.cos(q.fellDir - root.rotation.y) < 0 }
+        // A skater comes off the board to do it, and climbs back on; someone in a seat stays put.
+        const thrown = flat && (!mode || (mode === 2 && !q.ride))
+        if (thrown) {
+          if (model.fellAt !== q.fellAt) { model.fellAt = q.fellAt; model.back = Math.cos(q.fellDir - root.rotation.y - (mode ? 1.17 : 0)) < 0 }
           const delta = q.fellDir + (model.back ? Math.PI : 0) - root.rotation.y
           root.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 22))
         }
-        person.userData.fall = flat ? { age: state.time - q.fellAt, back: model.back, pack: q.pack !== 4 } : null
+        person.userData.fall = thrown ? { age: state.time - q.fellAt, back: model.back, pack: q.pack !== 4 } : null
+        if (mode === 2) {
+          const since = state.time - q.fellAt, on = thrown ? Math.min(1, Math.max(0, 1 - since / 0.2) + Math.max(0, (since - (FALL - 0.45)) / 0.45)) : 1
+          person.position.y = 0.23 * on
+          person.rotation.y = 1.17 * on
+          // The board shoots out from under them, and is under them again once they are up.
+          if (model.board) model.board.position.z = (model.back ? 0.7 : -0.7) * (1 - on)
+        }
         const shoved = state.time - (q.shoveAt ?? -9)
         person.userData.shove = shoved >= 0 && shoved < 0.5 ? shoved : null
         const prop = held.get(q.id), couch = prop?.kind === 'couch'
