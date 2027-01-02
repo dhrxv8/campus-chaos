@@ -371,8 +371,9 @@ function receive(m) {
   if (m.t === 'quip' && !opening.active()) heard(m)
   if (m.t === 'say') bubbles.set(m.id, { text: m.text, end: performance.now() / 1000 + 4 })
   if (m.t === 'cue') cue(m.sound)
-  // Held back during a mini game, where it would cover the shot. It stays in the news list.
-  if (m.t === 'news' && !lesson && !state?.me.match) toast('Campus news · ' + m.text)
+  // Held back during a mini game, a lesson or a mission, where it competes with what the player is
+  // doing. It stays in the news list.
+  if (m.t === 'news' && !lesson && !state?.me.match && !state?.me.task) toast('Campus news · ' + m.text)
   if (['arrive', 'bucket', 'weather'].includes(m.t)) cards.add(m)
   if (m.t === 'trivia') toast(m.title + '  /  ' + m.text)
   if (m.t === 'hosted') {
@@ -389,7 +390,7 @@ function receive(m) {
     show(
       m.title,
       `<div class="mission-result"><strong>${escape(m.grade)}</strong><div><b>${m.ok ? 'Mission complete' : 'Mission ended'}</b><p>$${m.reward} flex dollars` +
-        (m.aura ? ' · ' + (m.aura > 0 ? '+' : '−') + Math.abs(m.aura) + ' Aura' : '') + '</p></div></div>' + (m.note ? '<p>' + escape(m.note) + '</p>' : '') +
+        (m.aura ? ' · ' + (m.aura > 0 ? '+' : '−') + Math.abs(m.aura) + ' Aura' : '') + '</p></div></div>' + (m.note ? '<p>' + escape(m.note) + '</p>' : '') + (m.quip ? '<p class="quip">' + escape(m.quip) + '</p>' : '') +
         (m.checkpoint ? '<p class="checkpoint">' + escape(m.checkpoint) + '</p>' : '') +
         (m.retry ? btn('retryTask', m.checkpoint ? 'Resume from checkpoint' : 'Retry mission', 'primary') : '') +
         (m.again === undefined ? '' : btn('start:' + m.again, 'Play again', 'primary')) +
@@ -1109,8 +1110,10 @@ function frame(ms) {
               : dist(p, s) < 2.35 && s.w
                 ? '<kbd>E</kbd> Enter ' + s.name
                 : dist(p,s)<2.45?'<kbd>E</kbd> '+escape(s.name):teaching()?'':'<kbd>WASD</kbd> Move · <kbd>J</kbd> Missions · <kbd>C</kbd> Social'+shoveHint(state)
-    $('#hint').innerHTML = touchy() ? touchHint(hint, p.summonRide) : hint
-    $('#event').hidden = !state.event
+    // A lesson says one thing at a time.
+    $('#hint').innerHTML = lesson ? '' : touchy() ? touchHint(hint, p.summonRide) : hint
+    // A flash mob across campus can wait until the clock has stopped.
+    $('#event').hidden = !state.event || !!lesson || !!p.task
     if (state.event)
       $('#event').textContent =
         state.event.name + ' • ' + sites[state.event.site].name + ' · ' + plain(state.event.hint)

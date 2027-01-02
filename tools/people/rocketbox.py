@@ -8,6 +8,7 @@ import numpy as np
 from PIL import Image,ImageDraw,ImageFilter
 import bpy
 from repaint import repair
+from thin import thin
 
 # name: (folder, sex, options). Options repair what the automatic mask gets wrong.
 A='Adults/';P='Professions/'
@@ -106,25 +107,6 @@ def dump(obj,ix):
     nor=np.array([[cn[l].vector[:] for l in t] for t in loops])@R.T@BASIS.T
     mat=np.array([names[t.material_index] for t in m.loop_triangles])
     return dict(co=co,w=w,tri=vert,uv=uvs,nor=unit(nor),mat=mat)
-def reduced(obj,keep_cards,target,cards):
-    """A lighter copy: the solid mesh and the hair cards are thinned apart, so cards survive."""
-    out=[]
-    for solid in(True,False):
-        c=obj.copy();c.data=obj.data.copy();bpy.context.scene.collection.objects.link(c);c.shape_key_clear()
-        import bmesh
-        bm=bmesh.new();bm.from_mesh(c.data)
-        gone=[f for f in bm.faces if c.data.materials[f.material_index].name.endswith('opacity')==solid]
-        bmesh.ops.delete(bm,geom=gone,context='FACES')
-        bmesh.ops.triangulate(bm,faces=bm.faces[:]);n=len(bm.faces);bm.to_mesh(c.data);bm.free()
-        want=target if solid else cards
-        if n>want:
-            mod=c.modifiers.new('d','DECIMATE');mod.ratio=want/n;mod.use_collapse_triangulate=True
-            for o in bpy.context.selected_objects:o.select_set(False)
-            bpy.context.view_layer.objects.active=c;c.select_set(True)
-            bpy.ops.object.modifier_apply(modifier=mod.name)
-        if len(c.data.polygons):out.append(c)
-    return out
-
 # ---------------------------------------------------------------- pictures
 def tga(repo,folder,what):
     g=glob.glob(f'{repo}/Assets/Avatars/{folder}/Textures/*_{what}.tga')
@@ -314,11 +296,6 @@ def build(repo,name,dest):
         c=np.unique(q['cards']);q['n'][c]=unit(unit(q['co'][c]-crown)*.75+q['n'][c]*.25)
         return q
     parts['body']=store(B,round_off(near),morph)
-    for kind,solid,cards in(('mid',1700,300),('lod',420,90)):
-        lo=[dump(o,ix) for o in reduced(obj,True,solid,cards)]
-        parts[kind]=store(B,round_off(vertices(lo,eyes)))
-        for o in list(bpy.context.scene.collection.objects):
-            if o is not obj and o.type=='MESH':bpy.data.objects.remove(o)
     # ---- pictures
     body=tga(repo,folder,'body_color').convert('RGB').resize((1024,1024),Image.LANCZOS)
     head=tga(repo,folder,'head_color').convert('RGB').resize((1024,1024),Image.LANCZOS)
@@ -370,9 +347,10 @@ def build(repo,name,dest):
           f'color:"{data(atlas,"WEBP",quality=opts.get("quality",74),method=6)}",normal:"{data(norm,"WEBP",quality=72,method=6)}",'
           f'mask:"{data(mk,"WEBP",lossless=True,method=6)}",cut:{json.dumps(cutdata)}}}\n')
     open(f'{dest}/b_{name}.js','w').write(text)
+    thin(f'{dest}/b_{name}.js')
     repair(f'{dest}/b_{name}.js',name)
     os.makedirs('review',exist_ok=True);atlas.save(f'review/{name}-atlas.jpg');Image.fromarray(CODE[mask]).save(f'review/{name}-mask.png')
-    print(name,'KB',len(text)//1024,'bin',B.n//1024,'tris',[int((parts[k]['ix'][1])//3) for k in('body','mid','lod')],'verts',[parts[k]['count'] for k in('body','mid','lod')],flush=True)
+    print(name,'KB',len(text)//1024,'bin',B.n//1024,'tris',parts['body']['ix'][1]//3,'verts',parts['body']['count'],flush=True)
 
 def retouch(atlas,poly,col):
     """Fill a polygon (atlas pixels) with the surrounding cloth's own tone and grain."""

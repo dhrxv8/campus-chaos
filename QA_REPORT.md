@@ -25,7 +25,11 @@ Results for the joined version at `0671bf8`, run in the cloud on four cores with
 
 Layout, phone, phone games, story, summon, Couch Commute, aura and phone challenges also passed in a browser. Those eight ran while the roof colours, batched building materials and the walk to the bench were being joined, so they cover a mix of the last four commits and not `0671bf8` alone.
 
-The join at `30260f5` passes 577 of 577 unit tests, the offline check, the two-player browser check and the sound levels. The one at `356da20` passes 581 of 581, the offline check and the two-player browser check. The join at `4d1413f` passes 588 of 588, the offline check, the two-player browser check, Couch Commute played to the end, and the sound levels. That last check now renders 138 mixes of place, hour, weather and crowd; the loudest (rain at Old Main) stays 16 dB under a line spoken to you and 7 dB under one overheard. The join at `e43450a` passes 595 of 595, the offline check, the two-player browser check and the layout check. The join at `0c553c3` passes 601 of 601, the offline check, the two-player browser check and the summon check. The join at `9fb5612` passes 610 of 610, the offline check, and the two-player, layout, phone, phone games and dye browser checks.
+The join at `30260f5` passes 577 of 577 unit tests, the offline check, the two-player browser check and the sound levels. The one at `356da20` passes 581 of 581, the offline check and the two-player browser check. The join at `4d1413f` passes 588 of 588, the offline check, the two-player browser check, Couch Commute played to the end, and the sound levels. That last check now renders 138 mixes of place, hour, weather and crowd; the loudest (rain at Old Main) stays 16 dB under a line spoken to you and 7 dB under one overheard. The join at `e43450a` passes 595 of 595, the offline check, the two-player browser check and the layout check. The join at `0c553c3` passes 601 of 601, the offline check, the two-player browser check and the summon check. The join at `9fb5612` passes 610 of 610, the offline check, and the two-player, layout, phone, phone games and dye browser checks. The join at `668a7bb` passes 611 of 611, the offline check, and the two-player and story browser checks. The join at `7189c2b` passes 618 of 618, the offline check, and the two-player and layout browser checks; summon and Couch Commute passed on the same movement code one join earlier. The join at `ba2522b` passes 626 of 626, the offline check and the two-player browser check; the story and layout checks passed one map join earlier.
+
+Faces near a player were counted every two seconds over six simulated walks of three minutes, tour groups and named characters included. Two people with one face were within 42 m in 29% of moments before the change and in none of 540 after it. Chapter 4 was played to the end in a browser, once from its checkpoint. The two-player missions have not been played through by hand on this version.
+
+Your own student, as drawn in an online game, was timed frame by frame before and after the prediction fix. The spread of speed while jogging fell from 14% to 8%, while sprinting from 24% to 13% and while turning from 31% to 10%. Reaching nine tenths of jogging speed after the key went down fell from 358 ms to 165 ms, and the jump back after letting go is gone.
 
 On the owner's MacBook Air, one short look at `0062f39` on Medium near the starting point read about 30 to 32 frames a second. The window was off screen, so this is not a proper measurement. `?stats` now shows the graphics card's own milliseconds where the browser reports them, which will tell a slow card from a browser that holds the rate down.
 
@@ -61,17 +65,17 @@ BUDGET=1 node tests/budget.test.js
 node tests/measure.js medium high
 ```
 
-**Static Medium camera** counts the campus main pass. The updated spawn view fell from 314 calls and 1,401,997 triangles in the pre-optimization comparison to 298 and 974,027 with the latest entrances. Actors, shadow passes and post-processing are excluded. The tests also exercise near and far detail after moving the camera in both directions.
+**Static Medium camera** counts the campus main pass. The spawn view fell from 314 calls and 1,401,997 triangles before optimization to 202 and 806,806 on January 2. Gammage fell from 2,136,158 triangles to 883,900 once a parked car had its full shape only within 30 m. Actors, shadow passes and post-processing are excluded. The tests also exercise near and far detail after moving the camera in both directions.
 
 | Static camera | Draw calls | Triangles |
 | --- | ---: | ---: |
-| Spawn | 298 | 974,027 |
-| Old Main | 313 | 1,132,185 |
-| Palm Walk | 328 | 1,247,278 |
-| Hayden | 329 | 1,025,027 |
-| Memorial Union | 311 | 1,064,272 |
-| Stadium | 250 | 955,606 |
-| Gammage | 251 | 2,136,158 |
+| Spawn | 202 | 806,806 |
+| Old Main | 213 | 963,727 |
+| Palm Walk | 205 | 1,023,536 |
+| Hayden | 218 | 815,397 |
+| Memorial Union | 208 | 871,160 |
+| Stadium | 219 | 836,712 |
+| Gammage | 141 | 883,900 |
 
 **Browser scene sample** uses a fresh 1080p context for each level. The Linux software runner uses `SCENE_ONLY=1 SETTLE=12000 node tests/measure.js medium high`. It builds the WebGL scene and counts submitted work including actors and any other passes in that frame. It throttles the connection to 20 Mbit/s with 40 ms latency. Counts vary with activity, shadow updates and view. The first successful sample at `376291c` recorded 342 calls and 1,330,455 triangles on Medium, before the scaled-block correction and palm detail change.
 
