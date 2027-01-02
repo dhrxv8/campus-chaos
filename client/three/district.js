@@ -6,6 +6,7 @@ import {massing} from '../geo/massing.js'
 import {finish,onMill} from '../geo/finishes.js'
 import {facade} from './facades.js'
 import {owned,looks} from './places/index.js'
+import {doors,doorOn} from '../geo/doors.js'
 import {sites,places} from '../core/world.js'
 import {box,group,cyl,mesh,bake,sign,maroon,metal,gold,bench} from './geometry.js'
 import {floors} from '../geo/floors.js'
@@ -76,6 +77,16 @@ export function blocks(root){
      cap(r,shape,top,look.roof)
    }
  })
+ // Doors at the surveyed entrances, on plain blocks and on models that show a blank wall there.
+ for(const [id,px,py,grand,add] of doors){
+   if(!add)continue
+   const [,rings,height]=geo.buildings.find(b=>b[0]===id),{at,along,out,length}=doorOn(px,py,rings)
+   const wide=Math.min(grand?1.7:1.2,length-.1),tall=Math.min(1.5,height-.15),floor=elevation(at[0],at[1])
+   if(wide<.5||tall<1)continue
+   const b=batch(at[0],at[1],flat)
+   const leaf=(half,gap,top,hex,shade)=>panel(b,...[-half,half].map(t=>[at[0]+along[0]*t+out[0]*gap,at[1]+along[1]*t+out[1]*gap]),floor,floor+top,0,0,0,hex,shade)
+   leaf(wide/2+.1,.04,tall+.12,0x8d8f8c,.8);leaf(wide/2,.055,tall,0x26343d,.3);leaf(.04,.07,tall,0x8d8f8c,.8)
+ }
  for(const [path,,h] of geo.walls)for(let i=1;i<path.length;i++){
    const a=path[i-1],d=path[i],y=elevation(...a)
    panel(batch(...a,flat),a,d,y-.3,y+h,0,0,0,0x897d71)
