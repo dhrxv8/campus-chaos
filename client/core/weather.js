@@ -33,7 +33,7 @@ export const jokes = {
     'It is {f}°. Every hoodie on campus has been borrowed and will not be returned.',
   ],
   rain: [
-    'It is actually raining in Tempe. Class is cancelled in everyone’s heart.',
+    'It is actually raining in Tempe. Class is canceled in everyone’s heart.',
     'It is actually raining in Tempe. Nobody here owns an umbrella. Nobody knows how to drive.',
     'It is actually raining in Tempe. Forty people are outside filming it.',
   ],

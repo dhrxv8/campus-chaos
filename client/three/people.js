@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { chosen, preference } from './grading.js'
 import { motion } from './motion.js'
-import { wear, headwear, flattened } from './gear.js'
+import { wear, headwear, flattened, lighter } from './gear.js'
 import { auraOutfits } from '../core/aura-rewards.js'
 import { bodies } from '../core/bodies.js'
 import { light, pars, glow } from './people-light.js'
@@ -96,7 +96,14 @@ const models = [], waiting = []
 async function read(i) {
   const { default: file } = await sources[bodies[i][0]]()
   const raw = bytes(file.bin).buffer, parts = {}
-  for (const [k, p] of Object.entries(file.meta.parts)) parts[k] = geometry(raw, p)
+  // The middle and far bodies are lists of triangles over the near body's vertices, sharing one set of
+  // normals of their own.
+  let far
+  for (const [k, p] of Object.entries(file.meta.parts)) {
+    if (k === 'body') { parts[k] = geometry(raw, p); continue }
+    far ??= new T.BufferAttribute(new Int8Array(raw, ...p.nor), 3, true)
+    parts[k] = lighter(parts.body, new T.BufferAttribute(new Uint16Array(raw, ...p.ix), 1), far)
+  }
   // The characters people play keep a sharp face; passers-by take half the memory below High.
   const quality = preference(), sheet = roomy() || (i < 7 && quality !== 'low') ? 2048 : quality === 'high' ? 1536 : 1024
   const [color, normal, mask, cut] = await Promise.all([image(file.color, true, sheet), image(file.normal, false, sheet / 2), image(file.mask), file.cut && image(file.cut, true)])

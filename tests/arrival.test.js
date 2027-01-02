@@ -288,7 +288,10 @@ test('a rejected join returns to character selection without consuming the first
   advance()
   assert.ok(!els.lobby.hidden && els.game.hidden && !els.arrival.open)
   assert.ok(!data.has('cc:arrivalSeen'))
-  assert.match(els.toast.textContent, /Banned/)
+  // A panel rather than a toast, so the reason waits to be read.
+  assert.match(els.content.innerHTML, /Banned/)
+  assert.ok(els.dialog.open)
+  click('close')
   submit()
   assert.ok(els.arrival.open)
 })

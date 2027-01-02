@@ -233,6 +233,13 @@ function aim(p) {
 }
 // Sterling's box names the walking keys until the first steps, so the hint along the bottom leaves them to it.
 const teaching = () => !!document.querySelector('#skit:not([hidden]) small:not(:empty)')
+// A crew that needs people stays in the hint bar. The news that announced it is gone in seconds.
+function crewCall({ me, runs }) {
+  const r = !me.task && runs?.find((r) => r.count < r.max)
+  if (!r) return ''
+  const what = escape(r.name) + '’s ' + missions[r.i][0]
+  return touchy() ? 'Missions button: join ' + what : '<kbd>J</kbd> Join ' + what
+}
 function teach(p) {
   if (!lesson) return
   if (p.task) return endLesson()
@@ -323,10 +330,21 @@ function receive(m) {
     $('#game').hidden = true
     $('#lobby').hidden = false
     soundtrack('title')
-    toast(m.text)
+    // A toast is gone in seconds, and being turned away needs an answer that waits.
+    show('You’re off campus', '<p>' + escape(m.text) + '</p>' + btn('close', 'Back to the title screen', 'primary'), true)
     return
   }
-  if (m.t === 'offline' || m.t === 'tip') toast(m.text)
+  // "Where did my friends go" waits on screen too, with the way back.
+  // The opening film swallows clicks, so a panel over it could not be answered.
+  if (m.t === 'offline' && opening.active()) toast(m.text)
+  else if (m.t === 'offline')
+    show(
+      'Lost the server',
+      '<p>You’re on the solo campus now, so friends can’t see you.</p>' +
+        btn('close', 'Keep playing solo', 'primary') + btn('quit', 'Title screen, to rejoin'),
+      true,
+    )
+  if (m.t === 'tip') toast(m.text)
   if (m.t === 'chat') {
     for (const [id, b] of bubbles) if (b.end < performance.now() / 1000) bubbles.delete(id)
     if(!m.global)bubbles.set(m.id, { text: m.text, end: performance.now() / 1000 + 6 })
@@ -371,8 +389,9 @@ function receive(m) {
   if (m.t === 'quip' && !opening.active()) heard(m)
   if (m.t === 'say') bubbles.set(m.id, { text: m.text, end: performance.now() / 1000 + 4 })
   if (m.t === 'cue') cue(m.sound)
-  // Held back during a mini game, where it would cover the shot. It stays in the news list.
-  if (m.t === 'news' && !lesson && !state?.me.match) toast('Campus news · ' + m.text)
+  // Held back during a mini game, a lesson or a mission, where it competes with what the player is
+  // doing. It stays in the news list.
+  if (m.t === 'news' && !lesson && !state?.me.match && !state?.me.task) toast('Campus news · ' + m.text)
   if (['arrive', 'bucket', 'weather'].includes(m.t)) cards.add(m)
   if (m.t === 'trivia') toast(m.title + '  /  ' + m.text)
   if (m.t === 'hosted') {
@@ -389,7 +408,7 @@ function receive(m) {
     show(
       m.title,
       `<div class="mission-result"><strong>${escape(m.grade)}</strong><div><b>${m.ok ? 'Mission complete' : 'Mission ended'}</b><p>$${m.reward} flex dollars` +
-        (m.aura ? ' · ' + (m.aura > 0 ? '+' : '−') + Math.abs(m.aura) + ' Aura' : '') + '</p></div></div>' + (m.note ? '<p>' + escape(m.note) + '</p>' : '') +
+        (m.aura ? ' · ' + (m.aura > 0 ? '+' : '−') + Math.abs(m.aura) + ' Aura' : '') + '</p></div></div>' + (m.note ? '<p>' + escape(m.note) + '</p>' : '') + (m.quip ? '<p class="quip">' + escape(m.quip) + '</p>' : '') +
         (m.checkpoint ? '<p class="checkpoint">' + escape(m.checkpoint) + '</p>' : '') +
         (m.retry ? btn('retryTask', m.checkpoint ? 'Resume from checkpoint' : 'Retry mission', 'primary') : '') +
         (m.again === undefined ? '' : btn('start:' + m.again, 'Play again', 'primary')) +
@@ -468,7 +487,7 @@ function help() {
   redraw = help
   show(
     'How to play',
-    `<p>Hang out on Palm Walk, beat the bell and find your people. Murdock Lecture Hall is west of Palm Walk.</p>
+    `<p>Hang out on Palm Walk, beat the bell and find your people. ${touchy() ? 'Tap Missions' : 'Press J'} for the story and everything else worth doing.</p>
 <section class="settings tile">${controlList()}</section><p>Follow the gold marker. Cool off under palms or duck inside when your heat meter fills.</p>` +
       btn('close', 'Got it', 'primary'),
   )
@@ -756,8 +775,8 @@ function menu(a) {
               btn('close', 'Back to mission', 'primary') +
               (p.task.i === 4 && p.task.mark ? btn('retryTask', 'Reset to last gate') : '') +
               btn('cancel', 'Leave mission')
-          : chapterMenu(p.chapter) + errandTile(state) + btn('scores', 'Leaderboards') +
-              state.runs
+          // A friend waiting for you comes before anything you could start alone.
+          : state.runs
                 .map((r) =>
                   btn(
                     'joinTask:' + r.id,
@@ -766,6 +785,7 @@ function menu(a) {
                   ),
                 )
                 .join('') +
+              chapterMenu(p.chapter) + errandTile(state) + btn('scores', 'Leaderboards') +
               missions
                 .map(
                   ([title, info], i) =>
@@ -1103,14 +1123,17 @@ function frame(ms) {
           ? (vehicleLevels[v.mode] || 1) > levelAt(state.bucket?.points || 0) ? MODES[v.mode] + ' unlocks at level ' + vehicleLevels[v.mode] + ' · <kbd>L</kbd> Bucket list' : '<kbd>E</kbd> Ride ' + MODES[v.mode]
           : passenger
             ? '<kbd>E</kbd> Ride with ' + escape(passenger.name)
+            : crewCall(state) ? crewCall(state)
             : npcHint(state) ? npcHint(state)
             : dist(p, s) < 3.3 && s.id === 'plaza'
               ? ' <kbd>E</kbd> Plaza vote · <kbd>J</kbd> Missions · <kbd>C</kbd> Social'
               : dist(p, s) < 2.35 && s.w
                 ? '<kbd>E</kbd> Enter ' + s.name
                 : dist(p,s)<2.45?'<kbd>E</kbd> '+escape(s.name):teaching()?'':'<kbd>WASD</kbd> Move · <kbd>J</kbd> Missions · <kbd>C</kbd> Social'+shoveHint(state)
-    $('#hint').innerHTML = touchy() ? touchHint(hint, p.summonRide) : hint
-    $('#event').hidden = !state.event
+    // A lesson says one thing at a time.
+    $('#hint').innerHTML = lesson ? '' : touchy() ? touchHint(hint, p.summonRide) : hint
+    // A flash mob across campus can wait until the clock has stopped.
+    $('#event').hidden = !state.event || !!lesson || !!p.task
     if (state.event)
       $('#event').textContent =
         state.event.name + ' • ' + sites[state.event.site].name + ' · ' + plain(state.event.hint)

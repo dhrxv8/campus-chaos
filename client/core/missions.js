@@ -33,6 +33,25 @@ const titles = [
   'Sidewalk Royalty',
   'Curve Bender',
 ]
+// A failed mission ends on one of these, next to the plain reason. They take turns, so a retry does
+// not get the same one twice running. One list for each mission, in the order above.
+const failLines = [
+  ['Canvas marked you absent before you did.', 'Your seat has already moved on.', 'Roll call was the only thing graded today.'],
+  ['The group chat is calling it a study session.', 'Final headcount: you and one very patient speaker.', 'Somewhere a resident advisor is smiling.'],
+  ['The customer has moved on to cereal.', 'The sidewalk is keeping the tacos warm.', 'One star. The star is for the bag.'],
+  ['The typo survives another semester.', 'The hall monitor expects a plaque.', 'Somewhere, a podium remains unreturned.'],
+  ['A student carrying an iced coffee finished ahead of you.', 'Parking Services has seen enough.', 'The far lot is still closer than that finish line.'],
+  ['The curve bent. Not your way.', 'Your GPA has asked for some space.', 'Office hours are Tuesday. It is Wednesday.'],
+  ['The couch lives on Palm Walk now. It has a better social life than you.', 'A freshman is already living on it.'],
+  ['Canvas is still waiting on slide one.', 'The group chat has gone very quiet.', 'Somebody will bring this up in the peer review.'],
+  ['The visitors are applying somewhere with fewer facts.', 'A parent is writing all of this down for the dean.'],
+]
+const fails = new WeakMap()
+function quip(p, i) {
+  const n = fails.get(p) ?? 0
+  fails.set(p, n + 1)
+  return failLines[i][n % failLines[i].length]
+}
 const route = ['mu', 'palm', 'dorm', 'hall', 'plaza']
 const raceCountdown = 9
 const partySetDuration = 30
@@ -147,7 +166,7 @@ export function start(g, p, i, checkpoint = null) {
   g.runs.set(r.id, r)
   enroll(g, p, r)
   // One announcement per player every half minute, however often they start and leave.
-  if (i && allow(g, p, 'announce')) g.announce(p.name + ' started ' + missions[i][0] + '. Press J to join.')
+  if (i && allow(g, p, 'announce')) g.announce(p.name + ' started ' + missions[i][0] + '. Press J to join.', p)
 }
 export function join(g, p, id) {
   const r = g.runs.get(id)
@@ -174,15 +193,18 @@ const available = (r) => r.crew ? canJoin(r) :
 // Use the same reach rule for the prompt, explicit relay and a departing
 // carrier. A distant teammate can collect a replacement at the counter.
 const canPass = (p, q) => q && q !== p && q.zone === p.zone && dist(p, q) < 3 && (p.zone || openWalk(p, q, 0))
-export function leave(g, p) {
+// `walkedOut`: they chose to go or lost the line, so whoever is left is told why there is a gap.
+export function leave(g, p, walkedOut = false) {
   const r = g.runs.get(p.task?.id)
   if (!r) return
   if (r.i === 4) drop(g, p)
+  const mates = r.bots?.length
   if (r.crew) leaveCrew(g, r, p)
   r.members = r.members.filter((id) => id !== p.id)
   p.task = null
   if (r.carrier === p.id) r.carrier = r.members.find(id => canPass(p, g.players.get(id)))
   if (!r.members.length) g.runs.delete(r.id)
+  else if (walkedOut) for (const id of r.members) g.tip(g.players.get(id), p.name + ' left.' + (r.bots?.length > mates ? ' A classmate is filling in.' : ''))
 }
 export function award(g, p, amount) {
   p.cash += amount
@@ -247,6 +269,7 @@ function finish(g, r, won) {
       grade,
       reward,
       note: ok ? undefined : r.failure || 'Time ran out.',
+      quip: ok ? undefined : quip(p, r.i),
       retry: !ok,
       checkpoint: checkpoint?.text,
     })
@@ -266,7 +289,7 @@ export function settle(g, r, outcome) {
     const aura = awardMissionAura(g, p, r.i, { ok, grade })
     report(g, p, 'mission', { ok, i: r.i })
     leave(g, p)
-    g.send(p, { t: 'result', chapter: p.chapter, title, ok, aura, grade, reward: ok ? reward : 0, note, again: r.i })
+    g.send(p, { t: 'result', chapter: p.chapter, title, ok, aura, grade, reward: ok ? reward : 0, note, quip: ok ? undefined : quip(p, r.i), again: r.i })
   }
 }
 const watched = (p, r) => r.guard && r.distracted <= r.elapsed && dist(p, r.guard) < 3.45 && openWalk(p, r.guard, 0)
@@ -334,13 +357,14 @@ function raceGoal(g, p, r) {
 
 function examGoal(g, p, r) {
   const m = p.task, phase = r.phase + 1
-  const answers = m.hp > 0 && r.round >= 0 && m.answered === undefined && r.correct < phase * 2
+  const asking = r.round >= 0 && r.rest === undefined
+  const answers = m.hp > 0 && asking && m.answered === undefined && r.correct < phase * 2
   const canRevive = m.hp > 0 && r.members.some((id) => id !== p.id && !g.players.get(id).task.hp && dist(p, g.players.get(id)) < 2.6)
   const q = answers ? question(r.seed, r.round) : null
   const hint = !m.hp ? 'A teammate can revive you with Space nearby.'
-    : answers ? q.text : r.round < 0 ? 'Get ready for the first question.' : 'Dodge the red Fs and grab coffee between questions.'
+    : answers ? q.text : r.rest !== undefined ? 'Here come the red Fs. Keep moving and grab the coffee.' : asking ? 'Your answer is in. Waiting for your team.' : 'Get ready for the first question.'
   set(p, m.hp ? 'Pass the scooter’s exam' : 'Down in the exam', hint, {
-    done: r.correct, total: 6, status: 'Phase ' + phase + '/3 · ' + m.hp + (m.hp === 1 ? ' heart' : ' hearts') + ' · ' + r.correct + '/6 correct',
+    done: r.correct, total: 6, status: 'Phase ' + phase + '/3 · ' + m.hp + (m.hp === 1 ? ' heart' : ' hearts') + ' · ' + r.correct + '/6 correct' + (answers ? ' · ' + Math.ceil(r.newRound - r.elapsed) + ' s to answer' : ''),
     milestone: r.correct ? (r.correct % 2 ? 'Correct answer!' : 'Exam phase cleared') : '',
     action: canRevive ? 'Revive teammate' : '', answers, choices: q?.choices ?? null,
   })
@@ -352,12 +376,23 @@ function exam(g, r, team) {
   const phase = Math.min(2, Math.floor(r.correct / 2))
   // Long enough to read a sentence and three choices.
   const duration = [11, 9.5, 8][phase]
-  if (r.round < 0 || r.elapsed >= r.newRound) {
+  // A question, then a short rain of Fs. Nobody has to dodge while they are still reading.
+  const asked = r.round >= 0 && r.rest === undefined
+  // Counted in answers, because the last phase has no next one to move on to.
+  const passed = r.correct >= (r.phase + 1) * 2
+  if (asked && (r.elapsed >= r.newRound || passed || team.every((p) => p.task.hp <= 0 || p.task.answered !== undefined))) {
+    for (const p of team) {
+      if (!passed && p.task.answered === undefined && p.task.hp > 0) p.task.hp--
+      // None strikes the moment it appears, and one rain costs one heart at most.
+      p.task.safe = Math.max(p.task.safe || 0, r.elapsed + 1.5)
+    }
+    r.rest = r.elapsed + 4
+  }
+  if (r.round < 0 || r.elapsed >= r.rest) {
     const cleared = phase > r.phase
-    if (!cleared && r.round >= 0) for (const p of team)
-      if (p.task.answered === undefined && p.task.hp > 0) p.task.hp--
     r.phase = phase
     r.round++
+    delete r.rest
     r.newRound = r.elapsed + duration
     for (const p of team) {
       delete p.task.answered
@@ -368,12 +403,12 @@ function exam(g, r, team) {
     }
   }
   const notes = []
-  for (let i = 0; i < 4 + phase * 2; i++) {
+  for (let i = 0; r.rest !== undefined && i < 4 + phase * 2; i++) {
     const a = r.elapsed * (0.83 + 0.16 * phase) + i * 1.95,
       rad = 1.24 + (i % 4) * 1.12
     notes.push({ x: sites.plaza.x + Math.sin(a) * rad, y: sites.plaza.y + Math.cos(a * 1.198) * rad, coffee: false })
   }
-  notes.push({
+  if (r.rest !== undefined) notes.push({
     x: sites.plaza.x + 3 * Math.sin(r.elapsed * 0.37),
     y: sites.plaza.y + 2.56 * Math.cos(r.elapsed * 0.367),
     coffee: true,
@@ -407,7 +442,7 @@ export function missionAction(g, p, a) {
   if (!r) return false
   const team = r.members.map((id) => g.players.get(id))
   if (r.i === 5 && a.t === 'answer') {
-    if (m.hp <= 0 || m.answered !== undefined || r.round < 0 || r.correct >= (r.phase + 1) * 2) return true
+    if (m.hp <= 0 || m.answered !== undefined || r.round < 0 || r.rest !== undefined || r.correct >= (r.phase + 1) * 2) return true
     // The server holds the answers. Only the kind of answer this question asks for counts.
     const q = question(r.seed, r.round)
     if (q.choices ? !q.choices[a.value] || !Number.isInteger(a.value) : typeof a.value !== 'boolean') return true

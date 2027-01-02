@@ -331,7 +331,7 @@ function partying(g, p, a) {
       if (host && host !== p) note(g, host, 'party', e.title, p.name + ' is going', e.id)
     }
   }
-  if (a.op === 'cancel' && e.host === p.id) dropEvent(g, e, 'The host cancelled this one.')
+  if (a.op === 'cancel' && e.host === p.id) dropEvent(g, e, 'The host canceled this one.')
   g.phone.rev++
 }
 // Outdoor parties have music and lift your mood while you stay.

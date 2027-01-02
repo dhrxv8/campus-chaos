@@ -5,6 +5,14 @@ Grouped by the date of the commits. There are no version numbers yet, and nothin
 ## 2027-01-02
 
 People
+- A friend's mission stays in the hint bar and on top of the mission list, and you are told when a friend leaves. The Group Project card says why a desk refuses you, counts down while you type and warns of the professor.
+- Losing the server, being refused and a blocked microphone stay on screen and say what to press.
+- Chapter 4 can be finished by a newcomer. Each question is asked in peace with its seconds counting down, and the red Fs rain for four seconds afterwards. They used to strike while the question was being read.
+- A failed mission gives its plain reason and a dry line of its own, a new one on each retry.
+- The goal label stays clear of the quest card. The practice and timed missions show one message at a time.
+- Nobody meets their double: walkers and the lost tour take another face before they come into view, and the tour guide's is hers alone.
+- Students keep their clothes, hems and hair when they step back. The middle and far bodies are cut from the near one.
+- Online, your own student moves at an even pace. The page used to predict them as a passer-by and be corrected by every answer from the server, which showed as judder and a jump after letting go.
 - Players who press sit now walk to the front of the bench, turn and sit. A movement key calls it off.
 - Students on lawns, bridges and A Mountain no longer get stuck, and one unreachable goal no longer stops everybody walking.
 - A friend who joins by invitation arrives a few steps from the host, facing them.
@@ -27,6 +35,10 @@ People
 - The wardrobe sells clothes, shoes, bags, hats, glasses and hair dye. Faces and skin belong to the body.
 
 Map, graphics and campus life
+- The stadium's south forecourt, the promenade by Tooker House, the foot of the University Drive bridge and the beds in Hayden Library's west court follow the aerial photo.
+- Treetops reflected in windows are soft, and some panes show a roofline.
+- The sandy court north of Orange Mall has its two rows of trees, Orange Mall its northern row, and the south gate of Hayden Library's court its planting, all from the aerial photo.
+- Parked cars have their full shape only when they are close. The view over Gammage draws 0.9 million triangles instead of 2.0 million.
 - Lamp-post and stage banners carry the game's own mark, a saguaro in sunglasses, instead of a burst of rays that looked like the university's.
 - Name tags of people standing close together make room for each other. The phone's Boards app shows the rankings. Event notices name the key to press.
 - Windows show sky and what stands across the way. A mission result stays up when it arrives while you are still pressing a key.

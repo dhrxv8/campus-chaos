@@ -11,3 +11,5 @@ const passing = (sex) => bodies.flatMap(([, s], i) => (i > 6 && i < bodies.lengt
 const women = passing('f'), men = passing('m')
 // A body for a passer-by. Voice slot 0 is the higher of the two student voices, so the voice fits who is shown.
 export const passerBy = (slot, n) => { const list = slot ? men : women; return list[n % list.length] }
+// The other bodies somebody could have instead, without their voice going wrong.
+export const standIns = (body) => (women.includes(body) ? women : men.includes(body) ? men : []).filter((b) => b !== body)

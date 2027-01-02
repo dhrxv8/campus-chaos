@@ -38,7 +38,7 @@ import { down, FALL } from '../core/falls.js'
 import { npcPose } from '../core/npc-motion.js'
 import { readingTime } from '../core/npcs.js'
 import { named } from '../npc-ui.js'
-import { placeTags } from './tags.js'
+import { placeTags, besideCard } from './tags.js'
 import { patrolCart } from './patrol-cart.js'
 import { monsoonScooter, mountPose, scooterPose, summonCamera, summonStage } from './summon.js'
 export const cameraSettings = { distance: 4.42, pitch: 0.125, fov: 56, shadows: 2048, maxDPR: 1.55 }
@@ -326,6 +326,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
     speedup = 1,
     flip = 1,
     read = 0,
+    questBox = null, // the quest card covers the canvas, so goal labels keep clear of it
     mounted = 0
   const boom = createBoom(), followed = new T.Vector3()
   const lightPools = nightLights(campus)
@@ -449,6 +450,8 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
       const chosen = +preferred('sens'), upside = preferred('invert')
       speedup = chosen > 0 ? (chosen > 5 ? chosen / 100 : chosen) : sensitivity / 100
       flip = upside === true || upside === 1 || upside === 'true' || upside === '1' ? -1 : 1
+      const quest = globalThis.document?.getElementById?.('quest')
+      questBox = quest?.getClientRects?.().length ? quest.getBoundingClientRect() : null
     }
     const w = innerWidth,
       h = innerHeight,
@@ -863,13 +866,14 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
         const dir = Math.atan2(next.x - p.x, p.y - next.y) + yaw
         const text = following ? 'Follow the gold route' : goal.name + ' · ' + Math.round(remaining * unit) + ' m'
         const edge = Math.min(w / 2, text.length * 4 + 25)
-        label(
-          ctx,
+        const said = (a.visible ? '◆ ' : Math.cos(dir) < -0.5 ? '↶ ' : Math.sin(dir) > 0 ? '▶ ' : '◀ ') + text
+        ctx.font = 'bold 13px Arial'
+        const [x, y] = besideCard(
           a.visible ? clamp(a.x, edge, w - edge) : clamp(w / 2 + Math.sin(dir) * w * 0.45, edge, w - edge),
           a.visible ? a.y : h * 0.244,
-          (a.visible ? '◆ ' : Math.cos(dir) < -0.5 ? '↶ ' : Math.sin(dir) > 0 ? '▶ ' : '◀ ') + text,
-          '#ffcf4d',
+          ctx.measureText(said).width / 2 + 8, questBox, h, w,
         )
+        label(ctx, x, y, said, '#ffcf4d')
         if (p.task?.i >= 6 && remaining < 2.2) target.visible = false
       }
       if (!insideRoom)
