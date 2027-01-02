@@ -885,9 +885,9 @@ export function motion(root, options = {}) {
     if (last !== undefined && t >= last && frame++ % every && t - last < 0.3) return write()
     const dt = last === undefined ? 1 / 60 : clamp(t - last, 0, 0.3), first = last === undefined
     last = t
-    const way = state.speed < 0 ? -1 : 1, speed = abs(state.speed || 0), mode = state.mode || 0
     // Knocked over, and how long ago; or doing the knocking. Both set by the view, like a pose.
-    const fallen = mode ? null : root.userData.fall ?? root.parent?.userData.fall ?? null
+    const fallen = root.userData.fall ?? root.parent?.userData.fall ?? null
+    const way = state.speed < 0 ? -1 : 1, speed = abs(state.speed || 0), mode = fallen ? 0 : state.mode || 0
     const shoving = mode || fallen ? null : root.userData.shove ?? root.parent?.userData.shove ?? null
     const sitting = !!state.sitting && !mode && !fallen, lift = mode || sitting || fallen ? 0 : state.lift || 0
     const look = clamp(state.look ?? options.look ?? 0, 0, 5), s = styles[clamp(state.style ?? options.style ?? look, 0, 5)]
