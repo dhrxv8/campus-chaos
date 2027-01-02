@@ -19,6 +19,7 @@ const HIP = side('hip'), KNEE = side('knee'), ANKLE = side('ankle'), TOE = side(
 const upper = new Uint8Array(N).fill(1)
 for (const k of [1, -1]) for (const b of [HIP, KNEE, ANKLE, TOE]) upper[b[k]] = 0
 upper[HIPS] = 0
+const belowNeck = upper.map((u, i) => (i === NECK || i === HEAD ? 0 : u))
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v)
 const smooth = (v, a, b) => { const f = clamp((v - a) / (b - a), 0, 1); return f * f * (3 - 2 * f) }
 
@@ -190,7 +191,7 @@ export function motion(root, options = {}) {
   const wide = skin && girth(skin, order.map((_, i) => list[i].name), world, abs(world[HIP[1] * 3]))
   const seed = options.seed ?? Math.random() * 100, cast = options.cast ?? 0 // 0 or 1: which performer's idles
   const random = (n) => { const s = sin(n * 91.7 + seed * 47.3) * 43758.5453; return s - floor(s) }
-  const idleClip = clips['idle' + cast], sitClip = clips['sit' + cast], downClip = clips['down' + cast], upClip = clips['up' + cast], talkClip = clips['talk' + cast], waveClip = clips['wave' + cast], shrugClip = clips['shrug' + cast]
+  const idleClip = clips['idle' + cast], sitClip = clips['sit' + cast], downClip = clips['down' + cast], upClip = clips['up' + cast], talkClip = clips['talk' + cast], waveClip = clips['wave' + cast]
 
   // Memory of this person. cur is the last pose shown, off the fading difference to it.
   const cur = new Float32Array(N * 4), curH = new Float32Array(3), off = new Float32Array(N * 4), offH = new Float32Array(3), danced = new Float32Array(N * 4), drawn = new Float32Array(N * 4), shown = new Float32Array(3)
@@ -626,13 +627,22 @@ export function motion(root, options = {}) {
       keep(); forward()
       arm(1, X + 0.13, S + 0.33 + p * 2.2, 0.13, 1, -0.6, -0.1); hand(1, 0.04, 1, 0.06, -0.92, 0.05, 0.35); curl(1, 0, 1.25)
       arm(-1, -0.235, waist + 0.07, 0.035, 1, 0, -0.5); hand(-1, 0.75, -0.3, 0.6, 0.3, 0.2, -1); curl(-1, 0.75)
+    } else if (emote === 4) { // the big I-don't-know: shoulders to the ears, palms to the sky, head over
+      const a = t % 2.6, u = smooth(a, 0.08, 0.45) * (1 - smooth(a, 2.1, 2.55)), hop = max(0, sin((a - 0.9) * 9)) * (a > 0.9 && a < 1.6 ? 1 : 0)
+      H[1] -= 0.02 * u; swing(Q, SPINE, -0.04 * u, 0, 0); swing(Q, CHEST, -0.07 * u, 0, 0); swing(Q, NECK, 0.04 * u, 0, 0.17 * u); swing(Q, HEAD, -0.05 * u, 0.1 * u * sin(a * 2.4), 0.12 * u)
+      for (const k of both) swing(Q, CLAVICLE[k], 0, 0, k * (0.3 + 0.16 * hop) * u)
+      keep(); forward()
+      for (const k of both) {
+        arm(k, k * (X + 0.01 + 0.06 * u), waist - 0.04 + (0.24 + 0.05 * hop) * u, 0.05 + 0.22 * u, 0.35, -0.5, -1) // elbows in, forearms out
+        hand(k, k * 0.65, -1 + u * 1.05, 0.7 * u + 0.05, k * 0.7 * u, 0, 1 - 1.7 * u); curl(k, 0.14, 0)
+      }
     } else if (emote === 5) { // hand over the eyes, slow shake
       const d = smooth(t, 0.05, 0.45), n = 0.13 * sin(t * 4.2) * smooth(t, 0.5, 0.9)
       H[1] -= 0.02 * d; swing(Q, SPINE, 0.1 * d, 0, 0); swing(Q, CHEST, 0.12 * d, 0, 0); swing(Q, NECK, 0.2 * d, n * 0.5, 0); swing(Q, HEAD, 0.24 * d, n, 0.05)
       keep(); forward()
       // The palm meets the brow, wherever the head has got to.
-      turn(v3, W, HEAD * 4, -0.062, 0.028, 0.142)
-      const h = HEAD * 3, x = P[h] - v3[0], y = P[h + 1] + v3[1], z = P[h + 2] + v3[2]
+      turn(v3, W, HEAD * 4, 0.062, 0.028, 0.142)
+      const h = HEAD * 3, x = P[h] + v3[0], y = P[h + 1] + v3[1], z = P[h + 2] + v3[2]
       arm(1, x, y, z, 0.7, -1, 0.35)
       turn(v3, W, HEAD * 4, -0.78, 0.62, 0); const ax = v3[0], ay = v3[1], az = v3[2]
       turn(v3, W, HEAD * 4, 0.6, 0.78, 0.05); hand(1, ax, ay, az, v3[0], v3[1], v3[2]); curl(1, 0.08, 0.1)
@@ -660,18 +670,24 @@ export function motion(root, options = {}) {
       const h = HEAD * 3
       turn(v3, W, HEAD * 4, 0.1, 0.085, 0.13); arm(1, P[h] + v3[0] + 0.05, P[h + 1] + v3[1] - 0.02, P[h + 2] + v3[2], 1, -0.5, 0.2); hand(1, -0.75, 0.5, 0.25, -0.3, -0.2, -1); curl(1, 0.45, 0.4)
       arm(-1, -X - 0.12, waist + 0.05, 0.05 + n * 0.16 * (1 - 2 * g), 1, 0, -1); hand(-1, -0.45, -0.7, 0.45, 0.2, 0.2, 1); curl(-1, 0.05, 0)
-    } else if (look === 1) { // Hype conductor: raise the roof, one side then the other
-      const lift = 0.5 + 0.5 * bob
-      H[1] -= 0.045 * lift + 0.01; swing(Q, HIPS, 0, 0.1 * u, 0); swing(Q, SPINE, -0.05, 0, 0.07 * u); swing(Q, CHEST, -0.1, 0, 0.05 * u); swing(Q, NECK, 0.08 * bob - 0.05, 0.18 * u, 0)
-      for (const k of both) swing(Q, CLAVICLE[k], 0, 0, k * 0.2)
+    } else if (look === 1) { // Hype conductor: raise the roof, knees on the beat, one side then the other
+      const push = 0.5 + 0.5 * sin(t * 8.4)
+      H[1] -= 0.075 * (1 - push) + 0.01; swing(Q, HIPS, 0, 0.16 * u, 0.04 * u); swing(Q, SPINE, -0.04, 0, 0.09 * u); swing(Q, CHEST, -0.08, 0, 0.06 * u); swing(Q, NECK, 0.14 * (1 - push) - 0.08, 0.22 * u, 0)
+      for (const k of both) swing(Q, CLAVICLE[k], 0, 0, k * (0.16 + 0.16 * push))
       keep(); forward()
-      for (const k of both) { arm(k, k * (X + 0.13), S + 0.12 + 0.17 * lift + 0.05 * k * u, 0.2, 1, -1, 0); hand(k, -k * 0.1, 0.32 - 0.5 * (1 - lift), -0.25 + lift * 0.1 - 0.6, k, 0.1, 0); hand(k, k * 0.35, 0.85, -0.45 * lift, k * 0.5, 0.2, 0.9); curl(k, 0.05, 0) }
-    } else if (look === 2) { // Double flex
-      const f = 0.5 + 0.5 * sin(t * 4.2)
-      H[1] -= 0.03; swing(Q, SPINE, -0.07, 0.1 * u * 0.5, 0); swing(Q, CHEST, -0.13 - 0.05 * f, 0.08 * u, 0); swing(Q, NECK, 0.05, 0.42 * u, 0)
-      for (const k of both) swing(Q, CLAVICLE[k], 0, 0, k * (0.12 + 0.07 * f))
+      for (const k of both) {
+        arm(k, k * (X + 0.16 - 0.05 * push), S - 0.01 + 0.28 * push + 0.09 * k * u, 0.13, 1, -0.8, -0.1)
+        hand(k, k * 0.85, 0.08, -0.45, -k * 0.47, 0, -0.88); curl(k, 0.08, 0) // palms to the sky
+      }
+    } else if (look === 2) { // Double flex, squeezed on the beat
+      const f = smooth(0.5 + 0.5 * sin(t * 6.3), 0.15, 0.85)
+      H[1] -= 0.02 + 0.035 * f; swing(Q, SPINE, -0.05 - 0.04 * f, 0.07 * u, 0); swing(Q, CHEST, -0.1 - 0.09 * f, 0.09 * u, 0); swing(Q, NECK, 0.08 * f, 0.42 * u, 0)
+      for (const k of both) swing(Q, CLAVICLE[k], 0, 0, k * (0.1 + 0.12 * f))
       keep(); forward()
-      for (const k of both) { arm(k, k * (X + 0.115 - 0.03 * f), S + 0.225 + 0.02 * f, 0.02, 1, 0.12, 0.02); hand(k, -k * (0.55 + 0.3 * f), 0.8, 0.02, 0, 0.0, 1); curl(k, 1, 1) }
+      for (const k of both) {
+        arm(k, k * (X + 0.15 - 0.1 * f), S + 0.18 + 0.07 * f, 0.02 + 0.04 * f, 1, 0.12, 0.02)
+        hand(k, -k * (0.35 + 0.6 * f), 0.85 - 0.3 * f, 0.02, 0, 0.0, 1); curl(k, 0.85 + 0.15 * f, 1)
+      }
     } else if (look === 3) { // Brain reboot: both hands clamp the head while it glitches
       const j = 0.05 * sin(t * 23) * (sin(t * 5) > 0.2 ? 1 : 0.2)
       H[1] -= 0.05; swing(Q, SPINE, 0.12, 0, 0); swing(Q, CHEST, 0.1, 0, 0.02 * bob); swing(Q, NECK, 0.1 + 0.08 * bob, j, j); swing(Q, HEAD, 0.08, 0, j * 1.5)
@@ -682,11 +698,13 @@ export function motion(root, options = {}) {
         arm(k, P[HEAD * 3] + v3[0], P[HEAD * 3 + 1] + v3[1], P[HEAD * 3 + 2] + v3[2], 1, -0.25, 0.35)
         turn(v3, W, HEAD * 4, -k * 0.12, 0.93, -0.36); hand(k, v3[0], v3[1], v3[2], 0, -0.36, -0.93); curl(k, 0.18, 0)
       }
-    } else if (look === 4) { // Motion carried: a gavel comes down, the other hand on the hip
-      const c = (t * 1.15) % 1, down = c < 0.55 ? smooth(c, 0, 0.45) : 1 - smooth(c, 0.55, 0.68), y = down
-      H[1] -= 0.012 + 0.02 * (1 - y); swing(Q, HIPS, 0, -0.1, 0); swing(Q, SPINE, 0.06 * (1 - y) - 0.04 * y, 0.08, 0); swing(Q, CHEST, -0.03, 0.12 * y, 0); swing(Q, NECK, 0.07 * (1 - y), -0.05, 0)
+    } else if (look === 4) { // Motion carried: a gavel comes down hard, the other hand on the hip
+      const c = (t * 1.15) % 1, y = c < 0.52 ? smooth(c, 0, 0.45) : 1 - smooth(c, 0.52, 0.72)
+      const hit = smooth(c, 0.64, 0.74) * (1 - smooth(c, 0.78, 0.98))
+      H[1] -= 0.012 + 0.045 * hit; swing(Q, HIPS, 0, -0.1, 0); swing(Q, SPINE, 0.1 * hit - 0.05 * y, 0.08, 0); swing(Q, CHEST, 0.08 * hit - 0.06 * y, 0.14 * y, 0); swing(Q, NECK, 0.14 * hit - 0.07 * y, -0.05, 0)
       keep(); forward()
-      arm(1, X + 0.04, S - 0.24 + 0.4 * y, 0.34 - 0.1 * y, 0.9, -1, -0.1); hand(1, -0.1, 0.12 + 0.8 * y, 1 - 0.75 * y, -0.35, 1 - 0.8 * y, -0.9 * y); curl(1, 0.92, 0.9)
+      arm(1, 0.1 + (X - 0.04) * y, waist + 0.1 + (S + 0.12 - waist) * y, 0.4 - 0.26 * y, 0.9, -0.8, -0.1)
+      hand(1, -0.15, 0.95 * y - 0.05, 1 - 0.8 * y, -0.2, 1 - 0.9 * y, -0.9 * y); curl(1, 0.92, 0.9)
       arm(-1, -0.235, waist + 0.07, 0.035, 1, 0, -0.5); hand(-1, 0.75, -0.3, 0.6, 0.3, 0.2, -1); curl(-1, 0.7)
     } else { // Handlebar lean: an invisible scooter, thrown from side to side
       const s = sin(t * 3.4)
@@ -698,10 +716,9 @@ export function motion(root, options = {}) {
       for (const k of both) { const y = -k * s * 0.06; arm(k, H[0] * 1.4 + k * 0.23 + 0.03 * s, S - 0.34 + y, 0.33 + k * s * 0.05, 1, -0.6, -0.3); hand(k, -k * 0.1, -0.3, 1, -k, -s * 0.3, 0); curl(k, 0.8, 0.8) }
     }
   }
-  function recorded(emote, e, s) { // wave and shrug use the arms and trunk only, so the feet stay put
-    if (emote === 1) over(waveClip, (e / waveClip.dur) % 1, 1, upper)
-    else over(shrugClip, clamp((e % 2.6) / shrugClip.dur, 0, 1), smooth(e % 2.6, 0, 0.2) * (1 - smooth(e % 2.6, shrugClip.dur - 0.2, shrugClip.dur + 0.1)), upper)
-  }
+  // The wave uses the arms and trunk only, so the feet stay put. The head stays with the person:
+  // the recording threw it back.
+  function recorded(e) { over(waveClip, (e / waveClip.dur) % 1, 1, belowNeck) }
   function artist(emote, e, walking) {
     const { seconds } = emotes[emote - 1]
     gag(emote, e % seconds, joint, size)
@@ -712,6 +729,7 @@ export function motion(root, options = {}) {
       set(Q, b, r.x, r.y, r.z)
     }
     for (let n = 0; n < 4; n++) Q[CLAVICLE[1] * 4 + n] = Q[CLAVICLE[-1] * 4 + n] = n === 3 ? 1 : 0
+    for (const k of both) curl(k, joint.curl[k > 0 ? 0 : 1])
     if (walking) return
     H[0] = joint.hips.px; H[1] = joint.hips.py; H[2] = joint.hips.pz
     set(Q, HEAD, 0, 0, 0); set(Q, TOE[1], 0, 0, 0); set(Q, TOE[-1], 0, 0, 0)
@@ -823,6 +841,7 @@ export function motion(root, options = {}) {
     else if (emote === 2 || emote === 99) {
       const c = emote === 2 ? clips[s.dance] : clips.cheer
       read(c, (e / c.dur) % 1, Q, H)
+      for (const k of both) curl(k, 0.2, 0.15) // the recorded hands are spread for tracking
       for (let n = 0; n < 3; n++) H[n] *= leg
       if (moving) { danced.set(Q); walk(t, dt, speed, s); for (let n = 0; n < 3; n++) H[n] *= leg; mixInto(Q, Q, 0, danced, 0, 1, upper) } // walk uses B itself
     } else {
@@ -851,7 +870,7 @@ export function motion(root, options = {}) {
       for (let n = 0; n < 3; n++) H[n] *= leg
       if (rising) keep()
       flavour(s, 1 - 0.6 * jog, moving)
-      if (emote === 1 || emote === 4) recorded(emote, e, s)
+      if (emote === 1) recorded(e)
       else if (emote > 7) { artist(emote, e, moving); ground = false }
       else if (emote) {
         if (moving) { // the legs keep walking and the arms do the talking

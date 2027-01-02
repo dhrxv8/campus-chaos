@@ -499,3 +499,33 @@ test('carriers and typists have their hands on the couch and over the keys', (t)
     props.clear()
   }
 })
+
+test('emotes are what they say on every body: a palm over the eyes, a shrug you can see, a seat on the ground', (t) => {
+  still(t)
+  const spot = new T.Vector3(), quat = new T.Quaternion()
+  for (const [i, [name]] of bodies.entries()) {
+    const play = (emote, until) => {
+      const root = person(who(i))
+      for (let f = 0; f <= until * 30; f++) root.userData.animate(f / 30, 0, emote, 0)
+      root.updateMatrixWorld(true)
+      return root
+    }
+    const facepalm = play(5, 1.6)
+    // The middle of the palm, against a point just in front of the eyes, in the head's own frame.
+    const eyes = at(facepalm, 'head').add(spot.set(0, 0.05, 0.12).applyQuaternion(facepalm.userData.bones.head.getWorldQuaternion(quat)))
+    const palm = at(facepalm, 'wrist1').lerp(at(facepalm, 'fingers1'), 0.6)
+    assert.ok(palm.distanceTo(eyes) < 0.1, `${name}: the facepalm misses the face by ${(palm.distanceTo(eyes) * 100).toFixed(0)} cm`)
+    const shrug = play(4, 1.2), rest = play(0, 1.2)
+    for (const k of [1, -1]) {
+      const moved = at(shrug, 'wrist' + k).distanceTo(at(rest, 'wrist' + k))
+      assert.ok(moved > 0.18, `${name}: the shrug moves hand ${k} only ${(moved * 100).toFixed(0)} cm`)
+    }
+    const cooked = play(11, 2.9), near = cooked.children.find((o) => o.userData.person), { position, skinIndex } = near.geometry.attributes
+    near.skeleton.update()
+    let seat = Infinity
+    for (let v = 0; v < position.count; v++)
+      if (/^hips$|^hip-?1$/.test(models[i].bones[skinIndex.getX(v)][0])) seat = Math.min(seat, near.getVertexPosition(v, spot).y)
+    if (!draped.includes(name)) assert.ok(seat < 0.05, `${name}: cooked sits ${(seat * 100).toFixed(0)} cm above the ground`)
+    for (const root of [facepalm, shrug, rest, cooked]) release(root)
+  }
+})
