@@ -27,6 +27,7 @@ People
 - The wardrobe sells clothes, shoes, bags, hats, glasses and hair dye. Faces and skin belong to the body.
 
 Map, graphics and campus life
+- Lamp-post and stage banners carry the game's own mark, a saguaro in sunglasses, instead of a burst of rays that looked like the university's.
 - Name tags of people standing close together make room for each other. The phone's Boards app shows the rankings. Event notices name the key to press.
 - Brick and painted walls vary gently in tone. Cady Mall has its paved court.
 - The ground along Palm Walk follows the 2023 aerial photo. Players get round a thick trunk met head-on.

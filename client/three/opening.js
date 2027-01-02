@@ -31,12 +31,19 @@ function sterling(stage) {
     who.rotation.y = look + .1 * Math.sin(t * .8)
   }
 }
-function rosette(parent,x,y,z,r){
-  for(let j=0;j<16;j++){
-    const a=j*Math.PI/8
-    box(parent,x+Math.sin(a)*r*.77,y+Math.cos(a)*r*.77,z,r*.074,r*(j%2?.28:.46),.006,gold).rotation.z=-a
+// The game's own mark: a saguaro in sunglasses. A burst of rays on maroon belongs to the university.
+function saguaro(parent,x,y,z,r){
+  const limb=(u,v,w,h)=>{
+    box(parent,x+u*r,y+v*r,z,w*r,h*r,.012,gold)
+    for(const k of sides)cyl(parent,x+u*r,y+(v+k*h/2)*r,z,w*r/2,w*r/2,.012,gold,20).rotation.x=Math.PI/2
   }
-  cyl(parent,x,y,z,r*.48,r*.48,.012,gold,32).rotation.x=Math.PI/2
+  limb(0,-.06,.44,1.5)
+  for(const k of sides){
+    limb(k*.62,k<0?.24:.38,.28,k<0?.42:.5)
+    box(parent,x+k*.38*r,y+(k<0?-.04:.06)*r,z,.62*r,.24*r,.012,gold)
+  }
+  for(const k of sides)box(parent,x+k*.13*r,y+.44*r,z+.008,.22*r,.17*r,.008,0x2a0d16)
+  box(parent,x,y+.5*r,z+.008,.5*r,.05*r,.008,0x2a0d16)
 }
 // The stage stands at the foot of Old Main's stair. It stays well clear of the fountain, which is
 // six metres in front of it, so no camera ever has to stand in the water.
@@ -105,7 +112,7 @@ export function opening(scene,height) {
     ball(banner,0,3.21,0,.056,.056,.056,gold)
     box(banner,0,1.799,.034,.767,2.45,.047,maroon)
     for(const y of [.639,.72,2.938])box(banner,0,y,.065,.768,.04,.012,gold)
-    rosette(banner,0,2.39,.065,.325)
+    saguaro(banner,0,2.37,.065,.3)
     sign(banner,'TEMPE',0,1.864,.066,.68,.208,'#82132f','#ffdc7a')
     for(let j=0;j<3;j++)box(banner,0,1.105+.165*j,.065,.045,.045,.01,gold).rotation.z=Math.PI/4
   }
@@ -117,7 +124,7 @@ export function opening(scene,height) {
   box(podium,0,1.144,0,1.044,.094,.57,0x401c26)
   box(podium,0,1.091,0,1.052,.018,.577,gold)
   box(podium,0,.058,0,.977,.116,.521,0x411e27)
-  rosette(podium,0,.826,.222,.169)
+  saguaro(podium,0,.826,.222,.16)
   sign(podium,'CAMPUS',0,.535,.222,.649,.169,'#781432','#fff2d1')
   sign(podium,'CHAOS',0,.348,.222,.649,.177,'#781432','#ffcc38')
   for (const k of sides) {
