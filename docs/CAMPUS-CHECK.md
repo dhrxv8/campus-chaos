@@ -8,7 +8,7 @@ Shape only means the outline and height come from public map and survey data; th
 photo, and no photo of the walls has been compared.
 The [ASU register](ASU-FACILITIES.md) also covers unnamed footprints and the [model list](BUILDINGS.md) includes sources.
 Photos served as visual references only. The survey includes the public-domain USDA aerial
-photo of June 2025, USGS NAIP Plus imagery of 2023 and USGS lidar from 2020–21. Of 360 buildings, 133 match, 122 are surveyed, 27 need work and 78 have only their shape checked.
+photo of June 2025, USGS NAIP Plus imagery of 2023 and USGS lidar from 2020–21. Of 360 buildings, 135 match, 122 are surveyed, 25 need work and 78 have only their shape checked.
 
 ## 1 Rural Road and Greek Village
 
@@ -349,7 +349,7 @@ photo of June 2025, USGS NAIP Plus imagery of 2023 and USGS lidar from 2020–21
 | Brakes Plus | shape only | OpenStreetMap, USGS; 2 Jan 2027 | Outline matches a roof on the 2023 aerial. Drawn height agrees with the 2020–21 survey. Walls not compared: no ground-level photo yet |
 | Brickyard Artisan Courtyard | surveyed | ASU virtual tour, 3DEP | Curved balcony and Myrtle Avenue ramp. Rear details not confirmed |
 | Brickyard Engineering | matching | Nov 2025 | Two rear buildings still to compare |
-| Bridgeview at Hayden Ferry Lakeside | needs work | undated, blurry | Street tower compared; lake side not seen. Drawn height agrees with the 2020–21 survey; OpenStreetMap records 7 floors (checked 1 Jan 2027) |
+| Bridgeview at Hayden Ferry Lakeside | matching | Commons Haydenferry.jpg, undated | Street tower compared; lake side seen from across the water, 2 Jan 2027 |
 | CVS Pharmacy | shape only | OpenStreetMap, USGS; 2 Jan 2027 | Outline matches a roof on the 2023 aerial. Survey reads about 2 m higher than drawn; OpenStreetMap records 1 floor. Walls not compared: no ground-level photo yet |
 | Cabin Tempe | shape only | OpenStreetMap, USGS; 2 Jan 2027 | Outline matches a roof on the 2023 aerial. Drawn height agrees with the 2020–21 survey. Walls not compared: no ground-level photo yet |
 | Café Zupas | shape only | OpenStreetMap, USGS; 2 Jan 2027 | Outline matches a roof on the 2023 aerial. Drawn height agrees with the 2020–21 survey. Walls not compared: no ground-level photo yet |
@@ -364,7 +364,7 @@ photo of June 2025, USGS NAIP Plus imagery of 2023 and USGS lidar from 2020–21
 | College of Design South | surveyed | See model references | College of Design model. Individual faces not confirmed |
 | Cox James Architects | shape only | OpenStreetMap, USGS; 2 Jan 2027 | Outline matches a roof on the 2023 aerial. Drawn height agrees with the 2020–21 survey. Walls not compared: no ground-level photo yet |
 | Culinary Dropout | surveyed | Trademark Visual, DTR and Jun 2025 aerial | South entrance, paired canopies and high windows compared. Perimeter detailing approximate |
-| Edgewater at Hayden Ferry Lakeside | needs work | undated, blurry | Same style as its neighbour, own walls not seen. Drawn height agrees with the 2020–21 survey; OpenStreetMap records 7 floors (checked 1 Jan 2027) |
+| Edgewater at Hayden Ferry Lakeside | matching | Commons Haydenferry.jpg, undated | Lake side seen from across the water only, 2 Jan 2027 |
 | Emerson Mill Avenue | matching | undated, blurry | Maple Avenue side |
 | Encore On Farmer | matching | undated, blurry | Farmer Avenue side |
 | First Watch | shape only | OpenStreetMap, USGS; 2 Jan 2027 | Outline matches a roof on the 2023 aerial. Drawn height agrees with the 2020–21 survey. Walls not compared: no ground-level photo yet |
