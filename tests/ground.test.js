@@ -56,3 +56,8 @@ test('Orange Mall has its north row of trees and Old Main east lawn its palm', (
   assert.deepEqual(near(835.9, 1048.9, 1.5).map((t) => t[4]), [1])
   assert.equal(near(825.5, 1044.5, 1.5).length, 0)
 })
+
+test('the planting south of the Hayden Library court is gravel with small trees', () => {
+  assert.equal(coverAt(725, 1177), GRAVEL)
+  for (const [x, y] of [[719.6, 1171.6], [735.2, 1171.6], [734.7, 1180.2]]) assert.ok(standing.some((t) => t[4] === 0 && Math.hypot(t[0] - x, t[1] - y) < 1), `${x},${y}`)
+})
