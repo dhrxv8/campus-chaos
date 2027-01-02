@@ -38,7 +38,7 @@ function skull(model) {
 // Each hat is a dome: its lower edge at the front and back, how far it stands off the skull, its height.
 const domes = {
   cap: { front: 0.052, back: 0.012, off: 0.009, lift: 0.01 },
-  beanie: { front: 0.046, back: -0.012, off: 0.01, lift: 0.036 },
+  beanie: { front: 0.044, back: -0.03, off: 0.007, lift: 0.014 },
   helmet: { front: 0.058, back: 0.016, off: 0.022, lift: 0.028 },
 }
 const edge = (d, S, a) => S.ey + T.MathUtils.lerp(d.back, d.front, (1 + Math.cos(a)) / 2)
@@ -57,6 +57,15 @@ function surfaceOf(pts, around, up, closed = true) {
   g.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
   g.setIndex(ix)
   g.computeVertexNormals()
+  // Where a surface goes all the way round, its two ends share a normal, or a seam shows.
+  const n = g.attributes.normal, a = g.attributes.position, p = v(0, 0, 0), m = v(0, 0, 0)
+  for (let r = 0; r <= up; r++) {
+    const i = r * (around + 1), j = i + around
+    if (p.fromBufferAttribute(a, i).distanceTo(m.fromBufferAttribute(a, j)) > 1e-5) continue
+    p.fromBufferAttribute(n, i).add(m.fromBufferAttribute(n, j)).normalize()
+    n.setXYZ(i, p.x, p.y, p.z)
+    n.setXYZ(j, p.x, p.y, p.z)
+  }
   return g
 }
 // These come with their head already covered: a hood up, a headscarf, a uniform cap.
@@ -267,20 +276,20 @@ export function wear(model, p) {
   if (kind) {
     const d = domes[kind]
     const colour = kind === 'helmet' ? 0x24405c : p.npc && !p.kind ? knits[(parseInt(String(p.id).replace(/\D/g, '')) || 0) % knits.length] : shade(col, 0.9)
-    // A beanie is soft: ribbed, full round the sides, and its crown falls back.
-    const rib = (a) => 1 + 0.018 * Math.cos(a * 24)
-    mesh(dull.head, surfaceOf((u, q) => {
-      const a = u * Math.PI * 2
-      if (kind !== 'beanie') return domePoint(d, S, a, q)
+    // A beanie is soft: ribbed, close to the head, with a little spare cloth falling back.
+    const rib = (a) => 1 + 0.012 * Math.cos(a * 28)
+    const knit = (a, q, more = 0) => {
       // The creases knitting takes on when it is pulled on.
-      const crease = 0.022 * Math.sin(3 * a + q * 9) * Math.sin(Math.PI * q)
-      const at = domePoint(d, S, a, q, rib(a) * (1 + 0.075 * Math.sin(Math.PI * Math.min(1, q * 1.15)) + crease))
+      const crease = 0.014 * Math.sin(3 * a + q * 9) * Math.sin(Math.PI * q)
+      const at = domePoint(d, S, a, q, rib(a) * (1 + 0.012 * Math.sin(Math.PI * q) + crease + more))
       // Spare cloth hangs at the back of the crown.
       const back = Math.max(0, -Math.cos(a))
-      at.z -= 0.07 * Math.max(0, q - 0.3) ** 2 + 0.032 * back * Math.sin(Math.PI * Math.min(1, q * 1.1))
-      at.y -= 0.014 * back * q
+      at.z -= 0.045 * Math.max(0, q - 0.4) ** 2 + 0.014 * back * Math.sin(Math.PI * Math.min(1, q * 1.1))
+      at.y -= 0.008 * back * q
       return at
-    }, kind === 'beanie' ? 96 : 72, 12), colour, 0, 0, 0)
+    }
+    const crown = kind === 'beanie' ? knit : (a, q) => domePoint(d, S, a, q)
+    mesh(dull.head, surfaceOf((u, q) => crown(u * Math.PI * 2, q), kind === 'beanie' ? 112 : 72, 12), colour, 0, 0, 0)
     const band = (low, high, fat, c, o = dull.head) => mesh(o, surfaceOf((u, q) => {
       const a = u * Math.PI * 2, at = domePoint(d, S, a, 0, fat)
       return v(at.x, at.y + T.MathUtils.lerp(low, high, q), at.z)
@@ -294,11 +303,11 @@ export function wear(model, p) {
       }, 20, 5), shade(colour, lift ? 0.6 : 0.85), 0, 0, 0)
       ball(dull.head, 0, S.top + d.lift + 0.001, S.mid, 0.008, 0.004, 0.008, shade(colour, 0.7))
     } else if (kind === 'beanie') {
-      // The turned-up cuff: thick, rounded at both edges, ribbed like the crown.
+      // The turned-up cuff: a second layer that follows the crown, rounded at both edges.
       mesh(dull.head, surfaceOf((u, q) => {
-        const a = u * Math.PI * 2, at = domePoint(d, S, a, 0, rib(a) * (1.015 + 0.065 * Math.sin(Math.PI * q) ** 0.5))
-        return v(at.x, at.y - 0.004 + q * 0.04, at.z)
-      }, 96, 6), shade(colour, 0.78), 0, 0, 0)
+        const at = knit(u * Math.PI * 2, q * 0.24, 0.012 + 0.032 * Math.sin(Math.PI * q) ** 0.4)
+        return v(at.x, at.y - 0.003 * (1 - q), at.z)
+      }, 112, 6), shade(colour, 0.8), 0, 0, 0)
     } else {
       band(-0.004, 0.012, 1.012, 0x14171d, gloss.head)
       for (const a of [-0.55, 0, 0.55, Math.PI - 0.45, Math.PI + 0.45]) line(gloss.head, [0.35, 0.55, 0.72].map((q) => domePoint(d, S, a, q, 1.008)), 0.0065, 0x10131a, 10)
