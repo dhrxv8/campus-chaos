@@ -45,7 +45,7 @@ World data, the wire format (`client/core/wire.js`, `server/validate.js`) and th
 
 None of these stops play.
 
-- Faces are dim at night and people against the sun are very dark. Backpack straps stand slightly off the shoulders. Silver dye also whitens eyebrows.
+- Backpack straps stand slightly off the shoulders. Silver dye also whitens eyebrows. Light skin looks pale in direct noon sun.
 - A story objective marker can show a diagonal arrow at "0 m".
 - The invite form still offers "Join a friend" while it already shows the room code field.
 - An invited friend starts very close to the host; two players with the default look overlap.
