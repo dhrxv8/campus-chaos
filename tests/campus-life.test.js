@@ -411,3 +411,22 @@ test('a rider gets out past a thin post instead of cutting the corner into it', 
   advance(g, 30, () => (far = Math.max(far, dist(rider, STRANDED))))
   assert.ok(far > 15, 'got ' + far.toFixed(1) + ' tiles')
 })
+
+test('no two passers-by around a player share a face, and nobody in a room does', () => {
+  const g = new Game(() => {}), p = g.add('a', {})
+  let moments = 0, doubles = 0
+  advance(g, 90, () => {
+    const faces = g.npcs.filter((n) => !n.zone && !n.tour && dist(n, p) < 26).map((n) => n.body)
+    moments++
+    if (new Set(faces).size < faces.length) doubles++
+  })
+  // People who set out from different places may still pass each other now and then.
+  assert.ok(doubles < moments * 0.12, `${doubles} of ${moments}`)
+  for (let i = 0; i < 12; i++) {
+    g.npc.rooms.clear()
+    p.zone = 'mu'
+    npcTick(g, dt)
+    const inside = g.npc.rooms.get('mu')
+    assert.equal(new Set(inside.map((n) => n.body)).size, inside.length)
+  }
+})

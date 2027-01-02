@@ -1,0 +1,37 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { coverAt } from '../client/geo/cartography.js'
+import { standing } from '../client/geo/trunks.js'
+
+// Ground that was compared with the USGS aerial photo of September 2023. Each point is well inside the
+// thing it names, and each was drawn as something else before.
+const LAWN = 1, GRAVEL = 3, BRICK = 4, SLABS = 9
+
+test('Old Main has its pavement, brick walks, terrace and planting', () => {
+  for (const [what, x, y, kind] of [
+    ['the pavement along University Drive', 800, 955.8, SLABS],
+    ['its planter', 801, 953.5, GRAVEL],
+    ['the brick walk across the west lawn', 765, 972.5, BRICK],
+    ['the west lawn', 768, 962, LAWN],
+    ['the brick walk across the east lawn', 831, 967.4, BRICK],
+    ['the brick pad at the end of the east walk', 827.6, 977, BRICK],
+    ['the planting beside the parking', 834.8, 985, GRAVEL],
+    ['the terrace on the south side', 813, 1052, BRICK],
+  ]) assert.equal(coverAt(x, y), kind, what)
+})
+
+test('no tree stands on the open grass of the east lawn', () => {
+  assert.deepEqual(standing.filter(([x, y]) => x > 828 && x < 833 && y > 985 && y < 990), [])
+})
+
+test('Palm Walk has its plaza at Tyler Mall, the marked crossing and sandy ground', () => {
+  for (const [what, x, y, kind] of [
+    ['the eight-sided plaza', 872, 1055, SLABS],
+    ['the lawn east of it', 895, 1054.5, LAWN],
+    ['the crossing of the street', 877.5, 1264.5, SLABS],
+    ['the sandy ground south-west of the walk', 865, 1347, GRAVEL],
+  ]) assert.equal(coverAt(x, y), kind, what)
+  const near = (x, y, reach) => standing.filter(([tx, ty, , , kind]) => kind === 0 && Math.hypot(tx - x, ty - y) < reach)
+  for (const [x, y] of [[871.1, 1050.8], [883.7, 1053.6]]) assert.equal(near(x, y, 0.5).length, 1, 'a ring tree')
+  assert.ok(near(864, 1053, 2).every(([, , , r]) => r < 3), 'no giant crown over the lawn')
+})

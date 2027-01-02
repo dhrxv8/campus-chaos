@@ -10,6 +10,11 @@ People
 - A friend who joins by invitation arrives a few steps from the host, facing them.
 - Passers-by speak with a voice that fits the person shown.
 - Every key press in the library can be heard.
+- Passers-by with the same face keep apart, outdoors and in rooms.
+- Falling, lying and getting up are real movements: people sit down hard or drop to hands and knees, then push themselves up. Planted shoes stay still when starting, stopping and turning.
+- Backpack straps lie on the clothes and move with them, beanies are knitted and snug, and no hat goes over a hood, a headscarf or a uniform cap.
+- All 19 emotes and the six signature moves were reviewed. The shrug, facepalm, wave, watch check, key shake and floor sit now read clearly.
+- Hands hold things: knuckles close round handlebars, sticks and steering wheels on every body, typists reach the keys, and a couch is carried from underneath at hip height.
 - Hands hang relaxed beside the body. Passers-by listen, explain, check a phone, stretch, flinch, nod, wave, catch their breath and lounge in ways that can be read from across the path.
 - Faces can be seen at night and against the sun, and campus lamps light the people near them.
 - Spoken lines and the wind in the palms come from sources on record.
@@ -19,6 +24,13 @@ People
 - The wardrobe sells clothes, shoes, bags, hats, glasses and hair dye. Faces and skin belong to the body.
 
 Map, graphics and campus life
+- The ground along Palm Walk follows the 2023 aerial photo. Players get round a thick trunk met head-on.
+- The far ground is drawn in sixteen pieces, so those off screen are skipped. Medium near the start now averages 1.20 million triangles.
+- The character picker fits short phones held sideways.
+- Medium and Low read the shadow map nine times for each pixel instead of sixteen.
+- One bar of controls at the start of a walk, and no arrow at a mission spot you are standing on.
+- The ground round Old Main follows the 2023 aerial photo: brick walks across the side lawns, the wide pavement on University Drive, gravel planting and the south terrace.
+- The sound check covers all 138 mixes of place, hour, weather and crowd against speech.
 - Plain buildings take the roof colours seen on 2023 aerial photography (`tools/sample_roofs.py`). Outline-only buildings were compared with the same photo.
 - Replaced the two texture sheets of unrecorded origin with sheets drawn in code (`tools/draw_sheets.py`), keeping their layout and average colours.
 - Integrated the shared game with the map, graphics and campus-life branches. Preserved both asset lists and the existing wire protocol.

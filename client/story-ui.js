@@ -191,6 +191,14 @@ export function welcome(view, story) {
 const arrows = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖']
 // Which way to walk, as seen by the camera: up is straight ahead.
 export const heading = (p, to, yaw = 0) => arrows[(Math.round((Math.atan2(to.x - p.x, p.y - to.y) + yaw) / (Math.PI / 4)) % 8 + 8) % 8]
+// The line under a mission: which way, what, and how far. On the spot itself there
+// is nowhere to point (an arrow there showed only the camera's angle), so it says so.
+export function whereTo(p, mark, yaw) {
+  if (p.zone) return mark.name
+  const far = dist(p, mark)
+  if (far < 1) return mark.name + ' · here'
+  return heading(p, far > 2 ? guidePoint(p, mark) : mark, yaw) + ' ' + mark.name + ' · ' + Math.ceil(far * 1.6) + ' m'
+}
 let trackedTask, trackedDone = 0, cueUntil = 0
 function changeText(id, value) {
   const node = $(id)
@@ -222,7 +230,7 @@ export function missionHud(state, now) {
   changeText('#questClock', Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0'))
   changeText('#questTitle', m.objective || missions[m.i][0])
   const far = mark && !p.zone ? dist(p, mark) : 0
-  changeText('#questWhere', !mark ? '' : p.zone ? mark.name : heading(p, far > 2 ? guidePoint(p, mark) : mark, state.yaw) + ' ' + mark.name + ' · ' + Math.ceil(far * 1.6) + ' m')
+  changeText('#questWhere', mark ? whereTo(p, mark, state.yaw) : '')
   changeText('#questHint', buttons(m.hint || ''))
   const progress = $('#questSteps'), total = m.total ?? 0
   progress.hidden = total < 2

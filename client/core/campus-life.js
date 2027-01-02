@@ -320,6 +320,14 @@ export function band(g, members) {
   g.npc.life.groups.add(group)
   return group
 }
+// The bodies to be seen around a spot. Two students with one face side by side give the crowd away.
+export const facesNear = (g, at, reach = 40) => new Set(g.npcs.filter((n) => !n.zone && dist(n, at) < reach).map((n) => n.body))
+// Takes somebody out of `pool` at random, passing over faces already to be seen around `at`.
+export function newFace(g, pool, at) {
+  const start = g.npc.int(pool.length), worn = facesNear(g, at)
+  const order = pool.map((_, i) => (start + i) % pool.length)
+  return pool.splice(order.find((i) => !worn.has(pool[i].body)) ?? start, 1)[0]
+}
 // A share of newcomers jog, ride or come with friends. `bring` puts each friend beside the first.
 export function company(g, n, pool, bring) {
   const h = hourOf(g), roll = g.npc.r()
@@ -336,10 +344,12 @@ export function company(g, n, pool, bring) {
   }
   const size = Math.min(pool.length, roll > 0.84 ? 2 : roll > 0.68 ? 1 : 0)
   if (!size) return
-  const friends = Array.from({ length: size }, () => pool.splice(g.npc.int(pool.length), 1)[0])
-  for (const q of friends) {
+  const friends = []
+  for (let i = 0; i < size; i++) {
+    const q = newFace(g, pool, n)
     bring(q)
     q.lane = n.lane
+    friends.push(q)
   }
   band(g, [n, ...friends])
 }

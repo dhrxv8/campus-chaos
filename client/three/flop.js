@@ -45,6 +45,8 @@ export function sprawl(wrap, person, q, time, yaw, pack) {
   wrap.position.set(0, 0, 0)
   wrap.scale.set(1, 1, 1)
   if (!fall && !push) return null
+  // A body with joints draws its own falls and shoves (motion.js). The plank is for the rest.
+  if (person.userData.bones) return fall
   const way = (fall ? q.fellDir : q.shoveDir) - yaw, x = Math.sin(way), z = Math.cos(way)
   axis.set(z, 0, -x)
   wrap.quaternion.setFromAxisAngle(axis, fall ? fall.over * 1.53 : push * 0.2)

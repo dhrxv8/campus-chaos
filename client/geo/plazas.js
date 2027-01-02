@@ -54,6 +54,27 @@ export const plazas=[
  [2,[[794.25,965.21],[799.96,967.09],[799.96,968.83],[794.25,970.56]]],
  [2,[[810.17,965.21],[804.63,967.09],[804.63,968.83],[810.17,970.56]]],
  [1,[[794.13,972.16],[802.24,970.22],[810.29,972.16],[810.29,995.19],[810.22,995.95],[809.99,996.68],[809.63,997.36],[809.15,997.95],[808.56,998.43],[807.88,998.79],[807.15,999.02],[806.39,999.09],[798.03,999.09],[797.27,999.02],[796.54,998.79],[795.86,998.43],[795.27,997.95],[794.79,997.36],[794.43,996.68],[794.2,995.95],[794.13,995.19]]],
+ // Old Main's edges, compared with the USGS aerial photo of September 2023: the wide pale pavement along
+ // University Drive and its planter, the brick walks that cross the side lawns (drawn as concrete before),
+ // the planting beside them, and the brick terrace on the south side. The planting is gravel (3): a bed (2)
+ // there would add desert plants, about 150,000 triangles in a view of the lawn.
+ [9,[[757,953.6],[778,953.6],[788,951.4],[817,951.4],[822,953.5],[826,953.8],[826,957.4],[757,957.6]]],
+ slab(795.2,952.6,807.2,954.4,3),
+ [4,[[754,964.3],[774.8,976.8],[778.4,975.6],[779.8,975.6],[779.8,981.2],[775.6,980.2],[769.6,977.8],[754,966.7]]],
+ [3,[[754,967.4],[769.6,978],[765.6,979.8],[754,975]]],
+ [3,[[757.6,958.2],[760.2,958.2],[760.2,967],[757.6,965.4]]],
+ [1,[[760.3,958],[771,958],[778.3,960.4],[778.3,975.4],[774.6,976.8],[760.3,967.2]]],
+ [4,[[771.2,957.6],[774,957.6],[781.2,960],[780,961.8],[778.4,961]]],
+ [4,[[826.2,959.6],[831.6,957.2],[832,958.6],[826.2,961.2]]],
+ slab(826.2,966.6,836.6,968.2,4),slab(826.2,975,829,979.2,4),slab(833.4,968.4,836.4,1000,3),
+ slab(806.2,1048.4,820.4,1056.8,4),
+ // Palm Walk, from the same photo: the eight-sided plaza and the lawn where it meets Tyler Mall, the marked
+ // crossing of the street by the fitness complex, and the sandy ground that was traced as brick south-west of it.
+ [9,[[869.7,1058.4],[869.7,1053.9],[871.7,1049.8],[875.6,1047.9],[878,1047.9],[883,1052.6],[884.2,1058.4]]],
+ [1,[[884.8,1057.4],[884.2,1055],[888,1051.8],[902.6,1051.8],[902.6,1057.4]]],
+ [9,[[864.5,1255],[877,1255],[877,1262.4],[864.5,1262.4]]],
+ [9,[[869,1266.5],[877,1262.3],[880.8,1262.3],[880.8,1266.5]]],
+ [3,[[856,1342.5],[874,1345],[874,1351.5],[856,1350]]],
  // Four lawns round the fountain, from the reflectance of the laser survey: the corner by the fountain follows the brick circle.
  ...[[792.7,1003.1,800.75,1013.75],[811.1,1003.1,803.05,1013.75],[792.7,1024.4,800.9,1015.95],[811.1,1024.4,803.1,1015.95]].map(([x,z,u,v])=>{const cx=802,cz=1015.72,r=4.9,a=Math.sign(u-cx),b=Math.sign(v-cz),A=Math.asin(Math.abs(u-cx)/r),B=Math.acos(Math.abs(v-cz)/r)
   return[1,[[x,z],[u,z],...Array.from({length:9},(_,i)=>{const t=A+(B-A)*i/8;return[cx+a*r*Math.sin(t),cz+b*r*Math.cos(t)]}),[x,v]]]}),
@@ -99,7 +120,8 @@ export const plazas=[
 // The lawn area where the 2010s lidar saw trees that the 2025 photo no longer has, and the palm rows.
 // The football bowl, as a turned rectangle. Nothing grows inside it.
 export const bowlFrame={x:885.46,z:635.74,turn:-.244}
-export const cleared=[[791.7,957,813.4,1024],[785,957,820.3,1001],[798.4,1026.5,800.6,1029.4],[804.2,1027.6,807.2,1030]]
+// The last one is open grass on the east side lawn in the 2023 aerial photo.
+export const cleared=[[791.7,957,813.4,1024],[785,957,820.3,1001],[798.4,1026.5,800.6,1029.4],[804.2,1027.6,807.2,1030],[827.5,976,833.4,1000]]
 export const palmRows=[[779.5,783.8,12.4],[820.4,824.4,12.4],[826,828,5.6]]
 // Lantern posts beside the two long walks.
 export const lanterns=[958.7,966.4,973.8,981.6,989.1,996.8].flatMap(z=>[[789.62,z,-1],[814.92,z,1]])

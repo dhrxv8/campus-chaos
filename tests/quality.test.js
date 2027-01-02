@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Group } from 'three'
+import { Group, ShaderChunk } from 'three'
 import { chosen, pace, preference, presets } from '../client/three/grading.js'
 import { terrain } from '../client/three/terrain.js'
 import { geo } from '../client/geo/tempe.js'
@@ -15,6 +15,10 @@ function play(sample, gap, seconds, from = 0) {
   return steps
 }
 
+test('only High reads the shadow map sixteen times for each pixel', () => {
+  assert.deepEqual(Object.keys(presets).filter((name) => presets[name].soft), ['high'])
+  assert.match(ShaderChunk.shadowmap_pars_fragment, /SHADOWMAP_TYPE_PCF_SOFT \)\s*if \(shadowRadius < 0\.5\) \{/)
+})
 test('computers start on High', () => assert.equal(preference(), 'high'))
 test('slow computers step down to a floor, fewer pixels first', () => {
   assert.deepEqual(play(pace('high'), 1 / 20, 120), ['high 0.72', 'medium 1', 'medium 0.72', 'low 1', 'low 0.8'])
@@ -22,6 +26,15 @@ test('slow computers step down to a floor, fewer pixels first', () => {
   assert.deepEqual(play(pace('low'), 1 / 20, 120), ['low 0.8'])
   assert.deepEqual(play(pace('high'), 1 / 40, 10), [], 'a short drop does not count')
   assert.deepEqual(play(pace('high'), 1, 60), [], 'loading pauses do not count')
+})
+test('a browser that holds frames at thirty is not taken for a slow card', () => {
+  const sample = pace('high')
+  assert.deepEqual(play(sample, 1 / 30, 14), ['high 0.72'], 'it steps down within seconds')
+  assert.deepEqual(play(sample, 1 / 30, 80, 14), ['medium 1', 'medium 0.72', 'low 1', 'low 0.8', 'high 1'])
+  assert.deepEqual(play(sample, 1 / 30, 300, 94), [], 'then it stays')
+  assert.equal(play(sample, 1 / 20, 30, 394)[0], 'high 0.72', 'a real slowdown still counts')
+  const slow = pace('low')
+  assert.deepEqual(play(slow, 1 / 30, 120), ['low 0.8', 'low 1'], 'from any setting')
 })
 test('a steady computer tries a step up, and leaves a step that fails alone for longer', () => {
   assert.deepEqual(play(pace('high'), 1 / 60, 120), [], 'there is nothing above the top')
@@ -58,6 +71,11 @@ test('terrain starts with complete near coverage and repaints its existing mesh 
     const root = new Group(), update = terrain(root)
     const [x, z] = geo.spawn
     update(x, z, presets.high.terrain)
+    // The far sheet is in pieces, so that those off screen are left out. Together they are the whole of it.
+    const far = root.children.filter((o) => o.name === 'Distant ground')
+    assert.equal(far.length, 16)
+    assert.equal(far.reduce((sum, o) => sum + o.geometry.index.count, 0), 150 * 158 * 6)
+    assert.ok(far.every((o) => o.geometry.index.array.every((i) => i < o.geometry.attributes.position.count)))
     const near = root.children.filter((o) => o.name === 'USGS terrain')
     assert.equal(near.length, 9)
     assert.ok(near.every((o) => o.material.map.image.width === 256))

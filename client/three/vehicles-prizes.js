@@ -87,7 +87,8 @@ export const sport = garage(() => {
   // Dash, dials and wheel.
   k.add('trim', at(rbox(1.3, 0.2, 0.26, 0.07, 3), 0, 0.82, 0.52), leather)
   for (const x of [0.28, 0.44]) k.add('lamp', at(lathe([[0, 0.05], [0.004, 0.0005]], 14), x, 0.86, 0.385, 0, Math.PI / 2), [0xffe2a6, () => 0.7])
-  k.add('trim', at(torus(0.17, 0.016, 26, 8), 0.36, 0.86, 0.24, 0.42), black)
+  // A torus lies along the axle, so turn it to face the driver before tilting it (as the cart does).
+  k.add('trim', at(at(torus(0.17, 0.016, 26, 8), 0, 0, 0, 0, Math.PI / 2), 0.36, 0.86, 0.24, 0.42), black)
   for (const a of [0, 2.1, 4.2]) k.add('metal', rod([0.36, 0.86, 0.24], [0.36 + 0.16 * Math.cos(a - 0.52), 0.86 + 0.146 * Math.sin(a - 0.52), 0.24 + 0.065 * Math.sin(a - 0.52)], 0.012, 5), chrome)
   k.add('trim', rod([0.36, 0.86, 0.24], [0.36, 0.78, 0.46], 0.03, 7), black)
   // Raked windscreen in a slim bright frame.
