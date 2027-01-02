@@ -138,6 +138,8 @@ try {
     await page.waitForFunction(() => document.querySelector('#loading').hidden && !document.querySelector('#game').hidden && document.querySelector('#stats').children.length)
     await page.waitForTimeout(5000)
     if (await page.locator('#skit:not([hidden])').count()) assert.ok(await notice('#skit'), size + ': a notice covers the arrival shout')
+    // One bar of controls at a time: Sterling's box and the bottom hint said much the same.
+    assert.ok(await page.evaluate(() => !document.querySelector('#skit:not([hidden]) small:not(:empty)') || !document.querySelector('#hint').textContent), size + ': two hint bars at once')
     await check('campus')
     await click('#stats')
     await check('status open', '#game')

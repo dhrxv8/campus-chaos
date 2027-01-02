@@ -84,10 +84,15 @@ let look = Number.isInteger(savedLook) && savedLook >= 0 && savedLook < 6 ? save
   point,
   lastHud = 0
 const bubbles = new Map()
+// One place shows or hides the code field, so the buttons around it cannot disagree with it.
+function askCode(on) {
+  $('#inviteField').hidden = !on
+  $('#play').textContent = on ? 'Join room' : 'Walk around campus'
+  $('#codeLabel').textContent = on ? 'Don’t join' : 'Join a friend'
+}
 if (url.get('room')) {
   $('#room').value = url.get('room')
-  $('#inviteField').hidden = false
-  $('#play').textContent = 'Join room'
+  askCode(true)
 }
 if (!scene3 && !url.has('flat')) toast('3D unavailable. Using the 2D compatibility mode.')
 if (location.protocol !== 'file:' && !url.has('solo'))
@@ -226,6 +231,8 @@ function aim(p) {
   if (p.task?.i === 6 || p.task?.i === 0) scene3?.face(p, { x: p.x, y: p.y - 9 })
   if (p.task?.i === 8) scene3?.face(p, { x: p.x, y: p.y + 9 })
 }
+// Sterling's box names the walking keys until the first steps, so the hint along the bottom leaves them to it.
+const teaching = () => !!document.querySelector('#skit:not([hidden]) small:not(:empty)')
 function teach(p) {
   if (!lesson) return
   if (p.task) return endLesson()
@@ -557,8 +564,7 @@ function menu(a) {
       opening.play()
       break
     case 'title':
-      $('#inviteField').hidden = true
-      $('#play').textContent = 'Walk around campus'
+      askCode(false)
       intro.change('poster')
       break
     case 'chooseStory':
@@ -605,9 +611,8 @@ function menu(a) {
       intro.change('cast')
       if (!$('#inviteField').hidden) break
     case 'code':
-      $('#inviteField').hidden = !$('#inviteField').hidden
+      askCode($('#inviteField').hidden)
       intro.change('cast')
-      $('#play').textContent=$('#inviteField').hidden?'Walk around campus':'Join room'
       if(!$('#inviteField').hidden)$('#room').focus()
       break
     case 'sound':
@@ -1102,7 +1107,7 @@ function frame(ms) {
               ? ' <kbd>E</kbd> Plaza vote · <kbd>J</kbd> Missions · <kbd>C</kbd> Social'
               : dist(p, s) < 2.35 && s.w
                 ? '<kbd>E</kbd> Enter ' + s.name
-                : dist(p,s)<2.45?'<kbd>E</kbd> '+escape(s.name):'<kbd>WASD</kbd> Move · <kbd>J</kbd> Missions · <kbd>C</kbd> Social'+shoveHint(state)
+                : dist(p,s)<2.45?'<kbd>E</kbd> '+escape(s.name):teaching()?'':'<kbd>WASD</kbd> Move · <kbd>J</kbd> Missions · <kbd>C</kbd> Social'+shoveHint(state)
     $('#hint').innerHTML = touchy() ? touchHint(hint, p.summonRide) : hint
     $('#event').hidden = !state.event
     if (state.event)
