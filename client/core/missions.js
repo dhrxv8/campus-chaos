@@ -336,12 +336,13 @@ function prankGoal(g, p, r) {
   const near = reaches(p, mark, 2.2), seen = near && watched(p, r)
   const base = { done: r.progress, total: banners.length, status: r.progress + '/3 banners', milestone: r.progress ? '“' + bannerLines[r.progress - 1] + '” is up' : '' }
   if (seen) {
-    set(p, 'Get out of the monitor’s sight', 'Wait for him to walk past or dance from the side path to draw him away.', { ...base, mark: lure })
+    // The title holds still: it would otherwise change every time the monitor turns round.
+    set(p, 'Hang a correction banner', 'The hall monitor is looking. Wait, or dance from the side path.', { ...base, mark: lure })
     return
   }
   const lureAction = !near && canLure(p, r) && r.distracted <= r.elapsed
   const hint = near ? 'Hang “' + bannerLines[r.progress] + '” before the monitor comes back.'
-    : lureAction ? 'Wave him over with a dance, then head for the gold ring.' : 'Go to the next stand outside Old Main.'
+    : lureAction ? 'Dance to pull the hall monitor away, then go to the gold ring.' : 'Go to the next stand outside Old Main.'
   set(p, 'Hang a correction banner', hint, { ...base, mark, action: near && !(p.task.busy > r.elapsed) ? 'Hang banner' : lureAction ? 'Distract monitor' : '' })
 }
 
