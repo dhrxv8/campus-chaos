@@ -530,6 +530,30 @@ test('emotes are what they say on every body: a palm over the eyes, a shrug you 
   }
 })
 
+test('the clap and flex dances hit every beat, with human joints and hands clear of the head', (t) => {
+  still(t)
+  for (const [i, [name]] of bodies.entries()) for (const look of [1, 2]) {
+    const root = person(who(i, { look })), spot = (bone) => at(root, bone), seen = []
+    for (let f = 0; f <= 180; f++) {
+      root.userData.animate(f / 60, 0, 2, 0)
+      root.updateMatrixWorld(true)
+      for (const bone of need) human(root.userData.bones[bone].quaternion, bone, `${name} dance ${look} at ${(f / 60).toFixed(2)}`)
+      const a = spot('wrist1'), b = spot('wrist-1'), head = spot('head')
+      for (const w of [a, b]) assert.ok(w.distanceTo(head) > 0.13, `${name} dance ${look}: a hand is in the head at ${(f / 60).toFixed(2)}`)
+      seen[f] = { apart: a.distanceTo(b), one: a.y - spot('shoulder1').y, other: b.y - spot('shoulder-1').y, low: Math.min(spot('ankle1').y, spot('ankle-1').y) }
+      if (f > 60) assert.ok(seen[f].low < 0.2, `${name} dance ${look} leaves the ground`)
+    }
+    // Two beats a second: on the beat, and half way to the next one.
+    if (look === 1) for (const f of [120, 150]) {
+      assert.ok(seen[f].apart < 0.2 && seen[f].one > 0.25 && seen[f].other > 0.25, `${name} does not clap overhead: ${seen[f].apart.toFixed(2)} apart`)
+      assert.ok(seen[f + 15].apart > 0.7, `${name} does not open out between claps: ${seen[f + 15].apart.toFixed(2)}`)
+    }
+    else for (const [f, up, down] of [[135, 'one', 'other'], [165, 'other', 'one']])
+      assert.ok(seen[f][up] > 0.05 && seen[f][down] < -0.15, `${name} does not flex one arm at a time: ${seen[f][up].toFixed(2)}, ${seen[f][down].toFixed(2)}`)
+    release(root)
+  }
+})
+
 // A person driven about as view.js drives them: the body goes where the speed says, and comes
 // round quickly on the move and at an easy rate when standing.
 function drive(body, seconds, script, each) {
