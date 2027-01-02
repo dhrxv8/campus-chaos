@@ -236,6 +236,24 @@ export const glowThrough = (amount) => `#if NUM_DIR_LIGHTS > 0
   {float behind=.5-.5*dot(normal,directionalLights[0].direction);reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(1.05,1.12,.6)*directionalLights[0].color*behind*behind*${amount.toFixed(2)};}
   #endif`
 
+// One picture repeated along a wall, or one flat colour, looks printed. Real walls are patchy: lighter
+// and warmer here, duller there, metres at a time. It is worked out from where the point is in the
+// world, so no two walls match. Only for things that never move, or the patches would slide on them.
+export function weathered(material, depth = 0.5) {
+  const before = material.onBeforeCompile, key = before.toString()
+  material.onBeforeCompile = function (s, renderer) {
+    before.call(this, s, renderer)
+    s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `#ifdef USE_FOG
+{vec3 at=cameraPosition+vAir;vec2 spot=vec2(at.x+at.z*.77,at.y*1.4+(at.x-at.z)*.31);
+float tone=wetNoise(spot*.55)*.65+wetNoise(spot*1.9+31.)*.35;
+diffuseColor.rgb*=1.+(tone-.5)*vec3(1.,.9,.78)*${depth.toFixed(2)};}
+#endif
+#include <emissivemap_fragment>`)
+  }
+  material.customProgramCacheKey = () => 'weathered ' + depth + key
+  return material
+}
+
 // Softens a strong picture texture: less colour, a little more light.
 export function mute(material, keep, gain) {
   material.onBeforeCompile = (s) => {
