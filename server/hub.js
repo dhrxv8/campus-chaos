@@ -285,6 +285,10 @@ export class Hub {
     s.away = this.frame + 1
     s.p.input = idle()
     s.p.speaking = false
+    // A crew waiting on someone who cannot answer is told why they stand still.
+    const run = s.p.task && s.room.g.runs.get(s.p.task.id)
+    for (const id of run?.members ?? [])
+      if (id !== s.p.id) guard('tip', () => s.room.g.tip(s.room.g.players.get(id), s.p.name + ' lost the signal. Holding their spot.'))
   }
   leave(ws) {
     const s = this.sessions.get(ws)

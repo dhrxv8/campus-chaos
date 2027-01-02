@@ -329,3 +329,21 @@ test('the group project card warns of the professor and never asks for a desk th
   tick()
   assert.equal(p.task.hint, 'Typing… stay put, 6 s')
 })
+
+test('a tour performer who has to leave the ring is not told to go back to it', () => {
+  const { r, all, tick } = crew(8, 2)
+  for (let k = 0; k < 60 && r.stage === 'walk'; k++) tick(1)
+  const p = all.find((q) => q.id !== r.guide)
+  const put = (dy) => { Object.assign(p, { x: r.spot.x, y: r.spot.y + dy, vx: 0, vy: 0 }); tick() }
+  r.fact = facts.findIndex((f) => f.hide)
+  r.stage = 'setup'
+  r.until = Infinity
+  put(-9)
+  assert.equal(p.task.objective, 'Act out the guide’s fact')
+  assert.match(p.task.hint, /^Hide!/)
+  r.fact = 0
+  put(-9)
+  assert.equal(p.task.hint, 'Get near the ring. ' + facts[0].ask)
+  put(-1)
+  assert.equal(p.task.hint, facts[0].ask)
+})

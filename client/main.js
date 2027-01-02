@@ -1068,7 +1068,7 @@ function frame(ms) {
       toast(radio(station, lastRadio))
     }
     hud(p, ranks[p.chapter] + ' · Level ' + levelAt(state.bucket.points))
-    cards.tick(ms, open() || !!lesson || !!p.task, p)
+    cards.tick(ms, open() || !!lesson || !!p.task || pocket.open() || !!state.match, p)
     teach(p)
     if (skit && $('#loading').hidden && !opening.active()) {
       store('skitSeen', true)

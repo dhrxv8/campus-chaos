@@ -12,6 +12,7 @@ import { cast, chapters, ranks, chapterIndex, speech, beats, duration, lessons }
 import { pack, unpack } from '../client/core/wire.js'
 import { blocked, openWalk } from '../client/geo/navigation.js'
 import { guidePoint, markerRoute } from '../client/geo/walks.js'
+import { lane } from '../client/core/crew.js'
 import { profiles } from '../server/identity.js'
 import { questions } from '../client/core/exam.js'
 function world() {
@@ -342,4 +343,11 @@ test('the extra final has a full paper and only the server marks it', () => {
     tick()
   }
   assert.ok(asked.size >= 6, 'six different questions on the way to passing')
+})
+test('the guide does not point back at the sidewalk node behind you', () => {
+  const start = { x: sites.palm.x, y: sites.palm.y - 8 }, goal = { x: sites.palm.x, y: sites.palm.y - 92 }
+  for (const dx of [-1, 0, 1]) for (const dy of [0, 0.5, 1.5]) {
+    const from = { x: lane(start.y + dy) + dx, y: start.y + dy }
+    assert.ok(guidePoint(from, { x: lane(goal.y), y: goal.y }).y < from.y + 0.5, 'points back from ' + from.x.toFixed(1) + ',' + from.y.toFixed(1))
+  }
 })

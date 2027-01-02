@@ -1,16 +1,29 @@
 // Name tags of people standing close together landed on top of each other. The nearest keeps
 // its place, the next goes up a line, and with no line free it is left faint behind.
 export const LINE = 23
-export function placeTags(tags) {
+// What people say takes room too: a bubble covers a neighbour's name, or a neighbour's name cuts
+// into it. Each box is {x, y, w, h, far} around its middle, and a bubble has the `tag` of its owner.
+export function placeTags(tags, said = []) {
   const taken = []
-  for (const tag of [...tags].sort((a, b) => a.far - b.far)) {
-    let y = tag.y, over
-    const blocker = () => taken.find((o) => Math.abs(o.y - y) < LINE - 1 && Math.abs(o.x - tag.x) < (o.w + tag.w) / 2)
-    // Step over whatever is in the way, but no more than two lines or it floats off its owner.
-    while ((over = blocker()) && tag.y - y <= 2.5 * LINE) y = over.y - LINE
-    tag.faint = tag.y - y > 2.5 * LINE
-    tag.lift = tag.faint ? 0 : tag.y - y
-    if (!tag.faint) taken.push({ x: tag.x, y, w: tag.w })
+  const boxes = [...tags, ...said].sort((a, b) => a.far - b.far)
+  for (const box of boxes) {
+    const speech = said.includes(box), h = box.h ?? LINE - 1
+    // A bubble rides up with its owner's name, and climbs much higher than a name before giving up.
+    const from = box.y - (speech ? box.tag?.lift || 0 : 0), reach = (speech ? 9 : 2.5) * LINE
+    let y = from, over
+    const blocker = () => taken.find((o) => Math.abs(o.y - y) < (o.h + h) / 2 && Math.abs(o.x - box.x) < (o.w + box.w) / 2)
+    // Step over whatever is in the way, but not so far that it floats off its owner.
+    while ((over = blocker()) && from - y <= reach) y = over.y - (over.h + h) / 2 - 1
+    const lost = from - y > reach
+    if (speech) {
+      // Words are never dimmed: with no room they stay where their owner is.
+      if (lost) y = from
+      box.lift = box.y - y
+    } else {
+      box.faint = lost
+      box.lift = lost ? 0 : box.y - y
+    }
+    if (speech || !lost) taken.push({ x: box.x, y, w: box.w, h })
   }
   // Farthest first, so whoever is nearer is painted over them.
   return [...tags].sort((a, b) => b.far - a.far)

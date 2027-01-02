@@ -241,7 +241,7 @@ export function missionHud(state, now) {
   let help = ''
   const kind = device()
   if (m.i === 0) help = kind === 'pad' ? 'Left stick to walk · Hold RB to sprint' : kind === 'touch' ? 'Push the stick to its edge to sprint · Tap the map for the route' : 'Move with WASD · Hold Shift to sprint · B opens the campus map'
-  else if (!p.zone && !p.vehicle && (m.i === 2 || (m.i === 1 && done < 3))) {
+  else if (!p.zone && !p.vehicle && far > 15 && (m.i === 2 || (m.i === 1 && done < 3))) {
     // Nobody should find out at minute five that this was never a walk.
     help = (far > 90 ? 'Too far to walk. ' : '') + (kind === 'keys' ? 'Press U to summon a scooter' : 'Tap Summon scooter for a ride')
   }

@@ -200,7 +200,11 @@ export function guidePoint(start, end) {
   if (start.zone || !end) return end
   if (lead?.goalX === end.x && lead.goalY === end.y && dist(lead, start) < 1.2) return lead.point || end
   const nearby = dist(start, end) < 16 && openWalk(start, end, 0)
-  const point = nearby ? null : guide(start, end).findLast((p) => {
+  let path = nearby ? [] : guide(start, end)
+  // The route opens at the nearest sidewalk node. Standing nearer the one after it means the
+  // first is behind you, and the arrow must not send you back for it.
+  if (path.length > 2 && dist(start, path[2]) < dist(path[1], path[2]) && openWalk(start, path[2], .08)) path = [path[0], ...path.slice(2)]
+  const point = path.findLast((p) => {
     const d = dist(start, p)
     return d >= 2 && d <= 13 && openWalk(start, p, .08)
   })
