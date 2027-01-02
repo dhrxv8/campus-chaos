@@ -104,7 +104,8 @@ async function read(i) {
   }
   // The characters people play keep a sharp face; passers-by take half the memory below High.
   const quality = preference(), sheet = roomy() || (i < 7 && quality !== 'low') ? 2048 : quality === 'high' ? 1536 : 1024
-  const [color, normal, mask, cut] = await Promise.all([image(file.color, true, sheet), image(file.normal, false, sheet / 2), image(file.mask), file.cut && image(file.cut, true)])
+  // A small colour sheet needs no finer map of which pixels are shirt and which are skin.
+  const [color, normal, mask, cut] = await Promise.all([image(file.color, true, sheet), image(file.normal, false, sheet / 2), image(file.mask, false, sheet < 1536 ? sheet / 2 : Infinity), file.cut && image(file.cut, true)])
   return (models[i] = { ...file.meta, parts, color, normal, mask, cut, pad: seatPad(file.meta.bones, parts.body) })
 }
 // Phones and laptops keep this many different bodies; anyone else wears one already here.
@@ -255,18 +256,20 @@ export function person(p) {
   const near = levels[0]
   near.userData.person = true
   // What they carry, twice: as it is up close, and in fewer triangles for the other two levels.
-  const gear = [false, true].flatMap((far) => wear(model, { ...p, shirt: shirt ?? 0x2b2f38 }, far).parts.map(([geo, mat, glint]) => {
-    const mesh = new T.SkinnedMesh(geo, mat)
+  const gear = [false, true].flatMap((far) => {
+    const carried = wear(model, { ...p, shirt: shirt ?? 0x2b2f38 }, far)
+    if (!carried) return []
+    const mesh = new T.SkinnedMesh(carried.geometry, carried.material)
     mesh.bind(skeleton, new T.Matrix4())
     mesh.castShadow = mesh.receiveShadow = true
-    mesh.boundingSphere = geo.boundingSphere
+    mesh.boundingSphere = carried.geometry.boundingSphere
     mesh.userData.baked = mesh.userData.gear = true
     mesh.userData.far = far
-    mesh.userData.glint = glint
+    mesh.userData.plain = carried.plain
     mesh.visible = !far
     root.add(mesh)
-    return mesh
-  }))
+    return [mesh]
+  })
   // A handset for the idle glance at it. It lives in the right hand and is hidden the rest of the time.
   const handset = new T.Mesh(slab, glass)
   handset.position.set(0.012, -0.085, 0.02)
@@ -289,7 +292,9 @@ export function person(p) {
       levels.forEach((mesh, i) => (mesh.visible = i === level))
       // From across the lawn nobody sees a passer-by's spectacle frames, but they do see a hat and a bag.
       for (const mesh of gear) {
-        mesh.visible = mesh.userData.far === level > 0 && !(p.npc && level === 2 && mesh.userData.glint && !hat)
+        const count = p.npc && level === 2 && !hat ? mesh.userData.plain : Infinity
+        mesh.geometry.setDrawRange(0, count)
+        mesh.visible = mesh.userData.far === level > 0 && count > 0
         // Past there a bag's shadow is inside its owner's, and every shadow is another draw.
         mesh.castShadow = level < 2
       }

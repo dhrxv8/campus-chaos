@@ -3,18 +3,21 @@ import { group, mesh, ball, box, rod, bake, metal, white, gold, maroon } from '.
 import { light, pars, glow } from './people-light.js'
 
 // Hats, glasses, bags and the characters' own things. Everything is modelled in the bind pose, in
-// metres from the ground, fitted to this body's head and clothes, then baked into one matte and
-// one shiny piece that follow the head and the chest.
-const matte = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, side: T.DoubleSide })
-const shiny = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.2, envMapIntensity: 0.9, side: T.DoubleSide })
-// Hats and bags are lit as the person under them is, or they would sit darker than the face.
-for (const mat of [matte, shiny]) {
-  mat.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, light)
-    s.fragmentShader = pars + s.fragmentShader.replace('#include <opaque_fragment>', glow() + '#include <opaque_fragment>')
-  }
-  mat.customProgramCacheKey = () => 'gear'
+// metres from the ground, fitted to this body's head and clothes, then baked into one piece that
+// follows the head and the chest.
+// Cloth and metal are one material, so all a person carries is one draw: each corner says how much
+// it shines.
+const worn = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide })
+worn.onBeforeCompile = (s) => {
+  Object.assign(s.uniforms, light)
+  s.vertexShader = 'attribute float shine;varying float polish;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n polish=shine;')
+  // Hats and bags are lit as the person under them is, or they would sit darker than the face.
+  s.fragmentShader = 'varying float polish;\n' + pars + s.fragmentShader
+    .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.86,.42,polish);')
+    .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=.2*polish;')
+    .replace('#include <opaque_fragment>', glow() + '#include <opaque_fragment>')
 }
+worn.customProgramCacheKey = () => 'gear'
 const v = (x, y, z) => new T.Vector3(x, y, z)
 const shade = (hex, k) => new T.Color(hex).multiplyScalar(k).getHex()
 const clamp = T.MathUtils.clamp
@@ -250,7 +253,7 @@ function cling(model, g, col) {
 function join(list) {
   if (list.length < 2) return list[0]
   const g = new T.BufferGeometry(), ix = []
-  for (const name of ['position', 'normal', 'color', 'skinIndex', 'skinWeight']) {
+  for (const name of ['position', 'normal', 'color', 'shine', 'skinIndex', 'skinWeight']) {
     const from = list.map((p) => p.attributes[name]), first = from[0]
     const array = new first.array.constructor(from.reduce((n, a) => n + a.array.length, 0))
     from.reduce((at, a) => (array.set(a.array, at), at + a.array.length), 0)
@@ -450,15 +453,20 @@ export function wear(model, p, far = false) {
       }, 2), shade(colour, 0.7))
     }
   }
-  const parts = []
-  for (const [s, mat, more] of [[dull, matte, soft.dull], [gloss, shiny, soft.gloss]]) {
-    const b = bake(s.root, mat, s.list)
+  // Cloth first and what shines last, so that spectacle frames and buckles can be left off the end.
+  const pieces = []
+  let plain = 0
+  for (const [s, shine, more] of [[dull, 0, soft.dull], [gloss, 1, soft.gloss]]) {
+    const b = bake(s.root, worn, s.list)
     b?.skeleton.dispose()
-    const pieces = b ? [b.geometry, ...more] : more
-    if (!pieces.length) continue
-    const g = join(pieces)
-    g.boundingSphere = new T.Sphere(new T.Vector3(0, 1, 0), 1.7)
-    parts.push([g, mat, s === gloss])
+    for (const g of b ? [b.geometry, ...more] : more) {
+      g.setAttribute('shine', new T.BufferAttribute(new Uint8Array(g.attributes.position.count).fill(shine * 255), 1, true))
+      if (!shine) plain += g.index.count
+      pieces.push(g)
+    }
   }
-  return { parts }
+  if (!pieces.length) return null
+  const geometry = join(pieces)
+  geometry.boundingSphere = new T.Sphere(new T.Vector3(0, 1, 0), 1.7)
+  return { geometry, material: worn, plain }
 }

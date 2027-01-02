@@ -149,6 +149,21 @@ test('a bag and a hat stay on from across the lawn, in fewer triangles', () => {
   release(root)
 })
 
+test('all a student carries is one draw, and spectacle frames are left off from far away', () => {
+  const root = person(who(1, { npc: true, pack: 0, hat: 0, extra: 1 })), gear = root.children.filter((o) => o.userData.gear)
+  assert.equal(gear.length, 2, 'one piece up close and one for further off')
+  for (const [away, frames] of [[2, true], [14, true], [32, false], [14, true]]) {
+    lens.set(0, 1.6, away)
+    for (let j = 0; j < 8; j++) root.userData.animate(away + j / 24, 1, 0, 0)
+    const [shown, ...more] = gear.filter((o) => o.visible)
+    assert.ok(shown && !more.length, 'one draw at ' + away + ' m')
+    const { drawRange, index } = shown.geometry
+    assert.equal(Math.min(drawRange.count, index.count) === index.count, frames, 'frames at ' + away + ' m')
+  }
+  lens.set(0, -1e4, 0)
+  release(root)
+})
+
 // Heel, ball and toe tip of one shoe, in the world. Measured from the standing pose the scan came in.
 function soles(root, model) {
   const at = Object.fromEntries(model.bones.map((b) => [b[0], b.slice(5, 8)]))
