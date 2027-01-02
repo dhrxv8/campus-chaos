@@ -48,8 +48,10 @@ test('render-only prediction is bounded to one tick, including race starts and r
   const go = { x: 0, y: -1, run: true }
   const a = renderPlayer(player, go, 0.5),
     b = renderPlayer(player, go, 12)
-  assert.ok(Math.abs(a.y - SPAWN.y + 3.45 / (TICK * 2)) < 1e-6)
-  assert.ok(Math.abs(b.y - SPAWN.y + 3.45 / TICK) < 1e-6)
+  // Moved as the server moves a player: half a tick for half a tick, and never more than one.
+  const moved = (ticks) => { const p = { ...player, input: go }; move(p, go, ticks / TICK); return p.y }
+  assert.ok(a.y < SPAWN.y && Math.abs(a.y - moved(0.5)) < 1e-6)
+  assert.ok(Math.abs(b.y - moved(1)) < 1e-6)
   assert.equal(player.y, SPAWN.y)
   // The race clock starts on GO, so the first gate may have full time left.
   const racing = { ...player, task: { i: 4, left: TIMERS[4], done: 0, mark: { ...SPAWN, y: SPAWN.y - 10 } } }
