@@ -310,3 +310,22 @@ test('whoever is left on a crew is told who went and that a classmate took the s
   g.remove(all[1])
   assert.deepEqual(log.filter((m) => m.t === 'tip' && m.to === 'p0').map((m) => m.text), ['P1 left. A classmate is filling in.'])
 })
+
+test('the group project card warns of the professor and never asks for a desk that will refuse', () => {
+  const { r, all: [p], act, tick } = crew(7, 2)
+  for (const seat of r.seat.values()) seat.think = Infinity
+  const stand = (s) => { Object.assign(p, { x: s.x, y: s.y, vx: 0, vy: 0 }); tick() }
+  const [desk, other] = r.stations
+  stand(desk)
+  assert.equal(p.task.hint, 'Research 0/4 · Press Space, then stay put.')
+  desk.last = p.id
+  tick()
+  assert.equal(p.task.hint, 'Fresh eyes rule here. Try another station.')
+  r.elapsed = 58
+  tick()
+  assert.equal(p.task.hint, 'Professor incoming! Fresh eyes rule here. Try another station.')
+  stand(other)
+  act(p, 'action')
+  tick()
+  assert.equal(p.task.hint, 'Typing… stay put, 6 s')
+})
