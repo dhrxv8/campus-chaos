@@ -21,7 +21,7 @@ import { views } from '../client/three/tour.js'
 const LIMIT = {
   spawn: [230, 940_000],
   main: [240, 1_130_000], palm: [230, 1_170_000], hayden: [240, 960_000],
-  mu: [230, 1_000_000], stadium: [240, 960_000], gammage: [150, 2_230_000],
+  mu: [230, 1_000_000], stadium: [240, 960_000], gammage: [150, 980_000],
   geometry: 230, pictures: 240,
 }
 // The free-roam camera faces Old Main. Use its actual arm, elevation and shoulder offset.
