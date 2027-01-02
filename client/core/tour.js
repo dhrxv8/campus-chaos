@@ -186,7 +186,7 @@ export const tour = {
         hint: r.stage === 'walk' ? 'Lead the visitors to the next stop'
           : moving ? 'Get to the gold ring'
           : r.stage === 'pick' ? (mine ? 'Pick a fact before they turn around' : 'The guide is making something up')
-          : r.stage === 'setup' ? (mine ? 'Space to stall · ' + (2 - r.stalled) + ' left' : (unseen ? 'Get near the ring. ' : '') + f.ask)
+          : r.stage === 'setup' ? (mine ? 'Space buys your friends time · ' + (2 - r.stalled) + ' left' : (unseen ? 'Get near the ring. ' : '') + f.ask)
           : r.stage === 'turn' ? (mine ? 'Smile' : f.ask) : r.log[0],
       })
     }
