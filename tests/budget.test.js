@@ -207,3 +207,12 @@ test('a wall drops subpixel trim, restores it up close and keeps every triangle'
   cull(sun, 2.5, 1080)
   assert.deepEqual(frame(root, camera), [1, 320])
 })
+
+// Low draws straight to the screen, where a glow is added after the tone curve. Curving it first as
+// well washed the night lights out to pale yellow.
+test('the campus glows keep their own colour', () => {
+  const glows = new Set()
+  campus().scene.traverse((o) => { for (const m of [o.material].flat()) if (m?.blending === T.AdditiveBlending) glows.add(m) })
+  assert.ok(glows.size >= 5, 'found ' + glows.size)
+  assert.equal([...glows].filter((m) => m.toneMapped).length, 0)
+})

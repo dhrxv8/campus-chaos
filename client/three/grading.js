@@ -24,6 +24,10 @@ export const presets = {
   },
 }
 
+// True while the picture goes straight to the screen, as on Low. Glows drawn there are added after
+// the tone curve, so the night lights have to allow for it.
+export const direct = { value: false }
+
 export const isQuality = (value) => value === 'auto' || Object.hasOwn(presets, value)
 export function chosen() {
   if (!globalThis.location) return 'auto'
@@ -536,6 +540,7 @@ export function grading(renderer, scene, camera, sun, initial = preference()) {
       sun.visible = false
     }
     split.maxFar = config.shadowFar
+    direct.value = !hdr || !config.ao
     rich.value = config.rich || 0
     split.lights.forEach((l, i) => {
       l.shadow.normalBias = i ? 0.075 : 0.028

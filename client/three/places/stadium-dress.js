@@ -73,7 +73,7 @@ export function build(root, { elevation }) {
   o.rotation.y = frame.turn; o.name = 'Stadium game night'
   const people = crowd(o, live)
   // Lamp heads: racks on both stands and the four masts.
-  const glow = new T.SpriteMaterial({ map: halo(), blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0, fog: false }), lamps = group(o)
+  const glow = new T.SpriteMaterial({ map: halo(), blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0, fog: false, toneMapped: false }), lamps = group(o)
   const heads = [[-60.4, 39.6, -17.2, 9.6], [-60.4, 39.6, 17.9, 9.6], [59.2, 35.8, -17.1, 10.6], [59.2, 35.8, 19.3, 10.6]]
   for (const [x, y, z, l] of heads) for (const k of [-0.36, -0.12, 0.12, 0.36]) { const s = new T.Sprite(glow); s.position.set(x, y, z + k * l); s.scale.setScalar(6.4); lamps.add(s) }
   for (const [x, z, y] of [[-52.8, -54.9, 33.6], [60.8, -56.4, 33.6], [-44.2, 54.3, 30.4], [41.9, 57.5, 29.6]]) for (const k of [-0.8, 0.8]) { const s = new T.Sprite(glow); s.position.set(x - Math.sign(x) * 0.6, y - 1.5 + k, z); s.scale.setScalar(6); lamps.add(s) }
