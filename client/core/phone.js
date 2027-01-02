@@ -436,12 +436,17 @@ function page(g, p, h) {
       })),
     }
   if (app === 'houses') return { ...base, ...(g.ballot ? g.ballot.standing(h.voter) : { closed: true }) }
+  if (app === 'boards') {
+    // The same two lists the Leaderboards menu shows. Only a server keeps the all-time one.
+    const top = [...g.winners.values()].sort((a, b) => b.score - a.score).slice(0, 10)
+    return { ...base, campus: top, all: g.best?.() ?? null }
+  }
   if (app === 'friends' || app === 'games') return { ...base, people: everyone.map(row) }
   if (app === 'mail') return { ...base, ...mailPage(g, p) }
   if (app === 'settings') return { ...base, friendsOnly: h.friendsOnly, blocked: [...h.blocked].map(([, name], i) => ({ i, name })) }
   return base
 }
-const apps = new Set(['yap', 'dm', 'quad', 'crew', 'party', 'friends', 'settings', 'houses', 'games', 'mail'])
+const apps = new Set(['yap', 'dm', 'quad', 'crew', 'party', 'friends', 'settings', 'houses', 'games', 'mail', 'boards'])
 export function phoneAction(g, p, a) {
   const h = g.phone.handsets.get(p.id), op = a.op
   if (!h) return

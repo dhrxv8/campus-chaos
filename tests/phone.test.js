@@ -221,3 +221,16 @@ test('the phone cannot place a real call', () => {
   for (const f of files) assert.ok(!/\b(tel|sms|facetime|callto|skype):/i.test(readFileSync(f, 'utf8')), f)
   assert.match(readFileSync('client/index.html', 'utf8'), /format-detection" content="telephone=no"/)
 })
+
+test('the Boards app shows the money earned on this campus, best first, and the all-time list from a server', () => {
+  const { g, people: [a, b], see } = campus('aaa', 'bbb')
+  assert.deepEqual(see(a, 'boards').campus, [])
+  g.winners.set(a.id, { name: a.name, score: 40 })
+  g.winners.set(b.id, { name: b.name, score: 90 })
+  g.time += 1
+  assert.deepEqual(see(a, 'boards').campus.map((r) => r.score), [90, 40])
+  assert.equal(see(a, 'boards').all, null)
+  g.best = () => [{ name: 'Old Hand', score: 500 }]
+  g.time += 1
+  assert.deepEqual(see(a, 'boards').all, [{ name: 'Old Hand', score: 500 }])
+})

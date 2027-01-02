@@ -337,7 +337,11 @@ export function phone({ send, voice, net, store, waypoint, share, clearKeys, men
       return ['Games', '<h4>Pick a rival</h4>' + (list.map((q) => tap('open:games:' + q.id, `${face(q.name, q.look)}<span><b>${escape(q.name)}</b><small>${q.crew ? 'In your crew' : q.bond === 'friend' ? 'Friend' : 'On campus'}</small></span><u>Challenge</u>`, 'ph-row')).join('') || empty('Nobody to beat', online() ? 'It’s just you here. Bots don’t cry, but they do play.' : 'You’re playing solo. Bots don’t cry, but they do play.')) +
         '<h4>Or</h4>' + tap('arcade', 'Browse games and play a bot', 'ph-chip wide') + (online() ? tap('open:games:link', 'Friend on another campus? Send a link', 'ph-chip wide') : '')]
     },
-    boards: () => ['Boards', empty('Rankings are loading… slowly', 'Daily, weekly and Greek life boards arrive in the leaderboard update.') + tap('menu:scores', 'See today’s basic scores', 'ph-chip wide') + tap('open:houses', 'House of the month', 'ph-chip wide') + (online() && pages() ? tap('web:/rankings', 'Open the rankings web page', 'ph-chip wide') + tap('copy:/rankings', 'Copy its link', 'ph-chip wide') : '')],
+    boards() {
+      if (!data) return ['Boards', loading]
+      const board = (title, rows) => `<h4>${title}</h4>` + (rows.map((r, i) => `<div class="ph-row"><i class="ph-place">${i + 1}</i><span><b>${escape(r.name)}</b></span><u>$${Number(r.score).toLocaleString('en-US')}</u></div>`).join('') || '<p class="ph-fine">Nobody yet. Finish a mission to get on the board.</p>')
+      return ['Boards', '<p class="ph-fine">Money earned from missions.</p>' + board('This campus', data.campus) + (data.all ? board('All time', data.all) : '') + tap('open:houses', 'House of the month', 'ph-chip wide') + (online() && pages() ? tap('web:/rankings', 'Open the rankings web page', 'ph-chip wide') + tap('copy:/rankings', 'Copy its link', 'ph-chip wide') : '')]
+    },
     settings() {
       if (!data) return ['Settings', loading]
       const flip = (act, label, on) => tap(act, `<span><b>${label}</b></span><i class="ph-switch ${on ? 'on' : ''}"></i>`, 'ph-row', `aria-pressed="${on}"`)
