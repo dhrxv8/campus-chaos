@@ -7,7 +7,7 @@ import { massing } from '../../../geo/massing.js'
 import { elevation } from '../../../geo/navigation.js'
 import { rng } from '../../../core/config.js'
 import { texture } from '../../geometry.js'
-import { weathered } from '../../surfaces.js'
+import { glazed, weathered } from '../../surfaces.js'
 import { Kit } from '../halls-kit.js'
 export const M = 1 / 1.6
 
@@ -57,28 +57,28 @@ export function wallMats() {
   sheet('ribbed', 1.6, (c) => { for (let i = 0; i < 16; i++) { const g = c.createLinearGradient(i * 32, 0, i * 32 + 32, 0); g.addColorStop(0, '#8f8b86'); g.addColorStop(0.25, '#ffffff'); g.addColorStop(0.7, '#e6e3de'); g.addColorStop(1, '#8a8681'); c.fillStyle = g; c.fillRect(i * 32, 0, 32, 512) } }, { roughness: 0.5, metalness: 0.25 })
   sheet('perf', 0.9, (c) => { c.fillStyle = 'rgba(38,36,34,.78)'; for (let j = 0; j < 8; j++) for (let i = -1; i < 8; i++) { c.beginPath(); c.ellipse(i * 64 + 32 + (j % 2) * 32, j * 64 + 32, 21, 15, 0, 0, 7); c.fill() } }, { roughness: 0.6 })
   sheet('stone', 3.6, course(5, 9, 2, 46))
-  // Windows: a 4 by 2 sheet of panes with sky glare, blinds and rooms. Some rooms light up at night.
+  // Windows: a 4 by 2 sheet of panes with sky, treetops and blinds. Some rooms light up at night.
   const night = texture(512, 256, (c) => { c.fillStyle = '#000'; c.fillRect(0, 0, 512, 256); [[1, 0], [2, 1], [3, 0]].forEach(([i, j], k) => { c.fillStyle = ['#ffd694', '#ffe3b4', '#f7c479'][k]; c.fillRect(i * 128, j * 128, 128, 128) }) })
   const map = texture(1024, 512, (c) => {
     const r = rng(404)
     for (let j = 0; j < 2; j++) for (let i = 0; i < 4; i++) {
       const x = i * 256, y = j * 256; c.save(); c.beginPath(); c.rect(x, y, 256, 256); c.clip()
-      const g = c.createLinearGradient(x, y, x + 60, y + 256)
-      g.addColorStop(0, '#bccbd2'); g.addColorStop(0.4, '#849aa5'); g.addColorStop(0.75, '#56666f'); g.addColorStop(1, '#414d56')
+      // Sky above, and below it the dark of what stands across the way, at its own height in each pane.
+      // The strong split is what reads as glass from across a lawn; an even grey reads as card.
+      const g = c.createLinearGradient(x, y, x, y + 256)
+      g.addColorStop(0, '#b9d3ea'); g.addColorStop(0.45, '#90afc6'); g.addColorStop(1, '#5f7888')
       c.fillStyle = g; c.fillRect(x, y, 256, 256)
-      if (r() > 0.4) { c.fillStyle = 'rgba(236,226,206,.72)'; const h = 50 + r() * 130; c.fillRect(x, y, 256, h); c.fillStyle = 'rgba(120,105,85,.25)'; for (let k = 6; k < h; k += 9) c.fillRect(x, y + k, 256, 2) }
-      // A soft, shared horizon instead of an identical diagonal stripe on every pane.
-      const horizon = c.createLinearGradient(x, y + 76, x, y + 240)
-      horizon.addColorStop(0, 'rgba(209,231,246,0)')
-      horizon.addColorStop(0.4, 'rgba(213,224,222,0.2)')
-      horizon.addColorStop(0.63, 'rgba(53,73,68,0.18)')
-      horizon.addColorStop(1, 'rgba(33,40,44,0.06)')
-      c.fillStyle = horizon; c.fillRect(x, y, 256, 256)
+      const top = 96 + r() * 84
+      c.fillStyle = '#2a363a'; c.fillRect(x, y + top + 14, 256, 256)
+      // Crowns along the skyline make a leafy edge; a few paler ones further down give it depth.
+      for (let k = 0; k < 22; k++) { c.fillStyle = ['#2a363a', '#2b3b30', '#314234'][k % 3]; c.beginPath(); c.arc(x + k * 12 + r() * 10, y + top + 8 + r() * 14, 9 + r() * 13, 0, 7); c.fill() }
+      for (let k = 0; k < 14; k++) { c.fillStyle = ['rgba(52,74,48,.6)', 'rgba(24,36,28,.6)', 'rgba(84,100,80,.45)'][k % 3]; c.beginPath(); c.arc(x + r() * 256, y + top + 36 + r() * 80, 8 + r() * 14, 0, 7); c.fill() }
+      if (r() > 0.55) { c.fillStyle = 'rgba(214,205,186,.86)'; const h = 40 + r() * 90; c.fillRect(x, y, 256, h); c.fillStyle = 'rgba(110,96,78,.3)'; for (let k = 6; k < h; k += 9) c.fillRect(x, y + k, 256, 2) }
       c.fillStyle = 'rgba(12,20,28,.45)'; c.fillRect(x, y, 256, 12); c.fillRect(x, y, 9, 256)
       c.restore()
     }
   })
-  mats.win = new T.MeshStandardMaterial({ map, vertexColors: true, emissiveMap: night, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.16, metalness: 0.25, envMapIntensity: 1.3 })
+  mats.win = glazed(new T.MeshStandardMaterial({ map, vertexColors: true, emissiveMap: night, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.16, metalness: 0.25, envMapIntensity: 1.3 }))
   return mats
 }
 export const glow = (day) => { if (mats.win) mats.win.emissiveIntensity = (1 - day) * 1.1 }
