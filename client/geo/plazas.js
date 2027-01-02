@@ -131,7 +131,7 @@ export const plazas=[
 // The football bowl, as a turned rectangle. Nothing grows inside it.
 export const bowlFrame={x:885.46,z:635.74,turn:-.244}
 // The last one is open grass on the east side lawn in the 2023 aerial photo.
-export const cleared=[[791.7,957,813.4,1024],[785,957,820.3,1001],[798.4,1026.5,800.6,1029.4],[804.2,1027.6,807.2,1030],[827.5,976,833.4,1000]]
+export const cleared=[[791.7,957,813.4,1024],[785,957,820.3,1001],[798.4,1026.5,800.6,1029.4],[804.2,1027.6,807.2,1030],[827.5,976,833.4,1000],[823.5,1042.5,827.5,1046.5]]
 export const palmRows=[[779.5,783.8,12.4],[820.4,824.4,12.4],[826,828,5.6]]
 // Lantern posts beside the two long walks.
 export const lanterns=[958.7,966.4,973.8,981.6,989.1,996.8].flatMap(z=>[[789.62,z,-1],[814.92,z,1]])

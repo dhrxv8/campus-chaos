@@ -49,3 +49,10 @@ test('the court north of Orange Mall is bare granite with two rows of trees', ()
   for (const [x, y] of [[842, 1187], [860, 1187], [848, 1196.5], [861, 1196.5], [852, 1201]]) assert.equal(coverAt(x, y), GRAVEL, `${x},${y}`)
   for (const z of [1193.1, 1200.4]) assert.ok(standing.filter((t) => t[4] === 0 && t[0] > 834 && t[0] < 865 && Math.abs(t[1] - z) < 0.6).length >= 7, `row at ${z}`)
 })
+
+test('Orange Mall has its north row of trees and Old Main east lawn its palm', () => {
+  const near = (x, y, gap) => standing.filter((t) => Math.hypot(t[0] - x, t[1] - y) < gap)
+  assert.ok(standing.filter((t) => t[4] === 0 && t[0] > 881 && t[0] < 919 && t[1] > 1187 && t[1] < 1191).length >= 11)
+  assert.deepEqual(near(835.9, 1048.9, 1.5).map((t) => t[4]), [1])
+  assert.equal(near(825.5, 1044.5, 1.5).length, 0)
+})
