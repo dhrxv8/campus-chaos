@@ -6,6 +6,7 @@ import { cast } from '../client/core/story.js'
 import { bodies } from '../client/core/bodies.js'
 import { auraOutfits } from '../client/core/aura-rewards.js'
 import { load, ready, person, lens } from '../client/three/people.js'
+import { headwear } from '../client/three/gear.js'
 import { npcPose } from '../client/core/npc-motion.js'
 import { clips, SIT, STAND, BACK } from '../client/three/motion.js'
 import { bones as order } from '../client/three/people/motion-data.js'
@@ -267,6 +268,47 @@ test('hats press the hair without touching the mesh others share', () => {
     }
     assert.deepEqual(model.parts.body.attributes.position.array, before)
   }
+})
+
+test('no hat goes over a hood, a headscarf or a uniform cap', () => {
+  for (const [i, model] of models.entries()) {
+    const [name] = bodies[i]
+    assert.equal(headwear({ look: 0, hat: 1 }, model), ['m18', 'f06', 'sec'].includes(name) ? null : 'cap', name)
+  }
+})
+
+test('backpack straps lie on the clothes and stay put when the head turns', () => {
+  const ray = new T.Raycaster(), both = new T.MeshBasicMaterial({ side: T.DoubleSide })
+  let all = 0, under = 0
+  for (const [i, model] of models.entries()) {
+    const [name] = bodies[i], root = person(who(i, { npc: true, pack: 0 }))
+    const neck = model.bones.find(([n]) => n === 'neck')[6], cloth = new T.Mesh(model.parts.body, both)
+    let seen = 0, sunk = 0, adrift = 0
+    for (const { geometry } of root.children.filter((o) => o.userData.gear)) {
+      const { position, skinIndex, skinWeight } = geometry.attributes
+      for (let v = 0; v < position.count; v++) {
+        for (let j = 0; j < 4; j++) if (skinWeight.getComponent(v, j) > 0.05) assert.doesNotMatch(model.bones[skinIndex.getComponent(v, j)][0], /^(head|neck)$/, name)
+        const x = position.getX(v), y = position.getY(v), z = position.getZ(v)
+        // The front of the chest, where the cloth faces forward.
+        if (z < 0.04 || y > neck - 0.08 || y < neck - 0.3 || Math.abs(x) > 0.11) continue
+        ray.set(new T.Vector3(x, y, 1), new T.Vector3(0, 0, -1))
+        const hit = ray.intersectObject(cloth)[0]
+        if (!hit) continue
+        seen++
+        if (z < hit.point.z - 0.01) sunk++
+        if (z > hit.point.z + 0.03) adrift++
+      }
+    }
+    release(root)
+    // A headscarf hangs over the straps, as it would.
+    if (name === 'f06') continue
+    assert.ok(seen > 60, name + ': only ' + seen + ' strap points on the chest')
+    assert.ok(adrift < seen * 0.05, name + ': ' + adrift + ' of ' + seen + ' strap points stand off the cloth')
+    assert.ok(sunk < seen * 0.2, name + ': ' + sunk + ' of ' + seen + ' strap points are under the cloth')
+    all += seen
+    under += sunk
+  }
+  assert.ok(under < all * 0.05, under + ' of ' + all + ' strap points are under the cloth')
 })
 
 // How far each hand hangs from the trunk or leg beside it, in the drawn mesh. Negative is inside.
