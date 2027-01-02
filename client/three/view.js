@@ -38,6 +38,7 @@ import { down } from '../core/falls.js'
 import { npcPose } from '../core/npc-motion.js'
 import { readingTime } from '../core/npcs.js'
 import { named } from '../npc-ui.js'
+import { placeTags } from './tags.js'
 import { patrolCart } from './patrol-cart.js'
 import { monsoonScooter, mountPose, scooterPose, summonCamera, summonStage } from './summon.js'
 export const cameraSettings = { distance: 4.42, pitch: 0.125, fov: 56, shadows: 2048, maxDPR: 1.55 }
@@ -661,6 +662,9 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
         const said = q.npc && dist(p, q) > 13 ? null : state.bubbles.get(q.id)
         return said?.end > t ? said : null
       }
+      // Names and what people say are painted after everyone is placed, so tags can make room.
+      const tags = [], talk = []
+      ctx.font = 'bold 13px Arial'
       for (const q of [p, ...state.players, ...state.npcs, ...(state.chasers || [])]) {
         if ((q.zone || '') !== p.zone || dist(p, q) > (q.npc ? 38 : 30)) continue
         let model = rigs.get(q.id)
@@ -782,22 +786,24 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
         if (!a.visible) continue
         if (q !== p && dist(p, q) < 16) framed.push(a)
         if (fall?.over > 0.75 && state.time - q.fellAt > 0.45 && dist(p, q) < 13) dizzy(q, root.position, t)
-        if ((!q.npc && q !== p) || q.guide || ['security', 'classmate', 'visitor'].includes(q.kind) || q.speaking || (named(q) && dist(p, q) < (speechOf(q) ? 13 : 7)))
-          label(
-            ctx,
-            a.x,
-            a.y,
-            (q.guide ? '★ GUIDE  ' : '') + (q.speaking ? '◖))  ' : '') + q.name + (Math.abs(q.aura) >= 100 ? '  ✦' + q.aura.toLocaleString('en-US') : ''),
-            q.speaking ? '#7cffbd' : '#ffdc74',
-          )
+        let tag
+        if ((!q.npc && q !== p) || q.guide || ['security', 'classmate', 'visitor'].includes(q.kind) || q.speaking || (named(q) && dist(p, q) < (speechOf(q) ? 13 : 7))) {
+          const text = (q.guide ? '★ GUIDE  ' : '') + (q.speaking ? '◖))  ' : '') + q.name + (Math.abs(q.aura) >= 100 ? '  ✦' + q.aura.toLocaleString('en-US') : '')
+          tags.push((tag = { x: a.x, y: a.y, text, w: ctx.measureText(text).width + 16, far: root.position.distanceTo(camera.position), color: q.speaking ? '#7cffbd' : '#ffdc74' }))
+        }
         const speech = speechOf(q)
         if (speech?.end > t || (q.emote && !q.npc)) {
           const lines = (speech?.end > t ? speech.text : q.emote === 7 ? cast[q.look].signature : EMOTES[q.emote - 1]).match(/.{1,30}(?:\s+|$)|.{1,30}/gu)
-          lines.forEach((s, j) =>
-            label(ctx, a.x, a.y - 8 - (lines.length - j) * 21, s, '#171823', '#fff9eb'),
-          )
+          talk.push({ x: a.x, y: a.y, lines, tag })
         }
       }
+      for (const tag of placeTags(tags)) {
+        ctx.globalAlpha = tag.faint ? 0.4 : 1
+        label(ctx, tag.x, tag.y - tag.lift, tag.text, tag.color)
+      }
+      ctx.globalAlpha = 1
+      for (const { x, y, lines, tag } of talk)
+        lines.forEach((s, j) => label(ctx, x, y - (tag?.lift || 0) - 8 - (lines.length - j) * 21, s, '#171823', '#fff9eb'))
       if (skit && !insideRoom && !skit(t, p, yaw, height)) skit = null
       for (const [id, a] of rigs)
         if (!visited.has(id)) {
