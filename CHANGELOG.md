@@ -5,6 +5,9 @@ Grouped by the date of the commits. There are no version numbers yet, and nothin
 ## 2027-01-02
 
 People
+- All fifteen strangers' faces are used on Medium and Low too. Only five or six ever were, so groups often looked like copies of one person. Phones still keep nine.
+- Hats and bags stay on beyond 22 m, and faces and shoes keep their shape further away. All a student carries is one draw, and a dozen students need a quarter less texture memory.
+- Totally Real Campus Tour and the Group Project were played by two players to the end and repaired where they stalled. Speech bubbles and name tags no longer cover each other.
 - A friend's mission stays in the hint bar and on top of the mission list, and you are told when a friend leaves. The Group Project card says why a desk refuses you, counts down while you type and warns of the professor.
 - Losing the server, being refused and a blocked microphone stay on screen and say what to press.
 - Chapter 4 can be finished by a newcomer. Each question is asked in peace with its seconds counting down, and the red Fs rain for four seconds afterwards. They used to strike while the question was being read.
@@ -35,6 +38,13 @@ People
 - The wardrobe sells clothes, shoes, bags, hats, glasses and hair dye. Faces and skin belong to the body.
 
 Map, graphics and campus life
+- With your back to a wall, the camera rises and looks over your shoulder, and it can tilt up about 55 degrees at towers and palms. In a narrow gap it goes over the middle, and walking past somebody no longer makes it leap.
+- Speed is shown in miles an hour and flying height in feet.
+- The back alleys south of Apache are dirt, and the high school there has its football field, track, ball diamonds and tennis courts, from the 2023 aerial photo.
+- Feet follow every step of Old Main's stairs, and planted medians have a height.
+- Low has the same lamps, lit windows and dark corners at night as Medium.
+- The mulberries beside Old Main's steps are weeping crowns of hanging shoots instead of round bushes.
+- Rain puddles are dark water that mirrors the sky at a low angle, not white patches.
 - Mill Avenue has its brick pavements, the striped plaza at University Drive, gravel islands down the middle, the bare lots north of 3rd Street and the 3rd Street stop shelter, from the 2023 aerial photo.
 - The camera stays out of big bushes, tall hedges and the mulberries at Old Main's steps, and draws in by degrees before a corner instead of snapping.
 - The summoned scooter rides along a wall and rounds corners instead of stopping dead.
