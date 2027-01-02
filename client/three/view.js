@@ -43,6 +43,9 @@ import { placeTags, besideCard } from './tags.js'
 import { patrolCart } from './patrol-cart.js'
 import { monsoonScooter, mountPose, scooterPose, summonCamera, summonStage } from './summon.js'
 export const cameraSettings = { distance: 4.42, pitch: 0.125, fov: 56, shadows: 2048, maxDPR: 1.55 }
+// How far the view tilts: up to about 55 degrees of sky, for a palm or a tower from close by, down to nearly overhead. Below LEVEL the lens goes no
+// lower, which would only put it in the pavement: it comes nearer, so you stay in the picture, and looks up.
+const LOOK_UP = -1, LEVEL = -0.08, LOOK_DOWN = 1.23
 export const cameraSensitivity = { min: 50, max: 175, initial: 100 }
 export { cameraDistance } from './boom.js'
 export function rotateInput(x, y, angle) {
@@ -416,7 +419,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
     if (!drag || drag.id !== e.pointerId || (e.pointerType === 'mouse' && !e.buttons)) return
     still = 0
     orbit -= (e.clientX - drag.x) * 0.005 * speedup
-    tilt = clamp(tilt + (e.clientY - drag.y) * 0.0035 * speedup * flip, -0.08 - pitch, 1.23 - pitch)
+    tilt = clamp(tilt + (e.clientY - drag.y) * 0.0035 * speedup * flip, LOOK_UP - pitch, LOOK_DOWN - pitch)
     drag.x = e.clientX
     drag.y = e.clientY
   })
@@ -591,7 +594,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
         tipping = Number(keys.has('ArrowDown')) - Number(keys.has('ArrowUp'))
       const pad = globalThis.navigator?.getGamepads?.()?.[0], right = nudge(pad?.axes[2]), stickY = nudge(pad?.axes[3])
       yaw += arrow * (1.958 * turning - 3 * right)
-      pitch = clamp(pitch + arrow * (tipping + 1.9 * stickY * flip), -0.08, 1.23)
+      pitch = clamp(pitch + arrow * (tipping + 1.9 * stickY * flip), LOOK_UP, LOOK_DOWN)
       still = turning || tipping || right || stickY ? 0 : still + dt
       // Left alone, the camera drifts round behind you as you go. Straight sideways and back towards
       // it are left alone, or a held strafe key would walk you in circles.
@@ -616,13 +619,14 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
       zoom += (distance + ([, , , , 2.78, 2.78, 1.1, 7.4, 3.1][p.vehicle] ?? (p.carrying ? 2.1 : 0)) - zoom) * (1 - Math.exp(-dt * 6.2))
       // Step aside and up while carrying, so the couch and your friends stay in view.
       hoist += ((p.carrying ? 1 : 0) - hoist) * (1 - Math.exp(-dt * 4))
-      const walls = insideRoom ? roomFor(p) : null, wanted = zoom * Math.cos(pitch)
+      const walls = insideRoom ? roomFor(p) : null, low = Math.max(pitch, LEVEL), skyward = Math.max(0, LEVEL - pitch)
+      const wanted = zoom * Math.cos(low) * (1 - 0.72 * skyward / (LEVEL - LOOK_UP))
       const arm = boom.place({
         focus, yaw, dt, room: walls,
         eye: (p.vehicle >= 4 ? 1.34 : 1.18) + hoist * 0.42,
         head: p.vehicle ? 2.05 : 1.8,
         shoulder: p.vehicle >= 4 ? 0 : 0.347 + hoist * 1.15,
-        pitch: walls ? Math.max(pitch, 0.2) : pitch,
+        pitch: walls ? Math.max(pitch, 0.2) : low,
         wanted: walls ? Math.min(wanted, 3.4) : wanted,
         extras: obstacles(state, p, height),
       })
@@ -631,7 +635,9 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
       // Look through the shoulder point and on, so that a short arm keeps the same view.
       const past = Math.max(0, 1.2 - back)
       // A lens lifted over the shoulder looks a little higher too, or the view would be all pavement.
-      const aim = new T.Vector3(arm.pivot.x - Math.sin(yaw) * past, atY - arm.tan * past + arm.up * 0.7, arm.pivot.z - Math.cos(yaw) * past)
+      // Tilted up past level, the point the lens looks at climbs.
+      const sky = Math.max(back, 1.2) * Math.tan(skyward)
+      const aim = new T.Vector3(arm.pivot.x - Math.sin(yaw) * past, atY - arm.tan * past + arm.up * 0.7 + sky, arm.pivot.z - Math.cos(yaw) * past)
       camera.lookAt(aim)
       if (arrive) {
         const k = clamp((t - arrive.t) / 1.6, 0, 1), e = k * k * (3 - 2 * k)
@@ -1036,7 +1042,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
     },
     turn: (x, y) => {
       orbit += x
-      tilt = clamp(tilt + y, -0.08 - pitch, 1.23 - pitch)
+      tilt = clamp(tilt + y, LOOK_UP - pitch, LOOK_DOWN - pitch)
     },
     input: (x, y) => rotateInput(x, y, yaw),
     yaw: () => yaw,

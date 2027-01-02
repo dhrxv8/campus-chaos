@@ -104,7 +104,7 @@ export function cameraDistance(p, yaw, wanted, y = floor(p.x * unit, p.y * unit)
 const ease = (a, b, rate, dt) => a + (b - a) * (1 - Math.exp(-rate * dt))
 // How far ahead the arm looks, in seconds, so that it is already coming in when a corner arrives.
 const AHEAD = [0.15, 0.3, 0.5, 0.75], UNHURRIED = 0.9
-// An arm shorter than this lifts the lens.
+// An arm cut shorter than this by something behind it lifts the lens.
 const CLOSE = 2.6
 export function createBoom() {
   let boom = null, side = 0, lift = 0, climb = 0, was = null, vx = 0, vz = 0, spin = 0, turns = 0
@@ -186,7 +186,7 @@ export function createBoom() {
       boom = k
       // Short of room behind, as with your back to a wall: come up over your own head and look past
       // your shoulder, rather than into your back.
-      let rise = Math.max(0, Math.min(1, (CLOSE - k) / 1.5)) * Math.max(0, focus.y + head + 0.28 - eyePoint.y)
+      let rise = Math.max(0, Math.min(1, (Math.min(CLOSE, wanted) - k) / 1.5)) * Math.max(0, focus.y + head + 0.28 - eyePoint.y)
       while (rise > 0 && hit(eyePoint.x, eyePoint.y + rise, eyePoint.z, Math.min(RADIUS, 0.05 + k * 0.25), extras, room)) rise -= 0.2
       climb = ease(climb, Math.max(0, rise), 8, dt)
       const lifted = climb > 0.01 && !hit(eyePoint.x, eyePoint.y + climb, eyePoint.z, Math.min(RADIUS, 0.05 + k * 0.25), extras, room) ? climb : 0
