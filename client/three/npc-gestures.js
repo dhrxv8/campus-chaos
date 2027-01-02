@@ -47,8 +47,8 @@ function stretch(k, e, s) {
   const { bone, swing, arm, hand, curl, plant, keep, forward, H } = k
   const up = smooth(e, 0, 0.7), sway = sin(e * 2.1) * up
   plant()
-  swing(bone.HIPS, 0, 0, 0.025 * sway); swing(bone.SPINE, -0.07 * up, 0, -0.07 * sway)
-  swing(bone.CHEST, -0.13 * up, 0, -0.06 * sway); swing(bone.NECK, -0.1 * up, 0, 0); swing(bone.HEAD, -0.12 * up, 0, 0.05 * sway)
+  swing(bone.HIPS, 0, 0, 0.025 * sway); swing(bone.SPINE, -0.06 * up, 0, -0.07 * sway)
+  swing(bone.CHEST, -0.1 * up, 0, -0.06 * sway); swing(bone.NECK, -0.04 * up, 0, 0); swing(bone.HEAD, -0.04 * up, 0, 0.05 * sway)
   swing(bone.CLAVICLE[1], 0, 0, 0.24 * up); swing(bone.CLAVICLE[-1], 0, 0, -0.24 * up)
   H[0] += 0.015 * sway
   keep(); forward()
@@ -99,15 +99,15 @@ function recover(k, e) {
   // Doubled over with hands on the thighs, getting the breath back.
   const air = sin(e * 4.6)
   plant()
-  H[1] -= (0.13 + 0.006 * air) * tall; H[2] -= 0.13 * tall
-  swing(bone.HIPS, 0.22, 0, 0); swing(bone.SPINE, 0.3, 0, 0); swing(bone.CHEST, 0.2 - 0.045 * air, 0, 0)
-  swing(bone.NECK, -0.22, 0, 0); swing(bone.HEAD, -0.2 + 0.05 * air, 0, 0)
+  H[1] -= (0.16 + 0.006 * air) * tall; H[2] -= 0.15 * tall
+  swing(bone.HIPS, 0.27, 0, 0); swing(bone.SPINE, 0.34, 0, 0); swing(bone.CHEST, 0.21 - 0.045 * air, 0, 0)
+  swing(bone.NECK, -0.25, 0, 0); swing(bone.HEAD, -0.23 + 0.05 * air, 0, 0)
   swing(bone.CLAVICLE[1], 0, 0, 0.1 + 0.05 * air); swing(bone.CLAVICLE[-1], 0, 0, -0.1 - 0.05 * air)
   keep(); forward()
   for (const side of [1, -1]) {
     const h = k.at(bone.HIP[side]), n = k.at(bone.KNEE[side])
-    const x = h[0] * 0.24 + n[0] * 0.76, y = h[1] * 0.24 + n[1] * 0.76, z = h[2] * 0.24 + n[2] * 0.76
-    arm(side, x + side * 0.04, y + 0.12, z + 0.025, 1, 0.05, -0.35)
+    const x = h[0] * 0.08 + n[0] * 0.92, y = h[1] * 0.08 + n[1] * 0.92, z = h[2] * 0.08 + n[2] * 0.92
+    arm(side, x + side * 0.035, y + 0.115, z + 0.02, 1, 0.05, -0.35)
     hand(side, -side * 0.35, -1, 0.15, -side, 0.1, 0.25); curl(side, 0.12, 0.1)
   }
 }

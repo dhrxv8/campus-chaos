@@ -9,6 +9,7 @@ import { Grid, blocked, contains, elevation, trees, benches, walkLamps } from '.
 import { places } from '../../core/world.js'
 import { mesh, painted, texture } from '../geometry.js'
 import { facade } from '../facades.js'
+import { weathered } from '../surfaces.js'
 // Survey tiers that are cranes or masts caught by the scanner, not roofs: [building, height above which to drop].
 for (const [id, top] of [[1319179371, 40], [1375169901, 12], [1019787158, 12], [1123501296, 30], [1125504589, 20], [958942938, 8]]) {
   const m = massing[geo.buildings.findIndex((b) => b[0] === id)]
@@ -20,6 +21,9 @@ const skin = (style) => {
   if (!skins.has(style)) skins.set(style, facade(style))
   return skins.get(style)
 }
+// The buildings' own flat colour. Apart from the one vehicles use, so that only walls are patchy.
+let plaster
+const wallPaint = () => (plaster ??= weathered(painted.clone(), 0.55))
 // Glass with a furnished, softly lit room behind it. It glows after dark.
 let room
 function lobby() {
@@ -345,7 +349,7 @@ export class Kit {
       const wall = /^(skin |wall |win)/.test(key)
       if (key !== 'paint') f('uv', uv, 2)
       if (key === 'paint' || wall) f('color', col, 3)
-      const mat = key === 'paint' ? painted : key.startsWith('skin ') ? skin(key.slice(5)) : key === 'sign' ? board : key === 'lobby' ? lobby() : this.m[key]
+      const mat = key === 'paint' ? wallPaint() : key.startsWith('skin ') ? skin(key.slice(5)) : key === 'sign' ? board : key === 'lobby' ? lobby() : this.m[key]
       const o = mesh(root, g, mat, 0, 0, 0)
       o.name = this.name + ' ' + key
       o.castShadow = key === 'paint' || wall

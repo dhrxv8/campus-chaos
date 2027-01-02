@@ -150,6 +150,8 @@ try {
       }
       await page.setViewportSize({ width, height })
     }
+    // The longest sort of name, for the score chips of a mini game.
+    await page.locator('#nick').fill('Wolfgang McMurphy')
     await click('#play')
     await page.waitForFunction(() => document.querySelector('#loading').hidden && !document.querySelector('#game').hidden && document.querySelector('#stats').children.length)
     await page.waitForTimeout(5000)
@@ -232,6 +234,10 @@ try {
     }
     await page.waitForFunction(() => /putt|Drag back/.test(document.querySelector('.golf .tip:not(.off)')?.textContent || ''), null, { timeout: 180000 })
     await check('mini golf')
+    if (width < 760) {
+      const cut = await page.evaluate(() => [...document.querySelectorAll('#arcade-seats b')].filter((el) => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 2).map((el) => el.textContent))
+      for (const name of cut) failures.push(size + ' · mini golf · name cut short on the scoreboard: ' + name)
+    }
     if (touch) {
       // The aiming bar of a game, not only its buttons, must stay clear of the social buttons.
       await page.keyboard.press('Escape')

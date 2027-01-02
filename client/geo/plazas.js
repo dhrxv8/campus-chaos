@@ -75,6 +75,18 @@ export const plazas=[
  [9,[[864.5,1255],[877,1255],[877,1262.4],[864.5,1262.4]]],
  [9,[[869,1266.5],[877,1262.3],[880.8,1262.3],[880.8,1266.5]]],
  [3,[[856,1342.5],[874,1345],[874,1351.5],[856,1350]]],
+ // Cady Mall: the dark paved court with its planter beside the hall north of Old Main's west side, and the
+ // round brick paving and two planters where it crosses Tyler Mall.
+ [5,[[737.5,964],[752.7,964],[752.7,973],[748,973],[748,976.7],[745.8,976.7],[745.8,982.2],[737.5,982.2]]],
+ slab(742.4,973,748,976.7,3),
+ [4,Array.from({length:24},(_,i)=>[745+6*Math.cos(i*Math.PI/12),1059.4+3.1*Math.sin(i*Math.PI/12)])],
+ [3,[[741.2,1056.6],[743.5,1055.3],[746.6,1055.2],[746.9,1056.8],[744,1056.9],[742,1058.3]]],
+ [3,[[742.2,1062.4],[744.4,1061.8],[744.8,1067.6],[742.8,1067.8]]],
+ // The sandy granite court north of Orange Mall, with its two rows of trees, drawn as lawn, brick
+ // and paving. It is one surface from the palm court to the service lane.
+ [3,[[833.5,1193.8],[836.8,1193.8],[836.8,1185],[865,1185],[865,1201.8],[833.5,1201.8]]],
+ // The curbed planting south of Hayden Library's west court, drawn as paving and brick.
+ [3,[[720.4,1174.8],[727,1174.6],[729.8,1175.6],[730.8,1178.8],[726.5,1180],[720.4,1178.8]]],
  // Four lawns round the fountain, from the reflectance of the laser survey: the corner by the fountain follows the brick circle.
  ...[[792.7,1003.1,800.75,1013.75],[811.1,1003.1,803.05,1013.75],[792.7,1024.4,800.9,1015.95],[811.1,1024.4,803.1,1015.95]].map(([x,z,u,v])=>{const cx=802,cz=1015.72,r=4.9,a=Math.sign(u-cx),b=Math.sign(v-cz),A=Math.asin(Math.abs(u-cx)/r),B=Math.acos(Math.abs(v-cz)/r)
   return[1,[[x,z],[u,z],...Array.from({length:9},(_,i)=>{const t=A+(B-A)*i/8;return[cx+a*r*Math.sin(t),cz+b*r*Math.cos(t)]}),[x,v]]]}),
@@ -121,7 +133,7 @@ export const plazas=[
 // The football bowl, as a turned rectangle. Nothing grows inside it.
 export const bowlFrame={x:885.46,z:635.74,turn:-.244}
 // The last one is open grass on the east side lawn in the 2023 aerial photo.
-export const cleared=[[791.7,957,813.4,1024],[785,957,820.3,1001],[798.4,1026.5,800.6,1029.4],[804.2,1027.6,807.2,1030],[827.5,976,833.4,1000]]
+export const cleared=[[791.7,957,813.4,1024],[785,957,820.3,1001],[798.4,1026.5,800.6,1029.4],[804.2,1027.6,807.2,1030],[827.5,976,833.4,1000],[823.5,1042.5,827.5,1046.5]]
 export const palmRows=[[779.5,783.8,12.4],[820.4,824.4,12.4],[826,828,5.6]]
 // Lantern posts beside the two long walks.
 export const lanterns=[958.7,966.4,973.8,981.6,989.1,996.8].flatMap(z=>[[789.62,z,-1],[814.92,z,1]])

@@ -236,6 +236,69 @@ export const glowThrough = (amount) => `#if NUM_DIR_LIGHTS > 0
   {float behind=.5-.5*dot(normal,directionalLights[0].direction);reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(1.05,1.12,.6)*directionalLights[0].color*behind*behind*${amount.toFixed(2)};}
   #endif`
 
+// Extras only High pays for on every wall and window pixel. grading.js sets this with the quality; it
+// is one number the card reads, so changing setting recompiles nothing.
+export const rich = { value: 0 }
+// Adds `code` to a material's fragment shader, behind the switch above and after its own light is
+// read, keeping what the material already adds. `name` tells the compiled programs apart.
+function extra(material, name, uniforms, code) {
+  const before = material.onBeforeCompile, key = material.customProgramCacheKey()
+  material.onBeforeCompile = function (s, renderer) {
+    before.call(this, s, renderer)
+    Object.assign(s.uniforms, { rich }, uniforms())
+    for (const line of ['uniform float rich;', ...Object.keys(uniforms()).map((u) => `uniform sampler2D ${u};`)])
+      if (!s.fragmentShader.includes(line)) s.fragmentShader = line + '\n' + s.fragmentShader
+    s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+#ifdef USE_FOG
+if(rich>.5){${code}}
+#endif`)
+  }
+  material.customProgramCacheKey = () => name + key
+  return material
+}
+// One picture repeated along a wall, or one flat colour, looks printed. Real walls are patchy: lighter
+// and warmer here, duller there, metres at a time. It is worked out from where the point is in the
+// world, so no two walls match. Only for things that never move, or the patches would slide on them.
+export function weathered(material, depth = 1) {
+  return extra(material, 'weathered ' + depth, () => ({}), `
+vec3 at=cameraPosition+vAir;vec2 spot=vec2(at.x+at.z*.77,at.y*1.4+(at.x-at.z)*.31);
+float tone=wetNoise(spot*.55)*.65+wetNoise(spot*1.9+31.)*.35;
+diffuseColor.rgb*=1.+(tone-.5)*vec3(1.,.9,.78)*${depth.toFixed(2)};
+`)
+}
+// What a window sees across the way: one strip of treetops and roofs, wrapped round the horizon.
+let across
+function skyline() {
+  return (across ??= (() => {
+    const map = texture(512, 64, (c, w, h) => {
+      let seed = 7
+      const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+      for (let x = 0; x < w; x += 34 + r() * 40) {
+        const wide = 24 + r() * 46, tall = h * (0.22 + r() * 0.42)
+        if (r() > 0.55) { c.fillStyle = r() > 0.5 ? '#5b4a3e' : '#3d4348'; c.fillRect(x, h - tall, wide, tall) }
+        else for (let k = 0; k < 14; k++) {
+          c.fillStyle = ['#1d2b1a', '#243620', '#2d4026'][k % 3]
+          c.beginPath(); c.arc(x + r() * wide, h - tall * (0.3 + r() * 0.55), 6 + r() * 9, 0, Math.PI * 2); c.fill()
+        }
+      }
+      c.fillStyle = '#26271f'; c.fillRect(0, h * 0.8, w, h * 0.2)
+    })
+    map.wrapS = T.RepeatWrapping
+    return map
+  })())
+}
+// Glass shows what stands opposite: sky above, treetops and roofs below, and more of both the flatter
+// you look along it. One look at the strip above, added over the pane's own picture, so it shifts as
+// you walk past. `pane` says how much of a point is glass, where one material also paints the wall.
+export function glazed(material, pane = '1.') {
+  return extra(material, 'glazed ' + pane, () => ({ across: { value: skyline() } }), `
+vec3 way=normalize(vAir),face=inverseTransformDirection(normal,viewMatrix),back=reflect(way,face);
+vec4 there=texture2D(across,vec2(atan(back.z,back.x)*.477,clamp(back.y*2.6+.06,0.,1.)));
+float slant=1.-max(0.,-dot(way,face));
+totalEmissiveRadiance+=mix(airColor(back)*.9,there.rgb,there.a)*(.3+.6*slant*slant*slant)*${pane};
+`)
+}
+
 // Softens a strong picture texture: less colour, a little more light.
 export function mute(material, keep, gain) {
   material.onBeforeCompile = (s) => {

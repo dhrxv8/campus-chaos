@@ -1,6 +1,7 @@
 import { fine } from '../detail.js'
 import * as T from 'three'
 import { texture } from '../geometry.js'
+import { glazed, weathered } from '../surfaces.js'
 import { contains } from '../../geo/navigation.js'
 import { rng } from '../../core/config.js'
 // A small mesh writer for street-level detail. Parts go straight into one buffer per material
@@ -47,6 +48,8 @@ function sheets(m) {
     glow: new T.MeshBasicMaterial({ vertexColors: true }),
   }
   for (const [k, v] of Object.entries(shared)) v.name = 'town ' + k
+  for (const k of ['solid', 'brick', 'roof']) weathered(shared[k], 0.75)
+  for (const k of ['pane', 'lit']) glazed(shared[k])
   return shared
 }
 export function night(day) {

@@ -1,0 +1,393 @@
+{
+ "name": "campus-chaos-trailer",
+ "size": [
+  1920,
+  1080
+ ],
+ "clips": [
+  {
+   "take": "sterling",
+   "from": 0,
+   "to": 6.0,
+   "punch": false
+  },
+  {
+   "take": "heli",
+   "from": 0.35,
+   "to": 2.35
+  },
+  {
+   "take": "oldMain",
+   "from": 0,
+   "to": 1.5
+  },
+  {
+   "take": "friendsPalm",
+   "from": 0.1,
+   "to": 1.6
+  },
+  {
+   "take": "hayden",
+   "from": 0.25,
+   "to": 1.75
+  },
+  {
+   "take": "gammageWalk",
+   "from": 0.25,
+   "to": 1.75
+  },
+  {
+   "take": "peteHook",
+   "from": 0.3,
+   "to": 2.3
+  },
+  {
+   "take": "larryChase",
+   "from": 0.1,
+   "to": 1.6
+  },
+  {
+   "take": "networking",
+   "from": 8.85,
+   "to": 10.85
+  },
+  {
+   "take": "summon",
+   "from": 0,
+   "to": 2.0
+  },
+  {
+   "take": "jetpack",
+   "from": 0.4,
+   "to": 1.9
+  },
+  {
+   "take": "millDrive",
+   "from": 0.05,
+   "to": 1.55
+  },
+  {
+   "take": "dance",
+   "from": 0,
+   "to": 4.0
+  },
+  {
+   "take": "slide",
+   "from": 0.5,
+   "to": 2.0
+  },
+  {
+   "take": "parking",
+   "from": 9.35,
+   "to": 12.35
+  }
+ ],
+ "captions": [
+  {
+   "text": "“I am President Max Sterling.”",
+   "from": 0.2,
+   "to": 1.9,
+   "y": 930,
+   "size": 58
+  },
+  {
+   "text": "“I have nine degrees, four podiums,",
+   "from": 2.0,
+   "to": 3.9,
+   "y": 930,
+   "size": 58
+  },
+  {
+   "text": "and more aura than the parking garage.”",
+   "from": 4.0,
+   "to": 6.0,
+   "y": 930,
+   "size": 58
+  },
+  {
+   "text": "ASU, but it’s a video game",
+   "from": 6.0,
+   "to": 8.0,
+   "y": 930,
+   "size": 100
+  },
+  {
+   "text": "Old Main",
+   "from": 8.0,
+   "to": 9.5,
+   "y": 930,
+   "size": 66
+  },
+  {
+   "text": "Palm Walk",
+   "from": 9.5,
+   "to": 11.0,
+   "y": 930,
+   "size": 66
+  },
+  {
+   "text": "Hayden Library",
+   "from": 11.0,
+   "to": 12.5,
+   "y": 930,
+   "size": 66
+  },
+  {
+   "text": "Gammage",
+   "from": 12.5,
+   "to": 14.0,
+   "y": 930,
+   "size": 66
+  },
+  {
+   "text": "meet the locals",
+   "from": 14.0,
+   "to": 16.0,
+   "y": 930,
+   "size": 84
+  },
+  {
+   "text": "they want to connect",
+   "from": 16.0,
+   "to": 17.5,
+   "y": 930,
+   "size": 66
+  },
+  {
+   "text": "you may decline",
+   "from": 18.0,
+   "to": 19.5,
+   "y": 930,
+   "size": 66
+  },
+  {
+   "text": "order a scooter by lightning ⚡",
+   "from": 19.5,
+   "to": 21.5,
+   "y": 930,
+   "size": 66
+  },
+  {
+   "text": "leaf blower to class 💨",
+   "from": 21.5,
+   "to": 23.0,
+   "y": 930,
+   "size": 66
+  },
+  {
+   "text": "or take Mill Ave",
+   "from": 23.0,
+   "to": 24.5,
+   "y": 930,
+   "size": 66
+  },
+  {
+   "text": "bring your friends",
+   "from": 24.5,
+   "to": 28.5,
+   "y": 930,
+   "size": 84
+  },
+  {
+   "text": "be insufferable together",
+   "from": 28.5,
+   "to": 30.0,
+   "y": 930,
+   "size": 66
+  },
+  {
+   "text": "and never trust parking 💀",
+   "from": 30.0,
+   "to": 33.0,
+   "y": 930,
+   "size": 72
+  }
+ ],
+ "end": {
+  "take": "heli",
+  "from": 1.4,
+  "seconds": 5,
+  "y": 0.34,
+  "mark": 0.4,
+  "lines": [
+   {
+    "text": "a campus life game to play with friends",
+    "y": 0.66,
+    "size": 52,
+    "stroke": 7
+   },
+   {
+    "text": "not out yet · unofficial fan game",
+    "y": 0.855,
+    "size": 34,
+    "stroke": 5,
+    "weight": "Bold"
+   },
+   {
+    "text": "not affiliated with ASU · map © OpenStreetMap contributors",
+    "y": 0.905,
+    "size": 26,
+    "stroke": 4,
+    "weight": "Bold"
+   }
+  ]
+ },
+ "sfx": [
+  {
+   "t": 4.4,
+   "name": "riser",
+   "len": 1.6,
+   "gain": 0.6
+  },
+  {
+   "t": 5.98,
+   "name": "boom"
+  },
+  {
+   "t": 7.82,
+   "name": "whoosh",
+   "gain": 0.6
+  },
+  {
+   "t": 9.32,
+   "name": "whoosh",
+   "gain": 0.6
+  },
+  {
+   "t": 10.82,
+   "name": "whoosh",
+   "gain": 0.6
+  },
+  {
+   "t": 12.32,
+   "name": "whoosh",
+   "gain": 0.6
+  },
+  {
+   "t": 13.82,
+   "name": "whoosh",
+   "gain": 0.6
+  },
+  {
+   "t": 15.82,
+   "name": "whoosh",
+   "gain": 0.6
+  },
+  {
+   "t": 17.32,
+   "name": "whoosh",
+   "gain": 0.6
+  },
+  {
+   "t": 19.32,
+   "name": "whoosh",
+   "gain": 0.6
+  },
+  {
+   "t": 21.32,
+   "name": "whoosh",
+   "gain": 0.6
+  },
+  {
+   "t": 22.82,
+   "name": "whoosh",
+   "gain": 0.6
+  },
+  {
+   "t": 24.32,
+   "name": "whoosh",
+   "gain": 0.6
+  },
+  {
+   "t": 28.32,
+   "name": "whoosh",
+   "gain": 0.6
+  },
+  {
+   "t": 29.82,
+   "name": "whoosh",
+   "gain": 0.6
+  },
+  {
+   "t": 14.52,
+   "name": "impact",
+   "gain": 0.9
+  },
+  {
+   "t": 14.6,
+   "name": "bonk",
+   "gain": 2.6
+  },
+  {
+   "t": 14.62,
+   "name": "oof",
+   "gain": 3
+  },
+  {
+   "t": 18.02,
+   "name": "impact",
+   "gain": 0.9
+  },
+  {
+   "t": 18.1,
+   "name": "bonk",
+   "gain": 2.6
+  },
+  {
+   "t": 18.12,
+   "name": "oof",
+   "gain": 3
+  },
+  {
+   "t": 20.09,
+   "name": "lightning",
+   "gain": 2.0
+  },
+  {
+   "t": 21.5,
+   "name": "blower",
+   "len": 1.5,
+   "gain": 0.8
+  },
+  {
+   "t": 23.0,
+   "name": "engine",
+   "len": 1.5,
+   "gain": 0.7
+  },
+  {
+   "t": 31.0,
+   "name": "impact"
+  },
+  {
+   "t": 31.08,
+   "name": "bonk",
+   "gain": 2.6
+  },
+  {
+   "t": 31.1,
+   "name": "oof",
+   "gain": 3
+  },
+  {
+   "t": 31.6,
+   "name": "laugh",
+   "gain": 2.0
+  },
+  {
+   "t": 33.0,
+   "name": "boom"
+  },
+  {
+   "t": 33.3,
+   "name": "win",
+   "gain": 5
+  }
+ ],
+ "beds": [
+  {
+   "name": "beat",
+   "gain": 0.85
+  }
+ ]
+}

@@ -51,6 +51,22 @@ export function paint(c, x, y, w, h) {
   c.restore()
 }
 const small = new Set(['rack', 'bin', 'bollard', 'planter', 'callbox', 'hydrant', 'meter', 'bench'])
+// A car this many map units (about 30 m) from where you are has its full shape, five times the
+// triangles of the light one. It goes by the car, not by its block of street: a block is 150 m across,
+// and a whole car park at full detail was most of what the view over the theatre cost.
+const CLOSE = 20
+// Shares one street's cars of one kind between the light mesh and the full one.
+export function shareCars(light, x, z) {
+  const { full, list, places, tones } = light.userData.cars
+  let a = 0, b = 0
+  list.forEach(([cx, cz], i) => {
+    const mesh = (cx - x) ** 2 + (cz - z) ** 2 < CLOSE ** 2 ? full : light, n = mesh === full ? a++ : b++
+    mesh.instanceMatrix.array.set(places.subarray(i * 16, i * 16 + 16), n * 16)
+    mesh.instanceColor.array.set(tones.subarray(i * 3, i * 3 + 3), n * 3)
+  })
+  full.count = a; light.count = b
+  for (const mesh of [full, light]) { mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor.needsUpdate = true }
+}
 
 export function build(root, { geo, elevation }) {
   const cells = new Map()
@@ -259,16 +275,22 @@ export function build(root, { geo, elevation }) {
     cars(q) {
       const kinds = [[], [], []]
       for (const c of q.cars) kinds[kindOf(c[0], c[1])].push(c)
-      return kinds.map((list, k) => {
-        if (!list.length) return [null]
+      return kinds.flatMap((list, k) => {
+        if (!list.length) return []
         const o = new T.InstancedMesh(cars[k][1], body, list.length)
         list.forEach(([x, z, a], i) => {
           const s = Math.sin(a), c = Math.cos(a), f = ground(x + s, z + c), r = ground(x - s, z - c), m = ground(x + c * .5, z - s * .5), n = ground(x - c * .5, z + s * .5)
           stamp.position.set(x, (f + r) / 2 + .005, z); stamp.rotation.set(Math.atan2(r - f, 2), a, Math.atan2(m - n, 1), 'YXZ'); stamp.updateMatrix()
           o.setMatrixAt(i, stamp.matrix); o.setColorAt(i, tone.setHex(coats[Math.floor(hash(z, x) * coats.length)]))
         })
-        o.computeBoundingSphere(); o.userData.cars = k
-        return [o, body, 150, true]
+        o.computeBoundingSphere()
+        // A second mesh for the ones close enough to need the full shape. Both keep the whole street's bounds.
+        const full = new T.InstancedMesh(cars[k][0], body, list.length)
+        full.boundingSphere = o.boundingSphere
+        full.instanceColor = new T.InstancedBufferAttribute(new Float32Array(list.length * 3), 3)
+        full.count = 0
+        o.userData.cars = { full, list, places: o.instanceMatrix.array.slice(), tones: o.instanceColor.array.slice() }
+        return [[o, body, 150, true], [full, body, 150, true]]
       })
     },
   }
@@ -311,7 +333,12 @@ export function build(root, { geo, elevation }) {
     pool.opacity = dark * .42
     for (const q of cells.values()) if (q.layers) for (const { o, far, night } of q.layers) {
       o.visible = q.d < far && (!night || dark > .15)
-      if (o.userData.cars !== undefined) o.geometry = cars[o.userData.cars][q.d < 20 ? 0 : 1]
+      // Shared out again every few steps. A street too far off to hold a close car is left as it is.
+      const share = o.userData.cars
+      if (share && (q.d < CLOSE || share.full.count) && !(Math.hypot(x - share.x, z - share.z) < 3)) {
+        share.x = x; share.z = z
+        shareCars(o, x, z)
+      }
     }
   }
 }

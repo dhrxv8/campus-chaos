@@ -372,7 +372,7 @@ function receive(m) {
   if (m.t === 'say') bubbles.set(m.id, { text: m.text, end: performance.now() / 1000 + 4 })
   if (m.t === 'cue') cue(m.sound)
   // Held back during a mini game, where it would cover the shot. It stays in the news list.
-  if (m.t === 'news' && !lesson && !state?.me.match) toast('Campus Announcements · ' + m.text)
+  if (m.t === 'news' && !lesson && !state?.me.match) toast('Campus news · ' + m.text)
   if (['arrive', 'bucket', 'weather'].includes(m.t)) cards.add(m)
   if (m.t === 'trivia') toast(m.title + '  /  ' + m.text)
   if (m.t === 'hosted') {
@@ -395,6 +395,7 @@ function receive(m) {
         (m.again === undefined ? '' : btn('start:' + m.again, 'Play again', 'primary')) +
         chapterResult(m) + (m.ok ? btn('brag', 'Share') : '') + btn('missions', 'More missions') +
         btn('close', 'Back to campus'),
+      true,
     )
   }
 }
@@ -1007,7 +1008,7 @@ function frame(ms) {
   }
   requestAnimationFrame(frame)
   cover.tick(ms, state)
-  state = net?.sample?.() || state
+  state = net?.sample?.(t) || state
   receivePendingStory()
   state.bubbles = bubbles
   const p = state.me
@@ -1112,7 +1113,7 @@ function frame(ms) {
     $('#event').hidden = !state.event
     if (state.event)
       $('#event').textContent =
-        state.event.name + ' • ' + sites[state.event.site].name + ' · ' + state.event.hint
+        state.event.name + ' • ' + sites[state.event.site].name + ' · ' + plain(state.event.hint)
   }
 }
 requestAnimationFrame(frame)

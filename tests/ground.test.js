@@ -35,3 +35,29 @@ test('Palm Walk has its plaza at Tyler Mall, the marked crossing and sandy groun
   for (const [x, y] of [[871.1, 1050.8], [883.7, 1053.6]]) assert.equal(near(x, y, 0.5).length, 1, 'a ring tree')
   assert.ok(near(864, 1053, 2).every(([, , , r]) => r < 3), 'no giant crown over the lawn')
 })
+
+test('Cady Mall has its paved court, planter and the round paving at Tyler Mall', () => {
+  for (const [what, x, y, kind] of [
+    ['the paved court', 745, 968, 5],
+    ['its planter', 745, 975, GRAVEL],
+    ['the round brick paving at Tyler Mall', 748.5, 1060, BRICK],
+    ['the planter north of it', 744, 1056, GRAVEL],
+  ]) assert.equal(coverAt(x, y), kind, what)
+})
+
+test('the court north of Orange Mall is bare granite with two rows of trees', () => {
+  for (const [x, y] of [[842, 1187], [860, 1187], [848, 1196.5], [861, 1196.5], [852, 1201]]) assert.equal(coverAt(x, y), GRAVEL, `${x},${y}`)
+  for (const z of [1193.1, 1200.4]) assert.ok(standing.filter((t) => t[4] === 0 && t[0] > 834 && t[0] < 865 && Math.abs(t[1] - z) < 0.6).length >= 7, `row at ${z}`)
+})
+
+test('Orange Mall has its north row of trees and Old Main east lawn its palm', () => {
+  const near = (x, y, gap) => standing.filter((t) => Math.hypot(t[0] - x, t[1] - y) < gap)
+  assert.ok(standing.filter((t) => t[4] === 0 && t[0] > 881 && t[0] < 919 && t[1] > 1187 && t[1] < 1191).length >= 11)
+  assert.deepEqual(near(835.9, 1048.9, 1.5).map((t) => t[4]), [1])
+  assert.equal(near(825.5, 1044.5, 1.5).length, 0)
+})
+
+test('the planting south of the Hayden Library court is gravel with small trees', () => {
+  assert.equal(coverAt(725, 1177), GRAVEL)
+  for (const [x, y] of [[719.6, 1171.6], [735.2, 1171.6], [734.7, 1180.2]]) assert.ok(standing.some((t) => t[4] === 0 && Math.hypot(t[0] - x, t[1] - y) < 1), `${x},${y}`)
+})

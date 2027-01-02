@@ -5,11 +5,15 @@ Grouped by the date of the commits. There are no version numbers yet, and nothin
 ## 2027-01-02
 
 People
+- Online, your own student moves at an even pace. The page used to predict them as a passer-by and be corrected by every answer from the server, which showed as judder and a jump after letting go.
 - Players who press sit now walk to the front of the bench, turn and sit. A movement key calls it off.
 - Students on lawns, bridges and A Mountain no longer get stuck, and one unreachable goal no longer stops everybody walking.
 - A friend who joins by invitation arrives a few steps from the host, facing them.
 - Passers-by speak with a voice that fits the person shown.
 - Every key press in the library can be heard.
+- Hair dyes leave eyebrows, beards and caps alone and fade in at the hairline. Jackets are dyed without the shirt under them. Fair skin no longer turns white at noon.
+- A shoved skater comes off the board.
+- The second and third characters have dances of their own: step and clap overhead, and a one-arm flex on the beat.
 - Passers-by with the same face keep apart, outdoors and in rooms.
 - Falling, lying and getting up are real movements: people sit down hard or drop to hands and knees, then push themselves up. Planted shoes stay still when starting, stopping and turning.
 - Backpack straps lie on the clothes and move with them, beanies are knitted and snug, and no hat goes over a hood, a headscarf or a uniform cap.
@@ -24,6 +28,12 @@ People
 - The wardrobe sells clothes, shoes, bags, hats, glasses and hair dye. Faces and skin belong to the body.
 
 Map, graphics and campus life
+- The sandy court north of Orange Mall has its two rows of trees, Orange Mall its northern row, and the south gate of Hayden Library's court its planting, all from the aerial photo.
+- Parked cars have their full shape only when they are close. The view over Gammage draws 0.9 million triangles instead of 2.0 million.
+- Lamp-post and stage banners carry the game's own mark, a saguaro in sunglasses, instead of a burst of rays that looked like the university's.
+- Name tags of people standing close together make room for each other. The phone's Boards app shows the rankings. Event notices name the key to press.
+- Windows show sky and what stands across the way. A mission result stays up when it arrives while you are still pressing a key.
+- On High, brick and painted walls vary gently in tone. Cady Mall has its paved court.
 - The ground along Palm Walk follows the 2023 aerial photo. Players get round a thick trunk met head-on.
 - The far ground is drawn in sixteen pieces, so those off screen are skipped. Medium near the start now averages 1.20 million triangles.
 - The character picker fits short phones held sideways.

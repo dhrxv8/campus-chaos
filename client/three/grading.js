@@ -3,6 +3,7 @@ import { CSM } from './cascade.js'
 import { air, airPars, lightDome, solve } from './sky.js'
 import { wet } from './weather.js'
 import { lightPeople } from './people-light.js'
+import { rich } from './surfaces.js'
 
 // Pixel budgets target 16:9 displays. The scene and the shadow passes have
 // separate budgets so a long view can still keep the shadows near you sharp.
@@ -19,7 +20,7 @@ export const presets = {
   high: {
     pixels: 1920 * 1080, shadows: [1536, 1280], shadowFar: 68, farShadowFrames: 5,
     far: 920, tiny: 1.5, haze: 0.0026, ao: 1, bloom: 0.06, terrain: [2048, 640], rain: 1,
-    samples: 4, shadeScale: 2, taps: 8, contact: 6, blooms: 4, shafts: 0.5, sharpen: 0.16, soft: 1,
+    samples: 4, shadeScale: 2, taps: 8, contact: 6, blooms: 4, shafts: 0.5, sharpen: 0.16, rich: 1,
   },
 }
 
@@ -535,9 +536,10 @@ export function grading(renderer, scene, camera, sun, initial = preference()) {
       sun.visible = false
     }
     split.maxFar = config.shadowFar
+    rich.value = config.rich || 0
     split.lights.forEach((l, i) => {
       l.shadow.normalBias = i ? 0.075 : 0.028
-      l.shadow.radius = config.soft || 0
+      l.shadow.radius = config.rich || 0
       if (l.shadow.mapSize.x !== config.shadows[i]) {
         l.shadow.mapSize.setScalar(config.shadows[i])
         l.shadow.map?.dispose()

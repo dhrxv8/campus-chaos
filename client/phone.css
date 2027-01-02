@@ -55,6 +55,7 @@
 #phone .ph-row{display:flex;width:100%;justify-content:flex-start;align-items:center;gap:11px;padding:9px 4px;border-bottom:1px solid var(--line);border-radius:0}
 #phone .ph-row>span:not(.ph-face){flex:1;min-width:0;display:grid}
 #phone .ph-row small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#phone .ph-place{width:22px;flex:none;font-style:normal;font-weight:800;text-align:center;opacity:.6}
 #phone button.ph-row:hover{background:#2a1c2a0d}
 #phone .ph-row.hot{background:#f2a93b33;border-radius:12px;padding-inline:9px}
 .ph-face{flex:none;width:39px;height:39px;display:grid;place-items:center;border-radius:15px 15px 15px 5px;color:#fff;font-size:17px;font-weight:800;text-transform:uppercase}
