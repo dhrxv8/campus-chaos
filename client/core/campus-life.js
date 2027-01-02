@@ -143,8 +143,23 @@ export function route(from, to, lane = 0) {
   if (dist(from, to) < 20 && openWalk(from, to, 0.3)) return [{ x: to.x, y: to.y }]
   return longRoute(from, to, lane)
 }
+// Out on a lawn or a lot there may be no sidewalk near enough to start a search from, and whoever stood
+// there never got another route. Walk straight to the nearest place that has one.
+function onRamp(from, to) {
+  for (let r = 3; r <= 24; r += 3) {
+    for (let k = 0; k < 12; k++) {
+      const q = { x: from.x + Math.sin((k * Math.PI) / 6) * r, y: from.y + Math.cos((k * Math.PI) / 6) * r }
+      if (!openWalk(from, q, 0.1)) continue
+      const path = walkRoute(q, to, LONGEST)
+      if (path.length) return [{ x: from.x, y: from.y }, ...path]
+    }
+  }
+  return []
+}
 function longRoute(from, to, lane) {
-  const path = walkRoute(from, to, LONGEST), out = []
+  let path = walkRoute(from, to, LONGEST)
+  const out = []
+  if (!path.length && !blocked(from) && !blocked(to)) path = onRamp(from, to)
   for (let i = 0; i < path.length - 1; ) {
     const before = out.at(-1) || from
     let next = i + 1
@@ -533,9 +548,9 @@ function busyAt(g, n, dt, neighbors) {
 // ---- Moving ---------------------------------------------------------------------------
 // Wheels do not sidestep. A rider follows the route, brakes late behind anybody in the way, so
 // that they have heard it coming, and steers round whoever has not moved.
-function ride(g, n, goal, dt, pace, neighbors) {
+function ride(g, n, goal, dt, pace, neighbors, reach) {
   const d = dist(n, goal)
-  if (d <= 0.6) return true
+  if (d <= reach) return true
   const u = (goal.x - n.x) / d, v = (goal.y - n.y) / d
   let slow = 1, dodge = 0
   for (const q of neighbors) {
@@ -580,7 +595,8 @@ function travel(g, n, dt, neighbors) {
     return arrive(g, n)
   }
   // Corners are cut as soon as the next stretch is open.
-  if (n.route.length > 1 && dist(n, n.route[0]) < 0.7 && pedestrianClear(n, n.route[1])) n.route.shift()
+  // Sampling the line misses a thin post, and then nobody gets past it, so outdoors the edges are checked too.
+  if (n.route.length > 1 && dist(n, n.route[0]) < 0.7 && pedestrianClear(n, n.route[1]) && (n.zone || openWalk(n, n.route[1], 0))) n.route.shift()
   const goal = n.route[0], before = dist(n, goal)
   // Going nowhere for a few seconds, whatever the reason: think again.
   if (!n.mark || dist(n, n.mark) > 0.5) Object.assign(n, { mark: { x: n.x, y: n.y }, still: 0 })
@@ -591,7 +607,10 @@ function travel(g, n, dt, neighbors) {
   }
   const rolling = n.mount === 'bike' || n.mount === 'scooter'
   const pace = PACE[n.mount] || (n.kind === 'skater' ? PACE.skater : lifestyle(n).pace * (n.stride || 1) * (inWave(g) && n.trip?.why === 'class' ? 1.15 : 1))
-  let there = rolling ? ride(g, n, goal, dt, pace, neighbors) : movePedestrian(n, goal, 0.28, dt, pace, neighbors)
+  let reach = rolling ? 0.6 : 0.28
+  // Turning early is no good if the next stretch is shut from here: go right up to the corner.
+  if (!n.zone && n.route.length > 1 && before <= reach && !openWalk(n, n.route[1], 0)) reach = 0.08
+  let there = rolling ? ride(g, n, goal, dt, pace, neighbors, reach) : movePedestrian(n, goal, reach, dt, pace, neighbors)
   // Near enough to a crowded spot counts.
   if (!there && n.trip && n.route.length === 1 && dist(n, goal) < 0.65) there = true
   if (there) {
