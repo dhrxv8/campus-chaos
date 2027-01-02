@@ -226,6 +226,8 @@ function aim(p) {
   if (p.task?.i === 6 || p.task?.i === 0) scene3?.face(p, { x: p.x, y: p.y - 9 })
   if (p.task?.i === 8) scene3?.face(p, { x: p.x, y: p.y + 9 })
 }
+// Sterling's box names the walking keys until the first steps, so the hint along the bottom leaves them to it.
+const teaching = () => !!document.querySelector('#skit:not([hidden]) small:not(:empty)')
 function teach(p) {
   if (!lesson) return
   if (p.task) return endLesson()
@@ -1102,7 +1104,7 @@ function frame(ms) {
               ? ' <kbd>E</kbd> Plaza vote · <kbd>J</kbd> Missions · <kbd>C</kbd> Social'
               : dist(p, s) < 2.35 && s.w
                 ? '<kbd>E</kbd> Enter ' + s.name
-                : dist(p,s)<2.45?'<kbd>E</kbd> '+escape(s.name):'<kbd>WASD</kbd> Move · <kbd>J</kbd> Missions · <kbd>C</kbd> Social'+shoveHint(state)
+                : dist(p,s)<2.45?'<kbd>E</kbd> '+escape(s.name):teaching()?'':'<kbd>WASD</kbd> Move · <kbd>J</kbd> Missions · <kbd>C</kbd> Social'+shoveHint(state)
     $('#hint').innerHTML = touchy() ? touchHint(hint, p.summonRide) : hint
     $('#event').hidden = !state.event
     if (state.event)
