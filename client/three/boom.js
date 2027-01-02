@@ -2,8 +2,9 @@
 // person or a big vehicle: it pulls in at once and eases back out. Points are in game units.
 // Nothing is read from the drawn scene, so a test can send it all over the map.
 import { Grid, blocked, elevation, roofAt, trees } from '../geo/navigation.js'
-import { approach } from '../geo/landmark-plans.js'
+import { approach, oldMain } from '../geo/landmark-plans.js'
 import { canopy } from '../geo/planting.js'
+import { vines } from '../geo/additions.js'
 import { door, hitsFurniture, library } from '../core/world.js'
 import { inFurniture, reach } from '../core/rooms.js'
 import { cameraReach } from './places/bridges.js'
@@ -19,6 +20,22 @@ export const floor = (x, z) => approach(x / unit, z / unit, elevation) * unit
 const trunks = new Grid()
 for (const [x, y, h] of canopy) trunks.add([x, y, h * unit], [[x, y]], 1)
 for (const t of trees) trunks.add([t.x, t.y, 6], [[t.x, t.y]], 1)
+
+// The big clumps of shrub in the survey, which stand as tall as a person or taller. They can be walked
+// through, so they only count for the camera when the player is outside them.
+const bushes = new Grid()
+for (const [x, y, h, r, kind] of canopy) if (kind === 2) bushes.add({ x: x * unit, z: y * unit, r: r * unit * 0.95, h: h * unit * 0.84 }, [[x, y]], r + 0.3)
+// The two weeping mulberries at Old Main's stair hang to the ground and are modelled by hand, so the survey lacks them.
+for (const [x, y] of oldMain.mulberries) bushes.add({ x: x * unit, z: y * unit, r: 1.4 * unit, h: 2.3 * unit, sag: 0.15 }, [[x, y]], 1.7)
+function inBush(x, y, z, player) {
+  for (const b of bushes.at(x / unit, z / unit)) {
+    const d = Math.hypot(x - b.x, z - b.z) / b.r
+    if (d < 1 && y - floor(x, z) < b.h * (1 - (b.sag ?? 0.4) * d * d) && Math.hypot(player.x - b.x, player.z - b.z) >= b.r) return true
+  }
+  return false
+}
+// Creepers and tall clipped hedges stand higher than the low walls below them. Their tops are metres above map zero.
+const hedged = (x, y, z) => vines.some(([x0, z0, x1, z1, , top]) => y < top && x > x0 * unit && x < x1 * unit && z > z0 * unit && z < z1 * unit)
 
 // Height of whatever stands on a blocked spot, above the ground there.
 function height(x, y) {
@@ -37,7 +54,7 @@ function wall(x, y, z, room) {
     return room.library ? hitsFurniture({ zone: room.zone, x: tx, y: ty }) : inFurniture(room.zone, dx, dy)
   }
   const h = y - floor(x, z)
-  if (h < 0.2) return true
+  if (h < 0.2 || hedged(x, y, z)) return true
   if (blocked({ x: tx, y: ty })) return h < height(tx, ty)
   return h > OVERHANG && h < (roofAt(tx, ty) - 0.4) * unit
 }
@@ -62,6 +79,7 @@ export const roomFor = (p) => {
 export function clear(pivot, yaw, tan, wanted, room) {
   const dx = Math.sin(yaw), dz = Math.cos(yaw)
   const at = (k, r) => solid(pivot.x + dx * k, pivot.y + tan * k, pivot.z + dz * k, r, room)
+    || !room && inBush(pivot.x + dx * k, pivot.y + tan * k, pivot.z + dz * k, pivot)
   let free = 0
   for (let k = 0.08; ; k = Math.min(wanted, k + STEP)) {
     // The ball starts small, so a shoulder against a wall does not slam the camera into the head.
@@ -84,12 +102,15 @@ export function cameraDistance(p, yaw, wanted, y = floor(p.x * unit, p.y * unit)
 }
 
 const ease = (a, b, rate, dt) => a + (b - a) * (1 - Math.exp(-rate * dt))
+// How far ahead the arm looks, in seconds, so that it is already coming in when a corner arrives.
+const AHEAD = [0.15, 0.3, 0.5, 0.75], UNHURRIED = 0.9
 export function createBoom() {
-  let boom = null, side = 0, lift = 0, climb = 0
+  let boom = null, side = 0, lift = 0, climb = 0, was = null, vx = 0, vz = 0, spin = 0, turns = 0
+  const seen = [] // how far the arm will reach at each of the moments ahead
   return {
     reset() {
-      boom = null
-      side = lift = climb = 0
+      boom = was = null
+      side = lift = climb = vx = vz = spin = turns = seen.length = 0
     },
     // focus: the player's feet. eye: height looked at above them. shoulder: how far to the right.
     // Returns the camera point, the point to look at and the arm length.
@@ -122,17 +143,43 @@ export function createBoom() {
       }
       lift = ease(lift, up, up > lift ? 9 : 2.5, dt)
       let tan = level + lift
-      let back = clear(pivot, yaw, tan, wanted, room)
-      if (!room) back = cameraReach({ x: pivot.x, y: pivot.y - eye, z: pivot.z }, eye, yaw, Math.atan(tan), back)
-      boom = boom == null || back < boom ? back : ease(boom, back, 4, dt)
-      // The lens itself must stay out of trunks, people and parked trucks: stop short of them.
-      let k = boom
-      const at = () => ({ x: pivot.x + Math.sin(yaw) * k, y: pivot.y + tan * k, z: pivot.z + Math.cos(yaw) * k })
-      let eyePoint = at()
-      while (k > 0 && hit(eyePoint.x, eyePoint.y, eyePoint.z, Math.min(RADIUS, 0.05 + k * 0.25), extras, room)) {
-        k = Math.max(0, k - 0.12)
-        eyePoint = at()
+      const arm = (from, turn, length) => {
+        let back = length ?? clear(from, turn, tan, wanted, room)
+        if (!room) back = cameraReach({ x: from.x, y: from.y - eye, z: from.z }, eye, turn, Math.atan(tan), back)
+        return back
       }
+      // The lens itself must stay out of trunks, people and parked trucks: stop short of them.
+      let eyePoint
+      const short = (from, turn, k) => {
+        const at = () => ({ x: from.x + Math.sin(turn) * k, y: from.y + tan * k, z: from.z + Math.cos(turn) * k })
+        eyePoint = at()
+        while (k > 0 && hit(eyePoint.x, eyePoint.y, eyePoint.z, Math.min(RADIUS, 0.05 + k * 0.25), extras, room)) {
+          k = Math.max(0, k - 0.12)
+          eyePoint = at()
+        }
+        return k
+      }
+      // Where the player and the view are heading. A jump to somewhere else is not a heading.
+      if (was && dt > 0 && Math.hypot(focus.x - was.x, focus.z - was.z) < 30 * dt) {
+        vx = ease(vx, (focus.x - was.x) / dt, 10, dt)
+        vz = ease(vz, (focus.z - was.z) / dt, 10, dt)
+        spin = ease(spin, Math.max(-4, Math.min(4, Math.atan2(Math.sin(yaw - was.yaw), Math.cos(yaw - was.yaw)) / dt)), 10, dt)
+      }
+      was = { x: focus.x, z: focus.z, yaw }
+      // The arm may never be longer than is free now. What is about to be in the way draws it in early
+      // and by degrees, so that it does not snap when the moment comes. One of the moments ahead is
+      // looked at in each picture, which is soon enough and a quarter of the work.
+      const now = arm(pivot, yaw)
+      let soft = now
+      if (Math.hypot(vx, vz) > 0.3 || Math.abs(spin) > 0.3) {
+        const i = turns++ % AHEAD.length, ahead = AHEAD[i], from = { x: pivot.x + vx * ahead, y: pivot.y, z: pivot.z + vz * ahead }
+        const turn = yaw + spin * ahead
+        // Nothing to prepare for where the player cannot go.
+        seen[i] = solid(from.x, from.y, from.z, 0, room) ? wanted : short(from, turn, arm(from, turn))
+        seen.forEach((then, j) => (soft = Math.min(soft, then + (wanted - then) * (AHEAD[j] / UNHURRIED))))
+      } else seen.length = 0
+      boom = boom == null ? soft : Math.min(now, ease(boom, soft, soft < boom ? 8 : 4, dt))
+      let k = short(pivot, yaw, boom)
       boom = k
       // Backed into a wall with no room behind: lift a little, to see past your own head. Any
       // higher and the view is all pavement.
