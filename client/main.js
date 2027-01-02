@@ -245,6 +245,8 @@ function signal({ up, same }) {
 function receive(m) {
   if (m.t === 'champion') champion = m.id
   if (m.t === 'line') return signal(m)
+  // Arrived by invitation: look at whoever sent it.
+  if (m.t === 'face') return void scene3?.enter(m.yaw)
   // Back in the same body after a dropped line: nothing on screen has to start over.
   if (m.t === 'welcome' && m.back) return void voice.message(m)
   if (m.t === 'welcome') {
