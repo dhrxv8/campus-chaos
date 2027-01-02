@@ -9,7 +9,15 @@
    "take": "sterling",
    "from": 0,
    "to": 6.0,
-   "punch": false
+   "punch": false,
+   "zoom": [
+    1.07,
+    1.14
+   ],
+   "at": [
+    0.56,
+    0.45
+   ]
   },
   {
    "take": "heli",
@@ -79,7 +87,15 @@
   {
    "take": "parking",
    "from": 9.35,
-   "to": 12.35
+   "to": 12.35,
+   "zoom": [
+    1.14,
+    1.24
+   ],
+   "at": [
+    0.46,
+    0.42
+   ]
   }
  ],
  "captions": [
@@ -199,7 +215,7 @@
    "text": "and never trust parking 💀",
    "from": 30.0,
    "to": 33.0,
-   "y": 930,
+   "y": 240,
    "size": 72
   }
  ],

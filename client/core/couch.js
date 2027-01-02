@@ -170,7 +170,7 @@ export const couch = {
     const o = r.couch, find = finder(g, r)
     if (r.left <= 0) {
       dropAll(o, find)
-      return settle(g, r, () => ({ ok: false, grade: 'D', reward: 0, title: 'Outdoor Living Room', note: 'The couch lives on Palm Walk now. It has a better social life than you.' }))
+      return settle(g, r, () => ({ ok: false, grade: 'D', reward: 0, title: 'Outdoor Living Room', note: 'Time ran out with the couch still outside.' }))
     }
     helpers(g, r, dt)
     const crew = team(g, r), held = lifted(o)

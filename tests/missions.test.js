@@ -176,3 +176,44 @@ test('a departing taco carrier cannot relay the bag to a remote finish camper', 
   tick()
   assert.equal(results()[0].reward, 80)
 })
+test('a failed mission gives the plain reason and a line of its own, a new one on the retry', () => {
+  const { a, g, tick, act, results } = setup(0, 1)
+  a.task.left = 0.01
+  g.runs.get(a.task.id).left = 0.01
+  tick()
+  act(a, 'retryTask')
+  g.runs.get(a.task.id).left = 0.01
+  tick()
+  const [first, second] = results()
+  assert.equal(first.note, 'Time ran out.')
+  assert.ok(first.quip && second.quip && first.quip !== second.quip)
+})
+test('an exam question can be read standing still, and the Fs fly only between questions', () => {
+  const { a, act, tick, g } = setup(5, 1)
+  tick()
+  const r = g.runs.get(a.task.id)
+  tick(10)
+  assert.equal(a.task.hp, 3)
+  assert.equal(r.notes.length, 0)
+  act(a, 'answer', { value: question(r.seed, r.round).answer })
+  tick(0.5)
+  assert.ok(r.notes.some((note) => !note.coffee))
+  assert.equal(a.task.answers, false)
+  const asked = r.round
+  act(a, 'answer', { value: true })
+  assert.equal(r.round, asked)
+  tick(4)
+  assert.equal(a.task.answers, true)
+  assert.equal(r.notes.length, 0)
+})
+test('the answer that clears a phase costs nobody a heart, even on the last tick of the clock', () => {
+  for (const before of [1, 3, 5]) {
+    const { a, b, act, tick, g } = setup(5)
+    tick()
+    const r = g.runs.get(a.task.id), mine = b.task
+    Object.assign(r, { correct: before, phase: Math.floor(before / 2), newRound: r.elapsed })
+    act(a, 'answer', { value: question(r.seed, r.round).answer })
+    tick()
+    assert.equal(mine.hp, 3, before + 1 + ' correct')
+  }
+})

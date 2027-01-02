@@ -132,6 +132,8 @@ export const mall = {
   box(mall.bed[2] - 0.17, mall.bed[1], mall.bed[2] + 0.17, mall.bed[3]); box(mall.totem[0] - 0.45, mall.totem[1] - 0.25, mall.totem[0] + 0.45, mall.totem[1] + 0.25); box(mall.bins[0] - 0.68, mall.bins[1] - 0.28, mall.bins[0] + 0.68, mall.bins[1] + 0.28)
 }
 museumSolids(geo.solids)
+// Planting beds on the floor of Hayden Library's sunken court, in its two south corners.
+export const courtBeds = [[719.7, 1161.4, 724.9, 1169.6], [730.9, 1161.4, 735.5, 1169.6]]
 // Low walls and monuments that a player must walk around: [x0, z0, x1, z1].
 export const furniture = [
   // Steel plate fence of the Barrett garden on Rural Road.
@@ -142,6 +144,7 @@ export const furniture = [
   [725.2, 1160.6, 725.6, 1170.4], [729.3, 1160.6, 729.7, 1170.4],
   // Pale steel screen beside the stair tower of the Memorial Union.
   [802.2, 1236.6, 806, 1242.1],
+  ...courtBeds,
   // Beacon of Knowledge, and the planters at the north-east door of Gammage.
   [725.2, 1134.4, 730.4, 1139.4], [590.9, 1319.7, 592.5, 1321.3], [585.3, 1314.1, 586.9, 1315.7],
   // Corner pavilion of the Music Building, porch screens at Student Health, a garage stair tower.

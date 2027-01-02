@@ -87,6 +87,20 @@ export const plazas=[
  [3,[[833.5,1193.8],[836.8,1193.8],[836.8,1185],[865,1185],[865,1201.8],[833.5,1201.8]]],
  // The curbed planting south of Hayden Library's west court, drawn as paving and brick.
  [3,[[720.4,1174.8],[727,1174.6],[729.8,1175.6],[730.8,1178.8],[726.5,1180],[720.4,1178.8]]],
+ // Pale paving south of Hayden Library's west court, traced as brick. The strip east of the court lies in the
+ // library's shadow in the photo, so it is left as it was.
+ [8,[[718.5,1170.6],[739.6,1170.6],[739.6,1181],[731,1181],[730.8,1178.8],[729.8,1175.6],[727,1174.6],[720.4,1174.8],[718.5,1174.8]]],
+ // South of the stadium: the red brick forecourt of the south building, drawn as pale paving, and the lawn
+ // east of it. The white strip across the forecourt is left alone: the 2020 lidar has nothing standing there.
+ // The walk from the stadium back to Palm Walk: the brick promenade under Tooker House with its planting,
+ // terrace bay and slab end, and the paving at the foot of the University Drive bridge.
+ [4,[[855.6,879.2],[885.6,879.2],[885.6,886],[855.6,886]]],
+ [4,[[866.4,886],[867,888],[868.5,889.6],[871,890.2],[873.8,889.6],[875.4,888],[876,886]]],
+ [2,[[866.8,879.6],[878.4,879.6],[878.4,882.4],[866.8,882.4]]],
+ slab(885.6,879.2,908,886,9),
+ [5,[[872.2,916.1],[876.2,913],[880.7,916.1],[882,919.2],[879.8,921],[873.6,920.6]]],
+ [4,[[846,725.4],[850.1,725.7],[859.7,728.8],[866.6,730.2],[872.1,730.9],[881.7,730.5],[881.7,733],[879.6,733.3],[879.3,735.3],[880.3,736.8],[877.9,746],[872.7,743.6],[866.6,742.4],[861.8,735.6],[846,730.4]]],
+ [1,[[904.8,727.6],[907.4,727.1],[924.9,730.9],[929.5,736.1],[925.4,738.9],[921,737.9],[917.1,734.5],[913,739],[918.9,743.3],[914,755],[898.9,752.3],[902.2,738.4],[902.7,736.6],[909.5,737.2],[910.5,734],[903.8,732.4]]],
  // Four lawns round the fountain, from the reflectance of the laser survey: the corner by the fountain follows the brick circle.
  ...[[792.7,1003.1,800.75,1013.75],[811.1,1003.1,803.05,1013.75],[792.7,1024.4,800.9,1015.95],[811.1,1024.4,803.1,1015.95]].map(([x,z,u,v])=>{const cx=802,cz=1015.72,r=4.9,a=Math.sign(u-cx),b=Math.sign(v-cz),A=Math.asin(Math.abs(u-cx)/r),B=Math.acos(Math.abs(v-cz)/r)
   return[1,[[x,z],[u,z],...Array.from({length:9},(_,i)=>{const t=A+(B-A)*i/8;return[cx+a*r*Math.sin(t),cz+b*r*Math.cos(t)]}),[x,v]]]}),
@@ -133,7 +147,7 @@ export const plazas=[
 // The football bowl, as a turned rectangle. Nothing grows inside it.
 export const bowlFrame={x:885.46,z:635.74,turn:-.244}
 // The last one is open grass on the east side lawn in the 2023 aerial photo.
-export const cleared=[[791.7,957,813.4,1024],[785,957,820.3,1001],[798.4,1026.5,800.6,1029.4],[804.2,1027.6,807.2,1030],[827.5,976,833.4,1000],[823.5,1042.5,827.5,1046.5]]
+export const cleared=[[791.7,957,813.4,1024],[785,957,820.3,1001],[798.4,1026.5,800.6,1029.4],[804.2,1027.6,807.2,1030],[827.5,976,833.4,1000],[823.5,1042.5,827.5,1046.5],[865.5,738,867.5,740]]
 export const palmRows=[[779.5,783.8,12.4],[820.4,824.4,12.4],[826,828,5.6]]
 // Lantern posts beside the two long walks.
 export const lanterns=[958.7,966.4,973.8,981.6,989.1,996.8].flatMap(z=>[[789.62,z,-1],[814.92,z,1]])
