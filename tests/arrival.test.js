@@ -45,7 +45,7 @@ async function boot({ data = new Map(), search = '', reduced = false, hub, flat 
   let ms = 0, frame, connect
   const scene = {
     draw(state) { this.state = state }, center() {}, cinematic() {}, face() {},
-    enter(angle, { direct }) { this.angle = angle; this.direct = direct },
+    enter(angle, { direct = false } = {}) { this.angle = angle; this.direct = direct },
     input(x, y) { return { x, y } }, yaw: () => 0, sensitivity: () => 100,
   }
   Object.assign(film, {
