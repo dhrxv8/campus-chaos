@@ -168,6 +168,8 @@ export function move(p, input, dt) {
   if (p.ride || p.carrying || p.zone?.startsWith('game:')) return
   if (p.scooterStep) return
  if(p.seated!=null){if(!input.x&&!input.y)return; p.seated=null}
+  // Walking to a seat, the server does the steering. A key takes it back.
+  if(p.toSeat&&!input.x&&!input.y)return
   const mag = Math.max(1, Math.hypot(input.x, input.y))
   // Students, cats and patrol keep their steady pace. Players have weight.
   const player = !!p.input && !p.npc
@@ -260,16 +262,17 @@ export function move(p, input, dt) {
   if (!p.vx && !p.vy) delete p.pace
 }
 export const shaded=p=>p.zone||inShade(p)
+// A name that suggests a woman sits at an even place and one that suggests a man at an odd one (see passerBy).
 export const students = [
   'Kai',
   'Mo',
   'Nia',
   'Rey',
   'Sunny',
-  'Bea',
+  'Jay',
   'Ash',
   'Max',
-  'Jay',
+  'Bea',
   'Pip',
   'River',
   'Sky',
