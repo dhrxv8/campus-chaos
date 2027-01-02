@@ -16,7 +16,7 @@ const checks = [
   { name: 'phone-games', file: 'phone-games-live' }, { name: 'challenge', file: 'challenge-browser' },
   { name: 'arcade', file: 'arcade-browser' }, { name: 'duo-golf', file: 'duo-browser', args: ['golf'] },
   { name: 'duo-pong', file: 'duo-browser', args: ['pong'] }, { name: 'pong', file: 'pong-browser' }, { name: 'pong-pair', file: 'pong-browser', args: ['pair'] },
-  { name: 'mogoff', file: 'mogoff-browser' }, { name: 'graphics', file: 'graphics-browser' },
+  { name: 'mogoff', file: 'mogoff-browser' }, { name: 'graphics', file: 'graphics-browser' }, { name: 'dye', file: 'dye-browser' },
   { name: 'pool', file: 'pool-browser', lock: true }, { name: 'golf', file: 'golf-browser', lock: true }, { name: 'golf-duo', file: 'golf-browser', args: ['duo'], lock: true }, { name: 'hoops', file: 'hoops-browser', lock: true },
 ]
 const words = process.argv.slice(2)
