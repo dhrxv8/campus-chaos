@@ -52,6 +52,12 @@ function closestTri(p){
  }
  return best
 }
+// Which piece of sidewalk a search from here would start on, if any is near enough.
+export function pieceAt(p){
+ if(blocked(p))return
+ if(!network)network=build()
+ return closestTri(p)?.piece
+}
 // Stable Dijkstra/A* heap with lazy rejection of superseded entries.
 function push(heap,item){
  let i=heap.length

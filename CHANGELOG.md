@@ -9,6 +9,9 @@ People
 - Students no longer stop walking everywhere when one of them wants to go somewhere that cannot be reached.
 - Passers-by speak with a voice that fits the person shown.
 - Every key press in the library can be heard.
+- Hands hang relaxed beside the body. Passers-by listen, explain, check a phone, stretch, flinch, nod, wave, catch their breath and lounge in ways that can be read from across the path.
+- Faces can be seen at night and against the sun, and campus lamps light the people near them.
+- Spoken lines and the wind in the palms come from sources on record.
 - 23 photo-textured students, staff and patrol officers replace the earlier six figures, with their own faces, hair and clothes, and three levels of detail each.
 - New recorded walks, jogs, sprints, idles, phone checks and talking. Feet stay planted, follow slopes and steps, and turn on the spot. Heads turn to whoever is talking.
 - Sitting down and getting up are movements now, on benches from either side. Students also sit on the lawn.

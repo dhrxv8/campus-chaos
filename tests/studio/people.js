@@ -1,6 +1,8 @@
 // Pictures of the students in a plain studio with the campus light, about 10 s each without a
 // graphics card:   node tests/studio/people.js jobs.json
-// jobs.json is a list of { out, w, h, cam: [x,y,z], look: [x,y,z], fov, night, sun, line, people }.
+// jobs.json is a list of { out, w, h, cam: [x,y,z], look: [x,y,z], fov, hour, night, sun, line, people }.
+// With `hour` (0 to 24) the light is the campus outdoors at that time; without it, a bright room.
+// `lamps` are campus lamp heads [x, y, z] in metres, which only light people.
 // Each of `people` is { p: { look, body, npc, id, outfit, dye, hat, extra, pack, shoes }, x, z, r } with
 //   t      seconds of movement to run before the picture (1.5)
 //   speed, emote, mode (vehicle 1 to 8), hands, talk, phone, pose (npcPose 20 to 28)

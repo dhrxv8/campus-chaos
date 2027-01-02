@@ -5,7 +5,8 @@
 import * as T from 'three'
 import {student,vehicle} from '/three/actors.js'
 import {load,lens,bodyOf} from '/three/people.js'
-import {grading} from '/three/grading.js'
+import {grading,presets} from '/three/grading.js'
+import {lampsNear} from '/three/people-light.js'
 import {seatHeight} from '/three/geometry.js'
 import {propStage} from '/three/props.js'
 const renderer=new T.WebGLRenderer({canvas:c,antialias:true}),scene=new T.Scene()
@@ -21,9 +22,22 @@ const added=[],props=propStage(scene)
 window.draw=async spec=>{
   renderer.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight
   for(const o of added){scene.remove(o)};added.length=0
-  const night=spec.night
-  scene.background=new T.Color(night?0x0c1230:0xaebfcd)
-  sun.color.set(night?0x8aa2e8:0xffd09b);sun.intensity=night?.5:2.22;amb.color.set(night?0x55639a:0xfff1e4);amb.groundColor.set(night?0x2a2430:0x9e8392);amb.intensity=night?.85:1.7;fill.color.set(night?0xffb060:0xffeddc);fill.intensity=night?.55:1.16
+  const night=spec.night,hour=spec.hour
+  let day=night?0:1,dir=spec.sun||[30,38,40]
+  if(hour!=null){
+    // The campus outdoors at this hour, set up as view.js does it each frame.
+    const phase=((hour-6)*Math.PI)/12,high=Math.sin(phase),clamp=T.MathUtils.clamp,mix=(a,b,k)=>new T.Color(a).lerp(new T.Color(b),k)
+    day=clamp(high*4+.46,0,1);const warm=clamp(1-Math.abs(high)*1.82,0,1)
+    dir=[Math.cos(phase)*54,high*(high>0?38:48),-32+63*Math.max(0,high)**1.6]
+    amb.intensity=.55+day*.73;amb.color.copy(mix(0x808acf,0xd3dcec,day));amb.groundColor.set(0xb68a66)
+    fill.intensity=.36;fill.color.set(0xffedce);sun.intensity=.27+day*3.48;sun.color.copy(mix(0xffe3bd,0xffa368,warm))
+    scene.fog??=new T.FogExp2(0,presets.high.haze);scene.fog.color.copy(mix(0x1b2035,mix(0xd8e1e6,0xffb47e,warm),day))
+    scene.background=scene.fog.color.clone()
+  }else{
+    scene.fog=null
+    scene.background=new T.Color(night?0x0c1230:0xaebfcd)
+    sun.color.set(night?0x8aa2e8:0xffd09b);sun.intensity=night?.5:2.22;amb.color.set(night?0x55639a:0xfff1e4);amb.groundColor.set(night?0x2a2430:0x9e8392);amb.intensity=night?.85:1.7;fill.color.set(night?0xffb060:0xffeddc);fill.intensity=night?.55:1.16
+  }
   cam.position.set(...spec.cam);cam.fov=spec.fov||30;cam.updateProjectionMatrix();cam.lookAt(...spec.look);cam.updateMatrixWorld()
   lens.copy(spec.lens?new T.Vector3(...spec.lens):cam.position)
   line.visible=spec.line!=null;line.position.set(0,0,spec.line??0)
@@ -42,8 +56,10 @@ window.draw=async spec=>{
   }
   // Things held: {id,kind:'couch'|'desk',x,y,angle,up,n,condition} in game units, as in a snapshot.
   props.clear();props.draw({props:spec.props||[]},'',()=>0,0,1,()=>{})
-  sun.position.set(...(spec.sun||[30,38,40]))
-  grade.draw(sun.position,night?.0:1,1);grade.draw(sun.position,night?0:1,1.1);renderer.getContext().finish()
+  sun.position.set(...dir)
+  // Without an hour the pictures are lit as a room, which is brighter than any time outdoors.
+  if(hour!=null){grade.draw(sun.position,day);lampsNear(spec.lamps||[],new T.Vector3(),day,renderer.toneMappingExposure);grade.draw(sun.position,day)}else{grade.draw(sun.position,day,1);grade.draw(sun.position,day,1.1)}
+  renderer.getContext().finish()
   let tris=0,calls=0;scene.traverse(o=>{if(o.isSkinnedMesh&&o.visible){calls++;tris+=o.geometry.index.count/3}});return {tris,calls}
 }
 window.ready=true

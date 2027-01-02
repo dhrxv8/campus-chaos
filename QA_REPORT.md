@@ -25,7 +25,7 @@ Results for the joined version at `0671bf8`, run in the cloud on four cores with
 
 Layout, phone, phone games, story, summon, Couch Commute, aura and phone challenges also passed in a browser. Those eight ran while the roof colours, batched building materials and the walk to the bench were being joined, so they cover a mix of the last four commits and not `0671bf8` alone.
 
-The latest join, `30260f5`, passes 577 of 577 unit tests, the offline check, the two-player browser check and the sound levels.
+The join at `30260f5` passes 577 of 577 unit tests, the offline check, the two-player browser check and the sound levels. The one at `356da20` passes 581 of 581, the offline check and the two-player browser check.
 
 On the owner's MacBook Air, one short look at `0062f39` on Medium near the starting point read about 30 to 32 frames a second. The window was off screen, so this is not a proper measurement. `?stats` now shows the graphics card's own milliseconds where the browser reports them, which will tell a slow card from a browser that holds the rate down.
 
@@ -48,7 +48,9 @@ Unit tests run on the 23 packed bodies themselves. They check the skeleton, skin
 
 The bench surface is 0.318 map units, 0.509 metres. Players, students and furniture share one front direction, so nobody faces through a backrest whichever side they come from. A two-player snapshot test checks the other player's seat and direction.
 
-Not yet checked: dusk, the change between levels of detail while walking past, walking backwards and every emote in a painted scene, and the look on a real graphics card.
+Faces were compared at noon, dusk, midnight, beside a lamp and against the sun on dark, medium and light skin in the studio, and on one player in the game.
+
+Not yet checked: night crowds at a distance, the change between levels of detail while walking past, walking backwards and every emote in a painted scene, and the look on a real graphics card.
 
 ## Performance
 
