@@ -16,7 +16,7 @@ import { REPEAT, rested, startle } from './surprise-timer.js'
 import { gossip } from './shove.js'
 import { visitors, initTour, tourTick, tourMove, findWay } from './lost-tour.js'
 import { movePedestrian, npcPose, passingPlayer, pedestrianClear, pedestrianGrid, pedestrianNeighbors, roomWalk } from './npc-motion.js'
-import { initLife, lifeTick, live, release, company, errand, settled, head, freeBench, seatSide, crowdTarget, inWave, route, remark } from './campus-life.js'
+import { initLife, lifeTick, live, release, company, newFace, facesNear, errand, settled, head, freeBench, seatSide, crowdTarget, inWave, route, remark } from './campus-life.js'
 
 export { REPEAT }
 export const SEEN = 38.5 // the 3D view draws characters up to 38 tiles away
@@ -77,12 +77,15 @@ function park(g, n) {
   release(g, n)
   Object.assign(n, { zone: AWAY, x: -999, y: -999, vx: 0, vy: 0, route: [], visit: null, line: undefined, until: 0, far: Infinity, yielding: null, boarded: false })
 }
-function dress(g, n, i) {
-  const { int } = g.npc
+function dress(g, n, i, others = []) {
+  const { int } = g.npc, slot = studentVoiceSlot(n)
+  let nth = int(56)
+  // Nobody in a room shares a face with somebody else in it.
+  for (let k = 0; k < 8 && others.some((o) => o.body === passerBy(slot, nth)); k++) nth++
   Object.assign(n, {
     zone: '', mood: moods[(i * 7) % moods.length],
     // The first seven bodies are the playable cast and Sterling; passers-by wear the rest.
-    body: passerBy(studentVoiceSlot(n), int(56)), hair: int(8), shoes: 0, pack: int(5), outfit: int(8), extra: [0, 0, 0, 0, 1, 2, 3, 0][int(8)],
+    body: passerBy(slot, nth), hair: int(8), shoes: 0, pack: int(5), outfit: int(8), extra: [0, 0, 0, 0, 1, 2, 3, 0][int(8)],
     hat: int(3) ? 0 : 1 + int(3), stride: 0.89 + (i % 13) * 0.018,
   })
 }
@@ -621,7 +624,7 @@ function populate(g) {
     if (fresh) for (let i = g.npc.int(2); i >= 0 && idle.length; i--) {
       const bench = freeBench(g, p, 28, 5)
       if (!bench || !others.every((o) => unseenBy(o, bench))) break
-      const n = idle.splice(g.npc.int(idle.length), 1)[0]
+      const n = newFace(g, idle, p)
       relocate(g, n, seatAt(bench, seatSide(bench)))
       settled(g, n, bench)
       n.far = dist(n, p)
@@ -633,7 +636,7 @@ function populate(g) {
     if (near.length < target + 3) need = Math.max(need, 2 - near.filter((n) => !n.who && !n.tour && !n.activity).length)
     if (!fresh) need = Math.min(need, inWave(g) ? 2 : 1)
     while (need > 0 && idle.length) {
-      const n = idle.splice(g.npc.int(idle.length), 1)[0], at = place()
+      const n = newFace(g, idle, p), at = place()
       if (!at) break
       // Most are walking past. Some have come to sit, queue or wait within sight.
       const stay = g.npc.r() < 0.35 ? errand(g, p) : null
@@ -655,8 +658,8 @@ function populate(g) {
     if (busy(p) || (m.nextCast > g.time && !fresh) || named >= COMPANY) continue
     m.nextCast = g.time + 9
     const free = g.npcs.filter((n) => n.who && n.zone === AWAY && !n.tour && !n.script && !['dancer', 'cat'].includes(byId[n.who].role))
-    // Whoever this player has not met for longest.
-    const last = (n) => (m.met.get(n.who) || 0) + g.npc.r()
+    // Whoever this player has not met for longest, and last of all somebody whose double is about.
+    const worn = facesNear(g, p), last = (n) => (m.met.get(n.who) || 0) + g.npc.r() + (worn.has(n.body) ? 1e6 : 0)
     const n = free.sort((a, b) => last(a) - last(b))[0], at = n && place()
     if (!at) continue
     relocate(g, n, at)
@@ -670,13 +673,15 @@ function house(g) {
   for (const zone of used) {
     if (rooms.has(zone)) continue
     const d = door(zone), job = isParty(zone) ? 'party' : sites[zone].job
-    rooms.set(zone, Array.from({ length: isParty(zone) ? 4 : 3 }, (_, i) => {
+    const inside = []
+    rooms.set(zone, inside)
+    for (let i = 0; i < (isParty(zone) ? 4 : 3); i++) {
       const n = {
         id: 'in' + ++g.npc.count, name: students[g.npc.int(16)], look: g.npc.int(6), kind: 'student', face: 1,
         vx: 0, vy: 0, energy: 100, npc: true, room: roomLines[job] || roomLines.study,
         groove: job === 'dance' || job === 'party',
       }
-      dress(g, n, i + g.npc.int(9))
+      dress(g, n, i + g.npc.int(9), inside)
       n.zone = zone
       for (let k = 0; k < 30; k++) {
         const side = (i % 2 ? 1 : -1) * (1.9 + g.npc.r() * 3.4)
@@ -685,8 +690,8 @@ function house(g) {
       }
       n.home = { x: n.x, y: n.y }
       n.nextRoute = g.time + 1.2 + i * 0.85
-      return n
-    }))
+      inside.push(n)
+    }
   }
 }
 function indoors(g, n, dt) {

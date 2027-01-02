@@ -49,6 +49,28 @@ function bare() {
  map.needsUpdate = true
  return map
 }
+// Cuts a flat sheet of nx by nz squares into `parts` rows of `parts` pieces, so the ones off screen
+// are left out. The normals come along, so no seam shows where two pieces meet.
+function pieces(g,nx,nz,parts){
+ const out=[]
+ for(let pj=0;pj<parts;pj++)for(let pi=0;pi<parts;pi++){
+  const a=Math.round(pi*nx/parts),b=Math.round((pi+1)*nx/parts),c=Math.round(pj*nz/parts),d=Math.round((pj+1)*nz/parts),wide=b-a+1
+  const piece=new T.BufferGeometry(),index=[]
+  for(const [name,from] of Object.entries(g.attributes)){
+   const n=from.itemSize,to=new Float32Array(wide*(d-c+1)*n)
+   for(let j=c;j<=d;j++)to.set(from.array.subarray((j*(nx+1)+a)*n,(j*(nx+1)+b+1)*n),(j-c)*wide*n)
+   piece.setAttribute(name,new T.BufferAttribute(to,n))
+  }
+  for(let j=0;j<d-c;j++)for(let i=0;i<b-a;i++){
+   const p=j*wide+i,q=p+wide
+   index.push(p,q,p+1,q,q+1,p+1)
+  }
+  piece.setIndex(index)
+  out.push(piece)
+ }
+ g.dispose()
+ return out
+}
 // One coarse sheet under the whole map, so far streets and lawns show beyond the detailed
 // tiles. It is cut away where detailed tiles are always loaded.
 function distant(root, later){
@@ -62,7 +84,9 @@ function distant(root, later){
   s.vertexShader='varying vec2 plan;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nplan=position.xz;')
   s.fragmentShader='varying vec2 plan;uniform vec2 centre;uniform float dusk;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vec3(.75,1.,.7)*dusk*smoothstep(.022,.04,diffuseColor.g-diffuseColor.r)*.34;').replace('#include <map_fragment>','vec2 away=abs(plan-centre);if(max(away.x,away.y)<95.)discard;\n#include <map_fragment>\n#ifdef USE_FOG\ndiffuseColor.rgb=natural(diffuseColor.rgb);\n#endif\nvec3 seen=diffuseColor.rgb;float green=smoothstep(.022,.04,seen.g-seen.r);diffuseColor.rgb=mix(seen,worn(seen),tarmac(seen)*(1.-green));\n#ifdef USE_FOG\nvec4 stony=cliff(seen);diffuseColor.rgb=mix(diffuseColor.rgb,stony.rgb,stony.a*(1.-green));\n#endif').replace('void main() {',groundKinds+'void main() {')
  }
- const sheet=new T.Mesh(g,m);sheet.position.set(w/2,0,h/2);sheet.receiveShadow=true;sheet.name='Distant ground';root.add(sheet)
+ for(const piece of pieces(g,150,158,4)){
+  const sheet=new T.Mesh(piece,m);sheet.position.set(w/2,0,h/2);sheet.receiveShadow=true;sheet.name='Distant ground';root.add(sheet)
+ }
  return {
   centre: (i,j)=>centre.value.set((i+.5)*size-w/2,(j+.5)*size-h/2),
   picture(next){m.map.dispose();m.map=next},

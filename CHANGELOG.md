@@ -10,6 +10,8 @@ People
 - A friend who joins by invitation arrives a few steps from the host, facing them.
 - Passers-by speak with a voice that fits the person shown.
 - Every key press in the library can be heard.
+- Passers-by with the same face keep apart, outdoors and in rooms.
+- Falling, lying and getting up are real movements: people sit down hard or drop to hands and knees, then push themselves up. Planted shoes stay still when starting, stopping and turning.
 - Backpack straps lie on the clothes and move with them, beanies are knitted and snug, and no hat goes over a hood, a headscarf or a uniform cap.
 - All 19 emotes and the six signature moves were reviewed. The shrug, facepalm, wave, watch check, key shake and floor sit now read clearly.
 - Hands hold things: knuckles close round handlebars, sticks and steering wheels on every body, typists reach the keys, and a couch is carried from underneath at hip height.
@@ -22,6 +24,9 @@ People
 - The wardrobe sells clothes, shoes, bags, hats, glasses and hair dye. Faces and skin belong to the body.
 
 Map, graphics and campus life
+- The ground along Palm Walk follows the 2023 aerial photo. Players get round a thick trunk met head-on.
+- The far ground is drawn in sixteen pieces, so those off screen are skipped. Medium near the start now averages 1.20 million triangles.
+- The character picker fits short phones held sideways.
 - Medium and Low read the shadow map nine times for each pixel instead of sixteen.
 - One bar of controls at the start of a walk, and no arrow at a mission spot you are standing on.
 - The ground round Old Main follows the 2023 aerial photo: brick walks across the side lawns, the wide pavement on University Drive, gravel planting and the south terrace.

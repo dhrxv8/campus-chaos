@@ -128,10 +128,26 @@ try {
     await check('character picker')
     await inView('character picker', '#join', '#play', '#code')
     if (width > height && touch) {
-      // The shortest phones held sideways.
-      await page.setViewportSize({ width: 667, height: 340 })
-      await page.waitForTimeout(600)
-      await inView('short character picker', '#join', '#play', '#code', '#nick')
+      // The shortest phones held sideways. Nothing in the picker may scroll, spill or overlap.
+      for (const [w, h] of [[667, 340], [667, 320], [568, 320]]) {
+        await page.setViewportSize({ width: w, height: h })
+        for (const field of ['', ' with a room code']) {
+          if (field) await click('#code')
+          await check(`character picker ${w}x${h}${field}`, '#join')
+          const wrong = await page.evaluate(() => {
+            const join = document.querySelector('#join'), panel = join.getBoundingClientRect()
+            const boxes = [...join.querySelectorAll('button,input,label')].filter((el) => el.offsetWidth).map((el) => [el.id || el.textContent.trim(), el.getBoundingClientRect()])
+            const found = boxes.filter(([, r]) => r.left < panel.left - 1 || r.right > panel.right + 1 || r.top < panel.top - 1 || r.bottom > panel.bottom + 1).map(([name]) => 'outside the panel: ' + name)
+            const names = [...join.querySelectorAll('#swatches button')].map((el) => [el.textContent, el.getBoundingClientRect()])
+            for (const [i, [a, r]] of names.entries()) for (const [b, q] of names.slice(i + 1))
+              if (r.left < q.right - 1 && r.right > q.left + 1 && r.top < q.bottom - 1 && r.bottom > q.top + 1) found.push(a + ' overlaps ' + b)
+            if (join.scrollHeight > join.clientHeight) found.push('scrolls ' + (join.scrollHeight - join.clientHeight) + ' px')
+            return found
+          })
+          for (const f of wrong) failures.push(`${size} · ${w}x${h}${field} · ${f}`)
+          if (field) await click('#code')
+        }
+      }
       await page.setViewportSize({ width, height })
     }
     await click('#play')
