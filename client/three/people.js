@@ -109,8 +109,11 @@ async function read(i) {
   const [color, normal, mask, cut] = await Promise.all([image(file.color, true, sheet), image(file.normal, false, sheet / 2), image(file.mask), file.cut && image(file.cut, true)])
   return (models[i] = { ...file.meta, parts, color, normal, mask, cut, pad: seatPad(file.meta.bones, parts.body) })
 }
-// Phones and laptops keep this many different bodies; anyone else wears one already here.
 const roomy = () => chosen() === 'high'
+// A phone keeps this many passers-by; anyone else there wears one already here. Elsewhere all of them
+// fit (about 7 MB each on Medium), because two strangers with one face give the crowd away.
+const FEW = 9, passing = (i) => i > 6 && i < bodies.length - 1
+const phone = () => !!globalThis.matchMedia?.('(pointer:coarse)').matches
 function spare(i) {
   const sex = bodies[i][1], have = models.map((m, k) => m && k > 6 && bodies[k][1] === sex ? k : -1).filter((k) => k >= 0)
   return have.length ? have[i % have.length] : models.findIndex((m, k) => m && bodies[k][1] === sex)
@@ -119,10 +122,12 @@ function spare(i) {
 let queue = Promise.resolve()
 export function load(i) {
   if (waiting[i]) return waiting[i]
-  // The six characters and Sterling are never refused: people choose them.
-  if (i > 6 && !roomy() && waiting.filter(Boolean).length >= 12 && spare(i) >= 0) return Promise.resolve(models[spare(i)])
+  // The six characters, Sterling and security are never refused.
+  if (passing(i) && !roomy() && phone() && waiting.filter((w, k) => w && passing(k)).length >= FEW && spare(i) >= 0) return Promise.resolve(models[spare(i)])
   return (waiting[i] = queue = queue.then(() => read(i)).catch((e) => { console.warn('Body ' + i + ' did not load', e) }))
 }
+// Brings a body's file in without unpacking it, which is most of its memory. It is worn a moment after it is asked for.
+export const ahead = (i) => sources[bodies[i][0]]()
 // Which body a person wears: security have their own, passers-by carry a number.
 export const bodyOf = (p) => (p.kind === 'security' ? bodies.length - 1 : p.body ?? p.look ?? 0)
 export const ready = (i) => !!models[i]

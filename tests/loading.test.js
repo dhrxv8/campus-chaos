@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 import { loading } from '../client/loading.js'
+import { bodies } from '../client/core/bodies.js'
 
 const html = readFileSync('client/index.html', 'utf8')
 const startup = html.split('<script id="startup">')[1].split('</script>')[0]
@@ -62,6 +63,18 @@ test('only the selected character is needed to open the menu, even after a slow 
   assert.ok(!$('#loading').hidden && $('#loadingHelp').hidden)
   for (let i = 0; i <= 10; i++) cover.tick(1500 + i * 100, {})
   assert.ok($('#loading').hidden)
+})
+
+test('the files of everyone walking about follow the cast, and those near you are unpacked on arrival', async (t) => {
+  const { $ } = screen(t), worn = [], files = []
+  const cover = loading($, true, 4, async (i) => { worn.push(i) }, async (i) => { files.push(i) })
+  await new Promise((done) => setImmediate(done))
+  assert.deepEqual([...worn, ...files].sort((a, b) => a - b), [...bodies.keys()])
+  assert.equal(files.slice(0, 6).map((i) => bodies[i][1]).join(''), 'fmfmfm')
+  const me = { x: 0, y: 0, look: 4 }
+  cover.arrive()
+  cover.tick(10, { me, npcs: [{ x: 3, y: 3, look: 1, body: 12 }, { x: 90, y: 3, look: 1, body: 15 }] })
+  assert.deepEqual(worn.slice(7), [12])
 })
 
 test('even a stalled player model releases the menu after a short preview', (t) => {
