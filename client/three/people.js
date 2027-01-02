@@ -96,13 +96,11 @@ const models = [], waiting = []
 async function read(i) {
   const { default: file } = await sources[bodies[i][0]]()
   const raw = bytes(file.bin).buffer, parts = {}
-  // The middle and far bodies are lists of triangles over the near body's vertices, sharing one set of
-  // normals of their own.
-  let far
+  // The middle and far bodies are lists of triangles over the near body's vertices, each with
+  // normals of its own.
   for (const [k, p] of Object.entries(file.meta.parts)) {
     if (k === 'body') { parts[k] = geometry(raw, p); continue }
-    far ??= new T.BufferAttribute(new Int8Array(raw, ...p.nor), 3, true)
-    parts[k] = lighter(parts.body, new T.BufferAttribute(new Uint16Array(raw, ...p.ix), 1), far)
+    parts[k] = lighter(parts.body, new T.BufferAttribute(new Uint16Array(raw, ...p.ix), 1), new T.BufferAttribute(new Int8Array(raw, ...p.nor), 3, true))
   }
   // The characters people play keep a sharp face; passers-by take half the memory below High.
   const quality = preference(), sheet = roomy() || (i < 7 && quality !== 'low') ? 2048 : quality === 'high' ? 1536 : 1024
@@ -261,16 +259,19 @@ export function person(p) {
   })
   const near = levels[0]
   near.userData.person = true
-  const worn = wear(model, { ...p, shirt: shirt ?? 0x2b2f38 })
-  const gear = worn.parts.map(([geo, mat]) => {
+  // What they carry, twice: as it is up close, and in fewer triangles for the other two levels.
+  const gear = [false, true].flatMap((far) => wear(model, { ...p, shirt: shirt ?? 0x2b2f38 }, far).parts.map(([geo, mat, glint]) => {
     const mesh = new T.SkinnedMesh(geo, mat)
     mesh.bind(skeleton, new T.Matrix4())
     mesh.castShadow = mesh.receiveShadow = true
     mesh.boundingSphere = geo.boundingSphere
     mesh.userData.baked = mesh.userData.gear = true
+    mesh.userData.far = far
+    mesh.userData.glint = glint
+    mesh.visible = !far
     root.add(mesh)
     return mesh
-  })
+  }))
   // A handset for the idle glance at it. It lives in the right hand and is hidden the rest of the time.
   const handset = new T.Mesh(slab, glass)
   handset.position.set(0.012, -0.085, 0.02)
@@ -291,8 +292,12 @@ export function person(p) {
     if (next !== level) {
       level = next
       levels.forEach((mesh, i) => (mesh.visible = i === level))
-      // From across the lawn nobody sees a passer-by's lanyard, but they do see a hat.
-      for (const mesh of gear) mesh.visible = !p.npc || level < 2 || !!hat
+      // From across the lawn nobody sees a passer-by's spectacle frames, but they do see a hat and a bag.
+      for (const mesh of gear) {
+        mesh.visible = mesh.userData.far === level > 0 && !(p.npc && level === 2 && mesh.userData.glint && !hat)
+        // Past there a bag's shadow is inside its owner's, and every shadow is another draw.
+        mesh.castShadow = level < 2
+      }
     }
     const distant = level === 2 || away > 13
     if (distant && last && tick++ % (away > 38 ? 4 : 2) && !lift) return

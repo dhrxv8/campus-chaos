@@ -86,6 +86,12 @@ test('the middle and far bodies are the near one with fewer triangles, and look 
       for (const key of ['position', 'uv', 'skinIndex', 'skinWeight']) assert.equal(g.attributes[key], near[key], name + ' ' + level + ' has its own ' + key)
       assert.ok(apart(box(g), box(model.parts.body)) < most, name + ' ' + level + ' outline')
       assert.ok(apart(box(g, onHead), box(model.parts.body, onHead)) < most, name + ' ' + level + ' head')
+      // A shoe that loses its ends is a point on the end of a leg.
+      const shoe = (side) => (id) => /^(ankle|toe)/.test(model.bones[near.skinIndex.getX(id)][0]) && near.position.getX(id) * side > 0 && g.attributes.tint.getX(id) === 1
+      for (const side of [1, -1]) {
+        const full = box(model.parts.body, shoe(side)).getSize(new T.Vector3()), kept = box(g, shoe(side)).getSize(new T.Vector3())
+        assert.ok(kept.x > full.x * 0.75 && kept.z > full.z * 0.85, name + ' ' + level + ' shoe is ' + (kept.x / full.x).toFixed(2) + ' as wide, ' + (kept.z / full.z).toFixed(2) + ' as long')
+      }
       // A normal that faces away from its own triangle shades it dark: the fold of a hem did, across a whole panel.
       const corner = [new T.Vector3(), new T.Vector3(), new T.Vector3()], sum = new T.Vector3(), one = new T.Vector3()
       let wrong = 0, all = 0
@@ -115,6 +121,30 @@ test('near, middle and far levels take turns, and the face moves up close', () =
   lens.z = 32
   for (let j = 0; j < 4; j++) root.userData.animate(2.1 + j / 24, 1, 0, 0)
   assert.ok(!mid.visible && far.visible)
+  lens.set(0, -1e4, 0)
+  release(root)
+})
+
+test('a bag and a hat stay on from across the lawn, in fewer triangles', () => {
+  const root = person(who(1, { npc: true, pack: 1, hat: 3, extra: 1 })), gear = root.children.filter((o) => o.userData.gear)
+  const worn = (away) => {
+    lens.set(0, 1.6, away)
+    for (let j = 0; j < 8; j++) root.userData.animate(away + j / 24, 1, 0, 0)
+    const box = new T.Box3(), at = new T.Vector3()
+    let triangles = 0
+    for (const { visible, geometry } of gear) {
+      if (!visible) continue
+      triangles += geometry.index.count / 3
+      for (let v = 0; v < geometry.attributes.position.count; v++) box.expandByPoint(at.fromBufferAttribute(geometry.attributes.position, v))
+    }
+    return { box, triangles }
+  }
+  const near = worn(2)
+  for (const away of [14, 32]) {
+    const { box, triangles } = worn(away)
+    assert.ok(Math.max(box.min.distanceTo(near.box.min), box.max.distanceTo(near.box.max)) < 0.03, 'the outline changes at ' + away + ' m')
+    assert.ok(triangles < near.triangles * 0.4, triangles + ' of ' + near.triangles + ' triangles at ' + away + ' m')
+  }
   lens.set(0, -1e4, 0)
   release(root)
 })
