@@ -25,6 +25,10 @@ Results for the joined version at `0671bf8`, run in the cloud on four cores with
 
 Layout, phone, phone games, story, summon, Couch Commute, aura and phone challenges also passed in a browser. Those eight ran while the roof colours, batched building materials and the walk to the bench were being joined, so they cover a mix of the last four commits and not `0671bf8` alone.
 
+The latest join, `30260f5`, passes 577 of 577 unit tests, the offline check, the two-player browser check and the sound levels.
+
+On the owner's MacBook Air, one short look at `0062f39` on Medium near the starting point read about 30 to 32 frames a second. The window was off screen, so this is not a proper measurement. `?stats` now shows the graphics card's own milliseconds where the browser reports them, which will tell a slow card from a browser that holds the rate down.
+
 Measured by the graphics work at `25fed9f` in a software renderer at 1080p, near the starting point with 10 to 12 students in view:
 
 | | Medium | High |

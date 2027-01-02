@@ -5,12 +5,18 @@ Grouped by the date of the commits. There are no version numbers yet, and nothin
 ## 2027-01-02
 
 People
+- Players who press sit now walk to the front of the bench, turn and sit. A movement key calls it off.
+- Students no longer stop walking everywhere when one of them wants to go somewhere that cannot be reached.
+- Passers-by speak with a voice that fits the person shown.
+- Every key press in the library can be heard.
 - 23 photo-textured students, staff and patrol officers replace the earlier six figures, with their own faces, hair and clothes, and three levels of detail each.
 - New recorded walks, jogs, sprints, idles, phone checks and talking. Feet stay planted, follow slopes and steps, and turn on the spot. Heads turn to whoever is talking.
 - Sitting down and getting up are movements now, on benches from either side. Students also sit on the lawn.
 - The wardrobe sells clothes, shoes, bags, hats, glasses and hair dye. Faces and skin belong to the body.
 
 Map, graphics and campus life
+- Plain buildings take the roof colours seen on 2023 aerial photography (`tools/sample_roofs.py`). Outline-only buildings were compared with the same photo.
+- Replaced the two texture sheets of unrecorded origin with sheets drawn in code (`tools/draw_sheets.py`), keeping their layout and average colours.
 - Integrated the shared game with the map, graphics and campus-life branches. Preserved both asset lists and the existing wire protocol.
 - Matched the seated pose to the rendered bench, placed hands on thighs and added a separate grass pose. Fixed rear approaches so seated players face away from the backrest on both clients. Added contact tests using the deformed jeans and shoes of all six students.
 - Repaired blocked student routes, corrected first-tick movement and added brief local activities at Cady Mall, bridge crossings, rail stops and the summit.

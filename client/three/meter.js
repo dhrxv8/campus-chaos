@@ -41,7 +41,37 @@ export function weigh(scene) {
   return out
 }
 
+// How long the graphics card itself takes over a frame, where the browser will say. Only under ?stats.
+function stopwatch(renderer) {
+  const gl = globalThis.location?.search.includes('stats') && renderer.getContext?.()
+  const clock = gl && gl.getExtension('EXT_disjoint_timer_query_webgl2')
+  if (!clock) return null
+  let running = null, ms = null
+  const waiting = []
+  return {
+    begin() {
+      if (running || waiting.length > 3) return
+      running = gl.createQuery()
+      gl.beginQuery(clock.TIME_ELAPSED_EXT, running)
+    },
+    end() {
+      if (running) { gl.endQuery(clock.TIME_ELAPSED_EXT); waiting.push(running); running = null }
+      // The answer comes a few frames later.
+      while (waiting.length && gl.getQueryParameter(waiting[0], gl.QUERY_RESULT_AVAILABLE)) {
+        const query = waiting.shift()
+        if (!gl.getParameter(clock.GPU_DISJOINT_EXT)) {
+          const took = gl.getQueryParameter(query, gl.QUERY_RESULT) / 1e6
+          ms = ms === null ? took : ms + (took - ms) * 0.1
+        }
+        gl.deleteQuery(query)
+      }
+    },
+    read: () => (ms === null ? null : +ms.toFixed(1)),
+  }
+}
+
 export function meter(renderer, scene) {
+  const card = stopwatch(renderer)
   // A frame is several passes. Count them together, from the start of one frame to the next.
   if (renderer.info) renderer.info.autoReset = false
   const gaps = []
@@ -55,8 +85,10 @@ export function meter(renderer, scene) {
       last = t
       began = performance.now()
       renderer.info?.reset()
+      card?.begin()
     },
     end() {
+      card?.end()
       frames++
       script += (performance.now() - began - script) * 0.1
       calls = renderer.info?.render.calls || 0
@@ -69,6 +101,7 @@ export function meter(renderer, scene) {
         frame: +mean.toFixed(1),
         slowest: +(sorted[Math.floor(sorted.length * 0.95)] || 0).toFixed(1),
         script: +script.toFixed(1),
+        graphics: card?.read() ?? null,
         frames,
         calls,
         triangles,

@@ -8,6 +8,7 @@ import { sites, fountain } from '../client/core/world.js'
 import { roofAt } from '../client/geo/navigation.js'
 import { LAWN } from '../client/core/config.js'
 import { takes } from '../client/dialogue-takes.js'
+import { palmLoop, PALMS } from '../client/palm-loop.js'
 import { audible, hushCrowd, npcVoice, pronounce, say, silence, speaking } from '../client/dialogue.js'
 import { sound, toggle } from '../client/audio.js'
 
@@ -29,6 +30,26 @@ test('all 56 recordings match different in-game captions across four voices', as
   const bed = (await import('../client/voices/palms.js')).default
   assert.ok(atob(bed).length > 100000)
   assert.equal(pronounce('ASU (Tempe) *sigh* MU GPA'), 'A S U Tem pee M U G P A')
+})
+
+test('the palm ambience made in code is steady, quiet, stereo and repeats without a seam', () => {
+  const ctx = { createBuffer: (count, length, rate) => {
+    const channels = Array.from({ length: count }, () => new Float32Array(length))
+    return { duration: length / rate, sampleRate: rate, getChannelData: (i) => channels[i] }
+  } }
+  const a = palmLoop(ctx), [left, right] = [a.getChannelData(0), a.getChannelData(1)]
+  assert.equal(a.duration, PALMS)
+  assert.deepEqual(palmLoop(ctx).getChannelData(0).slice(0, 2000), left.slice(0, 2000))
+  assert.notDeepEqual(left.slice(0, 2000), right.slice(0, 2000))
+  const level = (from, to) => {
+    let power = 0
+    for (let i = from; i < to; i++) power += left[i] ** 2 + right[i] ** 2
+    return 10 * Math.log10(power / (2 * (to - from)))
+  }
+  assert.ok(Math.abs(level(0, left.length) + 25.5) < 0.5, 'as loud as the recording it replaces')
+  for (let i = 0; i < left.length; i += a.sampleRate) assert.ok(Math.abs(level(i, i + a.sampleRate) + 26) < 5, 'no second drops out or jumps')
+  assert.ok(left.every((v) => Math.abs(v) < 0.5))
+  for (const side of [left, right]) assert.ok(Math.abs(side[0] - side[side.length - 1]) < 0.08)
 })
 
 test('alternating footsteps follow travel and reset after a seat, ride, jump, fall or discontinuity', () => {
