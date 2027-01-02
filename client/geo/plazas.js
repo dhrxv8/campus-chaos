@@ -68,6 +68,13 @@ export const plazas=[
  [4,[[826.2,959.6],[831.6,957.2],[832,958.6],[826.2,961.2]]],
  slab(826.2,966.6,836.6,968.2,4),slab(826.2,975,829,979.2,4),slab(833.4,968.4,836.4,1000,3),
  slab(806.2,1048.4,820.4,1056.8,4),
+ // Palm Walk, from the same photo: the eight-sided plaza and the lawn where it meets Tyler Mall, the marked
+ // crossing of the street by the fitness complex, and the sandy ground that was traced as brick south-west of it.
+ [9,[[869.7,1058.4],[869.7,1053.9],[871.7,1049.8],[875.6,1047.9],[878,1047.9],[883,1052.6],[884.2,1058.4]]],
+ [1,[[884.8,1057.4],[884.2,1055],[888,1051.8],[902.6,1051.8],[902.6,1057.4]]],
+ [9,[[864.5,1255],[877,1255],[877,1262.4],[864.5,1262.4]]],
+ [9,[[869,1266.5],[877,1262.3],[880.8,1262.3],[880.8,1266.5]]],
+ [3,[[856,1342.5],[874,1345],[874,1351.5],[856,1350]]],
  // Four lawns round the fountain, from the reflectance of the laser survey: the corner by the fountain follows the brick circle.
  ...[[792.7,1003.1,800.75,1013.75],[811.1,1003.1,803.05,1013.75],[792.7,1024.4,800.9,1015.95],[811.1,1024.4,803.1,1015.95]].map(([x,z,u,v])=>{const cx=802,cz=1015.72,r=4.9,a=Math.sign(u-cx),b=Math.sign(v-cz),A=Math.asin(Math.abs(u-cx)/r),B=Math.acos(Math.abs(v-cz)/r)
   return[1,[[x,z],[u,z],...Array.from({length:9},(_,i)=>{const t=A+(B-A)*i/8;return[cx+a*r*Math.sin(t),cz+b*r*Math.cos(t)]}),[x,v]]]}),
