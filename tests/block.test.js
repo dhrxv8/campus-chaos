@@ -85,6 +85,7 @@ test('intersections remain clear and added furniture participates in the shared 
     p = g.add('p', {})
   Object.assign(p, { x: seat.x, y: seat.y + 0.6 })
   g.action(p, { t: 'sit' })
+  for (let i = 0; i < 120 && p.seated == null; i++) g.tick(0.05)
   assert.equal(p.seated, seat.index)
   assert.ok(!blocked(p))
 })

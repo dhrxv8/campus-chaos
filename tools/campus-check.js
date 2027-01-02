@@ -119,7 +119,7 @@ const checked = [
   ['Omni Tempe Hotel', 'matching', 'undated, blurry', 'All four sides compared; heights from photos, newer than the laser survey'], ['Mirabella at ASU', 'matching', 'undated, blurry', 'University Drive side and west end; south end from published photos'],
   ['Hayden Flour Mill', 'matching', 'published photos', 'Mill Avenue side'], ['Hayden Silos', 'matching', 'published photos', 'Mill Avenue side'],
   ['Canopy', 'matching', 'undated, blurry', 'University Drive side'], ['AC Hotel', 'matching', 'undated, blurry', 'Street sides'],
-  ['Bridgeview at Hayden Ferry Lakeside', 'needs work', 'undated, blurry', 'Street tower compared; lake side not seen'], ['Edgewater at Hayden Ferry Lakeside', 'needs work', 'undated, blurry', 'Same style as its neighbour, own walls not seen'],
+  ['Bridgeview at Hayden Ferry Lakeside', 'matching', 'Commons Haydenferry.jpg, undated', 'Street tower compared; lake side seen from across the water, 2 Jan 2027'], ['Edgewater at Hayden Ferry Lakeside', 'matching', 'Commons Haydenferry.jpg, undated', 'Lake side seen from across the water only, 2 Jan 2027'],
   ['Verve Tempe', 'matching', 'undated, during construction', 'Terrace Road sides; 15 storeys from published plans, street level was unfinished'], ['Aura Watermark', 'matching', 'undated, blurry', 'North street side; lake side not seen'],
   ['The Watermark Tempe', 'matching', 'undated, blurry', 'South and east sides'], ['Norte Town Lake Apartments', 'matching', 'undated, blurry', 'Scottsdale Road side'], ['Nexa Apartments', 'matching', 'undated, blurry', 'Apache Boulevard side'],
   ['Vertex Apartments', 'needs work', 'undated, at dusk', 'Colours read from one dusk photo'], ['Novus Parking Structure', 'matching', 'undated, blurry', 'University Drive side'],
@@ -151,6 +151,8 @@ function shape(name) {
   const height = unsurveyed[name] || 'Drawn height agrees with the 2020–21 survey'
   return height + (count ? `; OpenStreetMap records ${count} floor${count > 1 ? 's' : ''}` : '')
 }
+// Every shape-only outline was then laid over 2023 aerial photography on 2 January 2027 and still matched a roof.
+const hidden = { ThaiTini: 'In deep shadow on the 2023 aerial, so the outline is not confirmed' }
 const zones = [
   ['1 Rural Road and Greek Village', (x, z) => x > 1100 && z > 1000 && z < 1300], ['2 Barrett, Hassayampa and Adelphi', (x, z) => x > 1015 && z >= 1300],
   ['3 Fitness complex, Armstrong and Orange Street east', (x, z) => x > 870 && z > 1040], ['4 Science and engineering, east of Palm Walk', (x, z) => x > 870 && z > 800],
@@ -171,7 +173,8 @@ for (const [id, rings, , name] of geo.buildings) {
   if (!hit && (facilityIds.has(id) || model)) hit = [name, 'surveyed', model?.refs?.length ? 'See model references' : 'Map and survey',
     (model?.name || name) + ' model. Individual faces not confirmed']
   // Nothing to compare walls with yet: say what the outline and height rest on.
-  if (!hit) hit = [name, 'shape only', 'OpenStreetMap, USGS; 1 Jan 2027', shape(name) + '. Walls, colours, roof finish and door not compared: no photo yet']
+  if (!hit) hit = [name, 'shape only', 'OpenStreetMap, USGS; 2 Jan 2027',
+    `${hidden[name] || 'Outline matches a roof on the 2023 aerial'}. ${shape(name)}. Walls not compared: no ground-level photo yet`]
   else if (hit[1] === 'needs work') hit = [name, hit[1], hit[2], `${hit[3]}. ${shape(name)} (checked 1 Jan 2027)`]
   if (!out[i].has(name)) out[i].set(name, `| ${name} | ${hit[1]} | ${hit[2]} | ${hit[3]} |`)
 }
@@ -182,10 +185,11 @@ See the [campus photo review](../QA_REPORT.md#campus-photo-review) for source li
 
 This checklist covers the named buildings on the map. Matching means the main visible features agree with the references.
 Surveyed means a custom model is present and the plan or survey has been reviewed. Individual faces may be unconfirmed.
-Shape only means the outline and height come from public map and survey data and no photo has been compared.
+Shape only means the outline and height come from public map and survey data; the roof has been seen on an aerial
+photo, and no photo of the walls has been compared.
 The [ASU register](ASU-FACILITIES.md) also covers unnamed footprints and the [model list](BUILDINGS.md) includes sources.
 Photos served as visual references only. The survey includes the public-domain USDA aerial
-photo of June 2025 and USGS lidar from 2020–21. Of ${all.length} buildings, ${n('matching')} match, ${n('surveyed')} are surveyed, ${n('needs work')} need work and ${n('shape only')} have only their shape checked.
+photo of June 2025, USGS NAIP Plus imagery of 2023 and USGS lidar from 2020–21. Of ${all.length} buildings, ${n('matching')} match, ${n('surveyed')} are surveyed, ${n('needs work')} need work and ${n('shape only')} have only their shape checked.
 
 ${zones.map(([t], i) => `## ${t}\n\n| Building | State | Reference | Scope and outstanding checks |\n| --- | --- | --- | --- |\n${[...out[i].values()].sort().join('\n')}`).join('\n\n')}
 `)

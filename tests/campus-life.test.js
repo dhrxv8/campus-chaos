@@ -94,15 +94,28 @@ test('a student sits on a real bench, holds the seat against a player, and gets 
   head(g, n, { why: 'bench', bench: bench.index, x: bench.x, y: bench.y + seatSide(bench) * 0.392 })
   assert.notEqual(freeBench(g, bench, 0.1)?.index, bench.index)
   n.route = [{ x: n.trip.x, y: n.trip.y }]
-  advance(g, 4)
+  // Not snapped onto the seat: a walk to its front, a turn, then down.
+  let jump = 0, last = { x: n.x, y: n.y }, turned = 0
+  advance(g, 6, () => {
+    jump = Math.max(jump, dist(n, last))
+    last = { x: n.x, y: n.y }
+    if (n.activity?.step === 'turn') turned++
+  })
   assert.equal(n.seated, bench.index)
   assert.ok(n.sitSide === 1 || n.sitSide === -1)
+  assert.ok(jump < 0.15, 'moved ' + jump.toFixed(2) + ' in one tick')
+  assert.ok(turned >= 5, 'turned for ' + turned + ' ticks')
   Object.assign(p, { x: bench.x, y: bench.y - seatSide(bench) * 0.9, zone: '', vehicle: 0 })
   g.action(p, { t: 'sit' })
   assert.notEqual(p.seated, bench.index)
   n.activity.until = g.time
   advance(g, 0.1)
   assert.equal(n.seated, undefined)
+  // On their feet where they sat, for a moment, before they walk off.
+  const up = { x: n.x, y: n.y }
+  advance(g, 1)
+  assert.ok(dist(n, up) < 0.05 && g.npc.life.seats.has(bench.index))
+  advance(g, 0.4)
   assert.ok(!g.npc.life.seats.has(bench.index))
 })
 
@@ -335,7 +348,7 @@ test('everything somebody was holding is given back when they leave', () => {
 test('over a few minutes people are seen doing things, and the first look is never a crowd', () => {
   const seen = new Set(), kinds = ['group', 'bench', 'jog'], all = () => kinds.every((kind) => seen.has(kind))
   // Only a few people in a hundred jog, so after three places keep looking a little longer for them.
-  for (const [n, id] of ['palm', 'mu', 'hayden', 'main', 'gym', 'dorm'].entries()) {
+  for (const [n, id] of ['palm', 'mu', 'hayden', 'main', 'gym', 'dorm', 'mill', 'plaza', 'cafe', 'stadium'].entries()) {
     if (n > 2 && all()) break
     const g = new Game(() => {}), p = g.add('a', {})
     Object.assign(p, { x: sites[id].x + 2, y: sites[id].y + 2 })
@@ -353,4 +366,32 @@ test('over a few minutes people are seen doing things, and the first look is nev
     }
   }
   for (const kind of kinds) assert.ok(seen.has(kind), kind + ' never seen, only ' + [...seen])
+})
+
+test('somebody sitting on the grass is on their feet before they walk off', () => {
+  const { g } = scene()
+  const n = student(g, LAWN)
+  n.activity = { why: 'lawn', until: g.time + 1 }
+  advance(g, 0.5)
+  assert.equal(n.emote, npcPose.lounge)
+  advance(g, 0.7)
+  assert.equal(n.emote, 0)
+  const up = { x: n.x, y: n.y }
+  advance(g, 0.9)
+  assert.ok(dist(n, up) < 0.05 && n.activity?.step === 'rise')
+  advance(g, 0.5)
+  assert.equal(n.activity, null)
+})
+
+test('one place with no way to it does not use up everybody else\'s route searching', () => {
+  const { g } = scene()
+  // Out on the lake, where no walk goes.
+  const lost = student(g, LAWN), walker = student(g, { x: LAWN.x + 2, y: LAWN.y })
+  head(g, lost, { why: 'class', x: sites.lake.x, y: sites.lake.y })
+  lost.nextRoute = 0
+  head(g, walker, { why: 'class', x: sites.hayden.x, y: sites.hayden.y })
+  walker.nextRoute = 0
+  advance(g, 1)
+  assert.notEqual(lost.trip?.x, sites.lake.x)
+  assert.ok(walker.route.length, 'nobody else got a route')
 })

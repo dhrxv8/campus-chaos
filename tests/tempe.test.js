@@ -91,6 +91,8 @@ test('a rear approach seats the player in front of the same backrest for both cl
  for(const approach of [-.6,.6]){
   Object.assign(p,{x:seat.x,y:seat.y+approach})
   g.action(p,{t:'sit'})
+  // Walked there, round the end from behind.
+  for(let i=0;i<120&&p.seated==null;i++)g.tick(.05)
   assert.equal(p.seated,seat.index)
   assert.ok(p.y>seat.y)
   const seen=unpack(pack(g.snapshot(q),{}),{}).players.find(o=>o.id===p.id)

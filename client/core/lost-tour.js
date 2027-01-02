@@ -3,6 +3,7 @@
 import { rested, startle } from './surprise-timer.js'
 import { characters, gags } from './npc-cast.js'
 import { dist } from './config.js'
+import { passerBy } from './bodies.js'
 import { places, blocked, closest } from './world.js'
 import { down } from './falls.js'
 import { say, pick, walk, stand, spot, unseen, relocate, clear, crowded, recall, outdoors, vibe, busy, REPEAT, SEEN, AWAKE, AWAY, entry } from './npcs.js'
@@ -12,7 +13,7 @@ const lines = gags.tour
 
 export function visitors() {
   return Array.from({ length: VISITORS }, (_, i) => ({
-    id: 'tour' + i, name: 'Tour visitor', kind: 'tour', mood: 'tour', look: (i * 5 + 1) % 6, body: 7 + (i * 4) % 15, outfit: 1, hat: i % 3 ? 1 : 2,
+    id: 'tour' + i, name: 'Tour visitor', kind: 'tour', mood: 'tour', look: (i * 5 + 1) % 6, body: passerBy(i & 1, i >> 1), outfit: 1, hat: i % 3 ? 1 : 2,
     hair: (i * 3) % 8, shoes: i % 5, pack: i % 2 ? 4 : 3, extra: i % 4, x: 0, y: 0, home: { x: 0, y: 0 }, face: 1, vx: 0, vy: 0, energy: 100, npc: true, zone: '',
   }))
 }
