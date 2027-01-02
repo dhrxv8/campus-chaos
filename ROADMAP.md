@@ -4,13 +4,10 @@ Priorities from where the project stands ([HANDOVER.md](HANDOVER.md)). An item i
 
 ## 1. Students
 
-- Light: faces readable at night and against the sun, at noon and at dusk, without looking lit from inside.
-- Fit: backpack straps on the cloth, a beanie that looks knitted, glasses and hats in profile, no bright specks along seams.
-- Hair dye leaves eyebrows and beards natural. Jacket dye leaves the shirt under it alone.
-- Hands rest and grip naturally. Poses for passers-by who listen, explain, check a phone, stretch or wave.
+- Done on January 2: light at night and noon, straps and hats, hair and jacket dyes, hands on things, emotes, falls, starts, stops and turns. What is still off is under "Known faults" in [HANDOVER.md](HANDOVER.md#known-faults).
 - Middle and far bodies: no visible pop between levels, no change of colour.
 - The playable cast shows the range of people on a real campus.
-- Check turns, stops, sitting, grass, emotes and scooter grips from both players' cameras.
+- Film a minute of real play with another player's camera on the students and review it frame by frame.
 - Render the opening film again with this cast once it is approved.
 
 ## 2. Map accuracy and movement
@@ -39,6 +36,6 @@ Priorities from where the project stands ([HANDOVER.md](HANDOVER.md)). An item i
 
 ## Later
 
-- Daily and weekly boards with real scores, or remove the placeholder.
+- Daily and weekly boards; the phone now shows this campus and all time.
 - More than one server: room workers and a room directory, saves in shared storage.
 - Accounts that keep progress across devices without weakening guest privacy.

@@ -12,6 +12,7 @@ People
 - Every key press in the library can be heard.
 - Hair dyes leave eyebrows, beards and caps alone and fade in at the hairline. Jackets are dyed without the shirt under them. Fair skin no longer turns white at noon.
 - A shoved skater comes off the board.
+- The second and third characters have dances of their own: step and clap overhead, and a one-arm flex on the beat.
 - Passers-by with the same face keep apart, outdoors and in rooms.
 - Falling, lying and getting up are real movements: people sit down hard or drop to hands and knees, then push themselves up. Planted shoes stay still when starting, stopping and turning.
 - Backpack straps lie on the clothes and move with them, beanies are knitted and snug, and no hat goes over a hood, a headscarf or a uniform cap.
