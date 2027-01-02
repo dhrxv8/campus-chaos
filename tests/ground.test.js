@@ -86,3 +86,25 @@ test('south of Hayden Library the paving is pale, and the court has its two plan
   assert.equal(blocked({ x: 722, y: 1156 }), false)
   assert.equal(blocked({ x: 727.4, y: 1155 }), false)
 })
+
+test('Mill Avenue has its brick pavements, corner plaza, islands and bare lots', () => {
+  for (const [what, x, y, kind] of [
+    ['the west pavement above University Drive', 443, 900, BRICK],
+    ['the east pavement above University Drive', 461, 885, BRICK],
+    ['the corner plaza', 424.5, 937, BRICK],
+    ['a cream stripe across it', 436, 929.9, 5],
+    ['the island above University Drive', 453.6, 893, GRAVEL],
+    ['the island at 6th Street', 452.5, 732, GRAVEL],
+    ['the long island north of 5th Street', 452.5, 615, GRAVEL],
+    ['the island below Rio Salado', 451.8, 465, GRAVEL],
+    ['the bare lot west of it', 430, 465, GRAVEL],
+    ['the bare lot east of it', 475, 485, GRAVEL],
+  ]) assert.equal(coverAt(x, y), kind, what)
+})
+
+test('Mill Avenue has the trees and the stop shelter that the 2023 photo shows', async () => {
+  const tree = (x, y) => standing.some((t) => Math.hypot(t[0] - x, t[1] - y) < 0.5)
+  for (const [x, y] of [[451.4, 738.4], [445, 507.7], [444.8, 543.9], [459.2, 528.4], [428.8, 930.2]]) assert.ok(tree(x, y), `a tree at ${x}, ${y}`)
+  const { stops } = await import('../client/core/campus-life.js')
+  assert.ok(stops().some((q) => q.rail && q.name === '3rd St / Mill Ave'), 'students can wait under the shelter at 3rd Street')
+})
