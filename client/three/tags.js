@@ -15,3 +15,11 @@ export function placeTags(tags) {
   // Farthest first, so whoever is nearer is painted over them.
   return [...tags].sort((a, b) => b.far - a.far)
 }
+
+// The quest card is drawn over the canvas, so a goal label behind it cannot be read. It goes under
+// the card, or beside it where the card takes most of the height.
+export function besideCard(x, y, half, card, h, w) {
+  if (!card || x - half > card.right + 4 || x + half < card.left - 4 || y - 11 > card.bottom + 4 || y + 11 < card.top - 4) return [x, y]
+  if (card.bottom + 19 < h * 0.7) return [x, card.bottom + 19]
+  return [Math.min(w - half, card.right + half + 6), y]
+}

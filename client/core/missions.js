@@ -33,6 +33,25 @@ const titles = [
   'Sidewalk Royalty',
   'Curve Bender',
 ]
+// A failed mission ends on one of these, next to the plain reason. They take turns, so a retry does
+// not get the same one twice running. One list for each mission, in the order above.
+const failLines = [
+  ['Canvas marked you absent before you did.', 'Your seat has already moved on.', 'Roll call was the only thing graded today.'],
+  ['The group chat is calling it a study session.', 'Final headcount: you and one very patient speaker.', 'Somewhere a resident advisor is smiling.'],
+  ['The customer has moved on to cereal.', 'The sidewalk is keeping the tacos warm.', 'One star. The star is for the bag.'],
+  ['The typo survives another semester.', 'The hall monitor expects a plaque.', 'Somewhere, a podium remains unreturned.'],
+  ['A student carrying an iced coffee finished ahead of you.', 'Parking Services has seen enough.', 'The far lot is still closer than that finish line.'],
+  ['The curve bent. Not your way.', 'Your GPA has asked for some space.', 'Office hours are Tuesday. It is Wednesday.'],
+  ['The couch lives on Palm Walk now. It has a better social life than you.', 'A freshman is already living on it.'],
+  ['Canvas is still waiting on slide one.', 'The group chat has gone very quiet.', 'Somebody will bring this up in the peer review.'],
+  ['The visitors are applying somewhere with fewer facts.', 'A parent is writing all of this down for the dean.'],
+]
+const fails = new WeakMap()
+function quip(p, i) {
+  const n = fails.get(p) ?? 0
+  fails.set(p, n + 1)
+  return failLines[i][n % failLines[i].length]
+}
 const route = ['mu', 'palm', 'dorm', 'hall', 'plaza']
 const raceCountdown = 9
 const partySetDuration = 30
@@ -247,6 +266,7 @@ function finish(g, r, won) {
       grade,
       reward,
       note: ok ? undefined : r.failure || 'Time ran out.',
+      quip: ok ? undefined : quip(p, r.i),
       retry: !ok,
       checkpoint: checkpoint?.text,
     })
@@ -266,7 +286,7 @@ export function settle(g, r, outcome) {
     const aura = awardMissionAura(g, p, r.i, { ok, grade })
     report(g, p, 'mission', { ok, i: r.i })
     leave(g, p)
-    g.send(p, { t: 'result', chapter: p.chapter, title, ok, aura, grade, reward: ok ? reward : 0, note, again: r.i })
+    g.send(p, { t: 'result', chapter: p.chapter, title, ok, aura, grade, reward: ok ? reward : 0, note, quip: ok ? undefined : quip(p, r.i), again: r.i })
   }
 }
 const watched = (p, r) => r.guard && r.distracted <= r.elapsed && dist(p, r.guard) < 3.45 && openWalk(p, r.guard, 0)
