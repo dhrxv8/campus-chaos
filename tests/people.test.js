@@ -70,6 +70,38 @@ test('triangles and files stay within budget', () => {
   assert.ok(statSync(new URL('../client/three/people/motion-data.js', import.meta.url)).size < 1e6)
 })
 
+test('the middle and far bodies are the near one with fewer triangles, and look like it', () => {
+  for (const [i, model] of models.entries()) {
+    const [name] = bodies[i], near = model.parts.body.attributes
+    const head = model.bones.findIndex(([n]) => n === 'head'), onHead = (id) => near.skinIndex.getX(id) === head
+    const box = ({ index }, pick = () => true) => {
+      const out = new T.Box3(), at = new T.Vector3()
+      for (const id of index.array) if (pick(id)) out.expandByPoint(at.fromBufferAttribute(near.position, id))
+      return out
+    }
+    const apart = (a, b) => Math.max(a.min.distanceTo(b.min), a.max.distanceTo(b.max))
+    // Height, reach and the shape of the head may not jump when someone steps back.
+    for (const [level, most, against] of [['mid', 0.03, 0.025], ['lod', 0.05, 0.055]]) {
+      const g = model.parts[level]
+      for (const key of ['position', 'uv', 'skinIndex', 'skinWeight']) assert.equal(g.attributes[key], near[key], name + ' ' + level + ' has its own ' + key)
+      assert.ok(apart(box(g), box(model.parts.body)) < most, name + ' ' + level + ' outline')
+      assert.ok(apart(box(g, onHead), box(model.parts.body, onHead)) < most, name + ' ' + level + ' head')
+      // A normal that faces away from its own triangle shades it dark: the fold of a hem did, across a whole panel.
+      const corner = [new T.Vector3(), new T.Vector3(), new T.Vector3()], sum = new T.Vector3(), one = new T.Vector3()
+      let wrong = 0, all = 0
+      for (let j = 0; j < g.index.count; j += 3) {
+        const ids = [0, 1, 2].map((k) => g.index.getX(j + k))
+        if (g.attributes.tint.getX(ids[0]) !== 1) continue
+        all++
+        sum.set(0, 0, 0)
+        for (const [k, id] of ids.entries()) { corner[k].fromBufferAttribute(near.position, id); sum.add(one.fromBufferAttribute(g.attributes.normal, id)) }
+        if (corner[1].sub(corner[0]).cross(corner[2].sub(corner[0])).dot(sum) < 0) wrong++
+      }
+      assert.ok(wrong / all < against, name + ' ' + level + ' shades ' + wrong + ' of ' + all + ' from behind')
+    }
+  }
+})
+
 test('near, middle and far levels take turns, and the face moves up close', () => {
   const root = person(who(0)), [near, mid, far] = skinned(root)
   lens.set(0, 1.6, 2)
