@@ -23,7 +23,7 @@ const skin = (style) => {
 }
 // The buildings' own flat colour. Apart from the one vehicles use, so that only walls are patchy.
 let plaster
-const wallPaint = () => (plaster ??= weathered(painted.clone(), 0.3))
+const wallPaint = () => (plaster ??= weathered(painted.clone(), 0.55))
 // Glass with a furnished, softly lit room behind it. It glows after dark.
 let room
 function lobby() {

@@ -18,15 +18,17 @@ function play(sample, gap, seconds, from = 0) {
 }
 
 test('only High reads the shadow map sixteen times for each pixel', () => {
-  assert.deepEqual(Object.keys(presets).filter((name) => presets[name].soft), ['high'])
+  assert.deepEqual(Object.keys(presets).filter((name) => presets[name].rich), ['high'])
   assert.match(ShaderChunk.shadowmap_pars_fragment, /SHADOWMAP_TYPE_PCF_SOFT \)\s*if \(shadowRadius < 0\.5\) \{/)
 })
 test('walls are patchy, and the colour vehicles share with them is not', () => {
   assert.ok(ShaderLib.standard.fragmentShader.includes('#include <emissivemap_fragment>'), 'three.js changed its shader')
-  const shader = { fragmentShader: '#include <emissivemap_fragment>' }
+  const shader = { fragmentShader: '#include <emissivemap_fragment>', uniforms: {} }
   const wall = weathered(new MeshStandardMaterial(), 0.3)
   wall.onBeforeCompile(shader)
-  assert.match(shader.fragmentShader, /wetNoise[\s\S]*0\.30/)
+  // Only High pays for it, through a number the card reads.
+  assert.match(shader.fragmentShader, /if\(rich>\.5\)\{[\s\S]*wetNoise[\s\S]*0\.30/)
+  assert.ok(shader.uniforms.rich)
   // Two strengths must not share one compiled program.
   assert.notEqual(wall.customProgramCacheKey(), weathered(new MeshStandardMaterial(), 0.5).customProgramCacheKey())
   assert.doesNotMatch(painted.customProgramCacheKey(), /weathered/)

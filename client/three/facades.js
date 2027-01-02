@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { texture } from './geometry.js'
-import { imagePart, weathered } from './surfaces.js'
+import { glazed, imagePart, weathered } from './surfaces.js'
 import { settle } from './slim.js'
 import { fine } from './detail.js'
 import { rng } from '../core/config.js'
@@ -186,5 +186,5 @@ export function facade(style) {
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(.16,max(.4,roughnessFactor),clamp(diffuseColor.a*2.-1.,0.,1.));')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor=mix(.38,metalnessFactor,clamp(diffuseColor.a*2.-1.,0.,1.));')
   }
-  return weathered(m, 0.32)
+  return glazed(weathered(m, 0.65), '(1.-clamp(diffuseColor.a*2.-1.,0.,1.))')
 }
