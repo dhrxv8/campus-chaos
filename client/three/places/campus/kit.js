@@ -68,11 +68,26 @@ export function wallMats() {
       const g = c.createLinearGradient(x, y, x, y + 256)
       g.addColorStop(0, '#b9d3ea'); g.addColorStop(0.45, '#90afc6'); g.addColorStop(1, '#5f7888')
       c.fillStyle = g; c.fillRect(x, y, 256, 256)
-      const top = 96 + r() * 84
-      c.fillStyle = '#2a363a'; c.fillRect(x, y + top + 14, 256, 256)
-      // Crowns along the skyline make a leafy edge; a few paler ones further down give it depth.
-      for (let k = 0; k < 22; k++) { c.fillStyle = ['#2a363a', '#2b3b30', '#314234'][k % 3]; c.beginPath(); c.arc(x + k * 12 + r() * 10, y + top + 8 + r() * 14, 9 + r() * 13, 0, 7); c.fill() }
-      for (let k = 0; k < 14; k++) { c.fillStyle = ['rgba(52,74,48,.6)', 'rgba(24,36,28,.6)', 'rgba(84,100,80,.45)'][k % 3]; c.beginPath(); c.arc(x + r() * 256, y + top + 36 + r() * 80, 8 + r() * 14, 0, 7); c.fill() }
+      const top = 96 + r() * 84, roofs = (i + j) % 3 === 2
+      // Some panes face a low roofline across the way, with the trees standing in front of it.
+      if (roofs) for (let at = 0, k = 0; at < 256; k++) {
+        const wide = 56 + r() * 80, up = r() * 22 - 12
+        c.fillStyle = ['rgba(92,86,80,.85)', 'rgba(74,84,92,.85)', 'rgba(104,88,76,.85)'][k % 3]; c.fillRect(x + at, y + top + up, wide, 256)
+        c.fillStyle = 'rgba(160,178,192,.22)'
+        for (let n = 10; n < wide - 10; n += 17) c.fillRect(x + at + n, y + top + up + 10, 7, 8)
+        at += wide
+      }
+      // Each crown fades out at its rim, so the skyline reads as leaves at a distance rather than as
+      // painted discs.
+      const low = roofs ? 34 : 0
+      c.fillStyle = '#2a363a'; c.fillRect(x, y + top + low + 18, 256, 256)
+      const crown = (cx, cy, radius, rgb, most) => {
+        const soft = c.createRadialGradient(cx, cy, radius * 0.4, cx, cy, radius * 1.4)
+        soft.addColorStop(0, `rgba(${rgb},${most})`); soft.addColorStop(0.6, `rgba(${rgb},${most * 0.8})`); soft.addColorStop(1, `rgba(${rgb},0)`)
+        c.fillStyle = soft; c.fillRect(cx - radius * 1.4, cy - radius * 1.4, radius * 2.8, radius * 2.8)
+      }
+      for (let k = 0; k < 30; k++) crown(x + k * 9 + r() * 10, y + top + low + 8 + r() * 20, 7 + r() * 13, ['42,54,58', '43,59,48', '49,66,52'][k % 3], 1)
+      for (let k = 0; k < 14; k++) crown(x + r() * 256, y + top + low + 40 + r() * 80, 9 + r() * 14, ['52,74,48', '24,36,28', '84,100,80'][k % 3], 0.6)
       if (r() > 0.55) { c.fillStyle = 'rgba(214,205,186,.86)'; const h = 40 + r() * 90; c.fillRect(x, y, 256, h); c.fillStyle = 'rgba(110,96,78,.3)'; for (let k = 6; k < h; k += 9) c.fillRect(x, y + k, 256, 2) }
       c.fillStyle = 'rgba(12,20,28,.45)'; c.fillRect(x, y, 256, 12); c.fillRect(x, y, 9, 256)
       c.restore()
