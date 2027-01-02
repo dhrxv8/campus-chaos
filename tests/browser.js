@@ -81,6 +81,14 @@ try {
   await a.bringToFront()
   await a.keyboard.down('Shift')
   await walk('a', p => p.x <= sites.hall.x + .28)
+  // On a busy machine the key comes up late and the run carries on past the door. Step back, as anyone would.
+  await a.keyboard.up('Shift')
+  for (let tries = 0; tries < 4; tries++) {
+    await a.waitForTimeout(400)
+    if (Math.abs(first.x - sites.hall.x) < 1.2) break
+    await (first.x < sites.hall.x ? walk('d', p => p.x >= sites.hall.x - .6) : walk('a', p => p.x <= sites.hall.x + .6))
+  }
+  await a.keyboard.down('Shift')
   await walk('w', p => !p.task)
   await a.keyboard.up('Shift')
   await a.locator('#heading').filter({ hasText: 'Attendance Legend' }).waitFor({timeout:4000})

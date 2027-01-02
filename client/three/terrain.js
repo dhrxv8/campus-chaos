@@ -37,11 +37,22 @@ export function trim(geometry,x,z){
  geometry.setIndex([...keep,...Array.from({length:pos.length/3},(_,k)=>count+k)])
 }
 // Draw the most detailed paving close to the camera. Dispose tiles as the player travels.
+const whole = (w, h) => {
+ const map = texture(2048, 2048, (c) => { c.scale(2048 / w, 2048 / h); drawDistrict(c, 0, 0, w, h) }, fine())
+ map.anisotropy = 8
+ return settle(map)
+}
+// The colour of bare ground, shown on the far sheet until its picture arrives.
+function bare() {
+ const map = new T.DataTexture(new Uint8Array([0xab, 0x94, 0x7a, 255]), 1, 1)
+ map.colorSpace = T.SRGBColorSpace
+ map.needsUpdate = true
+ return map
+}
 // One coarse sheet under the whole map, so far streets and lawns show beyond the detailed
 // tiles. It is cut away where detailed tiles are always loaded.
-function distant(root){
- const w=geo.W,h=geo.H,map=texture(2048,2048,c=>{c.scale(2048/w,2048/h);drawDistrict(c,0,0,w,h)},fine())
- map.anisotropy=8;settle(map)
+function distant(root, later){
+ const w=geo.W,h=geo.H,map=later?bare():whole(w,h)
  const g=new T.PlaneGeometry(w,h,150,158).rotateX(-Math.PI/2),a=g.attributes.position
  for(let k=0;k<a.count;k++)a.setY(k,lawn(w/2+a.getX(k),h/2+a.getZ(k))-.42)
  g.computeVertexNormals()
@@ -52,7 +63,10 @@ function distant(root){
   s.fragmentShader='varying vec2 plan;uniform vec2 centre;uniform float dusk;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vec3(.75,1.,.7)*dusk*smoothstep(.022,.04,diffuseColor.g-diffuseColor.r)*.34;').replace('#include <map_fragment>','vec2 away=abs(plan-centre);if(max(away.x,away.y)<95.)discard;\n#include <map_fragment>\n#ifdef USE_FOG\ndiffuseColor.rgb=natural(diffuseColor.rgb);\n#endif\nvec3 seen=diffuseColor.rgb;float green=smoothstep(.022,.04,seen.g-seen.r);diffuseColor.rgb=mix(seen,worn(seen),tarmac(seen)*(1.-green));\n#ifdef USE_FOG\nvec4 stony=cliff(seen);diffuseColor.rgb=mix(diffuseColor.rgb,stony.rgb,stony.a*(1.-green));\n#endif').replace('void main() {',groundKinds+'void main() {')
  }
  const sheet=new T.Mesh(g,m);sheet.position.set(w/2,0,h/2);sheet.receiveShadow=true;sheet.name='Distant ground';root.add(sheet)
- return (i,j)=>centre.value.set((i+.5)*size-w/2,(j+.5)*size-h/2)
+ return {
+  centre: (i,j)=>centre.value.set((i+.5)*size-w/2,(j+.5)*size-h/2),
+  picture(next){m.map.dispose();m.map=next},
+ }
 }
 function worker(done) {
  if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined') return null
@@ -64,8 +78,12 @@ function worker(done) {
  } catch { return null }
 }
 export function terrain(root){
- const chunks = new Map(), far = distant(root)
- const defaultDetail = [2048, 640]
+ const chunks = new Map()
+ let receive = null
+ let painter = worker((data) => receive(data))
+ // The far sheet is hazy and a long way off, so nothing waits for its picture.
+ const far = distant(root, !!painter)
+ if (painter) painter.postMessage({ whole: true, w: geo.W, h: geo.H, pixels: Math.round(2048 * fine()) })
  function tile(i, j, detail) {
   const x = i * size, z = j * size
   const map = texture(detail, detail, (c) => {
@@ -108,17 +126,29 @@ export function terrain(root){
   chunk.detail = pixels
   old.dispose()
  }
- let painter = worker((data) => {
-  busy = false
+ let farPainted = false
+ receive = (data) => {
   // Without the worker, paint here as before.
-  if (!data) { painter = null; return }
+  if (!data) {
+   painter = null
+   if (!farPainted) far.picture(whole(geo.W, geo.H))
+   return
+  }
   const { id, a, b, pixels, bitmap } = data
+  if (data.whole) {
+   farPainted = true
+   return far.picture(arrived(bitmap, pixels))
+  }
+  busy = false
   if (!want.has(id)) return bitmap.close()
   const map = arrived(bitmap, pixels), chunk = chunks.get(id)
   if (chunk) swap(chunk, map, pixels)
   else chunks.set(id, patch(a, b, pixels, map))
- })
- return function refresh(x, z, detail = defaultDetail) {
+ }
+ // The call made while the campus is being built names no setting. The first frame brings the
+ // camera and the setting, and paints the ground then: painting here too was thrown away.
+ return function refresh(x, z, detail) {
+  if (!detail) return
   const i = Math.floor(x / size), j = Math.floor(z / size), key = i + j * 100
   if (last === key && lastDetail?.[0] === detail[0] && lastDetail[1] === detail[1]) {
    const next = !busy && pending.shift()
@@ -137,7 +167,7 @@ export function terrain(root){
   }
   last = key
   lastDetail = detail
-  far(i, j)
+  far.centre(i, j)
   // Fill the hole in the coarse ground immediately. Repaint at most one tile
   // per frame after that, reusing its mesh and keeping a bounded texture budget.
   want = new Set()

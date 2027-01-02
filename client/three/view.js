@@ -30,6 +30,7 @@ import { culler } from './cull.js'
 import { slim } from './slim.js'
 import { student, vehicle } from './actors.js'
 import { lens as sight } from './people.js'
+import { lampsNear } from './people-light.js'
 import { cat } from './cat.js'
 import { flag } from './flag.js'
 import { sprawl, straighten } from './flop.js'
@@ -37,7 +38,6 @@ import { down } from '../core/falls.js'
 import { npcPose } from '../core/npc-motion.js'
 import { readingTime } from '../core/npcs.js'
 import { named } from '../npc-ui.js'
-import { applyNpcGesture, restoreNpcGesture } from './npc-gestures.js'
 import { patrolCart } from './patrol-cart.js'
 import { monsoonScooter, mountPose, scooterPose, summonCamera, summonStage } from './summon.js'
 export const cameraSettings = { distance: 4.42, pitch: 0.125, fov: 56, shadows: 2048, maxDPR: 1.55 }
@@ -325,6 +325,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
     mounted = 0
   const boom = createBoom(), followed = new T.Vector3()
   const lightPools = nightLights(campus)
+  const posts = lights.map(([x, z]) => [x * unit, (elevation(x, z) + 3.24) * unit, z * unit])
   const contactMap = glowMap()
   const contact = new T.Mesh(
     new T.PlaneGeometry(1.6, 1.06),
@@ -726,7 +727,6 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
         const lineAge = state.time - q.lineAt
         person.userData.talking = q.speaking || !!(q.npc && q.line && lineAge >= 0 && lineAge < readingTime(q.line) - 0.35)
         const npcGesture = q.npc && q.emote >= npcPose.listen ? q.emote : 0
-        if (q.npc) restoreNpcGesture(person)
         straighten(person)
         const poseMode = q.summonRide ? mountPose(q, state.time) : mode
         const lounge = npcGesture === npcPose.lounge && speed < 0.1 && !flat && !poseMode
@@ -746,8 +746,8 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
           if (Math.abs(yawTo) < 1.9) gaze = { yaw: yawTo, pitch: 0 }
         }
         person.userData.gaze = gaze
+        person.userData.pose = flat || poseMode ? 0 : npcGesture
         person.userData.animate(t + (q.look || 0) * 0.472, backing ? -speed : speed, npcGesture ? 0 : q.emote, poseMode, seated, mode === 6 ? (q.alt || 0) * unit : lift, couch ? (prop.up ? 'carry' : 'reach') : prop ? 'type' : '')
-        if (q.npc) applyNpcGesture(person, q.id, flat || poseMode ? 0 : npcGesture, t, speed)
         if (q.seated != null) root.rotation.y = q.sitSide === -1 ? Math.PI : 0
         if (!mode) person.position.y = lift
         const fall = sprawl(wrap, person, q, state.time, root.rotation.y, q.pack !== 4)
@@ -875,6 +875,8 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
     contact.position.y += 0.023 - (p?.alt || 0) * unit
     contact.scale.setScalar(p?.vehicle >= 4 ? 2.1 : 1)
     lightPools(brightness, t)
+    // Lamps light the students near them, outdoors only.
+    lampsNear(insideRoom || playing ? [] : posts, focus, brightness, renderer.toneMappingExposure)
     if (!insideRoom) update(t, brightness, focus, state?.time, presets[quality].terrain, p && !playing ? camera.position : null)
     shake *= Math.exp(-dt * 9)
     for (let i = fx.length - 1; i >= 0; i--) {

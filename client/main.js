@@ -967,7 +967,7 @@ if(detailed){
  window.ccView=scene3
 }
 const readout=s=>`${s.fps} fps · ${s.quality} · ${s.width} × ${s.height}
-frame ${s.frame} ms · slowest 5% ${s.slowest} ms · script ${s.script} ms
+frame ${s.frame} ms · slowest 5% ${s.slowest} ms · script ${s.script} ms${s.graphics===null?'':` · graphics ${s.graphics} ms`}
 ${s.calls} draw calls · ${(s.triangles/1e6).toFixed(2)} M triangles
 geometry ${Math.round(s.geometryGpu)} MB (${Math.round(s.geometryCpu)} MB also in memory)
 textures ${Math.round(s.textures)} MB (${Math.round(s.canvases)} MB of canvases)${s.heap?`
