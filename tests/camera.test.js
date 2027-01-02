@@ -11,6 +11,7 @@ import { unit } from '../client/three/geometry.js'
 import { sites } from '../client/core/world.js'
 import { plans, planOf, reach } from '../client/core/rooms.js'
 import { palm, main } from '../client/geo/bridge-decks.js'
+import { canopy } from '../client/geo/planting.js'
 import { deckHeight } from '../client/three/places/bridges.js'
 import { rng } from '../client/core/config.js'
 
@@ -102,6 +103,24 @@ test('walking past things, the arm pulls in at once and eases back out without j
     }
   }
   assert.ok(worst < 0.4, 'snapped out by ' + worst + ' in one frame')
+})
+test('the camera is never inside one of the big bushes, with the player standing clear of it', () => {
+  const big = canopy.filter((c) => c[4] === 2 && c[3] >= 1.2)
+  let shots = 0, total = 0
+  for (const [bx, by, h, br] of big.filter((_, i) => i % 3 === 0)) {
+    for (let k = 0; k < 4; k++) {
+      const a = (k * Math.PI) / 2 + r(), p = { x: bx + Math.sin(a) * (br + 0.9), y: by + Math.cos(a) * (br + 0.9) }
+      if (!open(p.x, p.y)) continue
+      // The camera looks at the player from the far side of the bush.
+      const arm = settle(p, Math.atan2(bx - p.x, by - p.y), 0.125, 4.4, null, floor(p.x * unit, p.y * unit))
+      const out = Math.hypot(arm.x / unit - bx, arm.z / unit - by) / (br * 0.85)
+      const top = h * unit * 0.72 * (1 - 0.4 * out * out)
+      assert.ok(arm.back <= 0.05 || out >= 1 || arm.y - floor(arm.x, arm.z) >= top, 'in the leaves at ' + where(p, a, 0))
+      shots++
+      total += arm.back
+    }
+  }
+  assert.ok(shots > 100 && total / shots > 1.2, shots + ' shots, mean arm ' + total / shots)
 })
 test('it stops short of a person or a truck standing where it would go', () => {
   const p = { x: 802.2, y: 985 }, y = floor(p.x * unit, p.y * unit), free = settle(p, 0, 0.125, 4.4, null, y)
