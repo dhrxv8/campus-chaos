@@ -51,8 +51,10 @@ async function render(what) {
       }
       make[what.sound]()
     } else {
-      const me = { id: 'me', ...spots[what.place], zone: what.zone || '', vx: 0, vy: 0 }
-      const state = { me, time: 100, hour: what.hour, weather: {}, players: [], npcs: [], yaw: 0 }
+      const me = { id: 'me', ...(what.at || spots[what.place]), zone: what.zone || '', vx: 0, vy: 0 }
+      // A crowd stands round but does not walk, so that only the place itself is heard.
+      const npcs = Array.from({ length: what.crowd || 0 }, (_, i) => ({ id: 'q' + i, x: me.x + 4 + i / 4, y: me.y + 4, zone: me.zone, vx: 0, vy: 0 }))
+      const state = { me, time: 100, hour: what.hour, weather: what.weather || {}, players: [], npcs, yaw: 0 }
       ambience(state, what.talking)
       // The palm recording arrives a moment later.
       await new Promise((done) => setTimeout(done, 700))
@@ -68,6 +70,52 @@ async function render(what) {
     }
     return { peak, rms: Math.sqrt(sum / (2 * (buffer.length - from))) }
   }, what)
+}
+
+// How loud a recorded line is, over the parts that are not silence.
+async function speech() {
+  await page.goto(base + '/blank')
+  return page.evaluate(async () => {
+    const { takes } = await import('/dialogue-takes.js')
+    const ctx = new OfflineAudioContext(1, 1, 44100)
+    let sum = 0, count = 0
+    for (const [bank, i] of takes.values()) {
+      const buffer = await ctx.decodeAudioData(Uint8Array.from(atob((await bank()).default[i]), (c) => c.charCodeAt(0)).buffer)
+      for (const v of buffer.getChannelData(0)) if (Math.abs(v) > 0.01) (sum += v * v), count++
+    }
+    return Math.sqrt(sum / count)
+  })
+}
+// Every place on campus by day and night, against somebody talking to you and somebody overheard.
+async function places() {
+  // The same gains client/npc-ui.js gives a line two tiles away and an exchange three and a half away.
+  const line = await speech(), direct = line * 0.92 * (1 - (2 / 9) ** 2), overheard = line * 0.56 * (1 - (3.5 / 5.5) ** 2)
+  const { sites } = await import('../client/core/world.js'), { scene } = await import('../client/soundscape.js')
+  const hours = [2, 8, 13, 18, 22], skies = [['', {}], [' in rain', { rain: 1, temp: 70 }], [' in a dust storm', { dust: true, temp: 100 }]]
+  // Many places sound the same, so each different mix is rendered once and named for the first place that has it.
+  const mixes = new Map()
+  for (const site of Object.values(sites))
+    for (const zone of ['', site.job ? site.id : ''])
+      for (const hour of hours)
+        for (const [sky, weather] of zone ? skies.slice(0, 1) : skies)
+          for (const crowd of [0, 12]) {
+            const at = { x: site.x, y: site.y }
+            const npcs = Array.from({ length: crowd }, (_, i) => ({ id: 'q' + i, x: at.x + 4, y: at.y + 4, zone }))
+            const here = scene({ me: { id: 'me', ...at, zone }, hour, weather, npcs })
+            const key = JSON.stringify(here, (_, v) => (typeof v === 'number' ? Math.round(v * 4) / 4 : v))
+            if (!mixes.has(key)) mixes.set(key, { name: `${site.id}${zone ? ' inside' : ''}${crowd ? ', crowded' : ''}${sky} at ${hour}h`, what: { at, zone, hour, weather, crowd, talking: true } })
+          }
+  const heard = []
+  for (const { name, what } of mixes.values()) heard.push({ name, ...(await render(what)) })
+  heard.sort((a, b) => b.rms - a.rms)
+  console.log(`${mixes.size} different mixes. A line to you is ${dB(direct)} dB, one overheard ${dB(overheard)} dB.`)
+  console.table(Object.fromEntries(heard.slice(0, 8).map((m) => [m.name, { 'under speech, dB': +dB(m.rms), 'below a line to you': +(dB(direct) - dB(m.rms)).toFixed(1), 'below one overheard': +(dB(overheard) - dB(m.rms)).toFixed(1) }])))
+  console.log('quietest', heard.at(-1).name, dB(heard.at(-1).rms), 'dB')
+  for (const m of heard) {
+    assert.ok(m.peak < 0.8, m.name + ' is near clipping')
+    assert.ok(m.rms < direct / 10 ** (12 / 20), `${m.name} is too loud under a line to you: ${dB(m.rms)} dB`)
+    assert.ok(m.rms < overheard / 10 ** (4 / 20), `${m.name} buries an overheard line: ${dB(m.rms)} dB`)
+  }
 }
 
 const dB = (x) => (20 * Math.log10(x || 1e-9)).toFixed(1)
@@ -92,6 +140,7 @@ try {
   const food = await check('food hall', { place: 'mu', zone: 'mu', hour: 13 })
   const talking = await check('lawn while talking', { place: 'lawn', hour: 13, talking: true })
   await check('mini game song', { sound: 'minigameSong', arg: 1 })
+  await places()
   assert.ok((await render({ sound: 'minigameSong', arg: 0 })).peak < 0.0005, 'the Music slider does not reach the mini game song')
   assert.ok(library < noon * 0.6, 'the library is not hushed')
   assert.ok(food > library, 'the food hall is quieter than the library')

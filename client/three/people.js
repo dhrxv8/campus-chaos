@@ -4,6 +4,7 @@ import { motion } from './motion.js'
 import { wear, headwear, flattened } from './gear.js'
 import { auraOutfits } from '../core/aura-rewards.js'
 import { bodies } from '../core/bodies.js'
+import { light, pars, glow } from './people-light.js'
 
 // Skinned people from photo-textured scans (Microsoft Rocketbox, MIT). Each file in people/ holds
 // one body: three levels of detail, its texture sheets and a mask saying which pixels are shirt,
@@ -130,11 +131,11 @@ const softLight = T.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irra
   irradiance = mix( irradiance, directLight.color * pow( vec3( saturate( ( bare + .3 ) / 1.3 ) ), vec3( 1.25, 1.65, 1.9 ) ), fleshy * .75 );`)
 function dress(mat, own) {
   mat.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, own)
+    Object.assign(s.uniforms, own, light)
     s.vertexShader = 'attribute float tint;varying float slot;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n slot=tint;')
     s.fragmentShader = `uniform sampler2D mask;uniform sampler2D cut;uniform vec4 shirt;uniform vec4 legs;uniform vec4 soles;uniform vec4 dye;
 uniform float prints;uniform vec3 baseShirt;uniform vec3 baseLegs;uniform vec3 baseSoles;uniform vec3 baseHair;
-varying float slot;float fleshy=0.,rough=.88,gloss=1.;
+varying float slot;float fleshy=0.,eyeball=0.,rough=.88,gloss=1.;${pars}
 float grey(vec3 c){return dot(c,vec3(.21,.72,.07));}
 // New colour with the photo's own light and shade. Anything that is not the garment's colour is print.
 vec3 recolour(vec3 c,vec3 base,vec4 to,float keep){
@@ -161,7 +162,7 @@ vec3 recolour(vec3 c,vec3 base,vec4 to,float keep){
     diffuseColor=texture2D(map,vMapUv);
     vec3 m=step(.5,texture2D(mask,vMapUv).rgb);
     vec3 c=diffuseColor.rgb;
-    if(kind==0){rough=.12;}
+    if(kind==0){rough=.12;eyeball=1.;}
     else if(m.r*m.g>0.){c=recolour(c,baseSoles,soles,1.);rough=.6;}
     else if(m.r*m.b>0.){c=recolour(c,baseHair,dye,1.);rough=.75;gloss=.35;}
     else if(m.r>0.){c=recolour(c,baseShirt,shirt,prints);}
@@ -177,6 +178,7 @@ vec3 recolour(vec3 c,vec3 base,vec4 to,float keep){
       // At the very edge of an arm or a cheek the shine runs away and leaves white specks. Cap it.
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n if(kind!=0)reflectedLight.directSpecular=min(reflectedLight.directSpecular,diffuseColor.rgb*.35+.04);')
       .replace('#include <opaque_fragment>', `
+${glow('fleshy', 'eyeball')}
   // A wet eye catches the sky, close up only: from across the path the point would read as a glowing eye.
   if(kind==0){vec3 h=normalize(normalize(vViewPosition)+vec3(-.25,.45,.86));outgoingLight+=vec3(.45)*pow(saturate(dot(normal,h)),180.)*min(1.,grey(outgoingLight)*5.)*(1.-smoothstep(1.2,3.,length(vViewPosition)));}
 #include <opaque_fragment>`)
@@ -255,8 +257,6 @@ export function person(p) {
   const state = { speed: 0, emote: 0, mode: 0, sitting: false, lift: 0, look: 0, style: look }, ground = [0, 0], slope = [0, 0], at = new T.Vector3()
   const face = near.morphTargetInfluences
   const eased = new T.Vector2()
-  // Arms busy with something outside the emotes: carrying, reaching for it, or typing on it.
-  const busy = { grip: 0, what: '', e: new T.Euler(), q: new T.Quaternion() }, arms = [-1, 1].map((k) => [k, root.userData.bones['shoulder' + k], root.userData.bones['elbow' + k]])
   let last = 0, smile = 0, mouth = 0, brow = 0, level = 0, tick = Math.floor(seed)
   root.userData.animate = (t, speed, emote, mode, sitting = false, lift = 0, hands = '') => {
     root.getWorldPosition(at)
@@ -291,16 +291,9 @@ export function person(p) {
     state.gaze = root.userData.gaze || own?.gaze
     state.talk = !!(root.userData.talking || own?.talking)
     state.phone = !!(root.userData.phone || own?.phone)
-    Object.assign(state, { speed: speed * 1.6, emote, mode: mode || 0, sitting, lift, look })
+    Object.assign(state, { speed: speed * 1.6, emote, mode: mode || 0, sitting, lift, look, hands })
     move.update(t, state)
-    handset.visible = !level && !speed && !emote && !mode && !sitting && !hands && move.onPhone
-    busy.grip += ((hands ? 1 : 0) - busy.grip) * (1 - Math.exp(-dt * 13))
-    if (hands) busy.what = hands
-    if (busy.grip > 0.01) for (const [k, shoulder, elbow] of arms) {
-      const type = busy.what === 'type'
-      shoulder.quaternion.slerp(busy.q.setFromEuler(busy.e.set(type ? -0.72 + 0.05 * Math.sin(t * 19 + k) : busy.what === 'carry' ? -0.62 : -0.9, 0, k * (type ? -0.08 : 0.04))), busy.grip)
-      elbow.quaternion.slerp(busy.q.setFromEuler(busy.e.set(type ? -0.95 : busy.what === 'carry' ? -0.9 : -0.25, 0, 0)), busy.grip)
-    }
+    handset.visible = !level && !speed && !emote && !mode && !hands && move.onPhone
     if (level) return
     const ease = 1 - Math.exp(-dt * 9), talk = state.talk
     // A quicker downstroke, slower recovery and slightly different cadence per actor.

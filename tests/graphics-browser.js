@@ -42,7 +42,10 @@ try {
     const length = async clip => (await ctx.decodeAudioData(Uint8Array.from(atob(clip), c => c.charCodeAt(0)).buffer)).duration
     const speech = []
     for (const [bank, i] of takes.values()) speech.push(await length((await bank()).default[i]))
-    return { clips: speech.length, min: Math.min(...speech), max: Math.max(...speech), bed: await length((await import('/voices/palms.js')).default) }
+    const { palms } = await import('/voices/set.js')
+    const decode = (c, encoded) => c.decodeAudioData(Uint8Array.from(atob(encoded), c => c.charCodeAt(0)).buffer)
+    const bed = await palms(ctx, decode)
+    return { clips: speech.length, min: Math.min(...speech), max: Math.max(...speech), bed: Math.min(bed.buffer.duration, bed.to) - bed.from }
   })
   console.log('Decoded seconds', durations)
   assert.ok(durations.clips === 56 && durations.min > .2 && durations.bed >= 26)

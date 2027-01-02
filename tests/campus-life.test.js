@@ -395,3 +395,19 @@ test('one place with no way to it does not use up everybody else\'s route search
   assert.notEqual(lost.trip?.x, sites.lake.x)
   assert.ok(walker.route.length, 'nobody else got a route')
 })
+
+// A spot on the lawn west of Cady Mall where students used to stand for the rest of the day.
+const STRANDED = { x: 748.9, y: 1139.4 }
+test('somebody left out on a lawn finds the way back to a sidewalk', () => {
+  assert.equal(walkRoute(STRANDED, sites.hayden).length, 0, 'no sidewalk near enough to search from')
+  assert.ok(route(STRANDED, sites.hayden).length)
+})
+
+test('a rider gets out past a thin post instead of cutting the corner into it', () => {
+  const { g } = scene({ x: 739, y: 1142 })
+  const rider = student(g, STRANDED)
+  Object.assign(rider, { mount: 'bike', vehicle: 3, nextRoute: 0, trip: { why: 'class', site: 'CHAPL', x: 730.28, y: 1191.39 } })
+  let far = 0
+  advance(g, 30, () => (far = Math.max(far, dist(rider, STRANDED))))
+  assert.ok(far > 15, 'got ' + far.toFixed(1) + ' tiles')
+})

@@ -8,7 +8,6 @@ Software libraries and the credits shown to players are in [CREDITS.md](CREDITS.
 
 | Asset | Problem |
 | --- | --- |
-| `client/assets/surfaces.jpg`, `windows.jpg` (also embedded in `client/three/atlas.js`) | Origin unknown, replace before launch. |
 | Recorded voices, `client/voices/{casey,drew,moonwalk,riley}.js` | Origin unknown, replace before launch. |
 | Campus ambience, `client/voices/palms.js` | Origin unknown, replace before launch. |
 | Sound track of `client/assets/arrival.mp4` | Not proven; see Film. |
@@ -50,7 +49,7 @@ Every body and every recorded movement comes from [Microsoft Rocketbox](https://
 
 | Asset | Source and author | Licence |
 | --- | --- | --- |
-| `client/assets/surfaces.jpg`, `windows.jpg`, packed into `client/three/atlas.js` by `tools/pack-assets.js` | Photo-like brick, palm bark, paving, grass and window sheets. Earlier notes call them original; no tool, photographer or terms are recorded. | Origin unknown, replace before launch |
+| `client/assets/surfaces.jpg`, `windows.jpg`, packed into `client/three/atlas.js` by `tools/pack-assets.js` | Brick, palm bark, paving, grass and window sheets drawn in code by `tools/draw_sheets.py`, no outside source. They replace earlier sheets of unrecorded origin, which remain in the Git history. | Original work of this project |
 | `client/assets/share.jpg` | Link preview picture taken from the game | Made for this game (shows the assets listed here) |
 | All other textures, signs, posters, sprites and icons | Drawn in code (`client/art/`, `client/three/`, `client/ui.js`) | Made for this game |
 | `client/geo/google.svg` | Google Maps logo, shown only with Google's map tiles | Google trademark, used under the Map Tiles attribution rules |
@@ -69,9 +68,15 @@ No recordings and no outside material. The code is the asset, so it carries the 
 | Scooter and vehicle engines, beeps, radio stations, the shush, the fall whistle | `client/audio.js` |
 | Scooter delivery | `client/summon-audio.js` |
 | Mini game sounds | `client/arcade-audio.js` |
+| Campus ambience with palms | `client/palm-loop.js` |
+
+### Spoken takes made with a voice model
+| What | File | Source and licence |
+|---|---|---|
+| 56 lines in four voices, MP3 (mono, 24 kHz) stored as text | `client/voices/kokoro/*.js` | Generated from the game's own captions by `tools/make-voices.py` with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache-2.0), using its preset voices `af_heart`, `am_michael`, `af_bella` and `am_eric`. The model itself is not shipped. |
 
 ### Recordings with undocumented sources
-These were already in the repository. All five arrived in one commit, e669a3e (2026-12-29), and nothing in that commit or anywhere else in the project says who or what made them, or under which licence. Before public release, document the source, any required performer permissions and any applicable generator terms, or replace the material. The files are MP3 (mono, 24 kHz) stored as text.
+The game no longer plays these: the takes above and `client/palm-loop.js` replace them. They are kept so they can be switched back on in `client/voices/set.js` if their source turns up. All five arrived in one commit, e669a3e (2026-12-29), and nothing in that commit or anywhere else in the project says who or what made them, or under which licence. Before public release, document the source, any required performer permissions and any applicable generator terms, or delete them. The files are MP3 stored as text.
 
 | What | File | Source and licence |
 |---|---|---|
