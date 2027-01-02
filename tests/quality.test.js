@@ -1,8 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Group, ShaderChunk } from 'three'
+import { Group, MeshStandardMaterial, ShaderChunk, ShaderLib } from 'three'
 import { chosen, pace, preference, presets } from '../client/three/grading.js'
 import { terrain } from '../client/three/terrain.js'
+import { weathered } from '../client/three/surfaces.js'
+import { painted } from '../client/three/geometry.js'
 import { geo } from '../client/geo/tempe.js'
 
 // Feeds a steady frame time for a while and returns every step taken.
@@ -18,6 +20,16 @@ function play(sample, gap, seconds, from = 0) {
 test('only High reads the shadow map sixteen times for each pixel', () => {
   assert.deepEqual(Object.keys(presets).filter((name) => presets[name].soft), ['high'])
   assert.match(ShaderChunk.shadowmap_pars_fragment, /SHADOWMAP_TYPE_PCF_SOFT \)\s*if \(shadowRadius < 0\.5\) \{/)
+})
+test('walls are patchy, and the colour vehicles share with them is not', () => {
+  assert.ok(ShaderLib.standard.fragmentShader.includes('#include <emissivemap_fragment>'), 'three.js changed its shader')
+  const shader = { fragmentShader: '#include <emissivemap_fragment>' }
+  const wall = weathered(new MeshStandardMaterial(), 0.3)
+  wall.onBeforeCompile(shader)
+  assert.match(shader.fragmentShader, /wetNoise[\s\S]*0\.30/)
+  // Two strengths must not share one compiled program.
+  assert.notEqual(wall.customProgramCacheKey(), weathered(new MeshStandardMaterial(), 0.5).customProgramCacheKey())
+  assert.doesNotMatch(painted.customProgramCacheKey(), /weathered/)
 })
 test('computers start on High', () => assert.equal(preference(), 'high'))
 test('slow computers step down to a floor, fewer pixels first', () => {

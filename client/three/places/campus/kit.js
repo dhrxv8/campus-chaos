@@ -7,6 +7,7 @@ import { massing } from '../../../geo/massing.js'
 import { elevation } from '../../../geo/navigation.js'
 import { rng } from '../../../core/config.js'
 import { texture } from '../../geometry.js'
+import { weathered } from '../../surfaces.js'
 import { Kit } from '../halls-kit.js'
 export const M = 1 / 1.6
 
@@ -16,7 +17,7 @@ export function sheet(name, span, paint, params = {}) {
   SPAN[name] = span * M
   const map = texture(512, 512, (c) => { c.fillStyle = '#f2f0ec'; c.fillRect(0, 0, 512, 512); paint(c, rng(91 + name.length * 13)) })
   map.wrapS = map.wrapT = T.RepeatWrapping; map.anisotropy = 8
-  return (mats['wall ' + name] = new T.MeshStandardMaterial({ map, vertexColors: true, roughness: 0.9, ...params }))
+  return (mats['wall ' + name] = weathered(new T.MeshStandardMaterial({ map, vertexColors: true, roughness: 0.9, ...params })))
 }
 export const speck = (c, r, n, a) => { for (let i = 0; i < n; i++) { c.fillStyle = r() > 0.5 ? `rgba(255,250,240,${a})` : `rgba(60,40,30,${a})`; c.fillRect(r() * 512, r() * 512, 1 + r() * 2, 1 + r() * 2) } }
 export const course = (nx, ny, joint, spread, shift = 0.5) => (c, r) => {
