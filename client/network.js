@@ -5,7 +5,7 @@ import { restoreAura, saveAura } from './core/aura.js'
 import { restore } from './core/bucket.js'
 import { readWeather } from './core/weather.js'
 import { TICK, clamp, dist } from './core/config.js'
-import { move } from './core/world.js'
+import { blocked, move } from './core/world.js'
 import { Playback } from './core/playback.js'
 export const SERVER = '' // e.g. https://your-app.onrender.com for split hosting
 // Draw between simulation ticks. Mid-frame predictions are discarded and
@@ -22,14 +22,35 @@ export function renderPlayer(p, command, f) {
     (p.task?.i === 4 && !p.task.done && !p.task.mark)
   )
     return p
-  const next = { ...p }
+  const next = { ...p, input: command }
   move(next, command, clamp(f, 0, 1) / TICK)
   return next
 }
+// Your own student, as drawn. Inputs leave when the page gets a moment and answers arrive in
+// clumps, so the prediction moves in uneven steps: half the distance in one picture and double in
+// the next. What is drawn goes at your speed every picture and is eased onto the prediction.
+export function steady(rate = 8) {
+  let at
+  return (me, now) => {
+    const dt = at ? now - at.now : 0, speed = Math.hypot(me.vx, me.vy)
+    // Anything else moving you, a door or a teleport is shown as it happens.
+    if (!at || dt > 0.25 || me.zone !== at.zone || me.ride || me.carrying || me.scooterStep || me.seated != null || Math.hypot(me.x - at.x, me.y - at.y) > 0.5 + speed * 0.2) {
+      at = { x: me.x, y: me.y, zone: me.zone, now }
+      return me
+    }
+    const k = 1 - Math.exp(-rate * dt)
+    let x = at.x + me.vx * dt, y = at.y + me.vy * dt
+    x += (me.x - x) * k
+    y += (me.y - y) * k
+    if (!me.zone && !(me.alt > 0) && blocked({ x, y })) ({ x, y } = me)
+    at = { x, y, zone: me.zone, now }
+    return { ...me, x, y }
+  }
+}
 // The newest news, with everyone else placed where the playhead is. You are drawn at once,
 // unless something else is moving you: a couch, a friend's car or a tour guide.
-function animate(latest, playback, received, me) {
-  const now = performance.now() / 1000, put = (q) => playback.place(q)
+function animate(latest, playback, received, me, now = performance.now() / 1000) {
+  const put = (q) => playback.place(q)
   playback.advance(now)
   return {
     ...latest,
@@ -55,17 +76,18 @@ export function local(profile, notify) {
   restoreAura(p, profile.save?.aura, profile.save?.auraLog)
   if (profile.save?.style && profile.save.look === p.look) Object.assign(p, profile.save.style)
   let latest, received
-  const playback = new Playback()
+  const playback = new Playback(), smooth = steady()
   const tick = () => {
     received = performance.now() / 1000
     latest = g.snapshot(p)
     playback.push(latest, received)
     notify(latest)
   }
-  function sample() {
+  function sample(frame) {
     if (document.querySelector('dialog').open && !latest.match) return latest
-    const me = renderPlayer(latest.me, p.input, (performance.now() / 1000 - received) * TICK)
-    return animate(latest, playback, received, me)
+    const now = frame ?? performance.now() / 1000
+    const me = renderPlayer(latest.me, p.input, (now - received) * TICK)
+    return animate(latest, playback, received, frame === undefined ? me : smooth(me, frame), now)
   }
   g.tick(0)
   tick()
@@ -100,7 +122,7 @@ export function connect(profile, notify) {
     new URLSearchParams(location.search).has('solo')
   )
     return local(profile, notify)
-  const cache = {}, playback = new Playback()
+  const cache = {}, playback = new Playback(), smooth = steady()
   let ws,
     backup,
     stopped = false,
@@ -158,9 +180,9 @@ export function connect(profile, notify) {
     clearTimeout(next)
     dial()
   }
-  const drawn = () => {
-    const me = renderPlayer(predicted, command, ((performance.now() - commandAt) * TICK) / 1000)
-    const left = Math.exp((slip.at - performance.now()) / 70)
+  const drawn = (now = performance.now()) => {
+    const me = renderPlayer(predicted, command, ((now - commandAt) * TICK) / 1000)
+    const left = Math.exp((slip.at - now) / 70)
     return left > 0.02 && !me.scooterStep && !me.ride && !me.carrying ? { ...me, x: me.x + slip.x * left, y: me.y + slip.y * left } : me
   }
   const net = {
@@ -191,10 +213,12 @@ export function connect(profile, notify) {
       backup?.stop()
       hangUp()
     },
-    sample() {
-      if (backup) return backup.sample()
+    // `frame` is the time of the picture being drawn, in seconds. Without one nothing is eased.
+    sample(frame) {
+      if (backup) return backup.sample(frame)
       if (!latest || !predicted) return
-      return animate(latest, playback, received, drawn())
+      if (frame === undefined) return animate(latest, playback, received, drawn())
+      return animate(latest, playback, received, smooth(drawn(frame * 1000), frame), frame)
     },
   }
   function dial() {
@@ -257,7 +281,8 @@ export function connect(profile, notify) {
         latest = m
         playback.push(m, received)
         queue = queue.filter((a) => a.seq > (m.me.seq || 0))
-        predicted = { ...m.me }
+        // The server keeps `input` to itself, and without it move() takes you for a passer-by.
+        predicted = { ...m.me, input: command || {} }
         for (const input of queue) move(predicted, input, 1 / TICK)
         slip.x = slip.y = 0
         if (was) {

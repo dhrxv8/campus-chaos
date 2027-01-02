@@ -72,7 +72,7 @@ test('your own player never rubber-bands, and others glide', (t) => {
     const play = (seconds, keep) => {
       for (let i = 0; i < seconds * 60; i++) {
         net.advance(frame)
-        const s = client.sample()
+        const s = client.sample(net.now() / 1000) // as main.js draws it
         if (!keep) continue
         mine.push({ ...s.me })
         theirs.push({ ...s.players.find((q) => q.id === 'other') })
@@ -95,7 +95,7 @@ test('your own player never rubber-bands, and others glide', (t) => {
     // Stopping: the screen and the server end up in the same place.
     input = { x: 0, y: 0 }
     play(1.5)
-    const s = client.sample().me
+    const s = client.sample(net.now() / 1000).me
     assert.ok(metres(Math.hypot(s.x - me.x, s.y - me.y)) < 0.02, 'screen and server disagree')
     client.stop()
   } finally {
