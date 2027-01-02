@@ -127,9 +127,13 @@ export function page(ctx, out, level, pan = 0, at = ctx.currentTime) {
   burst(ctx, panned(ctx, out, pan), { hz: 2200, to: 6500, q: 0.7, at, length: 0.22, level, attack: 0.08 })
 }
 export function keys(ctx, out, level, pan = 0, at = ctx.currentTime) {
-  const to = panned(ctx, out, pan)
-  for (let i = 0, t = at; i < 3 + Math.floor(Math.random() * 6); i++, t += 0.07 + Math.random() * 0.11)
-    burst(ctx, to, { hz: 1900 + Math.random() * 1500, q: 3, at: t, length: 0.022, level: level * (0.6 + Math.random() * 0.4), attack: 0.002 })
+  const to = panned(ctx, out, pan), count = 3 + Math.floor(Math.random() * 6)
+  for (let i = 0, t = at; i < count; i++, t += 0.07 + Math.random() * 0.11) {
+    const hard = level * (0.7 + Math.random() * 0.3)
+    // The tap is noise, whose strength is down to luck. The key landing is a note, so every press is heard.
+    burst(ctx, to, { hz: 1900 + Math.random() * 1500, q: 1.4, at: t, length: 0.022, level: hard, attack: 0.002 })
+    note(ctx, to, { hz: 420 + Math.random() * 90, to: 240, at: t, length: 0.034, level: hard * 0.55, attack: 0.002, type: 'triangle' })
+  }
 }
 // An airliner on its way into Sky Harbor: a long rumble that swells, crosses and sinks in pitch.
 export function plane(ctx, out, level, seconds = 22, at = ctx.currentTime) {
