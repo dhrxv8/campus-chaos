@@ -87,6 +87,9 @@ export const plazas=[
  [3,[[833.5,1193.8],[836.8,1193.8],[836.8,1185],[865,1185],[865,1201.8],[833.5,1201.8]]],
  // The curbed planting south of Hayden Library's west court, drawn as paving and brick.
  [3,[[720.4,1174.8],[727,1174.6],[729.8,1175.6],[730.8,1178.8],[726.5,1180],[720.4,1178.8]]],
+ // Pale paving south of Hayden Library's west court, traced as brick. The strip east of the court lies in the
+ // library's shadow in the photo, so it is left as it was.
+ [8,[[718.5,1170.6],[739.6,1170.6],[739.6,1181],[731,1181],[730.8,1178.8],[729.8,1175.6],[727,1174.6],[720.4,1174.8],[718.5,1174.8]]],
  // South of the stadium: the red brick forecourt of the south building, drawn as pale paving, and the lawn
  // east of it. The white strip across the forecourt is left alone: the 2020 lidar has nothing standing there.
  // The walk from the stadium back to Palm Walk: the brick promenade under Tooker House with its planting,
