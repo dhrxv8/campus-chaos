@@ -2,6 +2,7 @@ import * as T from 'three'
 import { CSM } from './cascade.js'
 import { air, airPars, lightDome, solve } from './sky.js'
 import { wet } from './weather.js'
+import { lightPeople } from './people-light.js'
 
 // Pixel budgets target 16:9 displays. The scene and the shadow passes have
 // separate budgets so a long view can still keep the shadows near you sharp.
@@ -548,11 +549,13 @@ export function grading(renderer, scene, camera, sun, initial = preference()) {
       // The rooms bring their own light. The sky only fills the glossy reflections.
       scene.environmentIntensity = 0.1 + 0.3 * day
       renderer.toneMappingExposure = room.exposure ?? 1.7
+      lightPeople()
       return { color: sun.color, intensity: sun.intensity, indoor }
     }
     if (indoor) {
       scene.environmentIntensity = 0.12 + 0.25 * day
       renderer.toneMappingExposure = 1.35
+      lightPeople()
       return { color: sun.color, intensity: sun.intensity, indoor }
     }
     // The sky map now carries the ambient colour. These two only soften it.
@@ -576,6 +579,7 @@ export function grading(renderer, scene, camera, sun, initial = preference()) {
     // Fixed exposure for each hour: open up as the light goes.
     renderer.toneMappingExposure =
       (1.95 + 0.5 * sky.low * (1 - sky.night) + 1.6 * sky.night * (s < 0 ? 1 : 0.5)) * (sky.dim ?? 1)
+    lightPeople(renderer.toneMappingExposure, sky)
     return sky
   }
   function draw(direction, day, room) {
