@@ -20,6 +20,7 @@ import { roomStage, sunWindow, hush, SUN } from './rooms.js'
 import { createBoom, roomFor, settle } from './boom.js'
 import { approach } from '../geo/landmark-plans.js'
 import { deckHeight } from './places/bridges.js'
+import { lift } from './places/medians.js'
 import { lights } from './district.js'
 import { sites, door } from '../core/world.js'
 import { dist, clamp, EMOTES } from '../core/config.js'
@@ -493,7 +494,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
     const indoors = rooms.show(insideRoom && !library ? zone : null), room = library ? reading : indoors?.root, mood = indoors?.mood ?? (insideRoom && library ? hush : undefined), party = !!mood?.party
     const height = (x, z, q) => {
       if (insideRoom) return 0
-      const ground = approach(x, z, elevation)
+      const ground = approach(x, z, elevation) + lift(x, z)
       return (q ? deckHeight(q, x, z, ground) : ground) * unit + rise(state?.props, x, z) + (q?.alt || 0) * unit
     }
     const hour = playing?.hour ?? state?.hour ?? shot?.hour ?? lobbyHour,

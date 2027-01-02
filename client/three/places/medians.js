@@ -33,6 +33,21 @@ const samples = new Map(), runs = []
   }
 }
 export const medians = runs.filter((r) => r.length > 2)
+const segments = new Map()
+for (const run of medians) for (let i = 1; i < run.length; i++) {
+  const a = run[i - 1], b = run[i], k = key((a.x + b.x) / 2, (a.z + b.z) / 2)
+  if (!segments.has(k)) segments.set(k, [])
+  segments.get(k).push([a, b])
+}
+const within = (x, z, ring) => ring.reduce((hit, [a, b], i) => { const [c, d] = ring[(i + 1) % ring.length]; return (b > z) !== (d > z) && x < ((c - a) * (z - b)) / (d - b) + a ? !hit : hit }, false)
+// How far feet and wheels stand above the road here: on the drawn medians and islands.
+export function lift(x, z) {
+  for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const [a, b] of segments.get(key(x, z) + i + j * 1000) || []) {
+    const u = b.x - a.x, v = b.z - a.z, l = Math.hypot(u, v), t = ((x - a.x) * u + (z - a.z) * v) / (l * l)
+    if (t >= 0 && t <= 1 && Math.abs((x - a.x) * v - (z - a.z) * u) / l < a.half + (b.half - a.half) * t) return 0.1
+  }
+  return millIslands.some((ring) => within(x, z, ring)) ? 0.1 : 0
+}
 export function medianAt(x, z) {
   for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const m of samples.get(key(x, z) + i + j * 1000) || []) if (Math.hypot(m.x - x, m.z - z) < Math.max(1.1, m.half) && Math.abs((x - m.x) * -m.uz + (z - m.z) * m.ux) < m.half - 0.3) return true
   return false

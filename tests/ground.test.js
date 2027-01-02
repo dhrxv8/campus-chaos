@@ -108,3 +108,12 @@ test('Mill Avenue has the trees and the stop shelter that the 2023 photo shows',
   const { stops } = await import('../client/core/campus-life.js')
   assert.ok(stops().some((q) => q.rail && q.name === '3rd St / Mill Ave'), 'students can wait under the shelter at 3rd Street')
 })
+
+test('feet and wheels stand on the raised medians and islands, not in them', async () => {
+  const { lift, medians } = await import('../client/three/places/medians.js')
+  assert.equal(lift(453.6, 893), 0.1, 'an island on Mill Avenue')
+  assert.equal(lift(452.5, 615), 0.1, 'the long island north of 5th Street')
+  assert.equal(lift(448, 893), 0, 'the road beside it')
+  const [a, b] = medians.find((run) => run.length > 4).slice(2, 4)
+  assert.equal(lift((a.x + b.x) / 2, (a.z + b.z) / 2), 0.1, 'an older planted median')
+})
