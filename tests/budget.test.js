@@ -19,9 +19,9 @@ import { views } from '../client/three/tour.js'
 // Draw calls and triangles for each place, then megabytes for the whole campus.
 // Targets still to reach at the spawn point on Medium, shadows included: 400 calls and 1.2 M triangles.
 const LIMIT = {
-  spawn: [310, 1_025_000],
-  main: [350, 1_580_000], palm: [375, 1_870_000], hayden: [365, 1_450_000],
-  mu: [350, 1_610_000], stadium: [280, 1_360_000], gammage: [280, 2_930_000],
+  spawn: [230, 940_000],
+  main: [240, 1_130_000], palm: [230, 1_170_000], hayden: [240, 960_000],
+  mu: [230, 1_000_000], stadium: [240, 960_000], gammage: [150, 2_230_000],
   geometry: 230, pictures: 240,
 }
 // The free-roam camera faces Old Main. Use its actual arm, elevation and shoulder offset.
@@ -53,6 +53,17 @@ function frame(scene, camera) {
     if (o.isInstancedMesh && !o.count) return
     if (o.frustumCulled && !frustum.intersectsObject(o)) return
     const g = o.geometry
+    // A batched mesh leaves out its own parts, one multi-draw call for those that are left.
+    if (o.isBatchedMesh) {
+      let shown = 0
+      const ball = new T.Sphere()
+      for (let i = 0; i < o.instanceCount; i++) {
+        const id = o.getGeometryIdAt(i)
+        if (o.getVisibleAt(i) && frustum.intersectsSphere(o.getBoundingSphereAt(id, ball).applyMatrix4(o.matrixWorld))) shown += o.getGeometryRangeAt(id).count
+      }
+      if (shown) { calls++; triangles += shown / 3 }
+      return
+    }
     calls += Array.isArray(o.material) ? g.groups.length : 1
     triangles += (Math.min(g.drawRange.count, (g.index || g.attributes.position).count) / 3) * (o.isInstancedMesh ? o.count : 1)
   })
@@ -149,7 +160,7 @@ test('neighbouring walls inherit the campus scale before distant trim is selecte
   }
 })
 
-test('a block drops subpixel trim, restores it up close and keeps every triangle', () => {
+test('a wall drops subpixel trim, restores it up close and keeps every triangle', () => {
   const root = new T.Group(), camera = new T.PerspectiveCamera(56, 16 / 9, 0.05, 460)
   const g = new T.BufferGeometry(), vertices = [], indices = []
   for (let i = 0; i < 640; i++) {
@@ -165,27 +176,34 @@ test('a block drops subpixel trim, restores it up close and keeps every triangle
   root.add(o)
   batch(root)
   slim(root)
+  const [walls] = root.children
+  assert.ok(walls.isBatchedMesh)
   const cull = culler(root, camera), sun = new T.Vector3(0, 1, 0)
   camera.position.z = 300
   cull(sun, 2.5, 1080)
   assert.deepEqual(frame(root, camera), [1, 320])
-  assert.ok(g.index.array.slice(0, 960).every(i => Math.floor(i / 3) % 2 === 0))
   camera.position.z = 5
   cull(sun, 2.5, 1080)
   assert.deepEqual(frame(root, camera), [1, 640])
-  assert.deepEqual([...g.index.array].sort((a,b) => a-b), indices)
+  // Broad faces first, trim after them, each triangle once.
+  const index = [...walls.geometry.index.array]
+  assert.ok(index.slice(0, 960).every(i => Math.floor(i / 3) % 2 === 0))
+  assert.deepEqual([...index].sort((a,b) => a-b), indices)
+  // What a shadow pass submits: a coarse one goes without the trim, a fine one has it all.
   const renderer = { getRenderTarget: () => ({ width: 768 }) }
-  for (const [halfWidth, count] of [[82, 320], [13, 640]]) {
+  const drawn = () => walls._multiDrawCounts.slice(0, walls._multiDrawCount).reduce((sum, n) => sum + n, 0) / 3
+  for (const [halfWidth, triangles] of [[82, 320], [13, 640]]) {
     const light = new T.OrthographicCamera(-halfWidth, halfWidth, halfWidth, -halfWidth)
-    o.onBeforeShadow(renderer, o, camera, light, g)
-    assert.deepEqual(frame(root, camera), [1, count])
-    o.onAfterShadow()
+    light.position.z = 5
+    light.updateMatrixWorld()
+    walls.onBeforeShadow(renderer, walls, camera, light, walls.geometry)
+    assert.equal(drawn(), triangles)
     assert.deepEqual(frame(root, camera), [1, 640])
   }
   camera.position.z = -300
   cull(sun, 2.5, 1080)
-  assert.ok(!o.layers.test(camera.layers))
+  assert.deepEqual(frame(root, camera), [0, 0])
   camera.lookAt(0,0,0)
   cull(sun, 2.5, 1080)
-  assert.ok(o.layers.test(camera.layers))
+  assert.deepEqual(frame(root, camera), [1, 320])
 })

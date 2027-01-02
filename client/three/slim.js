@@ -6,6 +6,11 @@ function drop() {
   this.bytes = this.array.byteLength
   this.array = null
 }
+// A batched mesh asks its index how wide each number is on every frame, so it keeps an empty one.
+function hollow() {
+  this.bytes = this.array.byteLength
+  this.array = new this.array.constructor(0)
+}
 
 // Four bytes a vertex where twelve were used: a direction or a colour needs no more.
 function pack(g, name, Kind, most) {
@@ -45,7 +50,7 @@ export function slim(root) {
     pack(g, 'color', Uint8Array, 255)
     for (const a of [...Object.values(g.attributes), g.index]) {
       const data = a?.data || a
-      if (data && data.usage === T.StaticDrawUsage) data.onUpload(drop)
+      if (data && data.usage === T.StaticDrawUsage) data.onUpload(o.isBatchedMesh && a === g.index ? hollow : drop)
     }
   })
 }
