@@ -46,9 +46,7 @@ World data, the wire format (`client/core/wire.js`, `server/validate.js`) and th
 None of these stops play.
 
 - Backpack straps stand slightly off the shoulders. Silver dye also whitens eyebrows. Light skin looks pale in direct noon sun.
-- A story objective marker can show a diagonal arrow at "0 m".
 - The invite form still offers "Join a friend" while it already shows the room code field.
-- Two hint bars show much the same controls at the start of a walk.
 - On 568x320 the character picker's side panel is cramped, and at 667x320 it scrolls by a few pixels.
 - Long names are cut short on the pool scoreboard on a narrow phone.
 - The phone's Boards app is a placeholder.
