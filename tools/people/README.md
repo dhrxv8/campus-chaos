@@ -7,6 +7,10 @@ The 23 bodies in `client/three/people/b_*.js` are [Microsoft Rocketbox](https://
     pip install bpy numpy pillow
     python tools/people/rocketbox.py <rocketbox clone> client/three/people m04
 
+The build then runs `repaint.py`, which puts right what the mask and textures get wrong (brows, beards, caps, fair scalps, white under-layers, two logos) and fades each hairline so a dye has no hard edge. The mask's red channel therefore holds a ramp between skin and hair, not only 0 or 255. It can be run alone on the packed files, and a second run changes nothing:
+
+    python tools/people/repaint.py client/three/people
+
 The clone is read as data only: fetch each avatar's `*_facial.fbx` and its colour and normal textures. Run it from a scratch folder, since it also writes `review/<name>-atlas.jpg` and `-mask.png` there. Look at both before committing: the mask decides what the wardrobe recolours (red shirt, green trousers, yellow shoes, blue skin, magenta hair), and the options beside each name in the script repair what it gets wrong. Proportions are the avatar's own.
 
 Each file holds three levels of detail, a colour atlas (body and head side by side), a half-size normal map, the mask, cut-out hair and six face morphs. Keep a file under 730 KB.

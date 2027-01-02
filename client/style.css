@@ -1100,6 +1100,7 @@ footer{position:fixed;left:0;right:0;bottom:0;height:var(--strip);padding:0 8px;
 #feed p{background:#351327de;color:var(--paper);border-radius:14px;padding:5px 12px;font-size:14px;margin-top:4px;overflow-wrap:anywhere}
 
 #hint,#toast{left:50%;transform:translateX(-50%);padding:8px 15px;border-radius:14px;text-align:center;font-size:14px;width:max-content}
+#toast{text-wrap:balance}
 #hint{bottom:calc(var(--strip) + 66px);max-width:min(560px,calc(100vw - 580px));min-width:220px;line-height:1.7;pointer-events:none}
 #hint:empty{display:none}
 #hint b{color:#ffd360}

@@ -55,7 +55,7 @@ body.gaming:has(.pool:not([hidden])) #comms{bottom:22px;right:13px;left:auto}
 @media(max-width:610px){
   .pool .rail{font-size:12px;gap:6px;max-width:99vw;padding:6px 9px}
   .pool .targets{gap:2px}.pool .targets i{width:16px;height:16px}.pool .targets b{width:10px;height:10px;font-size:8px}
-  .pool .rail strong{max-width:22vw}
+  .pool .rail strong{max-width:30vw;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.1}
   .pool .dock{gap:6px;padding:6px 8px;width:96vw;max-width:420px;justify-content:center}
   #arcade .pool .shoot{font-size:15px;padding:7px 11px}
   .pool .dock label{flex:1;width:auto;min-width:65px}

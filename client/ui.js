@@ -55,6 +55,7 @@ const words = [
   [/([Pp])ress Space\b/g, (m, p) => (p === 'P' ? 'Tap' : 'tap') + ' Act'],
   [/\bSpace (to|for|when|beside|braces)\b/g, 'Act $1'],
   [/with Space nearby/g, 'with Act nearby'],
+  [/Press 2 to dance/g, 'Emote: Dance'], [/Press 1 to wave/g, 'Emote: Wave'],
   [/Press 2\b/g, 'Emote: Dance'], [/press 2\b/g, 'use Emote: Dance'],
   [/Or arrows to aim, hold Space for power\./g, ''],
 ]

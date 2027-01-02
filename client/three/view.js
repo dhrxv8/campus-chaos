@@ -34,10 +34,11 @@ import { lampsNear } from './people-light.js'
 import { cat } from './cat.js'
 import { flag } from './flag.js'
 import { sprawl, straighten } from './flop.js'
-import { down } from '../core/falls.js'
+import { down, FALL } from '../core/falls.js'
 import { npcPose } from '../core/npc-motion.js'
 import { readingTime } from '../core/npcs.js'
 import { named } from '../npc-ui.js'
+import { placeTags } from './tags.js'
 import { patrolCart } from './patrol-cart.js'
 import { monsoonScooter, mountPose, scooterPose, summonCamera, summonStage } from './summon.js'
 export const cameraSettings = { distance: 4.42, pitch: 0.125, fov: 56, shadows: 2048, maxDPR: 1.55 }
@@ -190,10 +191,12 @@ function rig(p) {
   root.add(halo)
   halo.position.y = 0.04
   const mode = p.kind === 'skater' ? 2 : p.vehicle || 0
+  let board
   if (mode && !p.ride) {
     const v = p.summonRide ? monsoonScooter() : p.kind === 'security' && mode === 4 ? patrolCart() : vehicle(mode)
     root.add(v)
     root.userData.flash = v.userData.flash
+    if (mode === 2) board = v
   }
   if (mode === 2) person.rotation.y = 1.17
   if (mode === 5) person.visible = false
@@ -208,7 +211,7 @@ function rig(p) {
     person.position.z = mode >= 4 ? 0 : -0.587
   }
   if (mode === 4 && !p.ride) person.position.x = -0.336
-  return { root, wrap, person, halo, mode }
+  return { root, wrap, person, halo, mode, board }
 }
 function key(p) {
   return [
@@ -661,6 +664,9 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
         const said = q.npc && dist(p, q) > 13 ? null : state.bubbles.get(q.id)
         return said?.end > t ? said : null
       }
+      // Names and what people say are painted after everyone is placed, so tags can make room.
+      const tags = [], talk = []
+      ctx.font = 'bold 13px Arial'
       for (const q of [p, ...state.players, ...state.npcs, ...(state.chasers || [])]) {
         if ((q.zone || '') !== p.zone || dist(p, q) > (q.npc ? 38 : 30)) continue
         let model = rigs.get(q.id)
@@ -697,12 +703,21 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
         } else root.visible = !(q.npc && dist(p, q) < 0.4) && Math.hypot(root.position.x - camera.position.x, root.position.z - camera.position.z) > 0.85
         const facingWas = root.rotation.y
         // Someone going down turns as they go, to land forwards or backwards, whichever is nearer.
-        if (flat) {
-          if (model.fellAt !== q.fellAt) { model.fellAt = q.fellAt; model.back = Math.cos(q.fellDir - root.rotation.y) < 0 }
+        // A skater comes off the board to do it, and climbs back on; someone in a seat stays put.
+        const thrown = flat && (!mode || (mode === 2 && !q.ride))
+        if (thrown) {
+          if (model.fellAt !== q.fellAt) { model.fellAt = q.fellAt; model.back = Math.cos(q.fellDir - root.rotation.y - (mode ? 1.17 : 0)) < 0 }
           const delta = q.fellDir + (model.back ? Math.PI : 0) - root.rotation.y
           root.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 22))
         }
-        person.userData.fall = flat ? { age: state.time - q.fellAt, back: model.back, pack: q.pack !== 4 } : null
+        person.userData.fall = thrown ? { age: state.time - q.fellAt, back: model.back, pack: q.pack !== 4 } : null
+        if (mode === 2) {
+          const since = state.time - q.fellAt, on = thrown ? Math.min(1, Math.max(0, 1 - since / 0.2) + Math.max(0, (since - (FALL - 0.45)) / 0.45)) : 1
+          person.position.y = 0.23 * on
+          person.rotation.y = 1.17 * on
+          // The board shoots out from under them, and is under them again once they are up.
+          if (model.board) model.board.position.z = (model.back ? 0.7 : -0.7) * (1 - on)
+        }
         const shoved = state.time - (q.shoveAt ?? -9)
         person.userData.shove = shoved >= 0 && shoved < 0.5 ? shoved : null
         const prop = held.get(q.id), couch = prop?.kind === 'couch'
@@ -782,22 +797,24 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
         if (!a.visible) continue
         if (q !== p && dist(p, q) < 16) framed.push(a)
         if (fall?.over > 0.75 && state.time - q.fellAt > 0.45 && dist(p, q) < 13) dizzy(q, root.position, t)
-        if ((!q.npc && q !== p) || q.guide || ['security', 'classmate', 'visitor'].includes(q.kind) || q.speaking || (named(q) && dist(p, q) < (speechOf(q) ? 13 : 7)))
-          label(
-            ctx,
-            a.x,
-            a.y,
-            (q.guide ? '★ GUIDE  ' : '') + (q.speaking ? '◖))  ' : '') + q.name + (Math.abs(q.aura) >= 100 ? '  ✦' + q.aura.toLocaleString('en-US') : ''),
-            q.speaking ? '#7cffbd' : '#ffdc74',
-          )
+        let tag
+        if ((!q.npc && q !== p) || q.guide || ['security', 'classmate', 'visitor'].includes(q.kind) || q.speaking || (named(q) && dist(p, q) < (speechOf(q) ? 13 : 7))) {
+          const text = (q.guide ? '★ GUIDE  ' : '') + (q.speaking ? '◖))  ' : '') + q.name + (Math.abs(q.aura) >= 100 ? '  ✦' + q.aura.toLocaleString('en-US') : '')
+          tags.push((tag = { x: a.x, y: a.y, text, w: ctx.measureText(text).width + 16, far: root.position.distanceTo(camera.position), color: q.speaking ? '#7cffbd' : '#ffdc74' }))
+        }
         const speech = speechOf(q)
         if (speech?.end > t || (q.emote && !q.npc)) {
           const lines = (speech?.end > t ? speech.text : q.emote === 7 ? cast[q.look].signature : EMOTES[q.emote - 1]).match(/.{1,30}(?:\s+|$)|.{1,30}/gu)
-          lines.forEach((s, j) =>
-            label(ctx, a.x, a.y - 8 - (lines.length - j) * 21, s, '#171823', '#fff9eb'),
-          )
+          talk.push({ x: a.x, y: a.y, lines, tag })
         }
       }
+      for (const tag of placeTags(tags)) {
+        ctx.globalAlpha = tag.faint ? 0.4 : 1
+        label(ctx, tag.x, tag.y - tag.lift, tag.text, tag.color)
+      }
+      ctx.globalAlpha = 1
+      for (const { x, y, lines, tag } of talk)
+        lines.forEach((s, j) => label(ctx, x, y - (tag?.lift || 0) - 8 - (lines.length - j) * 21, s, '#171823', '#fff9eb'))
       if (skit && !insideRoom && !skit(t, p, yaw, height)) skit = null
       for (const [id, a] of rigs)
         if (!visited.has(id)) {

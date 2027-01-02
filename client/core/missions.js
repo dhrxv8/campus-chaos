@@ -57,9 +57,9 @@ const hazards = [
   ['Someone put their entire lab group on the guest list.', 'Check tickets'],
 ]
 const events = [
-  ['Flash mob', 'palm', 'Dance with 2'],
-  ['Free-pizza stampede', 'pizza', 'Space for a slice'],
-  ['Tabling gauntlet', 'plaza', 'Wave with 1'],
+  ['Flash mob', 'palm', 'Press 2 to dance'],
+  ['Free-pizza stampede', 'pizza', 'Press Space for a slice'],
+  ['Tabling gauntlet', 'plaza', 'Press 1 to wave'],
 ]
 export function initMissions(g) {
   g.runs = new Map()

@@ -10,6 +10,9 @@ People
 - A friend who joins by invitation arrives a few steps from the host, facing them.
 - Passers-by speak with a voice that fits the person shown.
 - Every key press in the library can be heard.
+- Hair dyes leave eyebrows, beards and caps alone and fade in at the hairline. Jackets are dyed without the shirt under them. Fair skin no longer turns white at noon.
+- A shoved skater comes off the board.
+- The second and third characters have dances of their own: step and clap overhead, and a one-arm flex on the beat.
 - Passers-by with the same face keep apart, outdoors and in rooms.
 - Falling, lying and getting up are real movements: people sit down hard or drop to hands and knees, then push themselves up. Planted shoes stay still when starting, stopping and turning.
 - Backpack straps lie on the clothes and move with them, beanies are knitted and snug, and no hat goes over a hood, a headscarf or a uniform cap.
@@ -24,6 +27,8 @@ People
 - The wardrobe sells clothes, shoes, bags, hats, glasses and hair dye. Faces and skin belong to the body.
 
 Map, graphics and campus life
+- Name tags of people standing close together make room for each other. The phone's Boards app shows the rankings. Event notices name the key to press.
+- Brick and painted walls vary gently in tone. Cady Mall has its paved court.
 - The ground along Palm Walk follows the 2023 aerial photo. Players get round a thick trunk met head-on.
 - The far ground is drawn in sixteen pieces, so those off screen are skipped. Medium near the start now averages 1.20 million triangles.
 - The character picker fits short phones held sideways.

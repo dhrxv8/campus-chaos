@@ -7,6 +7,7 @@ import sys,os,json,base64,io,glob
 import numpy as np
 from PIL import Image,ImageDraw,ImageFilter
 import bpy
+from repaint import repair
 
 # name: (folder, sex, options). Options repair what the automatic mask gets wrong.
 A='Adults/';P='Professions/'
@@ -369,6 +370,7 @@ def build(repo,name,dest):
           f'color:"{data(atlas,"WEBP",quality=opts.get("quality",74),method=6)}",normal:"{data(norm,"WEBP",quality=72,method=6)}",'
           f'mask:"{data(mk,"WEBP",lossless=True,method=6)}",cut:{json.dumps(cutdata)}}}\n')
     open(f'{dest}/b_{name}.js','w').write(text)
+    repair(f'{dest}/b_{name}.js',name)
     os.makedirs('review',exist_ok=True);atlas.save(f'review/{name}-atlas.jpg');Image.fromarray(CODE[mask]).save(f'review/{name}-mask.png')
     print(name,'KB',len(text)//1024,'bin',B.n//1024,'tris',[int((parts[k]['ix'][1])//3) for k in('body','mid','lod')],'verts',[parts[k]['count'] for k in('body','mid','lod')],flush=True)
 
