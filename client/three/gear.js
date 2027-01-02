@@ -172,9 +172,11 @@ function strapPath(model, k) {
     const across = angles.map((a) => k * (0.086 + 0.022 * T.MathUtils.smoothstep(Math.cos(a), 0.2, 1)))
     const radii = angles.map((a, i) => body.out(v(across[i], cy, cz), v(0, Math.sin(a), Math.cos(a))))
     radii.forEach((r, i) => { if (!r) radii[i] = radii[i - 1] || 0.12 })
+    // Taut, but not strung straight from the shoulder to a bust: seen from the side that floats.
+    const near = radii.map((r) => r + 0.012)
     taut(radii, angles).forEach((r, i) => {
       const n = v(0, Math.sin(angles[i]), Math.cos(angles[i]))
-      path.push([v(across[i], cy, cz).addScaledVector(n, r + 0.007), n])
+      path.push([v(across[i], cy, cz).addScaledVector(n, Math.min(r, near[i]) + 0.007), n])
     })
     // Under the arm: round the ribs from the front to the back, coming down to the bag.
     const [end] = path[path.length - 1], from = Math.atan2(Math.abs(end.x), end.z - cz), to = T.MathUtils.degToRad(148)
@@ -411,7 +413,8 @@ export function wear(model, p) {
     const colour = [0x2b3444, 0x6a2a38, 0x8a7040, 0x35544a][pack], o = dull.chest, y = neck - 0.255
     let z = 0
     for (const x of [-0.07, 0, 0.07]) for (const n of [-0.08, 0, 0.08]) z = Math.min(z, body.face(x, y + n, -1))
-    const back = z - 0.058
+    // A bag's weight beds it into the shoulders, which closes most of the gap over the small of the back.
+    const back = z - 0.044
     pillow(o, 0, y, back, 0.29, 0.39, 0.13, colour)
     pillow(o, 0, y - 0.07, back - 0.058, 0.235, 0.19, 0.06, shade(colour, 0.85))
     line(o, [v(-0.095, y + 0.005, back - 0.082), v(0, y + 0.022, back - 0.092), v(0.095, y + 0.005, back - 0.082)], 0.0028, 0x16181d)

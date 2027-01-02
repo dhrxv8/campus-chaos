@@ -20,7 +20,7 @@ const sources = {
 }
 // Wardrobe colours. Clothes keep their own cloth, folds and prints; only the dye changes.
 const cloths = [
-  0x791f38, 0xd49b42, 0x206660, 0x504b65, 0x3e5877, 0xaf4230, 0x292932, 0xded7c7,
+  0x4a1220, 0xd49b42, 0x206660, 0x504b65, 0x3e5877, 0xaf4230, 0x292932, 0xded7c7,
   ...auraOutfits.map((a) => Number.parseInt(a.color.slice(1), 16)),
 ]
 const casual = [0x643240, 0xb29466, 0x435448, 0x716c7b, 0x3f5069]
@@ -140,7 +140,9 @@ float grey(vec3 c){return dot(c,vec3(.21,.72,.07));}
 // New colour with the photo's own light and shade. Anything that is not the garment's colour is print.
 vec3 recolour(vec3 c,vec3 base,vec4 to,float keep){
   float l=grey(c),b=max(grey(base),.004);
-  float ink=smoothstep(.09,.19,distance(c/max(c.r+c.g+c.b,.001),base/max(base.r+base.g+base.b,.001)))*smoothstep(.02,.07,l)*keep;
+  // Print is another hue, or paler. A deeper shade of the cloth's own colour, as in a fold, is cloth.
+  vec3 u=c/max(c.r+c.g+c.b,.001)-1./3.,v=base/max(base.r+base.g+base.b,.001)-1./3.;
+  float ink=smoothstep(.09,.19,distance(u,v*max(1.,dot(u,v)/(dot(v,v)+.002))))*smoothstep(.02,.07,l)*keep;
   vec3 new_=to.rgb*clamp(pow((l+.004)/(b+.004),.65),.2,1.7);
   return mix(c,mix(new_,c,ink),to.a);
 }
@@ -156,18 +158,28 @@ vec3 recolour(vec3 c,vec3 base,vec4 to,float keep){
     if(a<.25)discard;
     // Soft edges come from the multisampled picture.
     diffuseColor.a=smoothstep(.22,.72,a);
-    diffuseColor.rgb=recolour(diffuseColor.rgb,baseHair,dye,1.);
+    // Hair carries no print: its pale streaks take the dye with the rest.
+    diffuseColor.rgb=recolour(diffuseColor.rgb,baseHair,dye,0.);
     rough=.75;gloss=.25;
   }else{
     diffuseColor=texture2D(map,vMapUv);
-    vec3 m=step(.5,texture2D(mask,vMapUv).rgb);
+    vec3 raw=texture2D(mask,vMapUv).rgb,m=step(.5,raw);
     vec3 c=diffuseColor.rgb;
     if(kind==0){rough=.12;eyeball=1.;}
     else if(m.r*m.g>0.){c=recolour(c,baseSoles,soles,1.);rough=.6;}
-    else if(m.r*m.b>0.){c=recolour(c,baseHair,dye,1.);rough=.75;gloss=.35;}
+    // Blue is skin or hair, which differ in red, so a feathered hairline takes a dye by degrees.
+    else if(m.b>0.){
+      vec3 dyed=recolour(c,baseHair,dye,0.);
+      if(m.r>0.){rough=.75;gloss=.35;}
+      // Fair skin blows out to a pale mask under the noon sun: take it down a shade, and leave teeth white.
+      else{fleshy=1.;rough=.56;c*=mix(vec3(1.),vec3(.8,.73,.68),smoothstep(.22,.48,grey(c))*smoothstep(.3,.5,1.-c.b/max(c.r,.001)));}
+      // Red as a share of blue stays whole where hair meets bare sheet, and drops out where a shirt meets skin.
+      // A little dye in linear light barely shows, so the fade is weighted towards the dye.
+      float share=saturate(raw.r/max(raw.b,.001))*smoothstep(1.02,1.15,raw.r+raw.b);
+      c=mix(c,dyed,share*(2.-share));
+    }
     else if(m.r>0.){c=recolour(c,baseShirt,shirt,prints);}
     else if(m.g>0.){c=recolour(c,baseLegs,legs,1.);}
-    else if(m.b>0.){fleshy=1.;rough=.56;}
     diffuseColor.rgb=c;
   }`)
       // Hair cards are lit as the head they lie on, from both sides, without the body's bumps.
@@ -215,7 +227,8 @@ export function person(p) {
     shirt: { value: colour(shirt) },
     legs: { value: new T.Vector4(...model.base.trousers.map((v, i) => v * leg[i]), leg === trousers[0] ? 0 : 1) },
     soles: { value: colour(soles[p.shoes || 0]) },
-    dye: { value: colour(dyes[p.dye || 0]) },
+    // f06 shows no hair: her hair cards are the fringe of the headscarf, which a dye leaves alone.
+    dye: { value: colour(model.name === 'f06' ? null : dyes[p.dye || 0]) },
     // Plain cloth takes the whole dye; elsewhere whatever is not the garment's colour stays as print.
     prints: { value: model.plain ? 0 : 1 },
     baseShirt: { value: base('shirt') }, baseLegs: { value: base('trousers') }, baseSoles: { value: base('shoes') }, baseHair: { value: base('hair') },
