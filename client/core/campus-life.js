@@ -112,11 +112,15 @@ function longRoute(from, to, lane) {
   }
   return out
 }
+// True with a route to follow, false when there is no way there, nothing when this tick's
+// searching is used up and it is worth asking again.
 function planRoute(g, n, goal) {
   const life = g.npc.life
-  if (life.budget <= 0) return false
+  if (life.budget <= 0) return
   const direct = dist(n, goal) < 20 && openWalk(n, goal, 0.3)
   n.route = direct ? [{ x: goal.x, y: goal.y }] : longRoute(n, goal, n.lane || 0)
+  // A bridge walk or a summit has a clear line and no mapped path or room to spare.
+  if (!n.route.length && dist(n, goal) < 20 && openWalk(n, goal, 0)) n.route = [{ x: goal.x, y: goal.y }]
   // A short hop costs a little too.
   life.budget -= 60 + (direct ? 0 : searched)
   return n.route.length > 0
@@ -175,6 +179,13 @@ export function localTrip(g, n) {
   if (nearby.length) return { ...nearby[g.npc.int(nearby.length)] }
   const platform = stops().find(q => q.rail && dist(q, n) < 18 && dist(q, n) > 3 && !(g.npc.life.waiting.get(q)?.size >= 2))
   if (platform) return { why: 'stop', stop: platform, x: platform.x, y: platform.y }
+}
+// The far shore, the summit and parts of the lake bridges have nowhere mapped to go within
+// reach. Anywhere that can be walked to in a straight line beats standing there all day.
+function wander(g, n) {
+  // Somebody pulled up tight against a rail has no clear line with room to spare.
+  const q = spot(g, n, 2, 18, (q) => openWalk(n, q, 0.18)) || spot(g, n, 2, 8, (q) => openWalk(n, q, 0))
+  return q && { why: 'walk', x: q.x, y: q.y }
 }
 // Where somebody goes next: { why, x, y, site?, bench?, stop? }, or nothing if the place is full.
 export function destination(g, n, why = reason(g)) {
@@ -290,6 +301,9 @@ export function settled(g, n, bench) {
   n.activity = { why: 'bench', until: g.time + 25 + g.npc.r() * 40 }
 }
 
+// How long the drawing takes to get somebody back on their feet. They do not walk before then.
+const RISE = 1.2
+const getUp = (n) => { if (n.act === npcPose.lounge) n.actEnd = 0 }
 // Nobody snaps onto a seat they are seen to take. They walk the last step to the front of it,
 // turn round and then sit, and getting up they stand a moment before walking off.
 function settling(g, n, dt, neighbors) {
@@ -392,14 +406,19 @@ function busyAt(g, n, dt, neighbors) {
     if (g.time % 9 < dt) remark(g, n, lifeLines.study, 7, 0.25)
     if (g.time > a.until) {
       Object.assign(n, { seated: undefined, sitSide: undefined, quiet: 0 })
-      n.activity = { why: 'bench', step: 'rise', until: g.time + 0.7 }
+      n.activity = { why: 'bench', step: 'rise', until: g.time + RISE }
     }
     return
   }
   if (a.why === 'lawn') {
     stand(n)
-    glance(g, n, npcPose.lounge, 1, 3)
-    if (g.time > a.until) n.activity = null
+    if (a.step) {
+      if (g.time >= a.until) n.activity = null
+    } else if (g.time <= a.until) glance(g, n, npcPose.lounge, 1, 3)
+    else {
+      getUp(n)
+      n.activity = { why: 'lawn', step: 'rise', until: g.time + RISE }
+    }
     return
   }
   if (a.why === 'queue') {
@@ -479,9 +498,9 @@ function ride(g, n, goal, dt, pace, neighbors) {
   const hx = (u - v * dodge) / size, hy = (v + u * dodge) / size
   const next = { x: n.x + hx * step, y: n.y + hy * step }
   if (blocked(next)) {
+    // Up against something: push it round the corner at a walk, which slides along walls.
     n.jam = (n.jam || 0) + dt
-    stand(n)
-    return false
+    return movePedestrian(n, goal, 0.6, dt, 1, neighbors)
   }
   Object.assign(n, { x: next.x, y: next.y, vx: hx * now, vy: hy * now })
   return false
@@ -491,13 +510,14 @@ function travel(g, n, dt, neighbors) {
     stand(n)
     if (n.nextRoute > g.time) return
     if (n.trip) {
-      // Routes are shared out a few to a tick.
-      if (planRoute(g, n, n.trip)) return
-      if (g.npc.life.budget <= 0) return
+      // Routes are shared out a few to a tick. A place with no way to it is given up at once:
+      // asking again and again would use up every tick's searching and nobody else would move.
+      if (planRoute(g, n, n.trip) !== false) return
+      if (n.trip.site) n.lastSite = n.trip.site
       giveUp(g, n)
     }
     n.nextRoute = g.time + 0.6 + g.npc.r()
-    head(g, n, destination(g, n, n.mount ? 'class' : undefined))
+    head(g, n, destination(g, n, n.mount ? 'class' : undefined) || wander(g, n))
     return
   }
   // The back of a line is further out than the door.
@@ -542,7 +562,8 @@ function tagAlong(g, n, dt, neighbors) {
   if (lead.activity?.why === 'lawn' && d < 2.6) {
     stand(n)
     face(n, lead)
-    return glance(g, n, npcPose.lounge, 1, 3)
+    if (!lead.activity.step) return glance(g, n, npcPose.lounge, 1, 3)
+    return getUp(n)
   }
   if (group.talkUntil > g.time || speed < 0.1) {
     if (d > 2.1) return void movePedestrian(n, lead, 1.5, dt, 1.2, neighbors)
