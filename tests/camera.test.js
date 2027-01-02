@@ -148,6 +148,16 @@ test('coming past a corner, the arm comes in by degrees and not in one picture',
     assert.ok(longest > 3.5 && worst < 0.6, 'came in by ' + worst.toFixed(2) + ' in one frame near ' + x0 + ',' + y0)
   }
 })
+test('with your back to a wall the lens comes up over your head, not into your back', () => {
+  // The flat east side of a building, with the player looking out from it and the camera on the wall side.
+  for (const d of [0.22, 0.6, 1.1]) {
+    const p = { x: 774.54 + d, y: 998.68 - 0.008 * d }, y = floor(p.x * unit, p.y * unit), boom = createBoom()
+    let arm
+    for (let i = 0; i < 90; i++) arm = boom.place({ focus: { x: p.x * unit, y, z: p.y * unit }, eye: 1.18, shoulder: 0.347, yaw: -Math.PI / 2, pitch: 0.125, wanted: 4.4, dt })
+    assert.ok(arm.back < 1.9 && arm.y - y > 1.95 && arm.y - y < 2.3, d + ' from the wall: arm ' + arm.back.toFixed(2) + ', lens ' + (arm.y - y).toFixed(2) + ' up')
+    assert.ok(!solid(arm.x, arm.y, arm.z, 0.05), 'in the wall ' + d + ' from it')
+  }
+})
 test('it stops short of a person or a truck standing where it would go', () => {
   const p = { x: 802.2, y: 985 }, y = floor(p.x * unit, p.y * unit), free = settle(p, 0, 0.125, 4.4, null, y)
   assert.equal(free.back, 4.4)
