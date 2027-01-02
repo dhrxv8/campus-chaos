@@ -144,8 +144,8 @@ const slice = (a, y) => { // the widest of the slices a hand's breadth covers
 // ---- Characters. walk names a man's and a woman's clip, short trims the stride so steps come quicker.
 const styles = [
   { walk: ['walkm1', 'walkf2'], dance: 'dance0', arms: 0.02, elbow: 0, spine: 0, chest: 0, neck: 0, short: 1 },
-  { walk: ['walkm1', 'walkf1'], dance: 'dance1', arms: 0.04, elbow: -0.03, spine: -0.02, chest: -0.04, neck: 0.02, short: 1 },
-  { walk: ['walkm0', 'walkf0'], dance: 'dance1', arms: 0.14, elbow: -0.1, spine: -0.02, chest: -0.05, neck: 0.03, short: 0.97 },
+  { walk: ['walkm1', 'walkf1'], dance: 'clap', arms: 0.04, elbow: -0.03, spine: -0.02, chest: -0.04, neck: 0.02, short: 1 },
+  { walk: ['walkm0', 'walkf0'], dance: 'flex', arms: 0.14, elbow: -0.1, spine: -0.02, chest: -0.05, neck: 0.03, short: 0.97 },
   { walk: ['walkm3', 'walkf0'], dance: 'dance2', arms: 0.01, elbow: -0.1, spine: 0.08, chest: 0.08, neck: -0.1, short: 0.9 },
   { walk: ['walkm2', 'walkf1'], dance: 'dance3', arms: 0.02, elbow: -0.04, spine: -0.02, chest: -0.02, neck: 0.02, short: 0.95 },
   { walk: ['walkm0', 'walkf2'], dance: 'dance2', arms: 0.04, elbow: 0, spine: 0, chest: 0, neck: 0, short: 1 },
@@ -721,7 +721,7 @@ export function motion(root, options = {}) {
       for (const k of both) swing(Q, CLAVICLE[k], 0, 0, k * (0.3 + 0.16 * hop) * u)
       keep(); forward()
       for (const k of both) {
-        arm(k, k * (X + 0.01 + 0.06 * u), waist - 0.04 + (0.24 + 0.05 * hop) * u, 0.05 + 0.22 * u, 0.35, -0.5, -1) // elbows in, forearms out
+        arm(k, k * (X - 0.01 + 0.035 * u), waist - 0.04 + (0.24 + 0.05 * hop) * u, 0.05 + 0.22 * u, 0.12, -0.5, -1) // elbows in, forearms out
         hand(k, k * 0.65, -1 + u * 1.05, 0.7 * u + 0.05, k * 0.7 * u, 0, 1 - 1.7 * u); curl(k, 0.14, 0)
       }
     } else if (emote === 5) { // hand over the eyes, slow shake
@@ -802,6 +802,49 @@ export function motion(root, options = {}) {
       forward()
       step(1, 0.13, 0, 0.13, 0.15, 0, 0.3); step(-1, -0.12, 0, -0.2, -0.3, 0.28, 0.3)
       for (const k of both) { const y = -k * s * 0.06; arm(k, H[0] * 1.4 + k * 0.23 + 0.03 * s, S - 0.34 + y, 0.33 + k * s * 0.05, 1, -0.6, -0.3); hand(k, -k * 0.1, -0.3, 1, -k, -s * 0.3, 0); curl(k, 0.8, 0.8) }
+    }
+  }
+  // Two dances drawn with a hard beat, two to the second, so they read at a glance from the front.
+  const dances = {
+    // Step and clap overhead: the weight crosses over and the other heel taps in.
+    clap(t) {
+      const b = t * 2, n = floor(b), a = b - n, now = n % 2 ? -1 : 1
+      const x = now * (1 - 2 * smooth(a, 0.35, 1)), shut = (0.5 + 0.5 * cos(a * PI * 2)) ** 3
+      upright()
+      H[0] = 0.085 * x * tall; H[1] = -(0.04 + 0.075 * shut) * tall
+      set(Q, HIPS, 0, 0.1 * x, 0.06 * x); set(Q, SPINE, -0.03, 0.05 * x, -0.1 * x); set(Q, CHEST, -0.07 * shut, 0.08 * x, -0.06 * x); set(Q, NECK, 0.16 * shut - 0.06, -0.1 * x, 0.08 * x)
+      for (const k of both) set(Q, CLAVICLE[k], 0, 0, k * (0.08 + 0.22 * shut))
+      forward()
+      for (const k of both) {
+        const free = (1 - k * x) / 2 // 0 under the weight, 1 for the foot that taps
+        step(k, k * (0.23 - 0.11 * free) * tall, 0, 0.02, k * 0.14, 0.6 * free, 0.22)
+        arm(k, H[0] + k * (0.035 + (X + 0.28) * (1 - shut)), S + 0.08 + 0.36 * shut, 0.1 + 0.03 * shut, 1, -0.55 - 0.3 * shut, -0.1)
+        hand(k, k * (0.75 - 1.05 * shut), 0.66 + 0.3 * shut, 0.05, -k, 0, 0.15); curl(k, 0.06, 0.1)
+      }
+    },
+    // One arm flexes and the other punches across, changing on every beat.
+    flex(t) {
+      const b = t * 2, n = floor(b), a = b - n, side = n % 2 ? -1 : 1, m = smooth(a, 0, 0.3)
+      const hit = smooth(a, 0.06, 0.3) * (1 - smooth(a, 0.55, 0.98))
+      // Both ends are posed and the joints turned from one to the other: an arm aimed along the
+      // way between them would flip at the elbow.
+      flexed(-side, hit); B.set(Q); BH.set(H)
+      flexed(side, hit); mixInto(Q, B, 0, Q, 0, m)
+      for (let i = 0; i < 3; i++) H[i] = BH[i] + (H[i] - BH[i]) * m
+    },
+  }
+  function flexed(side, hit) {
+    upright()
+    H[0] = 0.07 * side * tall; H[1] = -(0.06 + 0.07 * hit) * tall
+    set(Q, HIPS, 0, 0.12 * side, 0.04 * side); set(Q, SPINE, 0.05 * hit, 0.08 * side, -0.12 * side); set(Q, CHEST, -0.06, 0.16 * side, -0.07 * side); set(Q, NECK, 0.14 * hit - 0.05, 0.3 * side, 0.05 * side)
+    for (const k of both) set(Q, CLAVICLE[k], 0, 0, k * (k === side ? 0.2 : 0.06))
+    forward()
+    for (const k of both) {
+      const up = k === side ? 1 : 0
+      step(k, k * 0.24 * tall, 0, 0.02, k * 0.2, 0.35 * (1 - up), 0.3)
+      if (up) { arm(k, H[0] + k * (X + 0.2), S + 0.25 + H[1], 0.04, 1, -0.2, 0); hand(k, -k * 0.5, 0.85, 0, 0, 0, 1) }
+      else { arm(k, H[0] + k * 0.06, waist + 0.12 + H[1], 0.34, 1, -0.2, -0.35); hand(k, -k * 0.85, -0.1, 0.5, 0, 1, 0) }
+      curl(k, 0.95, 1)
     }
   }
   // The wave uses the arms and trunk only, so the feet stay put. The head stays with the person:
@@ -937,9 +980,11 @@ export function motion(root, options = {}) {
     else if (sitting) { sit(t, state.sitting === 'grass'); ground = false }
     else if (emote === 2 || emote === 99) {
       const c = emote === 2 ? clips[s.dance] : clips.cheer
-      read(c, (e / c.dur) % 1, Q, H)
-      for (const k of both) curl(k, 0.2, 0.15) // the recorded hands are spread for tracking
-      for (let n = 0; n < 3; n++) H[n] *= leg
+      if (c) {
+        read(c, (e / c.dur) % 1, Q, H)
+        for (const k of both) curl(k, 0.2, 0.15) // the recorded hands are spread for tracking
+        for (let n = 0; n < 3; n++) H[n] *= leg
+      } else dances[s.dance](e)
       if (moving) { danced.set(Q); walk(t, dt, speed, s); for (let n = 0; n < 3; n++) H[n] *= leg; mixInto(Q, Q, 0, danced, 0, 1, upper) } // walk uses B itself
     } else {
       if (moving) jog = walk(t, dt, speed, s, way)
