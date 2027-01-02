@@ -131,12 +131,26 @@ export function createBoom() {
       let across = shoulder
       while (across > 0.02 && solid(pivot.x + rx * across, pivot.y, pivot.z + rz * across, 0.16, room)) across *= 0.6
       if (across <= 0.02) across = 0
-      side = across < side ? across : ease(side, across, 3, dt)
+      // In a narrow way the offset to the shoulder can run the arm into a wall that the middle clears.
+      const level = Math.tan(pitch)
+      const beside = (a) => clear({ x: pivot.x + rx * a, y: pivot.y, z: pivot.z + rz * a }, yaw, level, wanted, room)
+      let there = null
+      if (across) {
+        there = beside(across)
+        if (there < wanted * 0.75 && beside(0) > there + 0.6) {
+          across = 0
+          there = null
+        }
+      }
+      // Over to the middle quickly, and at once if the shoulder itself is about to be in a wall.
+      side = across >= side ? ease(side, across, 3, dt) : solid(pivot.x + rx * side, pivot.y, pivot.z + rz * side, 0.16, room) ? across : ease(side, across, 8, dt)
+      // Once it has arrived, what was just measured there need not be measured again.
+      if (Math.abs(side - across) < 0.005) side = across
+      else there = null
       pivot.x += rx * side
       pivot.z += rz * side
       // On a slope or before a low wall, look over it from higher up rather than crowd the player.
-      const level = Math.tan(pitch)
-      let up = 0, far = clear(pivot, yaw, level, wanted, room)
+      let up = 0, far = there ?? clear(pivot, yaw, level, wanted, room)
       for (let i = 1; i <= 4 && far < wanted * 0.75; i++) {
         const more = clear(pivot, yaw, level + i * 0.16, wanted, room)
         if (more > far + 0.6) {

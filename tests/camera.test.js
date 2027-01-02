@@ -182,6 +182,13 @@ test('walking past somebody does not snap the camera, and it still settles short
   for (let i = 0; i < 90; i++) here()
   assert.ok(Math.hypot(arm.x - guest.x, arm.z - guest.z) > 0.36, 'still inside them')
 })
+test('in a narrow way the offset to the shoulder does not put the lens in your back', () => {
+  // A way a pace wide, where the line from the right shoulder runs into its side and the middle does not.
+  const at = { x: 1494.44 * unit, z: 1692.44 * unit }, boom = createBoom()
+  let arm
+  for (let i = 0; i < 90; i++) arm = boom.place({ focus: { x: at.x, y: floor(at.x, at.z), z: at.z }, eye: 1.18, shoulder: 0.347, yaw: Math.PI, pitch: 0.125, wanted: 4.4, dt })
+  assert.ok(arm.back > 3, 'only ' + arm.back.toFixed(2) + ' m back')
+})
 test('it stops short of a person or a truck standing where it would go', () => {
   const p = { x: 802.2, y: 985 }, y = floor(p.x * unit, p.y * unit), free = settle(p, 0, 0.125, 4.4, null, y)
   assert.equal(free.back, 4.4)
