@@ -61,3 +61,9 @@ test('the planting south of the Hayden Library court is gravel with small trees'
   assert.equal(coverAt(725, 1177), GRAVEL)
   for (const [x, y] of [[719.6, 1171.6], [735.2, 1171.6], [734.7, 1180.2]]) assert.ok(standing.some((t) => t[4] === 0 && Math.hypot(t[0] - x, t[1] - y) < 1), `${x},${y}`)
 })
+
+test('south of the stadium there is the brick forecourt, the lawn and young trees', () => {
+  assert.equal(coverAt(865, 736), BRICK)
+  assert.equal(coverAt(910, 747), LAWN)
+  for (const [x, y] of [[852, 731.8], [864.2, 744.1], [891.8, 745.5], [920.2, 731.4]]) assert.ok(standing.some((t) => t[4] === 0 && Math.hypot(t[0] - x, t[1] - y) < 1), `${x},${y}`)
+})
