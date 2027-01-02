@@ -1,5 +1,6 @@
 import { cast, chapters, mod } from './story.js'
-import {blocked,benches,seatAt,seatSide} from '../geo/navigation.js'
+import {blocked,benches,seatSide} from '../geo/navigation.js'
+import { takeSeat, seatWalk } from './campus-life.js'
 import { community, socialTick, initSocial, leaveRoom, socialState, daily } from './community.js'
 import { nickname, visible, chat } from './social.js'
 import { VIEW, DAY, SPAWN, LAWN, clamp, dist } from './config.js'
@@ -136,13 +137,14 @@ export class Game {
     if(a.t==='jump'&&!jump(this,p)&&this.time-(p.jumpAt??-1)>.5)p.hop=this.time+.35
     if(a.t==='sit'){
       if(p.seated!=null){p.seated=null;return}
+      if(p.toSeat){delete p.toSeat;delete p.heading;return}
       if(p.zone||p.ride||p.vehicle||p.task||this.time-(p.jumpAt??-1)<.75)return
       const seat=closest(p,benches)
       if(!seat||dist(p,seat)>1.62)return this.tip(p,'Stand beside a bench to sit.')
       if([...this.players.values(),...this.npcs].some(a=>a.seated===seat.index))return this.tip(p,'That seat is taken.')
       const side=seatSide(seat)
       if(!side)return this.tip(p,'No legroom here. Try the next bench.')
-      Object.assign(p,{...seatAt(seat,side),vx:0,vy:0,seated:seat.index,sitSide:side,following:null})
+      if(!takeSeat(this,p,seat,side))return this.tip(p,'Walk round to the front of the bench.')
       return
     }
     if(a.t==='use'){
@@ -185,7 +187,8 @@ export class Game {
     this.hour = (7.2 + (this.time * 24) / DAY) % 24
     for (const p of this.players.values()) {
       const locked = (p.task?.i === 4 && this.runs.get(p.task.id)?.elapsed < 9) || p.task?.hp === 0 || down(p, this.time)
-      move(p, locked ? idle() : socialTick(this, p), dt)
+      if (locked && p.toSeat) { delete p.toSeat; delete p.heading }
+      move(p, locked ? idle() : seatWalk(this, p, socialTick(this, p)), dt)
       bump(this, p)
       if (p.hop && (this.time > p.hop || down(p, this.time) || jump(this, p))) delete p.hop
       p.heat = clamp(
@@ -258,10 +261,11 @@ export class Game {
         vx: +q.vx.toFixed(1),
         vy: +q.vy.toFixed(1),
       }
+      // A player turning round to sit.
+      if (q.heading != null) actor.heading = q.heading
       if (q.npc) {
         actor.npc = true
         actor.kind = q.kind
-        actor.heading = q.heading
         Object.assign(actor, { line: q.line, lineAt: q.lineAt, lineTo: q.lineTo })
       }
       publicActors?.set(q, actor)

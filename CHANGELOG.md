@@ -5,6 +5,10 @@ Grouped by the date of the commits. There are no version numbers yet, and nothin
 ## 2027-01-02
 
 People
+- Players who press sit now walk to the front of the bench, turn and sit. A movement key calls it off.
+- Students no longer stop walking everywhere when one of them wants to go somewhere that cannot be reached.
+- Passers-by speak with a voice that fits the person shown.
+- Every key press in the library can be heard.
 - 23 photo-textured students, staff and patrol officers replace the earlier six figures, with their own faces, hair and clothes, and three levels of detail each.
 - New recorded walks, jogs, sprints, idles, phone checks and talking. Feet stay planted, follow slopes and steps, and turn on the spot. Heads turn to whoever is talking.
 - Sitting down and getting up are movements now, on benches from either side. Students also sit on the lawn.
