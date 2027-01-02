@@ -175,14 +175,18 @@ export const tour = {
       // Which way to face: north while walking, back at the visitors on arrival.
       if (r.stage === 'walk') p.task.look = r.stop ? -1 : 1
       else if (here) p.task.look = 1
+      // Once there is a fact, the job is the fact, even for someone who has to run from the ring.
+      const moving = r.stage === 'walk' || (r.stage === 'pick' && !here)
+      // Only what the visitors can see counts, which nobody new would guess.
+      const unseen = r.stage === 'setup' && !mine && !seen(f, p, r)
       Object.assign(p.task, {
         goal: null, mark: { id: 'stop' + r.id + r.stop, name: 'Stop ' + (r.stop + 1) + ' of ' + stops.length, ...r.spot },
         done: r.stop, total: stops.length, milestone: 'Tour stop ' + r.stop + ' complete',
-        objective: r.stage === 'walk' || !here ? 'Reach the next tour stop' : r.stage === 'pick' ? (mine ? 'Invent a campus fact' : 'Wait for the guide’s story') : (mine ? 'Keep the visitors watching you' : 'Act out the guide’s fact'),
+        objective: moving ? 'Reach the next tour stop' : r.stage === 'pick' ? (mine ? 'Invent a campus fact' : 'Wait for the guide’s story') : (mine ? 'Keep the visitors watching you' : 'Act out the guide’s fact'),
         hint: r.stage === 'walk' ? 'Lead the visitors to the next stop'
-          : !here && r.stage === 'pick' ? 'Get to the gold ring'
+          : moving ? 'Get to the gold ring'
           : r.stage === 'pick' ? (mine ? 'Pick a fact before they turn around' : 'The guide is making something up')
-          : r.stage === 'setup' ? (mine ? 'Space to stall · ' + (2 - r.stalled) + ' left' : f.ask)
+          : r.stage === 'setup' ? (mine ? 'Space to stall · ' + (2 - r.stalled) + ' left' : (unseen ? 'Get near the ring. ' : '') + f.ask)
           : r.stage === 'turn' ? (mine ? 'Smile' : f.ask) : r.log[0],
       })
     }
