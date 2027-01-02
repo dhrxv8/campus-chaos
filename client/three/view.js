@@ -99,13 +99,13 @@ export function fade(root, alpha) {
 const bulk = [, , , , [0.95, 2], [1.35, 1.9], , [1.7, 3], [1.35, 1.5]]
 const STANDING_TURN = 3.8 // radians a second: half way round in just under a second
 function obstacles(state, p, height) {
-  const out = [], add = (q, r, h) => out.push({ x: q.x * unit, y: height(q.x, q.y, q), z: q.y * unit, r, h })
+  const out = [], add = (q, r, h, soft) => out.push({ x: q.x * unit, y: height(q.x, q.y, q), z: q.y * unit, r, h, soft })
   for (const list of [state.players, state.npcs, state.chasers || [], state.parked || []])
     for (const q of list) {
       if ((q.zone || '') !== p.zone || q === p || q.id === p.ride || q.ride === p.id || dist(p, q) > 12) continue
       const big = bulk[q.mode ?? (q.ride ? 0 : q.vehicle)]
       if (big) add(q, ...big)
-      else if (q.mode === undefined && dist(p, q) > 0.5) add(q, 0.36, q.kind === 'cat' ? 0.6 : 1.9)
+      else if (q.mode === undefined && dist(p, q) > 0.5) add(q, 0.36, q.kind === 'cat' ? 0.6 : 1.9, true)
     }
   if (!p.zone) {
     const t = tram(state.time)
