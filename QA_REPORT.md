@@ -31,7 +31,13 @@ Faces near a player were counted every two seconds over six simulated walks of t
 
 The join of `4c75200` passes 630 of 630, the offline check, and the two-player, layout, Couch Commute and error message browser checks. The join of `1f1518f` passes 634 of 634, the offline check, and the two-player, summon and Couch Commute browser checks. With Mill Avenue (`988d7f9`) it is 636 of 636, and the offline and two-player checks pass.
 
-The camera was sent along the same 1,500 simulated walks before and after. Pictures in which the lens moved more than 1.2 m went from 194 to 46, and pictures taken from inside leaves from 375 to 6. In 6,000 scooter runs into walls, the rider ended up stuck in 3.6% instead of 11.2%, mostly in pockets too narrow for the scooter.
+The join with weeping mulberries, school fields and the steadier camera passes 651 of 651, the offline check, and the two-player and summon browser checks. Layout, Couch Commute, error messages and hair dye passed one join earlier, before the mulberries and the narrow-gap camera.
+
+Strangers' faces were counted in the real page on Medium: five passers-by were given bodies 7 to 21 in turn, and all fifteen were drawn as themselves. Before, at most five or six ever loaded and the rest wore a stand-in, which the count of faces by number above did not show. The files of all fifteen now load behind the menu, 11.9 MB in all instead of 8.4 MB, and the time to the menu did not change (13.6 s on the software runner).
+
+Twelve students on Palm Walk, spread from 3 to 45 m, add 44 draws and 92,000 triangles to a Medium frame, down from 56 draws. Their texture sheets take 59 MB instead of 83 MB.
+
+The camera was sent along the same 1,500 simulated walks before and after. Pictures in which the lens moved more than 1.2 m went from 194 to 46, and pictures taken from inside leaves from 375 to 6. In 6,000 scooter runs into walls, the rider ended up stuck in 3.6% instead of 11.2%, mostly in pockets too narrow for the scooter. Walking past somebody used to move the lens 1.21 m in one picture and now moves it 0.06 m. In 150 narrow gaps, the looks with the lens closer than 2 m fell from 91 to 63 of 300; most of the rest have a wall right behind the player.
 
 Your own student, as drawn in an online game, was timed frame by frame before and after the prediction fix. The spread of speed while jogging fell from 14% to 8%, while sprinting from 24% to 13% and while turning from 31% to 10%. Reaching nine tenths of jogging speed after the key went down fell from 358 ms to 165 ms, and the jump back after letting go is gone.
 
