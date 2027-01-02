@@ -6,7 +6,7 @@
 // Reactions come from watching players, so missions and social code need no hooks here.
 import { characters, byId, moods, crowdLines, roomLines, gags, studentDialogue, studentMore, chats, studentVoiceSlot, lifeLines, spent } from './npc-cast.js'
 import { dist, rng, LAWN } from './config.js'
-import { roofAt, inShade } from '../geo/navigation.js'
+import { roofAt, inShade, seatAt } from '../geo/navigation.js'
 import { sites, buildings, crowd, move, closest, blocked, path, door, hitsFurniture, students } from './world.js'
 import { reach } from './rooms.js'
 import { mod } from './story.js'
@@ -620,7 +620,7 @@ function populate(g) {
       const bench = freeBench(g, p, 28, 5)
       if (!bench || !others.every((o) => unseenBy(o, bench))) break
       const n = idle.splice(g.npc.int(idle.length), 1)[0]
-      relocate(g, n, { x: bench.x, y: bench.y + seatSide(bench) * 0.392 })
+      relocate(g, n, seatAt(bench, seatSide(bench)))
       settled(g, n, bench)
       n.far = dist(n, p)
     }

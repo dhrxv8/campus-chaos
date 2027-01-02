@@ -1,5 +1,5 @@
 import { cast, chapters, mod } from './story.js'
-import {blocked,benches} from '../geo/navigation.js'
+import {blocked,benches,seatAt,seatSide} from '../geo/navigation.js'
 import { community, socialTick, initSocial, leaveRoom, socialState, daily } from './community.js'
 import { nickname, visible, chat } from './social.js'
 import { VIEW, DAY, SPAWN, LAWN, clamp, dist } from './config.js'
@@ -139,9 +139,9 @@ export class Game {
       const seat=closest(p,benches)
       if(!seat||dist(p,seat)>1.62)return this.tip(p,'Stand beside a bench to sit.')
       if([...this.players.values(),...this.npcs].some(a=>a.seated===seat.index))return this.tip(p,'That seat is taken.')
-      const side=p.y<seat.y?-1:1
-      if(blocked({x:seat.x,y:seat.y+side*.392}))return this.tip(p,'Try the other side.')
-      Object.assign(p,{x:seat.x,y:seat.y+side*.392,vx:0,vy:0,seated:seat.index,sitSide:side,following:null})
+      const side=seatSide(seat)
+      if(!side)return this.tip(p,'No legroom here. Try the next bench.')
+      Object.assign(p,{...seatAt(seat,side),vx:0,vy:0,seated:seat.index,sitSide:side,following:null})
       return
     }
     if(a.t==='use'){

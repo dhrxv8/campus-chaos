@@ -83,6 +83,23 @@ test('walls and tree collision, jump and bench pose reach nearby clients',()=>{
  assert.equal(frame.players[0].shoes,2)
  g.action(p,{t:'input',x:1,y:0});g.tick(.05);assert.equal(p.seated,null)
 })
+test('a rear approach seats the player in front of the same backrest for both clients',()=>{
+ const g=new Game(()=>{}),p=g.add('p',{}),q=g.add('q',{})
+ const seat=benches.find(b=>[.392,-.6,.6].every(d=>!blocked({x:b.x,y:b.y+d})))
+ assert.ok(seat)
+ Object.assign(q,{x:seat.x+1,y:seat.y})
+ for(const approach of [-.6,.6]){
+  Object.assign(p,{x:seat.x,y:seat.y+approach})
+  g.action(p,{t:'sit'})
+  assert.equal(p.seated,seat.index)
+  assert.ok(p.y>seat.y)
+  const seen=unpack(pack(g.snapshot(q),{}),{}).players.find(o=>o.id===p.id)
+  assert.equal(seen.seated,seat.index)
+  assert.equal(seen.sitSide,1)
+  g.action(p,{t:'sit'})
+  assert.equal(p.seated,null)
+ }
+})
 test('room chat travels to Mill while proximity chat and avatar data stay local',()=>{
  const received=[],g=new Game((p,m)=>received.push([p.id,m])),p=g.add('a',{}),q=g.add('b',{})
  q.x=sites.mill.x;q.y=sites.mill.y

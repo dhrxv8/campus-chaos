@@ -6,7 +6,7 @@
 // everything else is position and an ordinary pose, so any renderer already draws most of it.
 import { dist, LAWN } from './config.js'
 import { sites, destinations, blocked } from './world.js'
-import { benches, openWalk, safePoint, tram } from '../geo/navigation.js'
+import { benches, openWalk, safePoint, seatAt, seatSide, tram } from '../geo/navigation.js'
 import { walkRoute, searched, bypass } from '../geo/walks.js'
 import { deckAt } from '../geo/bridge-decks.js'
 import { coverAt } from '../geo/cartography.js'
@@ -74,8 +74,7 @@ export function queueSpots(site) {
   lines.set(site.id, spots)
   return spots
 }
-export const seatSide = (bench) => [1, -1].find((side) => !blocked({ x: bench.x, y: bench.y + side * 0.392 }))
-const seatAt = (bench, side) => ({ x: bench.x, y: bench.y + side * 0.392 })
+export { seatSide }
 const taken = (g, i) => g.npc.life.seats.has(i) || [...g.players.values()].some((p) => p.seated === i)
 export function freeBench(g, at, far, near = 0) {
   const list = benches.filter((b) => dist(b, at) < far && dist(b, at) >= near && !taken(g, b.index) && seatSide(b))

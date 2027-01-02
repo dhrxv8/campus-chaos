@@ -22,7 +22,7 @@ Open [the game with stats](http://localhost:3210/?stats&muted&quality=medium). F
 
 ## Verify the changes
 
-1. Walk past Old Main and sit on both sides of a bench. Students on the lawn should sit on the ground. Check the [cast render](docs/screens/students.jpg) against the live camera. The render uses actual rigs with cinematic lighting.
+1. Approach a bench from both sides. The character should face away from the backrest in each case, as in the [Palm Walk check](docs/screens/bench.jpg). Students on the lawn should sit on the ground. Check the [cast render](docs/screens/students.jpg) against the live camera. The render uses actual rigs with cinematic lighting.
 2. Cross Palm Walk, approach the Memorial Union from Orange Mall and follow the route back to Hayden. Watch for students stopping along Cady Mall and reacting to light rail. Try the lake bridges and the summit with a second player.
 3. Use [QA_REPORT.md](QA_REPORT.md) for what the automation established and [ROADMAP.md](ROADMAP.md) for open work. The next hardware check is a full, painted Mac session. The next asset check is the origin of the existing dialogue and palm recordings.
 

@@ -7,6 +7,7 @@ The integrated game is on [codex/next](https://github.com/dhrxv8/campus-chaos/tr
 - [First integrated browser run](https://github.com/dhrxv8/campus-chaos/actions/runs/53214336221) passed 546 unit tests after the route and offline fixes. Before those fixes, the combined map and simulation left student trips blocked and the old offline check failed.
 - [Second graphics run](https://github.com/dhrxv8/campus-chaos/actions/runs/53230909462) passed all 549 unit tests, the offline harness, two-player browser checks and the audio checks. A previous attempt to time painted frames on software rendering timed out. The replacement sample suppresses rasterization and omits FPS on that runner.
 - [Integrated map and performance run](https://github.com/dhrxv8/campus-chaos/actions/runs/53232397567) at `63af1d1` passed all 552 unit tests with zero skipped. The production server probe used two guests on loopback and verified saved progress through a restart. Offline play, the two-client browser test, audio levels and both scene samples passed. The subsequent changes refine brow fit and jaw shading, simplify subpixel trim in coarse shadows and measure multiple frames. See [branch checks](https://github.com/dhrxv8/campus-chaos/actions/workflows/checks.yml?query=branch%3Acodex%2Fnext) for the latest revision.
+- [Aerial correction run](https://github.com/dhrxv8/campus-chaos/actions/runs/53234030110) at `ecba44b` passed all 553 tests, offline play, the restart probe, two-player and voice checks, audio checks and both 48-frame scene samples. An additional local in-memory load run with 100 simulated players in two rooms measured 9.89 ms at the 95th percentile and 14.08 ms at the 99th percentile. One of 360 ticks exceeded the 50 ms budget. This measures simulation and serialization only.
 - Local Node 26.7 ran 542 checks successfully. Four failures were caused by the sandbox denying loopback listeners with `EPERM`. An affected test file exited before all its cases could register. The same restriction prevented starting a local server. Local offline startup, menu, movement, tutorial and reload passed. All 23 focused geometry, door, mesh and motion checks passed.
 - Browser checks launch Chromium with `--mute-audio`. Two separate sessions exercise a room join, chat, remote voice tracks with fake microphones, push-to-talk, mute and movement through the first mission. The separate in-memory client test covers both directions of chat and disconnection. Real microphones, a TURN relay on two networks, prolonged voice quality and real-device group play still need a playtest.
 - The audio test measures samples generated in an offline audio context. The fountain gain was reduced from 0.11 to 0.089. In the 549-test run, the fountain measured −27.8 dB RMS, the lawn at noon −32.7 dB and the lawn during speech −39.6 dB. The Music slider silenced the mini-game cue at zero. These measurements leave the Mac speaker and headphone listening check open.
@@ -16,6 +17,10 @@ The integrated game is on [codex/next](https://github.com/dhrxv8/campus-chaos/tr
 [The cast on Palm Walk](docs/screens/students.jpg) is a staged native render of the six playable rigs in their actual walking poses, with cinematic lighting. It is separate from browser screenshots and the pre-rendered opening movie. The native comparison also covered faces, casual students and seated poses. Inspect the live picker and moving shoulders, hands, hair and backpacks before approving the look. The rigs are still visibly game models.
 
 The bench surface is 0.318 map units, or 0.5088 metres at the campus scale. The rig accounts for that height once. The old extra downward translation is gone. A separate pose rests on grass. The tests deform the actual jeans and shoes and require seat and sole contact within two centimetres for each student. The geometry check covers the settled poses. Sliding during transitions still merits visual review.
+
+A visual check at Palm Walk bench 95 found that players could face through the backrest when approaching from the rear. Players, NPCs and furniture now use the same front direction. After the change both approaches produced the same orientation in the native render. A two-player snapshot test verifies the remote seat and direction. All 47 focused checks passed locally on this revision.
+
+![A student sitting on the Palm Walk bench after approaching from behind](docs/screens/bench.jpg)
 
 ## Performance
 
@@ -48,6 +53,17 @@ The next run at `63af1d1` caught a heavier Medium frame. The two snapshots below
 | High | 665 | 2,031,610 | 227.3 MiB | 245.0 MiB | 15.48 s | 5.65 s |
 
 To account for shadow refreshes, the revised measurement script collects up to 48 distinct frames after settling and reports mean, median, 95th percentile and maximum. A successful sample means it returned valid data without page errors. It does not certify the performance targets. Compare both median and peak submissions with 400 calls and 1.2 million triangles. The measured loader missed ten seconds on the throttled software runner. High textures alone were below 300 MB. High textures and geometry combined exceeded 300 MB, before render targets or process overhead. The meter estimates storage from the scene. Heap, process memory and GPU storage overlap on some platforms and should not be added together. Painted frame rate, local load time and device memory pressure remain unverified on Mac.
+
+### Repeated measurements
+
+The [48-frame run](https://github.com/dhrxv8/campus-chaos/actions/runs/53234030110) at `ecba44b` captured the following variation after the shadow and palm changes. Each sample includes the simulation and the render submission path with painting suppressed.
+
+| Quality | Mean calls | 95th percentile calls | Mean triangles | 95th percentile triangles | To menu | Play to world |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Medium | 411 | 492 | 1,562,754 | 1,913,249 | 12.72 s | 4.32 s |
+| High | 700 | 814 | 2,286,297 | 3,080,107 | 12.24 s | 4.28 s |
+
+High estimated 225.1 MiB of geometry and 224.2 MiB of textures. The earlier [48-frame run](https://github.com/dhrxv8/campus-chaos/actions/runs/53233641127) averaged 400 calls and 1,538,844 triangles on Medium. The full-scene targets are still open.
 
 ## Campus photo review
 

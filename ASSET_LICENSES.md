@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | Student meshes, clothes, shoes, hair and skin inputs | [MakeHuman](http://www.makehumancommunity.org/) and community packs identified in [CREDITS.md](CREDITS.md), processed in `tools/people` | CC0 as recorded in the project credits. Retain upstream pack records for release review. |
 | Motion clips | [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) | MIT, see the [included licence](client/three/people/ROCKETBOX-LICENSE.md) |
-| Character fitting, expressions, hand poses, clothing details and the [cast render](docs/screens/students.jpg) | Original project work on the existing rigs | No new external assets in this pass |
+| Character fitting, expressions, hand poses, clothing details and the [cast](docs/screens/students.jpg) and [bench](docs/screens/bench.jpg) renders | Original project work on the existing rigs | No new external assets in this pass |
 
 ## Campus data
 

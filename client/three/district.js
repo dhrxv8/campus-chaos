@@ -1,7 +1,7 @@
 import {water,flow} from './water.js'
 import * as T from 'three'
 import {geo} from '../geo/tempe.js'
-import {elevation,benches,walkLamps,contains} from '../geo/navigation.js'
+import {elevation,benches,seatSide,walkLamps,contains} from '../geo/navigation.js'
 import {massing} from '../geo/massing.js'
 import {finish,onMill} from '../geo/finishes.js'
 import {facade} from './facades.js'
@@ -122,8 +122,10 @@ export function furnishing(root){
   if(!zones.has(sector))zones.set(sector,group(root))
   return zones.get(sector)
  }
- for(const {x,y:z} of benches){
+ for(const seat of benches){
+  const {x,y:z}=seat
   const o=group(furniture(x,z),x,elevation(x,z),z)
+  if(seatSide(seat)===-1)o.rotation.y=Math.PI
   for(let j=-1;j<2;j++)box(o,0,bench.centre,.094*j,1.19,bench.plank,.082,0x9a5f39)
   for(let j=0;j<3;j++)box(o,0,.46+j*.09,-.15,1.18,.072,.045,0xb4774c)
   for(const k of [-1,1]){

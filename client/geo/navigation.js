@@ -194,6 +194,10 @@ export function safePoint(x,y,pathsOnly=false){
  return {x:g.spawn[0],y:g.spawn[1]}
 }
 export const benches=g.seats.map(([x,y],index)=>({x,y,index}))
+// A backrest has a fixed side. Players approaching from either direction,
+// bystanders and the rendered bench all use the same unobstructed front.
+export const seatAt = (bench, side) => ({ x: bench.x, y: bench.y + side * 0.392 })
+export const seatSide = bench => [1, -1].find(side => !blocked(seatAt(bench, side)))
 // Street furniture shares one layout between simulation and rendering.
 // Only selected sites alongside the mapped date-palm rows receive furniture.
 export const palmCourt=trees.filter(t=>t.row && Math.abs(t.x-877)<4.5 && t.y>1030 && t.y<1280)
