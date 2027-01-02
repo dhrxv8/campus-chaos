@@ -305,3 +305,8 @@ test('the guide role changes hands, and a guide who quits is replaced', () => {
   assert.ok(guides.size > 1)
   assert.equal(c.results().length, 1)
 })
+test('whoever is left on a crew is told who went and that a classmate took the spot', () => {
+  const { g, all, log } = crew(6)
+  g.remove(all[1])
+  assert.deepEqual(log.filter((m) => m.t === 'tip' && m.to === 'p0').map((m) => m.text), ['P1 left. A classmate is filling in.'])
+})

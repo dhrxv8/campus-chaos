@@ -233,6 +233,13 @@ function aim(p) {
 }
 // Sterling's box names the walking keys until the first steps, so the hint along the bottom leaves them to it.
 const teaching = () => !!document.querySelector('#skit:not([hidden]) small:not(:empty)')
+// A crew that needs people stays in the hint bar. The news that announced it is gone in seconds.
+function crewCall({ me, runs }) {
+  const r = !me.task && runs?.find((r) => r.count < r.max)
+  if (!r) return ''
+  const what = escape(r.name) + '’s ' + missions[r.i][0]
+  return touchy() ? 'Missions button: join ' + what : '<kbd>J</kbd> Join ' + what
+}
 function teach(p) {
   if (!lesson) return
   if (p.task) return endLesson()
@@ -757,8 +764,8 @@ function menu(a) {
               btn('close', 'Back to mission', 'primary') +
               (p.task.i === 4 && p.task.mark ? btn('retryTask', 'Reset to last gate') : '') +
               btn('cancel', 'Leave mission')
-          : chapterMenu(p.chapter) + errandTile(state) + btn('scores', 'Leaderboards') +
-              state.runs
+          // A friend waiting for you comes before anything you could start alone.
+          : state.runs
                 .map((r) =>
                   btn(
                     'joinTask:' + r.id,
@@ -767,6 +774,7 @@ function menu(a) {
                   ),
                 )
                 .join('') +
+              chapterMenu(p.chapter) + errandTile(state) + btn('scores', 'Leaderboards') +
               missions
                 .map(
                   ([title, info], i) =>
@@ -1104,6 +1112,7 @@ function frame(ms) {
           ? (vehicleLevels[v.mode] || 1) > levelAt(state.bucket?.points || 0) ? MODES[v.mode] + ' unlocks at level ' + vehicleLevels[v.mode] + ' · <kbd>L</kbd> Bucket list' : '<kbd>E</kbd> Ride ' + MODES[v.mode]
           : passenger
             ? '<kbd>E</kbd> Ride with ' + escape(passenger.name)
+            : crewCall(state) ? crewCall(state)
             : npcHint(state) ? npcHint(state)
             : dist(p, s) < 3.3 && s.id === 'plaza'
               ? ' <kbd>E</kbd> Plaza vote · <kbd>J</kbd> Missions · <kbd>C</kbd> Social'
