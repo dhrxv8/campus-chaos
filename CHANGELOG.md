@@ -35,6 +35,7 @@ People
 - The wardrobe sells clothes, shoes, bags, hats, glasses and hair dye. Faces and skin belong to the body.
 
 Map, graphics and campus life
+- Mill Avenue has its brick pavements, the striped plaza at University Drive, gravel islands down the middle, the bare lots north of 3rd Street and the 3rd Street stop shelter, from the 2023 aerial photo.
 - The camera stays out of big bushes, tall hedges and the mulberries at Old Main's steps, and draws in by degrees before a corner instead of snapping.
 - The summoned scooter rides along a wall and rounds corners instead of stopping dead.
 - The stadium's south forecourt, the promenade by Tooker House, the foot of the University Drive bridge and the beds in Hayden Library's west court follow the aerial photo.
