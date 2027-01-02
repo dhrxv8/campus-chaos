@@ -293,7 +293,7 @@ export function person(p) {
     state.phone = !!(root.userData.phone || own?.phone)
     Object.assign(state, { speed: speed * 1.6, emote, mode: mode || 0, sitting, lift, look })
     move.update(t, state)
-    handset.visible = !level && !speed && !emote && !mode && !sitting && !hands && move.onPhone
+    handset.visible = !level && !speed && !emote && !mode && !hands && move.onPhone
     busy.grip += ((hands ? 1 : 0) - busy.grip) * (1 - Math.exp(-dt * 13))
     if (hands) busy.what = hands
     if (busy.grip > 0.01) for (const [k, shoulder, elbow] of arms) {

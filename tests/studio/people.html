@@ -5,7 +5,6 @@
 import * as T from 'three'
 import {student,vehicle} from '/three/actors.js'
 import {load,lens,bodyOf} from '/three/people.js'
-import {applyNpcGesture,restoreNpcGesture} from '/three/npc-gestures.js'
 import {grading} from '/three/grading.js'
 import {seatHeight} from '/three/geometry.js'
 const renderer=new T.WebGLRenderer({canvas:c,antialias:true}),scene=new T.Scene()
@@ -34,7 +33,7 @@ window.draw=async spec=>{
     if(mode){const v=vehicle(mode,0x9c1435);hold.add(v);o.position.set(0,[0,.23,.134,.07,-.016,0,0,0,0][mode],mode===3?-.216:0);if(mode===2)o.rotation.y=1.17}
     hold.updateMatrixWorld(true)
     const S=q.t??1.5
-    for(let t=0;t<=S+1e-6;t+=1/60){const lift=q.jump!=null?Math.max(0,4.905*(t-(S-q.jump))*(.74-(t-(S-q.jump)))):0;o.position.y=(mode?o.position.y:lift);o.userData.phone=q.phone;o.userData.talking=q.talk;if(q.pose)restoreNpcGesture(o);o.userData.animate(t,q.speed||0,q.emote||0,mode,(!!q.sit&&t>=(q.sitAt||0)&&!(q.upAt&&t>=q.upAt))&&(q.sit==='grass'?'grass':true),lift,q.hands||'');if(q.pose)applyNpcGesture(o,String(q.p.id||'npc1'),q.pose,t,q.speed||0)}
+    for(let t=0;t<=S+1e-6;t+=1/60){const lift=q.jump!=null?Math.max(0,4.905*(t-(S-q.jump))*(.74-(t-(S-q.jump)))):0;o.position.y=(mode?o.position.y:lift);o.userData.phone=q.phone;o.userData.talking=q.talk;o.userData.pose=q.pose||0;o.userData.animate(t,q.speed||0,q.emote||0,mode,(!!q.sit&&t>=(q.sitAt||0)&&!(q.upAt&&t>=q.upAt))&&(q.sit==='grass'?'grass':true),lift,q.hands||'')}
     if(q.sit&&q.sit!=='grass'){const b=new T.Mesh(new T.BoxGeometry(.95,.06,.46),new T.MeshStandardMaterial({color:0x6b5a48}));b.position.set(0,seatHeight-.03,-.53);b.castShadow=b.receiveShadow=true;hold.add(b);for(const k of[-.4,.4]){const l=new T.Mesh(new T.BoxGeometry(.06,seatHeight-.06,.4),new T.MeshStandardMaterial({color:0x33302c}));l.position.set(k,seatHeight/2-.03,-.53);l.castShadow=true;hold.add(l)}}
   }
   sun.position.set(...(spec.sun||[30,38,40]))
