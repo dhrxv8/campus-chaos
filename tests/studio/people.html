@@ -51,7 +51,14 @@ window.draw=async spec=>{
       if(mode===4&&!q.ride)o.position.x=-.336;o.userData.passenger=q.ride}
     hold.updateMatrixWorld(true)
     const S=q.t??1.5
-    for(let t=0;t<=S+1e-6;t+=1/60){const lift=q.lift??(q.jump!=null?Math.max(0,4.905*(t-(S-q.jump))*(.74-(t-(S-q.jump)))):0);o.position.y=(mode?o.position.y:lift);o.userData.phone=q.phone;o.userData.talking=q.talk;o.userData.pose=q.pose||0;o.userData.far=q.far;o.userData.animate(t,q.speed||0,q.emote||0,mode,(!!q.sit&&t>=(q.sitAt||0)&&!(q.upAt&&t>=q.upAt))&&(q.sit==='grass'?'grass':true),lift,q.hands||'')}
+    for(let t=0;t<=S+1e-6;t+=1/60){
+      // `go` drives the person about as view.js does, so starts, stops and turns can be photographed.
+      let speed=q.speed||0
+      if(q.go){const[,s,way]=q.go.find(g=>t<=g[0])||q.go.at(-1),d=Math.atan2(Math.sin(way-hold.rotation.y),Math.cos(way-hold.rotation.y)),most=(s>.21?12:3.8)/60;speed=s
+        hold.rotation.y+=T.MathUtils.clamp(d*(1-Math.exp(-16/60)),-most,most);hold.position.x+=Math.sin(way)*s*1.6/60;hold.position.z+=Math.cos(way)*s*1.6/60;hold.updateMatrixWorld(true)}
+      o.userData.fall=q.fall!=null&&t>=S-q.fall&&t<S-q.fall+2.6?{age:t-(S-q.fall),back:q.back,pack:q.p.pack!==4}:null
+      o.userData.shove=q.shove!=null&&t>=S-q.shove&&t<S-q.shove+.5?t-(S-q.shove):null
+      const lift=q.lift??(q.jump!=null?Math.max(0,4.905*(t-(S-q.jump))*(.74-(t-(S-q.jump)))):0);o.position.y=(mode?o.position.y:lift);o.userData.phone=q.phone;o.userData.talking=q.talk;o.userData.pose=q.pose||0;o.userData.far=q.far;o.userData.animate(t,speed,q.emote||0,mode,(!!q.sit&&t>=(q.sitAt||0)&&!(q.upAt&&t>=q.upAt))&&(q.sit==='grass'?'grass':true),lift,q.hands||'')}
     if(q.sit&&q.sit!=='grass'){const b=new T.Mesh(new T.BoxGeometry(.95,.06,.46),new T.MeshStandardMaterial({color:0x6b5a48}));b.position.set(0,seatHeight-.03,-.53);b.castShadow=b.receiveShadow=true;hold.add(b);for(const k of[-.4,.4]){const l=new T.Mesh(new T.BoxGeometry(.06,seatHeight-.06,.4),new T.MeshStandardMaterial({color:0x33302c}));l.position.set(k,seatHeight/2-.03,-.53);l.castShadow=true;hold.add(l)}}
   }
   // Things held: {id,kind:'couch'|'desk',x,y,angle,up,n,condition} in game units, as in a snapshot.

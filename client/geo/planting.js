@@ -51,6 +51,10 @@ export const planted = [
   [722.3, 1043, 3.1, 1.05, 1, 'fan'], [722.3, 1038.7, 2.3, 1, 1, 'fan'],
   // Under the solar roof of Orange Mall: a small tree on the round island and a broad mesquite; three in the library's south planter.
   [738.2, 1198, 3.1, 1.5, 0, 'fine'], [793, 1196.1, 4.8, 4.4, 0, 'fine'], [752.7, 1185, 3.1, 1.8, 0], [756.7, 1184.9, 3.2, 1.9, 0], [761.3, 1185, 3, 1.8, 0],
+  // The ring of small trees round the plaza where Palm Walk meets Tyler Mall, and the two beside it,
+  // counted on the infrared photo.
+  ...[[873, 1048.6], [871.1, 1050.8], [870, 1053.9], [869.3, 1056.8], [879.5, 1048.7], [882.4, 1050.5], [883.7, 1053.6], [884.2, 1056.8]].map(([x, z]) => [x, z, 3, 1, 0, 'fine']),
+  [866, 1049.6, 5, 2.3, 0], [862.8, 1054, 4.6, 2, 0],
   // Round Old Main, from the laser points: date palm and olives in front, conifers at the west corners, tall eucalyptus behind.
   [814.8, 1030.2, 8.3, 2.3, 1, 'date'], [810.3, 1026.9, 4.6, 3, 0, 'fine'], [792.2, 1026.2, 3, 2.3, 0, 'fine'], [788.7, 1029.8, 6.4, 1.9, 0], [789.3, 1048.6, 10.6, 1.7, 0], [789.2, 1053.6, 9.8, 2, 0, 'fine'],
   [800.8, 1058.8, 10.9, 2.4, 0, 'fine'], [806.8, 1059.2, 10.1, 2.4, 0, 'fine'], [815, 1060.4, 9.6, 2.5, 0, 'fine'], [788.9, 1023, 5, 2.6, 0, 'fine'], [790, 1019.8, 4.9, 2.2, 0, 'fine'], [789.2, 1016, 4, 2.1, 0, 'fine'], [818, 1022, 7.1, 3.6, 0], [816.8, 1018.4, 6.5, 2.6, 0],
