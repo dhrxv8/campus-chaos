@@ -71,6 +71,11 @@ test('terrain starts with complete near coverage and repaints its existing mesh 
     const root = new Group(), update = terrain(root)
     const [x, z] = geo.spawn
     update(x, z, presets.high.terrain)
+    // The far sheet is in pieces, so that those off screen are left out. Together they are the whole of it.
+    const far = root.children.filter((o) => o.name === 'Distant ground')
+    assert.equal(far.length, 16)
+    assert.equal(far.reduce((sum, o) => sum + o.geometry.index.count, 0), 150 * 158 * 6)
+    assert.ok(far.every((o) => o.geometry.index.array.every((i) => i < o.geometry.attributes.position.count)))
     const near = root.children.filter((o) => o.name === 'USGS terrain')
     assert.equal(near.length, 9)
     assert.ok(near.every((o) => o.material.map.image.width === 256))
