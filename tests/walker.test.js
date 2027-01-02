@@ -99,3 +99,13 @@ for (const riding of [false, true])
     t.diagnostic(JSON.stringify(seen))
     assert.deepEqual(found, [])
   })
+
+test('a walker who meets a thick trunk almost dead centre gets round it', () => {
+  // The approach that used to stop for good: a hand's width off the middle of a trunk, 0.32 thick.
+  const a = 0.08784539991350955, back = 1.5282091805711389
+  const from = { x: 1105.5 - Math.sin(a) * back, y: 1786.5 - Math.cos(a) * back }
+  assert.ok(blocked({ x: 1105.5, y: 1786.5 }), 'the tree is still there')
+  const p = walker(from)
+  assert.equal(push(p, a, 2.5, false), undefined)
+  assert.ok(along(p, from, a) > 2.5, 'went ' + along(p, from, a).toFixed(2))
+})
