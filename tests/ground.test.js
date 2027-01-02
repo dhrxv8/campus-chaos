@@ -23,3 +23,15 @@ test('Old Main has its pavement, brick walks, terrace and planting', () => {
 test('no tree stands on the open grass of the east lawn', () => {
   assert.deepEqual(standing.filter(([x, y]) => x > 828 && x < 833 && y > 985 && y < 990), [])
 })
+
+test('Palm Walk has its plaza at Tyler Mall, the marked crossing and sandy ground', () => {
+  for (const [what, x, y, kind] of [
+    ['the eight-sided plaza', 872, 1055, SLABS],
+    ['the lawn east of it', 895, 1054.5, LAWN],
+    ['the crossing of the street', 877.5, 1264.5, SLABS],
+    ['the sandy ground south-west of the walk', 865, 1347, GRAVEL],
+  ]) assert.equal(coverAt(x, y), kind, what)
+  const near = (x, y, reach) => standing.filter(([tx, ty, , , kind]) => kind === 0 && Math.hypot(tx - x, ty - y) < reach)
+  for (const [x, y] of [[871.1, 1050.8], [883.7, 1053.6]]) assert.equal(near(x, y, 0.5).length, 1, 'a ring tree')
+  assert.ok(near(864, 1053, 2).every(([, , , r]) => r < 3), 'no giant crown over the lawn')
+})
