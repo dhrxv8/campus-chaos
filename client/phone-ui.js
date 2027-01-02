@@ -1,6 +1,6 @@
 // The phone in your hand. The world keeps running behind it: this is never a modal dialog.
 // Rules and data live in core/phone.js. Contacts are made up, and nothing here can dial out.
-import { escape, toast, $ } from './ui.js'
+import { escape, toast, $, returnFocus } from './ui.js'
 import { beep, sound } from './audio.js'
 import { map } from './art/world.js'
 import { sites, places } from './core/world.js'
@@ -39,7 +39,7 @@ const names = { camera: 'Camera', photos: 'Photos', yap: 'Yap', dm: 'Messages', 
 const contacts = {
   patrol: ['Cactus Patrol', 'Campus safety. Mostly.', '#1f8a68'],
   mom: ['Mom', 'Will ask if you’re eating', '#c2456b'],
-  taco: ['Taco Boy’s', 'Delivery · $12', '#d9772b'],
+  taco: ['Nacho Professor', 'Delivery · $12', '#d9772b'],
   valet: ['Scooter Valet', 'Brings a scooter · $10', '#3b6fd1'],
   boba: ['Zero-G Boba', 'Helium boba · $6 · squeaky voice', '#8a5bd0'],
   sterling: ['President Sterling', 'Has never once picked up', '#7a2946'],
@@ -54,26 +54,26 @@ const aura = (q) => (Number.isFinite(q.aura) ? 'Aura ' + q.aura.toLocaleString()
 const tap = (act, label, cls = '', extra = '') => `<button type="button" class="${cls}" data-tap="${escape(act)}" ${extra}>${label}</button>`
 const empty = (title, text) => `<div class="ph-empty"><b>${title}</b><p>${text}</p></div>`
 
-let voiced
-function speak(text) {
-  const synth = globalThis.speechSynthesis
-  if (!sound() || !synth || !globalThis.SpeechSynthesisUtterance) return
-  voiced ??= synth.getVoices().find((v) => v.localService && /^en[-_]/i.test(v.lang))
-  if (!voiced) return
-  const line = new SpeechSynthesisUtterance(text)
-  Object.assign(line, { voice: voiced, lang: voiced.lang, rate: 1.12, volume: 0.8 })
-  synth.speak(line)
-}
-const hush = () => globalThis.speechSynthesis?.cancel()
-
+import { say, silence as hush } from './dialogue.js'
+const speak = text => say(text, { voices: ['Ava'], rate: 1.02 }, .8)
 export function phone({ send, voice, net, store, waypoint, share, clearKeys, menu, snaps, games }) {
   const prefs = { paper: 0, quiet: false, ...store('phone') }
   let root, state, app = '', id = '', data = null, isOpen = false, trail = [], painted = {}, sort = 'hot', sheet = '', dial = null, pinged = null, pingTimer
   const badges = {}, drafts = {}
+  let giveBack
   const op = (name, rest) => send('phone', { op: name, ...rest })
   const save = () => store('phone', prefs)
   const typing = () => isOpen && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) && document.activeElement.type !== 'range' && root.contains(document.activeElement)
   const online = () => !!net()?.online
+  // The web pages answer 404 until the server opens them, so no link to one shows before it says yes.
+  let web
+  function pages() {
+    if (web === undefined) {
+      web = false
+      fetch('/rankings', { method: 'HEAD' }).then((r) => { if ((web = r.ok)) paint() }, () => {})
+    }
+    return web
+  }
 
   function build() {
     if (root) return
@@ -111,6 +111,7 @@ export function phone({ send, voice, net, store, waypoint, share, clearKeys, men
     $('#ping').hidden = true
     if (!isOpen) {
       isOpen = true
+      giveBack = returnFocus()
       root.hidden = false
       document.body.classList.add('phone-up')
       void root.offsetWidth
@@ -127,6 +128,7 @@ export function phone({ send, voice, net, store, waypoint, share, clearKeys, men
     hangUp()
     drafts[app + id] = $('#ph-text').value
     document.activeElement?.blur?.()
+    giveBack?.()
     root.classList.remove('up')
     document.body.classList.remove('phone-up')
     op('close')
@@ -208,7 +210,7 @@ export function phone({ send, voice, net, store, waypoint, share, clearKeys, men
   }
   const yapSheet = (y, reply) => {
     const at = y.id + (reply ? ':' + reply : ''), mine = reply ? data.thread.find((r) => r.id === reply)?.mine : y.mine
-    return '<div class="ph-sheet">' + (mine ? (online() && !net().private && !reply ? tap('do:yapShare:' + y.id, 'Copy a web link') : '') + tap('do:yapDelete:' + at, 'Delete') : tap('do:yapReport:' + at, 'Report') + (online() && !net().private && !reply ? tap('do:yapShare:' + y.id, 'Copy a web link') : '') + (y.campus && !reply ? '' : tap('do:yapHide:' + at, 'Hide this person’s yaps'))) + '</div>'
+    return '<div class="ph-sheet">' + (mine ? (online() && !net().private && !reply && pages() ? tap('do:yapShare:' + y.id, 'Copy a web link') : '') + tap('do:yapDelete:' + at, 'Delete') : tap('do:yapReport:' + at, 'Report') + (online() && !net().private && !reply && pages() ? tap('do:yapShare:' + y.id, 'Copy a web link') : '') + (y.campus && !reply ? '' : tap('do:yapHide:' + at, 'Hide this person’s yaps'))) + '</div>'
   }
   const bubble = (m, who) => `<div class="ph-msg ${m.mine ? 'mine' : ''}">${who && !m.mine ? '<small>' + who + '</small>' : ''}<p>${escape(m.text)}</p></div>`
   const person = (q, sub) => tap('open:friends:' + q.id, `${face(q.name, q.look)}<span><b>${escape(q.name)}</b><small>${sub ?? (q.crew ? 'In your crew' : { friend: 'Friend', asked: 'Wants to be friends', sent: 'Request sent' }[q.bond] || 'On campus')}</small></span>`, 'ph-row' + (q.bond === 'asked' ? ' hot' : ''))
@@ -335,13 +337,17 @@ export function phone({ send, voice, net, store, waypoint, share, clearKeys, men
       return ['Games', '<h4>Pick a rival</h4>' + (list.map((q) => tap('open:games:' + q.id, `${face(q.name, q.look)}<span><b>${escape(q.name)}</b><small>${q.crew ? 'In your crew' : q.bond === 'friend' ? 'Friend' : 'On campus'}</small></span><u>Challenge</u>`, 'ph-row')).join('') || empty('Nobody to beat', online() ? 'It’s just you here. Bots don’t cry, but they do play.' : 'You’re playing solo. Bots don’t cry, but they do play.')) +
         '<h4>Or</h4>' + tap('arcade', 'Browse games and play a bot', 'ph-chip wide') + (online() ? tap('open:games:link', 'Friend on another campus? Send a link', 'ph-chip wide') : '')]
     },
-    boards: () => ['Boards', empty('Rankings are loading… slowly', 'Daily, weekly and Greek life boards arrive in the leaderboard update.') + tap('menu:scores', 'See today’s basic scores', 'ph-chip wide') + tap('open:houses', 'House of the month', 'ph-chip wide') + (online() ? tap('web:/rankings', 'Open the rankings web page', 'ph-chip wide') + tap('copy:/rankings', 'Copy its link', 'ph-chip wide') : '')],
+    boards() {
+      if (!data) return ['Boards', loading]
+      const board = (title, rows) => `<h4>${title}</h4>` + (rows.map((r, i) => `<div class="ph-row"><i class="ph-place">${i + 1}</i><span><b>${escape(r.name)}</b></span><u>$${Number(r.score).toLocaleString('en-US')}</u></div>`).join('') || '<p class="ph-fine">Nobody yet. Finish a mission to get on the board.</p>')
+      return ['Boards', '<p class="ph-fine">Money earned from missions.</p>' + board('This campus', data.campus) + (data.all ? board('All time', data.all) : '') + tap('open:houses', 'House of the month', 'ph-chip wide') + (online() && pages() ? tap('web:/rankings', 'Open the rankings web page', 'ph-chip wide') + tap('copy:/rankings', 'Copy its link', 'ph-chip wide') : '')]
+    },
     settings() {
       if (!data) return ['Settings', loading]
       const flip = (act, label, on) => tap(act, `<span><b>${label}</b></span><i class="ph-switch ${on ? 'on' : ''}"></i>`, 'ph-row', `aria-pressed="${on}"`)
       return ['Settings', `<h4>Wallpaper</h4><div class="ph-papers">${papers.map((n, i) => tap('paper:' + i, n, 'paper-' + i + (prefs.paper === i ? ' on' : ''))).join('')}</div>
         ${flip('quiet', 'Do not disturb', prefs.quiet)}${flip('friendsOnly', 'Messages from friends and crew only', data.friendsOnly)}${flip('noise', 'Game sound', sound())}
-        <h4>Game</h4><div class="ph-line">${document.body.classList.contains('three') ? tap('menu:graphics', 'Graphics', 'ph-chip') : ''}${tap('menu:voice', 'Voice', 'ph-chip')}${tap('menu:help', 'How to play', 'ph-chip')}</div>
+        <h4>Game</h4><div class="ph-line">${tap('menu:settings', 'All settings', 'ph-chip')}${tap('menu:voice', 'Voice', 'ph-chip')}${tap('menu:help', 'How to play', 'ph-chip')}</div>
         ${data.blocked?.length ? '<h4>Blocked</h4>' + data.blocked.map((b) => `<div class="ph-row"><span><b>${escape(b.name)}</b></span>${tap('do:unblock:' + b.i, 'Unblock', 'ph-chip')}</div>`).join('') : ''}
         ${online() && !net().private ? '<h4>Web links</h4>' + tap('unshare', '<span><b>Take my yaps off the web</b><small>Removes every page made from your yaps</small></span>', 'ph-row') : ''}
         <h4>Repairs</h4>${tap('repair', '<span><b>Fix cracked screen</b><small>$899 with student discount</small></span>', 'ph-row')}

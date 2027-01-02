@@ -10,7 +10,7 @@ for (const sig of ['SIGTERM', 'SIGINT', 'SIGALRM']) process.on(sig, () => { proc
 const step = (t) => console.log('·', t)
 try {
   const url = (await once(proc.stdout, 'data'))[0].toString().match(/http:\/\/localhost:\d+/)[0]
-  browser = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--enable-unsafe-swiftshader', '--use-angle=metal', '--ignore-gpu-blocklist'] })
+  browser = await chromium.launch({ args: ['--mute-audio', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--enable-unsafe-swiftshader', '--use-angle=metal', '--ignore-gpu-blocklist'] })
   const errors = []
   const shot = (p, name) => shots && p.screenshot({ path: shots + '/' + name + '.png' })
   async function join(name, { priv, small, link = url } = {}) {
@@ -24,7 +24,7 @@ try {
     const page = await ctx.newPage()
     page.setDefaultTimeout(30000)
     page.on('pageerror', (e) => errors.push(name + ': ' + e.stack))
-    await page.goto(link)
+    await page.goto(link + (link.includes('?') ? '&' : '?') + 'muted')
     if (name === 'Alex') await page.locator('body.three').waitFor({ state: 'attached' })
     if (name === 'Alex') await page.click('#bypass')
     await page.locator('#nick').fill(name)
@@ -32,6 +32,8 @@ try {
     await shot(page, 'join-' + name)
     await page.click('#play')
     await page.locator('#campus').filter({ hasText: 'online' }).waitFor({ state: 'attached' })
+    // The game takes no keys until the loading cover has gone.
+    await page.locator('#loading').waitFor({ state: 'hidden' })
     return page
   }
   const tap = (p, id) => p.click(`#phone [data-tap="${id}"]`)

@@ -2,21 +2,23 @@ import { barred, swapCoffee } from './surprises.js'
 import { mod } from './story.js'
 import {safePoint} from '../geo/navigation.js'
 import { SPEED, MODES, FLIGHT, seats, LAWN, clamp, dist } from './config.js'
-import { closest, move, sites, blocked, clearance } from './world.js'
+import { alight, closest, move, sites, blocked, clearance } from './world.js'
 import { leaveRoom } from './community.js'
 import { visible } from './social.js'
 import { report, canRide, vehicleLevels } from './bucket.js'
 import { aura } from './aura.js'
+import { discardSummon } from './summon.js'
 export const fleet=['plaza','plaza','plaza','plaza','plaza','mill','taco','loft','pizza','mu','main','hayden','palm','hall','eng','cafe','gym','dorm','stage','stadium','lake','bar','GLVA','gammage','lab','hill','BYENG','GLVCC'].map((id,i)=>{
  const p=sites[id],a=i*2.36
  const offset=[[1.98,-3.8],[-1.86,3.4],[1.89,-6.1],[4.7,6.05],[9,6.05]][i]
  const {x,y}=offset?safePoint(p.x+offset[0],p.y+offset[1]):safePoint(p.x+Math.cos(a)*4.2,p.y+Math.sin(a)*4.2,true)
  return [1+i%5,x,y]
 })
-// Special rides: [mode, place, across, down].
-const specials=[[6,'lawn',2.6,2.2],[6,'plaza',-4.4,-2],[6,'gammage',5,4],[6,'mill',3,4],[7,'lawn',-5.5,7],[7,'stadium',6,6],[8,'plaza',6,-3.4],[8,'mill',-4,6],[8,'gammage',-6,6]]
+// Special rides: [mode, place, across, down]. Use the open apron at the east fields
+// for the second helicopter, keeping the central walk and fountain on Old Main lawn clear.
+const specials=[[6,'lawn',2.6,2.2],[6,'plaza',-4.4,-2],[6,'gammage',5,4],[6,'mill',3,4],[7,'184',-.7,12.4],[7,'stadium',6,6],[8,'plaza',6,-3.4],[8,'mill',-4,6],[8,'gammage',-6,6]]
 for(const [mode,id,dx,dy] of specials){
- const at=id==='lawn'?LAWN:sites[id],{x,y}=safePoint(at.x+dx,at.y+dy,mode!==6)
+ const at=id==='lawn'?LAWN:sites[id],{x,y}=safePoint(at.x+dx,at.y+dy,mode!==6 && id!=='184')
  fleet.push([mode,x,y])
 }
 export const garage = () =>
@@ -33,10 +35,11 @@ export const options = {
   party: 'Meet up',
 }
 export function curb(g, p) {
-  const ride = closest(p, g.parked || [])
+  const ride = closest(p, (g.parked || []).filter((q) => !q.summoned))
   if (ride && dist(ride, p) < 1.58) return ride
 }
 export function drop(g, p) {
+  if (p.summonRide) discardSummon(g, p)
   if (p.ride) {
     const driver = g.players.get(p.ride)
     if (driver) {
@@ -56,7 +59,7 @@ export function drop(g, p) {
   if (p.alt > 0 && blocked(p)) Object.assign(p, safePoint(p.x, p.y))
   p.alt = p.climb = 0
   if (p.rental) {
-    g.parked.push({ ...p.rental, x: p.x, y: p.y, angle: Math.atan2(p.vx, p.vy) })
+    g.parked.push({ ...p.rental, x: p.x, y: p.y, angle: p.rideHeading ?? Math.atan2(p.vx, p.vy) })
     p.rental = null
   }
   p.vehicle = p.speed = p.vx = p.vy = 0
@@ -65,7 +68,10 @@ export function interact(g, p) {
   if (p.task?.i === 4) return g.tip(p, 'Finish the race or leave it with J.')
   if (p.ride || p.vehicle) {
     if (p.alt > 0.6) return g.tip(p, clearance(p) > 0 ? 'You are on a roof. The stairs are locked, so fly down first.' : 'It is a long way down. Land first.')
+    // The jetpack comes off your back where you stand. Anything bigger is stepped out of.
+    const ride = p.vehicle !== 6 && { mode: p.vehicle, angle: p.rideHeading ?? 0 }
     drop(g, p)
+    if (ride && !(p.alt > 0) && !p.zone) alight(p, ride)
     return
   }
   if (p.zone) {
@@ -81,12 +87,13 @@ export function interact(g, p) {
     p.vehicle = ride.mode
     p.speed = SPEED[p.vehicle]
     p.gas = 1
+    p.rideHeading = ride.angle
     return g.tip(p, FLIGHT[p.vehicle] ? MODES[p.vehicle] + ' • Hold Space to go up, Shift to come down. E to get off on the ground.' : MODES[p.vehicle] + ' • E to get off. R changes the radio.')
   }
   const host = closest(
     p,
     [...g.players.values()].filter(
-      (q) => q.vehicle && !q.ride && !(q.alt > 0.6) && (q.riders?.length || 0) < seats(q.vehicle) - 1 && q.task?.i !== 4 && visible(p, q),
+      (q) => q.vehicle && !q.summonRide && !q.ride && !(q.alt > 0.6) && (q.riders?.length || 0) < seats(q.vehicle) - 1 && q.task?.i !== 4 && visible(p, q),
     ),
   )
   if (host && dist(p, host) < 1.75) {
@@ -208,7 +215,6 @@ export function chase(g, p, dt) {
       kind: 'security',
       npc: true,
       look: i % 6,
-      hat: 1,
       vehicle: i % 3 === 1 ? 1 : 0,
       speed: 6,
       face: 1,

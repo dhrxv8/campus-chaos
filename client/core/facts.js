@@ -96,7 +96,7 @@ const kinds = [
   [/(hall|village|house|towers?|mirabella|brix|villas)\b/i, 5, ['The fire alarm goes off weekly, for character.', 'Someone in here is microwaving something with a name.', 'Whoever holds the door here decides your whole day.']],
   [/(center|bldg|building|commons|college|science|research|tower|theatre|gateway)/i, 5, ['The room number you need does not exist on this floor.', 'The quiet study area has a very loud reputation.', 'The elevator is slower than your degree.', 'Class is in the other wing. It is always the other wing.']],
 ]
-const skip = /\/|storage|shed|toilets|yard|locker|chiller|plant|tunnel|trash|restroom|maintenance|zero waste|material services|university services|support|police|health|studio lab|hitting|daily jam|fat tuesday|five guys|cornish|slices|low key|mill cue/i
+const skip = /\/|storage|shed|toilets|yard|locker|chiller|plant|tunnel|trash|restroom|maintenance|zero waste|material services|university services|support|police|health|studio lab|hitting|brunch o’clock|brain freeze|burger extension|crust issues|thin crust|off key|scratch & sink/i
 export const spots = [], cards = new Map()
 function add(id, r, lines, ids = [], name) {
   const at = id === 'city' ? [{ x: cityHall.x, y: cityHall.y }] : [id, ...ids].map((k) => sites[k])

@@ -7,7 +7,13 @@ function paint(s){
   let h=s.replace('#','')
   if(h.length===3)h=h.split('').map(c=>c+c).join('')
   let n=parseInt(h.length===6?h+'ff':h,16)
-  if(s.startsWith('rgb')){const [r,g,b,a=1]=s.match(/[.\d]+/g).map(Number);n=(((r*256+g)*256+b)*256+255*a)>>>0}
+  if(s.startsWith('rgb')){
+    // Fractional colour channels must be quantised before packing or they bleed
+    // into the next channel. Brick and stone painters both use fractional RGB.
+    const [r,g,b,a=1]=s.match(/-?[.\d]+/g).map(Number)
+    const byte=v=>Math.min(255,Math.max(0,Math.round(v)))
+    n=((byte(r)<<24)|(byte(g)<<16)|(byte(b)<<8)|byte(a*255))>>>0
+  }
   if(s==='white')n=0xffffffff
   if(s==='black')n=255
   palette.set(s,n);return n

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { statSync } from 'node:fs'
 import * as T from 'three'
 import { geo } from '../client/geo/tempe.js'
-import { Grid, blocked, benches, elevation } from '../client/geo/navigation.js'
+import { Grid, inWall as blocked, benches, elevation } from '../client/geo/navigation.js'
 import * as data from '../client/geo/streets-data.js'
 import { unpack, polyline, paint, build } from '../client/three/places/streetscape.js'
 

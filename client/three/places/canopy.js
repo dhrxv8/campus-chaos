@@ -1,15 +1,14 @@
 // Trees where the lidar survey saw them, at their measured height and crown width.
 // Rendering only. Instances are refilled around the player at three levels of detail.
 import * as T from 'three'
-import { canopy, inMall } from '../../geo/planting.js'
+import { inMall } from '../../geo/planting.js'
+import { standing } from '../../geo/trunks.js'
 import { trees } from '../../core/world.js'
-import { frame } from '../landmarks/stadium.js'
-import { cleared, palmRows, walkPalms, millTrees } from '../../geo/plazas.js'
 import { rng } from '../../core/config.js'
 import { group, cyl, rod, bake, texture } from '../geometry.js'
 import { glowThrough } from '../surfaces.js'
 import { palmLeaf, crown, trunk } from '../groves.js'
-const reach = [36, 110, 330] // outer distance of each level in game units
+const reach = [30, 87, 330] // outer distance of each level in game units
 
 // Fan palms (Washingtonia): round pleated leaves and a skirt of dry ones under the crown.
 function fanLeaf() {
@@ -264,27 +263,7 @@ function soften(material, time, sway) {
 }
 const greens = [0x9fc46a, 0x86b058, 0x74a04f, 0xa9bd66, 0x93b86a, 0x6b9a50], olives = [0xb9c886, 0xa5b978, 0xc4c67c, 0x9fb584]
 export function build(root, { elevation }) {
-  // Mapped trees the survey did not match still stand, at an ordinary size.
-  const known = new Set(canopy.map(([x, y]) => Math.round(x * 2) + ',' + Math.round(y * 2)))
-  const close = (x, y) => [-1, 0, 1].some((i) => [-1, 0, 1].some((j) => known.has(Math.round(x * 2) + i + ',' + (Math.round(y * 2) + j))))
-  // Old Main lawn: the palm rows stand where they are mapped, and trees that are gone stay away.
-  const inRow = (x, y) => y > 956 && y < 1001 && palmRows.find(([a, b]) => x > a && x < b)
-  // Nothing grows inside the football bowl.
-  const bowl = (x, y) => { const c = Math.cos(frame.turn), s = Math.sin(frame.turn), a = x - frame.x, b = y - frame.z; return Math.abs(a * c - b * s) < 43 && Math.abs(a * s + b * c) < 60 }
-  // The mapped palm rows are drawn on their own, so the survey's copies of them are skipped.
-  const rows = trees.filter(inMall), twin = (x, y) => rows.some((t) => Math.abs(t.x - x) < 1.7 && Math.abs(t.y - y) < 1.7)
-  const all = canopy.filter(([x, y]) => !inRow(x, y) && !twin(x, y) && !bowl(x, y) && !cleared.some(([a, b, c, d]) => x > a && x < c && y > b && y < d))
-  for (const { x, y, row } of trees) {
-    const palm = inRow(x, y)
-    if (palm) all.push([x, y, palm[2] * (0.93 + 0.14 * Math.abs(Math.sin(y))), palm[2] > 9 ? 1.6 : 1.3, 1])
-    else if (!row && !close(x, y)) all.push([x, y, 3.6, 1.9, 0])
-  }
-  // Young street trees between Barrett and Rural Road, spaced as in the 2025 aerial.
-  for (let z = 1318; z < 1405; z += 4.1) if (z < 1359 || z > 1371) if (!close(1238.6, z)) if (Math.abs(z - 1364.7) > 3) all.push([1238.6, z, 2.5 + (z % 3) * 0.2, 0.8, 0])
-  all.push(...walkPalms)
-  const nearMill = (x, y) => x > 440 && x < 462 && y > 585 && y < 890 && millTrees.some((t) => Math.hypot(t[0] - x, t[1] - y) < 4)
-  for (let i = all.length - 1; i >= 0; i--) if (nearMill(all[i][0], all[i][1])) all.splice(i, 1)
-  all.push(...millTrees)
+  const all = standing
   const cells = new Map()
   all.forEach((t, i) => {
     const key = Math.floor(t[0] / 32) + Math.floor(t[1] / 32) * 100, r = rng(i * 7 + 13)
@@ -305,12 +284,12 @@ export function build(root, { elevation }) {
   const levels = [
     [make(crownCards(270, 0.25, 3), leaf, 300, true), make(wood.geometry, wood.material, 400, true), make(crown(rand, 30, 5), frond, 250, true), make(palmTrunk, bark, 250, true)],
     // Beyond the sun's 25 unit shadow box, so no shadow pass.
-    [make(crownCards(60, 0.44, 5, 7), leaf, 1400, false), make(wood2.geometry, wood2.material, 1400, false), make(crown(rand, 26, 3), frond, 700, false), make(slim, bark, 900, false)],
+    [make(crownCards(43, 0.5, 5, 7), leaf, 1400, false), make(wood2.geometry, wood2.material, 1400, false), make(crown(rand, 26, 3), frond, 700, false), make(slim, bark, 900, false)],
     // Distant shade trees keep a plain trunk, so no crown floats.
     [make(crownCards(10, 0.95, 8, 1), leaf, 5000, false), make(new T.CylinderGeometry(0.06, 0.1, 0.85, 4, 1, true).translate(0, 0.42, 0), new T.MeshStandardMaterial({ color: 0x6b4e3a, roughness: 1 }), 5000, false), make(crown(rand, 13, 1), frond, 3000, false), make(slim, bark, 3000, false)],
   ]
-  const wisps = [make(crownCards(250, 0.27, 11), airy, 300, true), make(crownCards(56, 0.46, 12, 7), airy, 1000, false), make(crownCards(10, 0.95, 13, 1), airy, 3000, false)]
-  const bushes = [make(crownCards(290, 0.17, 21, 9, true), leaf, 300, true), make(crownCards(72, 0.33, 21, 9, true), leaf, 1000, false), null]
+  const wisps = [make(crownCards(250, 0.27, 11), airy, 300, true), make(crownCards(42, 0.51, 12, 7), airy, 1000, false), make(crownCards(10, 0.95, 13, 1), airy, 3000, false)]
+  const bushes = [make(crownCards(290, 0.17, 21, 9, true), leaf, 300, true), make(crownCards(48, 0.39, 21, 9, true), leaf, 1000, false), null]
   // Same three distances for fan palms: [crown, trunk].
   // From afar the leaf picture blurs into flat discs, so distant crowns have real fingers.
   const fan = soften(fanLeaf(), time, '.03'), [mast, husk] = fanTrunk(12), [pole2] = fanTrunk(6)
@@ -320,8 +299,8 @@ export function build(root, { elevation }) {
   const fans = [
     [make(fingerCrown(rand, 38, 38), fingers, 40, true), make(mast, husk, 120, true)],
     [make(fanCrown(rand, 38, 44, 4), fan, 120, true), make(mast, husk, 120, true)],
-    [make(starCrown(rand, 46, 24, 9), matte, 700, false), make(pole2, husk, 700, false)],
-    [make(starCrown(rand, 26, 10, 6), matte, 3000, false), make(pole2, husk, 3000, false)],
+    [make(starCrown(rand, 36, 18, 7), matte, 700, false), make(pole2, husk, 700, false)],
+    [make(starCrown(rand, 17, 7, 4), matte, 3000, false), make(pole2, husk, 3000, false)],
   ]
   const walk = trees.filter(inMall)
   // Vista del Sol's palm walk is planted with date palms too, as photographed.

@@ -1,8 +1,9 @@
 import * as T from 'three'
 export { vehicle } from './vehicles.js'
 import { perform } from './emotes.js'
-import { load, person, ready } from './people.js'
-import { box, ball, cyl, group, mesh, rod, bake, metal, white, gold, maroon } from './geometry.js'
+import { load, person, ready, bodyOf, standIn } from './people.js'
+import { BACK } from './motion.js'
+import { box, ball, cyl, group, mesh, rod, bake, metal, white, gold, maroon, seatHeight } from './geometry.js'
 export const colors = [0xa4143c, 0xf5ad2e, 0x1a887c, 0x7552b3, 0x305585, 0xea563e, 0x222031, 0xffeacc]
 const skinTones = [0xc97646, 0x985433, 0xe5a77a, 0x653822, 0xb97241, 0xf5b088]
 const hairTones = [0x271a19, 0x181517, 0x682f20, 0x18121a, 0x2a1c20, 0xbb6430, 0xf0b747, 0x482375]
@@ -172,30 +173,37 @@ function head(root, p, skin, shirt) {
     for (const k of [-1, 1]) rod(a, [k * 0.1, 0.3, 0], [k * 0.23, 0.5, 0], 0.08, maroon, 0.003)
   }
 }
-// The detailed person when its files are in, else the simple one below, which swaps itself out
-// as soon as they arrive. Without a page (tests, the server) there are no images to load.
+// The scanned person when their body is in, else someone who already is, who changes into it as
+// soon as it arrives. The simple figure is for scenes without a page (tests, the server) and for
+// bodies that fail to load: a cartoon double must never flash up while a model decodes.
 export function student(p) {
-  if (ready(p.look)) return person(p)
-  const root = simple(p)
-  if (typeof document === 'undefined' || typeof Image === 'undefined') return root
-  let over = false
-  // Nobody sees the simple figure unless the detailed one cannot be loaded.
-  const parts = [...root.children]
-  for (const o of parts) o.visible = false
-  root.userData.free = () => (over = true)
-  load(p.look).then(() => {
-    if (over) return
-    if (!ready(p.look)) { for (const o of parts) o.visible = true; return }
-    const next = person(p)
-    for (const o of [...root.children]) {
-      o.traverse((n) => { if (n.isSkinnedMesh) { n.geometry.dispose(); n.skeleton.dispose() } })
-      root.remove(o)
+  const want = bodyOf(p)
+  if (ready(want)) return person(p)
+  const page = typeof document !== 'undefined' && typeof Image !== 'undefined'
+  if (!page) return standIn(want) === undefined ? simple(p) : person(p)
+  const root = group()
+  root.userData.animate = () => {}
+  let over = false, shown
+  const show = (next) => {
+    if (shown) {
+      shown.userData.free?.()
+      shown.traverse((n) => { if (n.isSkinnedMesh) { if (n.userData.gear) n.geometry.dispose(); n.skeleton.dispose() } })
+      root.remove(shown)
     }
-    root.add(next)
+    root.add((shown = next))
     root.userData.animate = next.userData.animate
     root.userData.bones = next.userData.bones
     delete root.userData.joints // falls look the arms and legs up again
-    root.userData.free = next.userData.free
+  }
+  root.userData.free = () => {
+    over = true
+    shown?.userData.free?.()
+  }
+  if (standIn(want) !== undefined) show(person(p))
+  load(want).then(() => {
+    if (over) return
+    if (ready(want)) show(person(p))
+    else if (!shown) show(standIn(want) === undefined ? simple(p) : person(p))
   })
   return root
 }
@@ -369,6 +377,9 @@ function simple(p) {
       swing = Math.sin(phase),
       dance = emote === 2
     torso.position.y = riding ? 0 : Math.abs(swing) * 0.044 * run + 0.008 * Math.sin(t * 3)
+    const grass = sitting === 'grass'
+    const drop = sitting ? (grass ? 0 : seatHeight) + 0.104 - 0.925 : 0
+    if (sitting) torso.position.y = drop
     torso.rotation.z = dance ? Math.sin(t * 6) * 0.22 : swing * 0.025 * run
     torso.rotation.x = riding ? 0.11 : run * 0.115
     torso.rotation.y = riding ? 0 : swing * 0.15 * run
@@ -383,6 +394,8 @@ function simple(p) {
     // Rotate about the waist while the feet remain grounded.
     torso.position.z = -0.915 * torso.rotation.x
     torso.position.x = 0.918 * torso.rotation.z
+    const back = sitting && !grass ? -BACK : 0
+    torso.position.z += back
     neck.rotation.x = -torso.rotation.x * 0.78 + 0.019 * Math.sin(2.7 * t)
     neck.rotation.y = -torso.rotation.y * 0.65 + 0.09 * (1 - run) * Math.sin(t * 1.15)
     neck.rotation.z = -torso.rotation.z * 0.5
@@ -390,6 +403,8 @@ function simple(p) {
       const step = swing * run * k
       shoulder.rotation.set(step * 0.76 - 0.1, 0, k * (0.105 + 0.019 * Math.sin(3 * t)))
       elbow.rotation.x = -0.3 - run * 0.83
+      hip.position.y = 0.925 + drop
+      hip.position.z = back
       hip.rotation.z = k * 0.058 * (1 - run)
       hip.rotation.x = -step * 0.88 - 0.11 * run
       knee.rotation.x = 0.05 + Math.max(0, k * Math.cos(phase)) * run * (1 + run * 0.56)
@@ -402,8 +417,8 @@ function simple(p) {
           mode >= 4 ? 1.49 : mode === 3 ? 1.23 - k * swing * 0.55 : mode === 2 ? 0.69 : 0.16
       }
       if (sitting) {
-        hip.rotation.x = -1.51
-        knee.rotation.x = 1.53
+        hip.rotation.x = grass ? -2.1 : -1.31
+        knee.rotation.x = grass ? 1.08 : 1.33
         shoulder.rotation.x = -0.4
         elbow.rotation.x = -0.88
       }

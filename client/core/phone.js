@@ -331,7 +331,7 @@ function partying(g, p, a) {
       if (host && host !== p) note(g, host, 'party', e.title, p.name + ' is going', e.id)
     }
   }
-  if (a.op === 'cancel' && e.host === p.id) dropEvent(g, e, 'The host cancelled this one.')
+  if (a.op === 'cancel' && e.host === p.id) dropEvent(g, e, 'The host canceled this one.')
   g.phone.rev++
 }
 // Outdoor parties have music and lift your mood while you stay.
@@ -347,20 +347,20 @@ function call(g, p, a) {
     return answer([reasons[a.why][2], ...dispatch(g, p, a.why)].filter(Boolean), 'Dispatch')
   }
   if (a.to === 'mom') {
-    if (h.nextMom > g.time) return answer([pick(mom.broke)], 'Mom')
-    h.nextMom = g.time + 300
+    // Kept with the server's rate limits, so rejoining or switching campus doesn't reset it.
+    if (!allow(g, p, 'mom')) return answer([pick(mom.broke)], 'Mom')
     p.cash += 20
     return answer([pick(mom.money)], 'Mom')
   }
   if (a.to === 'boba') return answer(orderBoba(g, p), 'Zero-G Boba')
   if (a.to === 'sterling') return answer([pick(sterling)], 'Voicemail')
-  if (p.task || p.vehicle || p.zone) return answer(['Call back when you’re outside, on foot and off the clock.'], a.to === 'taco' ? 'Taco Boy’s' : 'Scooter Valet')
+  if (p.task || p.vehicle || p.zone) return answer(['Call back when you’re outside, on foot and off the clock.'], a.to === 'taco' ? 'Nacho Professor' : 'Scooter Valet')
   if (a.to === 'taco') {
-    if (p.cash < 12) return answer(['That’s $12 delivered. Your card says “lol.”'], 'Taco Boy’s')
+    if (p.cash < 12) return answer(['That’s $12 delivered. Your card says “lol.”'], 'Nacho Professor')
     p.cash -= 12
     p.hunger = 100
     p.vibes = Math.min(100, p.vibes + 6)
-    return answer(['One Finals Week burrito, already at your feet. Don’t ask how. $12.'], 'Taco Boy’s')
+    return answer(['One Finals Week burrito, already at your feet. Don’t ask how. $12.'], 'Nacho Professor')
   }
   if (a.to === 'valet') {
     if (p.cash < 10) return answer(['Ten bucks, friend. The scooter has a family.'], 'Scooter Valet')
@@ -436,12 +436,17 @@ function page(g, p, h) {
       })),
     }
   if (app === 'houses') return { ...base, ...(g.ballot ? g.ballot.standing(h.voter) : { closed: true }) }
+  if (app === 'boards') {
+    // The same two lists the Leaderboards menu shows. Only a server keeps the all-time one.
+    const top = [...g.winners.values()].sort((a, b) => b.score - a.score).slice(0, 10)
+    return { ...base, campus: top, all: g.best?.() ?? null }
+  }
   if (app === 'friends' || app === 'games') return { ...base, people: everyone.map(row) }
   if (app === 'mail') return { ...base, ...mailPage(g, p) }
   if (app === 'settings') return { ...base, friendsOnly: h.friendsOnly, blocked: [...h.blocked].map(([, name], i) => ({ i, name })) }
   return base
 }
-const apps = new Set(['yap', 'dm', 'quad', 'crew', 'party', 'friends', 'settings', 'houses', 'games', 'mail'])
+const apps = new Set(['yap', 'dm', 'quad', 'crew', 'party', 'friends', 'settings', 'houses', 'games', 'mail', 'boards'])
 export function phoneAction(g, p, a) {
   const h = g.phone.handsets.get(p.id), op = a.op
   if (!h) return

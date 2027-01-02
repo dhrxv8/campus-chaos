@@ -8,7 +8,7 @@ mkdirSync(out, { recursive: true })
 const server = createServer((q, r) => q.url.startsWith('/atlas') ? (r.setHeader('Content-Type', 'text/html'), r.end(readFileSync('tests/atlas.html', 'utf8').replace("if(clear&&", "if(window.far&&scene.fog&&camera.isPerspectiveCamera){scene.fog.density=.0064*(288/window.far)**.78;air.airShape.value.z=window.far*.83;camera.far=window.far;camera.updateProjectionMatrix()}if(clear&&"))) : respond(q, r))
 await new Promise((d) => server.listen(0, '127.0.0.1', d))
 const all = JSON.parse(readFileSync('tests/atlas-views.json', 'utf8')), ids = (process.env.VIEWS || 'n-univ,n-walk,gp-lake').split(',')
-const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--disable-gpu-vsync', '--disable-frame-rate-limit'] })
+const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--mute-audio', '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--disable-gpu-vsync', '--disable-frame-rate-limit'] })
 try {
   const page = await browser.newPage({ viewport: { width: 1600, height: 900 } })
   page.on('pageerror', (e) => console.log('PAGE ERROR', e.message))

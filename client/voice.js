@@ -35,6 +35,11 @@ export function squeaker(ctx) {
     },
   }
 }
+// What stopped the microphone, and what the player can do about it.
+const micTrouble = (why) => why === 'NotAllowedError' ? 'The browser blocked it. Allow the microphone from the address bar, then press Voice again.'
+  : why === 'NotFoundError' ? 'No microphone was found. Plug one in, then press Voice again.'
+  : why === 'NotReadableError' ? 'Another app is holding the microphone. Close it, then press Voice again.'
+  : 'This page can’t open a microphone. Voice needs an https address and a current browser.'
 export class Voice {
   constructor(send) {
     this.send = send
@@ -48,6 +53,7 @@ export class Voice {
     this.crewOnly = false
     this.mates = new Set()
     this.servers = []
+    this.relay = false // whether the server has a relay that hides your address
     this.speech = false
     this.samples = new Float32Array(512)
     this.level = 0 // loudness of your own mic, used on this device only
@@ -75,7 +81,12 @@ export class Voice {
     show(
       'Proximity voice',
       `<p>Talk to up to ${VOICE.peers} nearby students. Voices fade over ${VOICE.range} tiles. Use headphones and hold <kbd>V</kbd> to talk. <kbd>M</kbd> mutes you.</p>
-  <div class="tile"><b>Keep campus welcoming</b><small>No harassment, slurs or sharing private information. Use People to mute, block or report. Voice travels between peers, who may see your network address. We never record or store voice audio.</small></div>
+  <div class="tile"><b>Keep campus welcoming</b><small>No harassment, slurs or sharing private information. Use People to mute, block or report. We never record or store voice audio.</small></div>
+  <div class="tile"><b>${this.relay ? 'Your address stays private' : 'Others can see your network address'}</b><small>${
+    this.relay
+      ? 'Voice goes through a relay, so other players don’t learn your IP address.'
+      : 'Voice connects your device straight to other players, who can find your IP address and roughly where you are. Leave the mic off if that’s not okay.'
+  }</small></div>
   ${
     !online
       ? '<p>Voice needs the multiplayer server. Solo play is mic-free.</p>'
@@ -91,6 +102,8 @@ export class Voice {
   }
   async enable() {
     if (this.starting || this.stream) return
+    // The microphone is only ever opened by a tap or a key press, never by the game on its own.
+    if (navigator.userActivation && !navigator.userActivation.isActive) return
     this.starting = true
     try {
       if (
@@ -130,11 +143,11 @@ export class Voice {
       this.refresh = setInterval(() => this.send('voice', { on: true }), 10800000)
       close()
       toast('Voice ready. Hold V to talk.')
-    } catch {
+    } catch (e) {
       this.stop()
       show(
-        'Text chat is ready',
-        '<p>Microphone unavailable. Use HTTPS or localhost and allow microphone access to try again. Enter opens nearby text chat.</p>' +
+        'Your mic is off',
+        '<p>' + micTrouble(e?.name) + '</p><p>Press Enter to type to the people near you instead.</p>' +
           btn('chat', 'Open chat', 'primary') +
           btn('close', 'Keep exploring'),
       )
@@ -209,7 +222,9 @@ export class Voice {
     if (!this.stream || !this.wanted.has(id) || this.people.has(id)) return
     let pc
     try {
-      pc = new RTCPeerConnection({ iceServers: this.servers })
+      // Once a relay is offered, nothing else is tried: a direct route would show your address.
+      const relay = this.servers.some((s) => [s.urls].flat().some((url) => /^turns?:/.test(url)))
+      pc = new RTCPeerConnection({ iceServers: this.servers, iceTransportPolicy: relay ? 'relay' : 'all' })
     } catch {
       toast('Check the relay configuration. Text chat is available.')
       this.stop()
@@ -262,6 +277,9 @@ export class Voice {
   async message(m) {
     if (m.t === 'welcome') {
       this.id = m.id
+      this.relay = !!m.relay
+      // Calls run between browsers and outlive a dropped server line, so they are kept.
+      if (m.back) return this.stream ? this.send('voice', { on: true }) : undefined
       this.wanted.clear()
       for (const id of this.people.keys()) this.drop(id)
       if (this.stream) this.send('voice', { on: true })

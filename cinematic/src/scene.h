@@ -25,7 +25,7 @@ METHOD(texture)
  textures.push_back({int(a.d(1)),int(a.d(2)),a.d(3)>0,a.d(4)>0,a.ptr<byte8>(0)});return a.num(textures.size());
 END
 struct Vertex{V p,c,n;V2 uv;};
-enum { Skin=256, Eye=512, Shirt=1024 };
+enum { Skin=256, Eye=512, Shirt=1024, Everyday=2048 };
 struct Face{int x,y,z,material;};
 struct Object{
  int first,last,tex,flags;V center;float radius;
@@ -138,11 +138,14 @@ template<bool shadow>inline void triangle(const Vertex&a,const Vertex&b,const Ve
     else{
      auto f=tex->get(uv.x,uv.y);if((flags&1)&&f[3]<84)continue;
      V sample=V{float(f[2]),float(f[1]),float(f[0])}*(1.f/255);
-     if((flags&Shirt)&&max({sample.x,sample.y,sample.z})-min({sample.x,sample.y,sample.z})>.17f)color=V{1,1,1};
+     if((flags&Shirt)&&max({sample.x,sample.y,sample.z})-min({sample.x,sample.y,sample.z})>.17f){
+       if(flags&Everyday)sample=V{.8f,.8f,.8f};
+       else color=V{1,1,1};
+     }
      if(flags&128){
        float l=simd_dot(sample,V{.24,.65,.11});
        sample=mix(V{l,l,l},sample,flags&Eye?.46f:.92f);
-       if(flags&Eye)color*=.78f;
+       if(flags&Eye)color*=.91f;
      }
      color*=sample*sample;
      if((flags&8)&&f[3]<210&&f[3]>28){color=V{.13,.23,.32};flags|=16;}

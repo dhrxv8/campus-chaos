@@ -1,3 +1,4 @@
+import './no-errand.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import pool, { ruling } from '../client/core/games/pool.js'
@@ -266,9 +267,19 @@ test('pool: expired invite, spectator, background turns, shared aura and simulta
   assert.deepEqual(m.seats.map((s) => s.id), [a.id, b.id])
   g.time = m.memo.lands
   g.tick(0.05)
-  const seat = m.play.seat, players = [a, b]
+  const players = [a, b], first = m.play.seat
+  // Both players take a real shot. The first misses, then the other calls the eight.
+  Object.assign(m.play, { break: false, groups: [1, 2], balls: layout({ 0: [0, 0], 8: [0, -0.32] }) })
+  op(players[first], 'act', { ...act, id: m.play.id, power: 0.15, pocket: 1 })
+  assert.equal(m.play.phase, 'shot')
+  assert.equal(m.seats[first].played, true)
+  g.time = m.memo.lands
+  g.tick(0.05)
+  const seat = m.play.seat
+  assert.equal(seat, 1 - first)
   Object.assign(m.play, { break: false, groups: [1, 2], balls: layout({ 0: [0, 0], 8: [0, -0.32] }) })
   op(players[seat], 'act', { ...act, id: m.play.id, angle: -Math.PI / 2, power: 0.35, pocket: 1 })
+  assert.equal(m.seats[seat].played, true)
   g.time = m.memo.lands
   g.tick(0.05)
   g.time += 2

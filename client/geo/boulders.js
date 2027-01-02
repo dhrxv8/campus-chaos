@@ -12,7 +12,7 @@ export const hillside = []
 const [x0, z0, x1, z1] = butte, rand = rng(4127)
 for (let i = 0; i < 11000; i++) {
   const x = x0 + rand() * (x1 - x0), z = z0 + rand() * (z1 - z0), pick = rand(), size = rand(), turn = rand() * 6.283, y = elevation(x, z)
-  if (y < 5) continue
+  if (y < 5 || (x > 679 && x < 693 && z > 525 && z < 540)) continue // the A stands clear
   const gx = elevation(x + 1.5, z) - elevation(x - 1.5, z), gz = elevation(x, z + 1.5) - elevation(x, z - 1.5), steep = Math.hypot(gx, gz) / 3
   // Rocks gather in outcrops on the steep parts, scrub in the hollows between them.
   const crag = Math.sin(x * 0.11 + Math.sin(z * 0.07) * 2) + Math.cos(z * 0.13 + x * 0.03) + steep * 3.4, stone = crag > 1.15

@@ -23,8 +23,8 @@ export function build(root) {
   })
   map.wrapS = map.wrapT = T.RepeatWrapping
   const panel = new T.MeshStandardMaterial({ map, roughness: 0.3, metalness: 0.3, side: T.DoubleSide }), pos = [], uv = []
-  for (const [x0, z0, x1, z1] of arrays) {
-    const y = Math.max(...[[0.1, 0.1], [0.9, 0.1], [0.1, 0.9], [0.9, 0.9], [0.5, 0.5]].map(([a, b]) => roofTop(x0 + (x1 - x0) * a, z0 + (z1 - z0) * b))) + 0.22
+  for (const [x0, z0, x1, z1, own] of arrays) {
+    const y = (own ? own / geo.unit : Math.max(...[[0.1, 0.1], [0.9, 0.1], [0.1, 0.9], [0.9, 0.9], [0.5, 0.5]].map(([a, b]) => roofTop(x0 + (x1 - x0) * a, z0 + (z1 - z0) * b)))) + 0.22
     // Rows run east to west and tip gently south, with a gap to walk between them.
     const n = Math.max(1, Math.round((z1 - z0) / 1.25)), d = (z1 - z0) / n
     for (let i = 0; i < n; i++) {

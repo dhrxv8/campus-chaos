@@ -305,3 +305,45 @@ test('the guide role changes hands, and a guide who quits is replaced', () => {
   assert.ok(guides.size > 1)
   assert.equal(c.results().length, 1)
 })
+test('whoever is left on a crew is told who went and that a classmate took the spot', () => {
+  const { g, all, log } = crew(6)
+  g.remove(all[1])
+  assert.deepEqual(log.filter((m) => m.t === 'tip' && m.to === 'p0').map((m) => m.text), ['P1 left. A classmate is filling in.'])
+})
+
+test('the group project card warns of the professor and never asks for a desk that will refuse', () => {
+  const { r, all: [p], act, tick } = crew(7, 2)
+  for (const seat of r.seat.values()) seat.think = Infinity
+  const stand = (s) => { Object.assign(p, { x: s.x, y: s.y, vx: 0, vy: 0 }); tick() }
+  const [desk, other] = r.stations
+  stand(desk)
+  assert.equal(p.task.hint, 'Research 0/4 · Press Space, then stay put.')
+  desk.last = p.id
+  tick()
+  assert.equal(p.task.hint, 'Fresh eyes rule here. Try another station.')
+  r.elapsed = 58
+  tick()
+  assert.equal(p.task.hint, 'Professor incoming! Fresh eyes rule here. Try another station.')
+  stand(other)
+  act(p, 'action')
+  tick()
+  assert.equal(p.task.hint, 'Typing… stay put, 6 s')
+})
+
+test('a tour performer who has to leave the ring is not told to go back to it', () => {
+  const { r, all, tick } = crew(8, 2)
+  for (let k = 0; k < 60 && r.stage === 'walk'; k++) tick(1)
+  const p = all.find((q) => q.id !== r.guide)
+  const put = (dy) => { Object.assign(p, { x: r.spot.x, y: r.spot.y + dy, vx: 0, vy: 0 }); tick() }
+  r.fact = facts.findIndex((f) => f.hide)
+  r.stage = 'setup'
+  r.until = Infinity
+  put(-9)
+  assert.equal(p.task.objective, 'Act out the guide’s fact')
+  assert.match(p.task.hint, /^Hide!/)
+  r.fact = 0
+  put(-9)
+  assert.equal(p.task.hint, 'Get near the ring. ' + facts[0].ask)
+  put(-1)
+  assert.equal(p.task.hint, facts[0].ask)
+})

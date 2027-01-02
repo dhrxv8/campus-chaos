@@ -16,7 +16,24 @@ export const looks = [
 const steel = 0x55585b
 
 function vista(root, m) {
-  const k = new Campus('Vista del Sol', m), white = 0xf2e9d6, taupe = 0xcdb795, olive = 0x9a9a5c, rust = 0xc0583a, slate = 0x7d7a78
+  const k = new Campus('Vista del Sol', m), white = 0xeae6de, taupe = 0xb9ac98, olive = 0x96965e, rust = 0xa94f36, slate = 0x8a857e
+  // Street photo, June 2024: volumes that stand forward are white render on a taupe ground floor, the
+  // set-back parts between them are rust or olive.
+  const back = new Map(), front = new Set()
+  for (const id of vistas) for (const row of find(id)) {
+    const R = row[1][0], n = R.length, turn = (i) => { const [a, b, c] = [R[(i + n - 1) % n], R[i % n], R[(i + 1) % n]]; return (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]) }
+    const sum = R.reduce((t, p, i) => t + p[0] * R[(i + 1) % n][1] - p[1] * R[(i + 1) % n][0], 0)
+    for (let i = 0; i < n; i++) { const p = turn(i) * sum > 0, q = turn(i + 1) * sum > 0; if (p && q) front.add(id + ':' + i); else if (!p && !q) { const hue = (i * 7 + id) % 10 < 3 && id === 256986549 ? olive : rust; for (const j of [i, i + 1, i + n - 1]) back.set(id + ':' + (j % n), hue) } }
+  }
+  // Street photo April 2013, McAllister Avenue: south of the first blocks everything set back or raised
+  // is rust red with small windows, and the pale volumes carry one tall group of paired windows.
+  const south = (id) => vistas.includes(id) && ![256986549, 256986550, 256986553].includes(id)
+  // A raised part that carries straight on up from a pale volume stays pale.
+  const flush = (id, e) => find(id).some(([, [R]]) => R.some((a, i) => {
+    const b = R[(i + 1) % R.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]), t = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], d = [e.mid[0] - a[0], e.mid[1] - a[1]], u = d[0] * t[0] + d[1] * t[1]
+    return l > 2.6 && !back.has(id + ':' + i) && Math.abs(t[0] * e.t[0] + t[1] * e.t[1]) > 0.97 && u > -0.5 && u < l + 0.5 && Math.abs(d[0] * t[1] - d[1] * t[0]) < 1.1
+  }))
+  const balconied = (e) => !e.level && !e.ring && e.id !== 256986553 && front.has(e.id + ':' + e.i) && e.l > 6 && e.l < 9.5 && !(e.id === 256986550 && e.n[0] > 0.9)
   // Projecting volumes take one colour each, chosen by position so that a volume stays whole.
   // No coping where the wall carries straight on into the taller part above it.
   const volume = (id) => (e, level) => { const z = look(id)(e, level); if (id === 256986550 && !level && e.mid[0] > 1061.9) z.at(-1).bare = true; return z }
@@ -24,10 +41,14 @@ function vista(root, m) {
     const c = [e.mid[0] - e.n[0] * 1.6, e.mid[1] - e.n[1] * 1.6], q = Math.abs(Math.round(c[0] / 7) * 7 + Math.round(c[1] / 7) * 13 + (id % 5)) % 10
     const tall = id === 256986553 || id === 256986550
     const flat = id === villas // the Villas are only white panels and olive bays
-    const hex = flat ? (q < 4 && e.l < 16 ? olive : 0xe9e2d6) : q < 2 && !tall ? olive : q === 2 && !tall ? rust : q < 5 ? taupe : white
+    const key = id + ':' + e.i, low = !tall || (id === 256986550 && e.mid[0] < 1061.9)
+    const hex = flat ? (q < 4 && e.l < 16 ? olive : 0xe9e2d6) : level ? (south(id) && !flush(id, e) ? rust : white) : low && back.has(key) && !front.has(key) ? back.get(key) : !low && back.has(key) ? taupe : white
+    e.id = id
+    if (!flat && (balconied({ ...e, level, id }) || (key === '256986553:5' || key === '256986553:13') && !level)) return [{ type: 'none' }]
     // Published photos: smooth render in cream and tan volumes, slate inner bays, paired windows in
     // shallow recesses, and a glazed ground floor under a wide white canopy on the two tall blocks.
-    const rooms = { type: 'open', mat: 'stucco', hex: tall && e.l < 5 ? slate : hex, bay: 3.9, storey: 3.2, margin: 0.8, win: { w: 1.9, h: 1.6, sill: 0.85, in: 0.2, cols: 2, frame: 0x4d4a47, reveal: 0xd9cbb2 } }
+    const rooms = { type: 'open', mat: 'stucco', hex: !low && e.l < 5 ? slate : hex, bay: 3.9, storey: 3.2, margin: 0.8, win: { w: 1.9, h: 1.6, sill: 0.85, in: 0.2, cols: 2, frame: 0x4d4a47, reveal: 0xd9cbb2 } }
+    if (hex === rust && south(id)) return [{ ...rooms, bare: true, bay: 3, margin: 0.4, win: { w: 1.25, h: 1.2, sill: 1, in: 0.12, cols: 2, frame: 0xd8d2c4, reveal: 0x8a3f2b } }]
     if (tall && e.n[1] < -0.9 && e.mid[1] < 1466 && (id === 256986553 || e.mid[0] > 1062)) {
       // Apache Boulevard ends: towerFront() draws the wide one, the stepped corners are plain render.
       if (e.l > 10) return level ? [{ type: 'none' }] : [{ h: 4.6, type: 'none' }, { type: 'none' }]
@@ -36,13 +57,16 @@ function vista(root, m) {
     }
     if (id === 256986553 && e.n[1] > 0.9 && e.l > 10 && e.mid[1] > 1497) return level ? [{ type: 'none' }] : [{ h: 4.6, type: 'curtain', col: 1.6, lines: [0.7], frame: 0x4d4a47, bands: { at: 'top', h: 0.45, out: 1.2, hex: 0xf4efe4 } }, { type: 'none' }]
     if (e.l < 2.6) return [{ mat: 'stucco', hex }]
-    if (tall && level) return [rooms]
+    if (level) return [rooms]
     if (flat) return [{ ...rooms, bay: hex === olive ? 3.2 : 5.5, win: { ...rooms.win, w: hex === olive ? 1.9 : 1, h: hex === olive ? 2 : 1.6, in: hex === olive ? 0.45 : 0.15, cols: hex === olive ? 2 : 1 }, bands: { h: 0.04, out: 0.012, hex: hex === olive ? 0x7d7d49 : 0xb9b0a2, first: 1 } }]
-    return tall ? [{ h: 4.6, type: 'curtain', col: 1.6, lines: [0.7], frame: 0x4d4a47, bands: { at: 'top', h: 0.45, out: 1.9, hex: 0xf4efe4 } }, rooms] : [{ ...rooms, bands: { h: 0.04, out: 0.012, hex: 0xb7a78e, first: 1 } }]
+    return !low && !flat ? [{ h: 4.6, type: 'curtain', col: 1.6, lines: [0.7], frame: 0x4d4a47, bands: { at: 'top', h: 0.45, out: 1.9, hex: 0xf4efe4 } }, rooms] : [{ ...rooms, h: 3.6, hex: hex === white ? taupe : hex, bands: { h: 0.04, out: 0.012, hex: 0xb7a78e, first: 1 } }, { ...rooms, bands: { h: 0.04, out: 0.012, hex: 0xcbc4b8 } }]
   }
   for (const id of [...vistas, villas]) for (const row of find(id)) k.tower(row, volume(id), { roof: 0xeeebe4, storey: 3.2, parapet: { h: 0.6, w: 0.3, out: 0.06, hex: 0xf4efe4 } })
-  for (const e of k.edges) {
+  for (const e of [...k.edges]) {
     if (e.level || e.ring) continue
+    if (balconied(e)) { (south(e.id) ? pairs : balconies)(k, e, white, taupe); continue }
+    if (e.id === 256986553 && (e.i === 5 || e.i === 13)) { wingEnd(k, e, white); continue }
+    if (vistas.includes(e.id)) continue
     // Balconies with bar railings on the medium-width fronts.
     if (e.l > 3 && e.l < 9 && (e.i * 7 + (e.id % 11)) % 3 === 0) for (let j = 1; e.base + j * e.floor < e.y1 - 1; j++) {
       const y = e.base + j * e.floor, w = Math.min(3, e.l - 0.5)
@@ -84,11 +108,56 @@ function vista(root, m) {
   }
   return k.build(root)
 }
+// Pale volume with a darker foot and one tall group of paired windows.
+function pairs(k, e, white, taupe) {
+  const H = e.y1 - e.y0, L = e.l, a = L * 0.26, b = L * 0.76, m = (a + b) / 2, at = (f) => e.y0 + H * f
+  // These apartment wings have four storeys. Keep the paired bays on
+  // the same floor lines as the small windows in the adjoining rust returns.
+  const northWing = [256992834, 256992836, 256986555, 256986552].includes(e.id), floors = Math.max(1, Math.round(H / e.floor))
+  const rows = northWing ? Array.from({ length: floors }, (_, j) => [(j + 0.23) / floors, (j + 0.8) / floors]) : [[0.08, 0.25], [0.39, 0.555], [0.67, 0.82]]
+  const split = at(northWing ? 1 / floors : 0.41), top = at(northWing ? rows.at(-1)[1] + 0.015 : 0.83), d = 0.16, dark = 0x4f4d45
+  const wall = (u, v, y0, y1) => { if (y0 < split) k.face(e, u, v, y0, Math.min(split, y1), 'stucco', taupe); if (y1 > split) k.face(e, u, v, Math.max(split, y0), y1, 'stucco', white) }
+  wall(0, a, e.y0, e.y1); wall(b, L, e.y0, e.y1); wall(a, b, top, e.y1); wall(a, b, e.y0, at(0.05))
+  k.face(e, a, b, at(0.05), top, 'paint', 0x74705f, -d)
+  for (const u of [a, b]) k.on(e, u, (at(0.05) + top) / 2, -d / 2, 0.02, top - at(0.05), d, white, 'lr')
+  k.on(e, m, at(0.05), -d / 2, b - a, 0.02, d, taupe, 't'); k.on(e, m, top, -d / 2, b - a, 0.02, d, white, 'b')
+  for (const [lo, hi] of rows) for (const [u, v] of [[a + 0.12, m - 0.12], [m + 0.12, b - 0.12]]) k.hole(e, u, v, at(lo), at(hi), -d + 0.02, { in: 0.02, cols: 3, frame: dark, tint: 0x8d979c })
+  k.on(e, m, (at(0.05) + top) / 2, -0.02, 0.13, top - at(0.05), 0.2, 0xb9ac98, 'frl')
+  for (const f of northWing ? rows.slice(0, -1).map(([, hi], j) => (hi + (j + 1.23) / floors) / 2) : [0.262, 0.567]) k.on(e, (a + b) / 2 - L * 0.03, at(f), 0.1, (b - a) * 1.25, 0.04, 0.22, 0xc9a86a)
+  for (const u of [L * 0.07, L * 0.93]) k.on(e, u, split - 0.12, 0.09, 0.22, 0.14, 0.18, 0x3a3835)
+}
+// White volume with one column of deep balconies behind yellow rails, on a taupe ground floor.
+function balconies(k, e, white, taupe) {
+  const n = Math.max(2, Math.round((e.y1 - e.y0 - 0.5) / (3.6 * M))), h = (e.y1 - e.y0 - 0.5) / n, a = e.l * 0.38, b = e.l * 0.82, split = e.y0 + h * 1.35, dark = 0x4a4643, d = 0.85
+  const wall = (u, v, y0, y1) => { if (y0 < split) k.face(e, u, v, y0, Math.min(split, y1), 'stucco', taupe); if (y1 > split) k.face(e, u, v, Math.max(split, y0), y1, 'stucco', white) }
+  wall(0, a, e.y0, e.y1); wall(b, e.l, e.y0, e.y1); wall(a, b, e.y1 - 0.5 - h * 0.12, e.y1)
+  for (let j = 0; j < n; j++) {
+    const y = e.y0 + j * h
+    if (!j) { wall(a, b, y, y + 0.35); wall(a, b, y + h * 0.75, y + h); k.hole(e, a, b, y + 0.35, y + h * 0.75, 0, { in: 0.12, cols: 3, frame: dark, reveal: taupe }); continue }
+    const top = y + h * 0.88
+    k.face(e, a, b, y, top, 'stucco', 0xa79c8c, -d); k.glazed(e, a + 0.3, b - 0.5, y + 0.1, top - 0.25, -d + 0.02, 0xffffff)
+    for (const [u, f] of [[a, 'r'], [b, 'l']]) k.on(e, u, (y + top) / 2, -d / 2, 0.02, top - y, d, white, 'lr')
+    k.on(e, (a + b) / 2, y - h * 0.06, -d / 2, b - a, h * 0.12, d, white, 'ftu')
+    k.on(e, (a + b) / 2, y + 0.68, 0.04, b - a + 0.5, 0.05, 0.05, 0xd9a93a, 'fbtu')
+    for (let u = a + 0.06; u < b; u += 0.17) k.on(e, u, y + 0.34, 0.02, 0.025, 0.66, 0.025, dark, 'fb')
+  }
+}
+// East end of a tall wing: a plain white slab from the ground to above the roof, one column of small windows.
+function wingEnd(k, e, white) {
+  const y0 = e.y0, y1 = 16.4, floors = 7, h = (15.69 - y0) / floors, c = e.l * 0.42, r = 0.42
+  k.face(e, 0, c - r, y0, y1, 'stucco', white); k.face(e, c + r, e.l, y0, y1, 'stucco', white); k.face(e, c - r, c + r, 15.69, y1, 'stucco', white)
+  for (let j = 0; j < floors; j++) {
+    const y = y0 + j * h, lo = y + h * 0.36, hi = y + h * 0.76
+    k.face(e, c - r, c + r, y, lo, 'stucco', white); k.face(e, c - r, c + r, hi, y + h, 'stucco', white)
+    k.hole(e, c - r, c + r, lo, hi, 0, { in: 0.2, cols: 1, frame: 0x4a4643, reveal: 0xcfc9be })
+  }
+  k.on(e, e.l / 2, (15.3 + y1) / 2, -0.25, e.l, y1 - 15.3, 0.5, white, 'lrbt')
+}
 // End of a tall Vista block on Apache Boulevard, from a photo: plain render slabs split by a dark slot
 // and a stack of recessed balconies, one column of small windows, and a glass ground floor under a
 // deep canopy. The west block mirrors the east one.
 function towerFront(k, e, y0, y1, west) {
-  const L = e.l, at = (f) => (west ? 1 - f : f) * L, wall = west ? 0xd3ccbf : 0xe4d8be, floors = 5, h = (y1 - y0) / floors, dark = 0x4a4643
+  const L = e.l, at = (f) => (west ? 1 - f : f) * L, wall = west ? 0xe3e0da : 0xe9e4d8, floors = 6, h = (y1 - y0) / floors, dark = 0x4a4643
   const span = (a, b, f) => { const u = at(a), v = at(b); f(Math.min(u, v), Math.max(u, v)) }
   const slab = (a, b) => span(a, b, (u, v) => {
     k.face(e, u, v, y0, y1, 'stucco', wall, 0)
@@ -103,6 +172,11 @@ function towerFront(k, e, y0, y1, west) {
   })
   recess(0.54, 0.6, 0.5, 0x5d5751, (u, v, y) => k.glazed(e, u + 0.05, v - 0.05, y + 0.45, y + h - 0.5, -0.48, 0xffffff))
   recess(0.12, 0.28, 1.1, 0xb9ad98, (u, v, y) => {
+    if (west) { // windows across the whole recess, grey panels between floors
+      k.hole(e, u + 0.04, v - 0.04, y + h * 0.3, y + h * 0.84, -0.34, { in: 0.02, cols: 3, frame: dark })
+      k.face(e, u, v, y, y + h * 0.3, 'paint', 0x8d8983, -0.33); k.face(e, u, v, y + h * 0.84, y + h, 'paint', 0x8d8983, -0.33)
+      return
+    }
     k.hole(e, u + 0.25, v - 0.25, y + 0.12, y + h - 0.55, -1.09, { in: 0, cols: 2, frame: dark })
     k.on(e, (u + v) / 2, y + 0.03, -0.45, v - u, 0.14, 1.3, 0xe9e2d3)
     k.on(e, (u + v) / 2, y + 0.74, 0.16, v - u, 0.05, 0.05, dark, 'fbtu')
@@ -160,7 +234,8 @@ function centreHall(k) {
   const row = find(centre)[0]
   if (!row) return
   const rust = 0xcb7752, yellow = 0xe3b21c, green = 0x86a085, white = 0xf3f0e8, dark = 0x3b3736
-  const x0 = 1074.95, x1 = 1095.05, z0 = 1543.9, z1 = 1571.95, g = Math.min(...[[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map((p) => elevation(...p))), top = row[2] / M, ceil = top - 0.75, E = 1092.7, N = 1546.6, r = 3.2
+  // The wide roof is at 12.49 m above datum. The map height included the plant screen.
+  const x0 = 1074.95, x1 = 1095.05, z0 = 1543.9, z1 = 1571.95, g = Math.min(...[[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map((p) => elevation(...p))), ceil = 12.49 - (g + .47) / M, E = 1092.7, N = 1546.6, r = 3.2
   // Round corner between the north and east walls, clockwise from the west.
   const bend = Array.from({ length: 9 }, (_, i) => [E - r + r * Math.sin((i * Math.PI) / 16), N + r - r * Math.cos((i * Math.PI) / 16)])
   const ring = [[1077.2, 1569.6], [1077.2, N], ...bend, [E, 1569.6]]
@@ -282,7 +357,7 @@ function older(root, m) {
   const mu = k.facing([28822637], 760, 1224)
   if (mu) k.entrance(...mu, { name: 'DINING', wide: 7, high: 2.3, frame: steel, canopy: 0x8a2f3a, deep: 1.6, sign: { w: 3, h: 0.44, fg: '#f6efe2', bg: '#6d2430' } })
   k.patio(757.5, 1220, 762, 1228.4, 0xa8323a, { step: 2.4, max: 8 })
-  k.patio(757, 1277.6, 781, 1281, 0xa8323a, { step: 2.7, max: 10 }); k.patio(787, 1201, 798, 1207, 0xa8323a, { step: 2.7, max: 6 })
+  k.patio(756.4, 1277.4, 763.2, 1281, 0xa8323a, { step: 2.3, max: 6 }); k.patio(792.6, 1204, 803.6, 1207.4, 0xa8323a, { step: 2.7, max: 6 })
   return k.build(root)
 }
 export const homes = [vista, adelphi, older]

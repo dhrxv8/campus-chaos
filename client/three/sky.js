@@ -135,7 +135,7 @@ export function solve(direction, day, state = {}) {
   const lit = Math.max(0, up) * force
   put(
     inner.bounce.value,
-    [0.36, 0.27, 0.2].map((a, i) => a * ((lit * key[i]) / Math.PI + high[i] * 0.9 + back[i] * 0.25)),
+    [0.5, 0.39, 0.29].map((a, i) => a * ((lit * key[i]) / Math.PI + high[i] * 0.9 + back[i] * 0.25)),
   )
   // Shadow caster: the sun while it matters, then the moon.
   const lunar = up < -0.045
@@ -274,10 +274,10 @@ void main(){
   if(v.y>.015){
     vec2 p=v.xz/(v.y+.42)*.21+vec2(time*.0009,time*.00034);
     vec2 toSun=normalize((night>.9?moon.xz:airSun.xz)+1e-5);
-    float d=heap(p),cover=smoothstep(.56,.625,d+clouds.x-night*.08);
+    float d=heap(p),cover=smoothstep(.585,.65,d+clouds.x-night*.08);
     float fade=smoothstep(.02,.17,v.y);
     float wisp=texture2D(noiseMap,v.xz/(v.y+.7)*mat2(.97,.24,-.24,.97)*vec2(.3,.42)+(texture2D(noiseMap,p*.9).rg-.5)*.22+vec2(time*.0002,.2)).b;
-    wisp=smoothstep(.44,.84,wisp)*.14*(1.-night*.6)*smoothstep(.4,.62,texture2D(noiseMap,p*.31+.6).r)*fade;
+    wisp=smoothstep(.44,.84,wisp)*.09*(1.-night*.6)*smoothstep(.4,.62,texture2D(noiseMap,p*.31+.6).r)*fade;
     vec3 lit=key*(night>.9?0.:1.)*.72+airHigh*.42+airAway*.16;
     float rim=pow(max(c,0.),9.);
     col=mix(col,lit*.62+airToward*(.16+rim*.55),wisp);

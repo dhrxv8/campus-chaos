@@ -5,13 +5,46 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {geo} from '../client/geo/tempe.js'
 import {coordinates,project,benches,blocked,tram,elevation,path} from '../client/geo/navigation.js'
-import {places,sites,move} from '../client/core/world.js'
+import {facilities} from '../client/geo/facilities.js'
+import {places,sites,move,findPlaces,mapSite} from '../client/core/world.js'
+import {guide} from '../client/geo/walks.js'
 import {SPAWN,dist} from '../client/core/config.js'
 import {Game} from '../client/core/game.js'
 import {issue,visitor,profiles} from '../server/identity.js'
 import {pack,unpack} from '../client/core/wire.js'
 import {earthMatrix} from '../client/geo/imagery.js'
 
+test('campus search finds each ASU marker by key and shared building code, even across campus', () => {
+  for (const id of Object.keys(facilities)) {
+    const site = sites[id]
+    assert.equal(findPlaces(' ' + id.toLowerCase() + ' ', SPAWN)[0], site, id)
+    assert.ok(findPlaces(site.code, sites.stadium).includes(site), site.code + ' should include ' + id)
+  }
+  const legacy = sites.w544817159
+  assert.equal(mapSite(legacy.pinX, legacy.pinY), sites.HLMK)
+  assert.deepEqual(findPlaces('College Avenue Commons', SPAWN), [sites.HLMK])
+  assert.equal(findPlaces('CAVC', SPAWN)[0], sites.HLMK)
+  assert.deepEqual(findPlaces(' ', SPAWN), [])
+})
+test('the map guide gets around the new stands, screens and doorways on foot', () => {
+  assert.ok(dist(sites.PS9, sites.UGB) > 40, 'the parking entrance is on 10th Street')
+  for (const [start, end] of [
+    [SPAWN, sites.STAUF], [SPAWN, sites.ALBER], [SPAWN, sites.PS9], [SPAWN, sites.WTC],
+    [sites.STADS, sites.VDSCB], [sites.VDSB, sites.STADS], [sites.X62, sites.INTDSA144],
+  ]) {
+    const route = guide(start, end)
+    assert.ok(route.length, 'no route to ' + end.id)
+    assert.equal(dist(route[0], start), 0)
+    assert.equal(dist(route.at(-1), end), 0)
+    for (let i = 1; i < route.length; i++) {
+      const a = route[i - 1], b = route[i], steps = Math.ceil(dist(a, b) / .05)
+      for (let j = 1; j <= steps; j++) {
+        const p = { x: a.x + (b.x - a.x) * j / steps, y: a.y + (b.y - a.y) * j / steps }
+        assert.ok(!blocked(p), 'wall on route to ' + end.id + ' at ' + [p.x, p.y])
+      }
+    }
+  }
+})
 test('geographic anchor, true walking speed, access zones and scale',()=>{
  const {lat,lon}=coordinates(SPAWN)
  assert.ok(Math.abs(lat-33.418438)<.000002&&Math.abs(lon+111.932708)<.000002)
@@ -49,6 +82,25 @@ test('walls and tree collision, jump and bench pose reach nearby clients',()=>{
  assert.equal(frame.players[0].seated,seat.index)
  assert.equal(frame.players[0].shoes,2)
  g.action(p,{t:'input',x:1,y:0});g.tick(.05);assert.equal(p.seated,null)
+})
+test('a rear approach seats the player in front of the same backrest for both clients',()=>{
+ const g=new Game(()=>{}),p=g.add('p',{}),q=g.add('q',{})
+ const seat=benches.find(b=>[.392,-.6,.6].every(d=>!blocked({x:b.x,y:b.y+d})))
+ assert.ok(seat)
+ Object.assign(q,{x:seat.x+1,y:seat.y})
+ for(const approach of [-.6,.6]){
+  Object.assign(p,{x:seat.x,y:seat.y+approach})
+  g.action(p,{t:'sit'})
+  // Walked there, round the end from behind.
+  for(let i=0;i<120&&p.seated==null;i++)g.tick(.05)
+  assert.equal(p.seated,seat.index)
+  assert.ok(p.y>seat.y)
+  const seen=unpack(pack(g.snapshot(q),{}),{}).players.find(o=>o.id===p.id)
+  assert.equal(seen.seated,seat.index)
+  assert.equal(seen.sitSide,1)
+  g.action(p,{t:'sit'})
+  assert.equal(p.seated,null)
+ }
 })
 test('room chat travels to Mill while proximity chat and avatar data stay local',()=>{
  const received=[],g=new Game((p,m)=>received.push([p.id,m])),p=g.add('a',{}),q=g.add('b',{})

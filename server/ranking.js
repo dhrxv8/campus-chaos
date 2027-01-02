@@ -1,5 +1,6 @@
-import { mkdirSync, readFileSync, writeFileSync, renameSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { writer } from './writer.js'
 export function leaderboard(dir) {
   const data = new Map(),
     file = resolve(dir, 'scores.json')
@@ -9,28 +10,21 @@ export function leaderboard(dir) {
     if (e.code !== 'ENOENT') throw e
   }
   const top = () => [...data.values()].sort((a, b) => b.score - a.score).slice(0, 10)
-  let dirty = false
+  const out = writer(file, () => {
+    const rows = top()
+    data.clear()
+    for (const item of rows) data.set(item.name, item)
+    return JSON.stringify(rows)
+  })
   return {
     top,
     record(p) {
       if ((data.get(p.name)?.score || 0) < p.score) {
         data.set(p.name, { name: p.name, score: p.score })
-        dirty = true
+        out.touch()
       }
     },
-    flush() {
-      if (!dirty) return
-      try {
-        mkdirSync(dir, { recursive: true })
-        const rows = top()
-        writeFileSync(file + '.tmp', JSON.stringify(rows))
-        renameSync(file + '.tmp', file)
-        data.clear()
-        for (const item of rows) data.set(item.name, item)
-        dirty = false
-      } catch (err) {
-        console.warn('Leaderboard write failed:', err.message)
-      }
-    },
+    flush: out.flush,
+    persist: out.save,
   }
 }

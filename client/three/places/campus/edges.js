@@ -1,6 +1,5 @@
 // University buildings on the north and west edge of campus.
 import { M } from './kit.js'
-import { nameOf, place } from '../halls-kit.js'
 import { elevation } from '../../../geo/navigation.js'
 const side = (e) => Math.abs(e.n[0]) > Math.abs(e.n[1]) ? (e.n[0] > 0 ? 'E' : 'W') : e.n[1] > 0 ? 'S' : 'N'
 // College Avenue Commons. Photos: a long charcoal box of ribbed metal, cut by thin full-height
@@ -31,8 +30,8 @@ function commons(k, rows) {
     }
     if (side(e) === 'E') { const a = e.a[1] < (e.a[1] + e.t[1] * e.l) ? 1.2 : e.l - 8.2; k.box(e.a[0] + e.t[0] * (a + 3.5) + 0.2, (y0 + y1) / 2 + 0.5, e.a[1] + e.t[1] * (a + 3.5), 0.7, y1 - y0 + 1.6, 7, 0xc3bdb2) }
   }
-  const s = place('CAVC'), f = k.facing([id], 716, 815)
-  if (f) k.entrance(...f, { name: 'College Avenue Commons', wide: 5, frame: 0x4a4c50, canopy: 0x5c5b62 })
+  const f = k.facing([id], 716, 815)
+  if (f) k.entrance(...f, { name: 'Paul C. Helmick Center', wide: 5, frame: 0x4a4c50, canopy: 0x5c5b62 })
 }
 // Mirabella. Photos: a curved blue glass sail with dark balcony slots and a black crown, burnt-orange
 // framed blocks at its foot and behind it, on a pale limestone base to the north. From the south-west:
@@ -44,7 +43,12 @@ function mirabella(k, rows) {
     const s = side(e), sail = Math.max(e.a[1], (e.a[1] + e.t[1] * e.l)) < 979.5
     const south = e.mid[1] > 981, wing = level > 28 && level < 29
     if ((!level || level < 6) && south) return e.l > 9 && s === 'S' && e.mid[1] > 1015 ? [{ h: 3.6, type: 'curtain', col: 1.7, lines: [0.75], tint: 0x8fb4b6, frame: black }, { mat: 'ribbed', hex: coal }] : [{ mat: 'ribbed', hex: coal }]
-    if (!level || level < 6) return [{ type: 'open', mat: 'stone', hex: lime, bay: 3.4, storey: 3.6, win: { w: 1.5, h: 2.3, sill: 0.6, in: 0.35, frame: black } }]
+    // The west end of the glass sail hangs over an open forecourt on round columns (street photo).
+    if ((!level || level < 6) && e.mid[0] < 527) return [level ? { mat: 'panel', hex: 0x3b3a3c } : { type: 'arcade', open: s === 'W' ? 'lr' : s === 'N' ? 'r' : 'l', mat: 'panel', hex: 0x3b3a3c, in: 5.5, lintel: 0.3, soffit: 0x5b5450, col: { every: 9, w: 0.8, round: true, hex: 0xd8d4ca }, back: { col: 2, lines: [0.72], frame: black, tint: 0x6f8f92 } }]
+    if (!level || level < 6) {
+      const row = { type: 'open', mat: 'stone', hex: lime, bay: 3.2, rows: 1, win: { w: 1.7, h: 9, sill: 0.45, in: 0.35, cols: 2, frame: black, tint: 0x7f97ac, reveal: 0xcfc5b0 } }
+      return level || e.l < 5 ? [row] : [{ h: 2.7, type: 'arcade', mat: 'stone', hex: lime, in: 1.8, lintel: 0.3, soffit: 0x6d655c, col: { every: 9.6, w: 0.6, hex: 0x6a615a }, back: { col: 2.4, frame: black, tint: 0x4f5a60 } }, row]
+    }
     // The wing's top storey sits back in dark glass under the flat roof.
     const loft = { h: 3.3, type: 'curtain', col: 2.2, tint: 0x6f8f92, frame: black, bands: { at: 'base', h: 0.5, out: 0.12, hex: rust } }
     if (wing && e.l > 14 && s === 'W') return [{ type: 'curtain', col: 1.7, storey: 3.3, lines: [0.75], tint: teal, frame: coal, bands: { h: 0.22, out: 0.7, hex: 0x4a4643 } }, loft]
@@ -131,10 +135,11 @@ function aquatic(k, rows) {
     }
   }
   pool(779.1, 805.6, 810.3, 820, 0x46cfe0, 10, true); pool(793.4, 823.7, 805.3, 837.9, 0x5ed6dc, 8, false); pool(775.1, 823.9, 787.8, 837.9, 0x1a9ee0, 0, false)
-  // Grandstand: fourteen aluminium rows climbing north, on a brick back wall.
-  for (let i = 0; i < 14; i++) { const z = 800.2 - i * 0.56, h = 0.3 + i * 0.3; k.box(794.1, y + h / 2, z, 41, h, 0.58, i % 2 ? 0xc3c3bf : 0xb3b3b0, 0, 'ftrl'); k.box(794.1, y + h + 0.13, z - 0.08, 40.4, 0.05, 0.26, 0xdadbd8) }
-  for (let i = 1; i < 6; i++) for (let j = 0; j < 14; j++) k.box(773.6 + i * 6.85, y + 0.38 + j * 0.3, 800.24 - j * 0.56, 0.7, 0.16, 0.5, 0xd8cdb8)
-  k.box(794.1, y + 2.1, 792.3, 41.2, 4.8, 0.3, 0xa8643f); k.box(794.5, y + 2.7, 790.4, 7.4, 5.2, 3.4, 0x7a3646)
+  // Grandstand: fourteen aluminium rows climbing north from a wall above the deck, with a brick back.
+  const seat = (i) => 1.5 + i * 0.312; k.box(793.2, y + 0.75, 800.55, 39.4, 1.5, 0.25, tan); for (const h of [0.35, 0.68]) k.box(793.2, y + 1.5 + h, 800.55, 39.4, 0.05, 0.05, 0x8d9296)
+  for (let i = 0; i < 14; i++) { const z = 800.15 - i * 0.56, h = seat(i); k.box(793.2, y + h / 2, z, 39.2, h, 0.58, i % 2 ? 0xc3c3bf : 0xb3b3b0, 0, 'ftrl'); k.box(793.2, y + h + 0.13, z - 0.08, 38.6, 0.05, 0.26, 0xdadbd8) }
+  for (let i = 1; i < 6; i++) for (let j = 0; j < 14; j++) k.box(773.6 + i * 6.55, y + seat(j) + 0.08, 800.19 - j * 0.56, 0.7, 0.16, 0.5, 0xd8cdb8)
+  k.box(793.2, y + 3.1, 792.2, 39.8, 6.2, 0.3, 0xa8643f); k.box(793.5, y + 0.9, 791.2, 39, 1.8, 1.8, tan); k.box(793.8, y + 1.7, 790, 7.2, 3.4, 3.2, 0x7a3646)
   for (const [x0, z0, x1, z1] of [[779.3, 801.5, 784.3, 804.5], [784.5, 801.5, 789.5, 804.5], [789.7, 801.5, 794.7, 804.5], [773.7, 809.4, 777.6, 816.6], [811, 805.8, 814.4, 811.6], [811, 812, 814.4, 818.4], [793.6, 821, 802.6, 822.8], [770.9, 830.6, 773.8, 837]]) {
     const h = y + 1.9, m = [(x0 + x1) / 2, h + 0.55, (z0 + z1) / 2], c = [[x0, h, z1], [x1, h, z1], [x1, h, z0], [x0, h, z0]]
     c.forEach((p, i) => { const q = c[(i + 1) % 4]; k.quad('paint', p, q, m, m, i % 2 ? 0xe9e0cc : 0xf3ecdc); k.quad('paint', q, p, m, m, 0xd8ceb8); k.post(p[0], p[2], y, h, 0.05, 0xe5e2da, 6) })
@@ -161,6 +166,6 @@ function haydenHall(k, rows) {
 export const buildings = [
   { ids: [30420661], name: 'Mona Plummer Aquatic Center', match: 'photo', refs: ['https://commons.wikimedia.org/wiki/File:Mona_Plummer_Aquatic_Center.jpg'], build: aquatic },
   { ids: hayden, name: 'Hayden Hall', match: 'photo', refs: ['https://commons.wikimedia.org/wiki/File:Hayden_Hall,_Arizona_State_University,_Apache_Boulevard,_Tempe,_AZ.jpg'], build: haydenHall },
-  { ids: [544817159], name: 'College Avenue Commons', match: 'photo', refs: ['https://architizer.com/projects/asu-college-avenue-commons/'], build: commons },
+  { ids: [544817159], name: 'Paul C. Helmick Center', match: 'photo', refs: ['https://tours.asu.edu/tempe/paul-helmick-center', 'https://architizer.com/projects/asu-college-avenue-commons/'], build: commons },
   { ids: [1123219936], name: 'Mirabella', match: 'matched', refs: ['https://ankrommoisan.com/projects/mirabella-asu/', 'https://commons.wikimedia.org/wiki/File:231206-4_Mirabella_at_ASU.jpg'], build: mirabella },
 ]

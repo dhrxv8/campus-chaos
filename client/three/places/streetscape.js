@@ -1,26 +1,21 @@
 // Kerbs, lane paint, signals, signs, lamps, rail stations, parked cars and small furniture.
 // Rendering only. Positions come from tools/build_streets.py and nothing here has collision.
+import { fine } from '../detail.js'
+import { slim } from '../slim.js'
 import * as T from 'three'
 import * as data from '../../geo/streets-data.js'
+import { unpack } from '../../geo/unpack.js'
+export { unpack }
 import { texture } from '../geometry.js'
 import { Batch, templates, signal, canopy, mast, bike, LAMP } from './street-kit.js'
 import { cars } from './street-cars.js'
+import { bays } from '../../geo/bays.js'
+import { parked, hash, kindOf } from '../../geo/parked.js'
 // OSM building ids whose walls and roof this file draws itself. blocks() skips them.
 export const owns = []
 // [name pattern, facade style, wall colour, roof colour?, shop?] tried before finishes.js.
 export const looks = []
 const CELL = 96
-const code = new Map([...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'].map((c, i) => [c, i]))
-// Seven characters for each object: x and z in 1/32 unit, rotation in 1/1024 turn.
-export function unpack(text) {
-  const out = []
-  for (let i = 0; i < text.length; i += 7) {
-    const v = [...text.slice(i, i + 7)].map((c) => code.get(c))
-    const x = v[0] * 1024 + v[1] * 16 + (v[2] >> 2), z = (v[2] & 3) * 16384 + v[3] * 256 + v[4] * 4 + (v[5] >> 4)
-    out.push([x / 32, z / 32, (((v[5] & 15) * 64 + v[6]) / 1024) * Math.PI * 2])
-  }
-  return out
-}
 export function polyline(q) {
   let x = q[0], z = q[1]
   const out = [[x / 20, z / 20]]
@@ -55,8 +50,23 @@ export function paint(c, x, y, w, h) {
   }
   c.restore()
 }
-const hash = (x, z) => { const v = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return v - Math.floor(v) }
 const small = new Set(['rack', 'bin', 'bollard', 'planter', 'callbox', 'hydrant', 'meter', 'bench'])
+// A car this many map units (about 30 m) from where you are has its full shape, five times the
+// triangles of the light one. It goes by the car, not by its block of street: a block is 150 m across,
+// and a whole car park at full detail was most of what the view over the theatre cost.
+const CLOSE = 20
+// Shares one street's cars of one kind between the light mesh and the full one.
+export function shareCars(light, x, z) {
+  const { full, list, places, tones } = light.userData.cars
+  let a = 0, b = 0
+  list.forEach(([cx, cz], i) => {
+    const mesh = (cx - x) ** 2 + (cz - z) ** 2 < CLOSE ** 2 ? full : light, n = mesh === full ? a++ : b++
+    mesh.instanceMatrix.array.set(places.subarray(i * 16, i * 16 + 16), n * 16)
+    mesh.instanceColor.array.set(tones.subarray(i * 3, i * 3 + 3), n * 3)
+  })
+  full.count = a; light.count = b
+  for (const mesh of [full, light]) { mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor.needsUpdate = true }
+}
 
 export function build(root, { geo, elevation }) {
   const cells = new Map()
@@ -71,7 +81,7 @@ export function build(root, { geo, elevation }) {
   for (const s of data.plates) cell(s[0], s[1]).plates.push(s)
   for (const [ring, name, covers, tram] of data.platforms) { const p = polyline(ring); cell(...p[0]).platforms.push([p, name, covers, tram]) }
   for (const [kind, text] of Object.entries(data.arrows)) for (const [x, z, a] of unpack(text)) cell(x, z).arrows.push([kind, x, z, a])
-  for (const c of unpack(data.cars)) cell(c[0], c[1]).cars.push(c)
+  for (const car of parked) cell(car[0], car[1]).cars.push(car)
   // Cut every line into short steps so that it follows the terrain and lands in its own cell.
   function steps(row, max, fn, on = 0, off = 0) {
     const p = polyline(row); let run = 0
@@ -87,6 +97,14 @@ export function build(root, { geo, elevation }) {
   }
   for (const row of data.kerbs) steps(row, 2, (s, first, last) => cell(s[0], s[1]).kerbs.push([...s, first, last]))
   for (const row of data.wires) steps(row, 12, (s) => cell(s[0], s[1]).wires.push(s))
+  // Parking bays, where the aerial photo shows them.
+  for (const [x, z, deg, n, step] of bays) {
+    const a = deg * Math.PI / 180, c = Math.cos(a), d = Math.sin(a)
+    for (let i = 0; i <= n; i++) {
+      const X = x + c * step * i, Z = z + d * step * i
+      for (const f of [0, 1.6]) cell(X - d * f, Z + c * f).marks.push([X - d * f, Z + c * f, X - d * (f + 1.6), Z + c * (f + 1.6), .09, 0xd9d6cc, .026])
+    }
+  }
   for (const [kind, rows] of Object.entries(data.marks)) for (const row of rows) {
     const [w, on, off, hex] = paints[kind], add = (s, width = w, tint = hex, lift = .026) => cell(s[0], s[1]).marks.push([...s, width, tint, lift])
     if (kind === 'lines' || kind === 'ladder') {
@@ -124,7 +142,7 @@ export function build(root, { geo, elevation }) {
     g.addColorStop?.(0, '#ffd59a'); g.addColorStop?.(.45, '#7a5a30'); g.addColorStop?.(1, '#000000')
     c.fillStyle = g; c.fillRect(0, 0, 64, 64)
   })
-  const pool = new T.MeshBasicMaterial({ map: halo, transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 })
+  const pool = new T.MeshBasicMaterial({ map: halo, transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 })
 
   // One sheet for every sign, so that signs cost one draw call for each cell.
   const labels = [...data.names, ...new Set(data.platforms.map((p) => p[1]).filter(Boolean))], rows = Math.ceil(labels.length / 2), tall = 160 + rows * 64
@@ -142,7 +160,8 @@ export function build(root, { geo, elevation }) {
       c.strokeStyle = '#f4f4ee'; c.lineWidth = 3; c.strokeRect(x + 4, y + 4, 504, 56)
       c.fillStyle = '#fbfbf5'; c.font = 'bold 42px Arial, sans-serif'; c.fillText(name, x + 256, y + 34, 480)
     })
-  })
+  }, fine())
+  sheet.userData.final = true
   const signs = new T.MeshStandardMaterial({ map: sheet, alphaTest: .5, roughness: .5, vertexColors: true })
   function board(b, u0, v0, u1, v1, x, y, z, w, h, a, off = 0, both = true) {
     const uv = [[u0 / 1024, 1 - v1 / tall], [u1 / 1024, 1 - v1 / tall], [u1 / 1024, 1 - v0 / tall], [u0 / 1024, 1 - v0 / tall]]
@@ -255,17 +274,23 @@ export function build(root, { geo, elevation }) {
     },
     cars(q) {
       const kinds = [[], [], []]
-      for (const c of q.cars) { const r = hash(c[0], c[1]); kinds[r < .42 ? 0 : r < .84 ? 1 : 2].push(c) }
-      return kinds.map((list, k) => {
-        if (!list.length) return [null]
+      for (const c of q.cars) kinds[kindOf(c[0], c[1])].push(c)
+      return kinds.flatMap((list, k) => {
+        if (!list.length) return []
         const o = new T.InstancedMesh(cars[k][1], body, list.length)
         list.forEach(([x, z, a], i) => {
           const s = Math.sin(a), c = Math.cos(a), f = ground(x + s, z + c), r = ground(x - s, z - c), m = ground(x + c * .5, z - s * .5), n = ground(x - c * .5, z + s * .5)
           stamp.position.set(x, (f + r) / 2 + .005, z); stamp.rotation.set(Math.atan2(r - f, 2), a, Math.atan2(m - n, 1), 'YXZ'); stamp.updateMatrix()
           o.setMatrixAt(i, stamp.matrix); o.setColorAt(i, tone.setHex(coats[Math.floor(hash(z, x) * coats.length)]))
         })
-        o.computeBoundingSphere(); o.userData.cars = k
-        return [o, body, 150, true]
+        o.computeBoundingSphere()
+        // A second mesh for the ones close enough to need the full shape. Both keep the whole street's bounds.
+        const full = new T.InstancedMesh(cars[k][0], body, list.length)
+        full.boundingSphere = o.boundingSphere
+        full.instanceColor = new T.InstancedBufferAttribute(new Float32Array(list.length * 3), 3)
+        full.count = 0
+        o.userData.cars = { full, list, places: o.instanceMatrix.array.slice(), tones: o.instanceColor.array.slice() }
+        return [[o, body, 150, true], [full, body, 150, true]]
       })
     },
   }
@@ -278,6 +303,7 @@ export function build(root, { geo, elevation }) {
       o.castShadow = !!shade; o.receiveShadow = mat !== glow && mat !== pool; o.name = 'Streets ' + name
       if (night) o.renderOrder = 2
       root.add(o); q.layers.push({ o, far, night })
+      if (!o.isInstancedMesh) slim(o)
     }
   }
   function refresh(x, z, budget) {
@@ -307,7 +333,12 @@ export function build(root, { geo, elevation }) {
     pool.opacity = dark * .42
     for (const q of cells.values()) if (q.layers) for (const { o, far, night } of q.layers) {
       o.visible = q.d < far && (!night || dark > .15)
-      if (o.userData.cars !== undefined) o.geometry = cars[o.userData.cars][q.d < 20 ? 0 : 1]
+      // Shared out again every few steps. A street too far off to hold a close car is left as it is.
+      const share = o.userData.cars
+      if (share && (q.d < CLOSE || share.full.count) && !(Math.hypot(x - share.x, z - share.z) < 3)) {
+        share.x = x; share.z = z
+        shareCars(o, x, z)
+      }
     }
   }
 }

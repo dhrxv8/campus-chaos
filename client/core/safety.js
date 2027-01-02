@@ -5,8 +5,21 @@ const whole = new Set(['fag', 'fags', 'kike', 'kikes', 'chink', 'chinks', 'spic'
 const fine = /shiitake|scunthorpe|mishit/g
 const threats = /\b(kill|hang|hurt|shoot|stab)\s+(yo?u?r?\s*self|urself|them all|every(one|body))\b|\bshoot\s+up\b|\bbomb\s+(the|this)\b/
 const swaps = { 0: 'o', 1: 'i', '!': 'i', 3: 'e', 4: 'a', '@': 'a', 5: 's', $: 's', 7: 't', 9: 'g' }
-const plain = (s) =>
-  s.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/[0-9!@$]/g, (c) => swaps[c] || c).replace(fine, '')
+// Cyrillic, Greek and a few Latin letters that look like the plain ones.
+const alike = 'а:a в:b с:c ԁ:d е:e ғ:f ɡ:g һ:h н:h і:i ı:i ј:j к:k ӏ:l м:m п:n о:o ο:o р:p ԛ:q г:r ѕ:s т:t υ:u ν:v ԝ:w х:x у:y α:a β:b ε:e ι:i κ:k ρ:p τ:t χ:x γ:y'
+const twins = Object.fromEntries(alike.split(' ').map((pair) => pair.split(':')))
+const odd = new RegExp('[' + Object.keys(twins).join('') + ']', 'g')
+export const fold = (s) =>
+  s.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(odd, (c) => twins[c])
+const plain = (s) => fold(s).replace(/[0-9!@$]/g, (c) => swaps[c] || c).replace(fine, '')
+// Names that read as someone who runs the place. Nobody who plays gets one.
+const titles = /(^|[^a-z])(admin|mod|mods|staff|system|server|official|support|operator|librarian|dispatch)([^a-z]|$)|admin($|[^a-z])|administrat|moderat/
+export const staffish = (name) => {
+  const base = plain(name)
+  return titles.test(base) || /^(admin|moderator|campusmod(erator)?)$/.test(base.replace(/[^a-z]/g, ''))
+}
+// Two names are the same if they would read the same.
+export const likeness = (name) => plain(name).replace(/[^\p{L}\p{N}]/gu, '')
 // Letters repeated for effect. "shiiit" matches, and so does "asshole" against itself.
 const stretch = (word) => new RegExp([...word].map((c) => c + '+').join(''))
 const stemRules = stems.map(stretch)
@@ -42,7 +55,7 @@ export const personal = (text) =>
 export const limits = {
   loud: [6, 10], mail: [6, 10], snap: [5, 20], ballot: [8, 30], share: [5, 60],
   chat: [6, 12], yap: [2, 40], reply: [4, 20], vote: [20, 10], dm: [6, 10], crew: [6, 10],
-  host: [2, 120], call: [3, 40], friend: [6, 30], report: [5, 60], page: [40, 10], campus: [6, 30], code: [8, 30],
+  host: [2, 120], call: [3, 40], mom: [1, 300], announce: [1, 30], friend: [6, 30], report: [5, 60], page: [40, 10], campus: [6, 30], code: [8, 30],
 }
 export class Limiter {
   constructor() {
@@ -55,7 +68,7 @@ export class Limiter {
     if (ok) recent.push(now)
     this.hits.set(key, recent)
     if (this.hits.size > 4000)
-      for (const [k, list] of this.hits) if (now - list.at(-1) > 180 || !list.length) this.hits.delete(k)
+      for (const [k, list] of this.hits) if (!list.length || now - list.at(-1) > limits[k.slice(0, k.indexOf(':'))][1]) this.hits.delete(k)
     return ok
   }
 }

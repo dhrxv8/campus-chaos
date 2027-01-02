@@ -117,7 +117,7 @@ export const tour = {
     Object.assign(r, { stop: 0, used: [], belief: 50, hits: 0, stage: 'walk' })
     r.spot = place(r)
     r.walkers = parents.map((name, i) => ({
-      id: 'visitor' + r.id + '-' + i, name, npc: true, kind: 'visitor', look: (i * 2 + 1) % 6, outfit: [3, 5, 0, 7, 2][i], hat: i % 2, extra: 1, hair: [0, 6, 5, 7, 2][i], pack: 4,
+      id: 'visitor' + r.id + '-' + i, name, npc: true, kind: 'visitor', look: (i * 2 + 1) % 6, body: [13, 14, 11, 16, 10][i], outfit: [3, 5, 0, 7, 2][i], hat: i % 2, extra: 1, hair: [0, 6, 5, 7, 2][i], pack: 4,
       x: crowdSpot(r, i).x, y: r.spot.y + 12 + (i % 2) * 0.7, vx: 0, vy: 0, face: 1, emote: 0, zone: '', energy: 100, heading: Math.PI,
     }))
     r.props = [{ id: 'ring' + r.id, kind: 'ring', angle: 0, ...r.spot }]
@@ -175,19 +175,25 @@ export const tour = {
       // Which way to face: north while walking, back at the visitors on arrival.
       if (r.stage === 'walk') p.task.look = r.stop ? -1 : 1
       else if (here) p.task.look = 1
+      // Once there is a fact, the job is the fact, even for someone who has to run from the ring.
+      const moving = r.stage === 'walk' || (r.stage === 'pick' && !here)
+      // Only what the visitors can see counts, which nobody new would guess.
+      const unseen = r.stage === 'setup' && !mine && !seen(f, p, r)
       Object.assign(p.task, {
         goal: null, mark: { id: 'stop' + r.id + r.stop, name: 'Stop ' + (r.stop + 1) + ' of ' + stops.length, ...r.spot },
+        done: r.stop, total: stops.length, milestone: 'Tour stop ' + r.stop + ' complete',
+        objective: moving ? 'Reach the next tour stop' : r.stage === 'pick' ? (mine ? 'Invent a campus fact' : 'Wait for the guide’s story') : (mine ? 'Keep the visitors watching you' : 'Act out the guide’s fact'),
         hint: r.stage === 'walk' ? 'Lead the visitors to the next stop'
-          : !here && r.stage === 'pick' ? 'Get to the gold ring'
+          : moving ? 'Get to the gold ring'
           : r.stage === 'pick' ? (mine ? 'Pick a fact before they turn around' : 'The guide is making something up')
-          : r.stage === 'setup' ? (mine ? 'Space to stall · ' + (2 - r.stalled) + ' left' : f.ask)
+          : r.stage === 'setup' ? (mine ? 'Space buys your friends time · ' + (2 - r.stalled) + ' left' : (unseen ? 'Get near the ring. ' : '') + f.ask)
           : r.stage === 'turn' ? (mine ? 'Smile' : f.ask) : r.log[0],
       })
     }
   },
   action(g, r, p, a) {
     if (r.guide !== p.id) return false
-    if (a.t === 'crew' && r.stage === 'pick') { choose(g, r, +a.id); return true }
+    if (a.t === 'crew' && r.stage === 'pick') { if (typeof a.id === 'string') choose(g, r, Number(a.id)); return true }
     if (r.stage !== 'setup') return false
     if (a.t === 'crew' && a.id === 'turn') { r.until = Math.min(r.until, r.elapsed + 2); return true }
     if ((a.t === 'action' || (a.t === 'crew' && a.id === 'stall')) && r.stalled < 2) {

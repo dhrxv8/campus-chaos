@@ -8,10 +8,8 @@ import { roofPalette, roofColour, pools } from './town-data.js'
 import { Kit, area, centre, at, shift, turned, edges, windowAt, doorAt, railing, rectangles, pitched, nearOnly } from './town-kit.js'
 import * as prop from './town-props.js'
 // Off-campus Tempe: towers, apartment courts, small shops and houses.
-// Omni Tempe is newer than the scan. Plan of tower, ballroom roof and pool deck from the June 2025
-// aerial photo; 54 m tower height from its storey count; podium heights are estimates.
-export const omni = 18094599
-export const ids = [omni]
+// The Omni itself is drawn in campus/mill.js. Its pool deck is needed here for the water.
+const omni = 18094599
 const roads = new Map()
 for (const [type, w, , pts] of geo.lines) if (type === 'road' && w > 3) for (let i = 1; i < pts.length; i++) {
   const [a, b] = [pts[i - 1], pts[i]], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4)
@@ -40,7 +38,6 @@ export const looks = [
   [/west 6/i, 'balcony', 0xe2dccf, 0xe4e0d6, true],
   [/vertex/i, 'balcony', 0xd6c3a6, 0xe9e5da],
   [/nexa/i, 'balcony', 0xd5d0c6, 0xb4b3ad, true],
-  [/the marshall/i, 'balcony', 0xb98d74, 0xdfd9cc, true],
   [/norte town/i, 'balcony', 0xcfc6b4, 0xe4e0d6],
   [/mirabella/i, 'balcony', 0xb9886d, 0xc8c6c0],
   [/^university towers$/i, 'balcony', 0xc9ae91, 0xe4e0d6],
@@ -51,7 +48,7 @@ export const looks = [
   ...[0xd9c4a4, 0xe6ddcd, 0xc09a7c, 0xcbbfae, 0xb98f73].map((hex, n) => [blocksOf(n), 'balcony', hex, 0xe6e1d6]),
   [strip, 'blank', 0xd8c3a0, 0xdcd6ca, true],
 ]
-const accents = [[/union tempe/i, 0xa88a5c], [/west 6/i, 0x7d4a38], [/vertex/i, 0x8a4a34], [/nexa/i, 0xc2673a], [/marshall/i, 0x3a4046], [/norte/i, 0x4f7078], [/mirabella/i, 0x6b3f33], [/^university towers$/i, 0x7a5a45], [/district on|carmin|canvas|verve|922|vero|^mira /i, 0x6f5140], [/liv tempe/i, 0x3b4d55], [/westin/i, 0x5b4434], [/^canopy$|moxy/i, 0x2f5a5f], [/ac hotel|residence inn|holiday inn/i, 0x6b4a3a]]
+const accents = [[/union tempe/i, 0xa88a5c], [/west 6/i, 0x7d4a38], [/vertex/i, 0x8a4a34], [/nexa/i, 0xc2673a], [/norte/i, 0x4f7078], [/mirabella/i, 0x6b3f33], [/^university towers$/i, 0x7a5a45], [/district on|carmin|canvas|verve|922|vero|^mira /i, 0x6f5140], [/liv tempe/i, 0x3b4d55], [/westin/i, 0x5b4434], [/^canopy$|moxy/i, 0x2f5a5f], [/ac hotel|residence inn|holiday inn/i, 0x6b4a3a]]
 // Balcony in units of one facade bay by one storey, hung on the bays that district.js paints.
 function balcony(solid) {
   const pos = [], col = [], quad = (a, b, c, d, v) => { pos.push(...a, ...b, ...c, ...a, ...c, ...d); for (let i = 0; i < 6; i++) col.push(v, v, v) }
@@ -174,27 +171,6 @@ export function homes(root, { m }) {
     k.quad('water', at(f, -w / 2, 0.068, d / 2), at(f, w / 2, 0.068, d / 2), at(f, w / 2, 0.068, -d / 2), at(f, -w / 2, 0.068, -d / 2))
     const n = Math.min(5, Math.floor(w / 1.5))
     for (let i = 0; i < n; i++) { const q = shift(f, (i - (n - 1) / 2) * 1.4, 0, -d / 2 - 0.75), y = high ? f.oy : elevation(q.ox, q.oz); if (!high && (blocked({ x: q.ox, y: q.oz }) || path(q.ox, q.oz))) continue; if (i % 2) prop.cafe(fine, { ...q, oy: y }, [0xc2673a, 0x2f7f8a, 0xb8913a][Math.floor(seed) % 3]); else prop.lawnChair(fine, { ...q, oy: y }, 0xf2eee4) }
-  }
-  hotel()
-  function hotel() {
-    const [, rings] = geo.buildings.find((b) => b[0] === omni), ring = rings[0], ys = ring.map((p) => elevation(...p)), ground = Math.max(...ys), low = Math.min(...ys)
-    const tower = [[465.4, 965.4], [468.1, 965.4], [468.1, 958.6], [499.6, 958.1], [499.6, 965.7], [504.7, 965.7], [504.7, 970.4], [503.4, 973.4], [466.6, 973.4]], H = 33.8, podium = 13
-    const hall = [[472.8, 973.3], [495, 973.3], [495, 1012.6], [472.8, 1012.6]], sand = 0xd3bd9d, clay = 0xa8704f, dark = 0x3a332f
-    k.cap('roof', [ring], ground + 7.5, 0xd2c9ba); k.cap('roof', [hall], ground + podium, 0xeee8da); k.cap('roof', [tower], ground + H, 0xe6dfd0)
-    edges([ring], (f0, l) => {
-      const f = { ...f0, oy: ground }; k.panel('brick', f, 0, low - ground - 0.4, 0, l, 3.1 + ground - low, 0xe9c9b8); k.panel('solid', f, 0, 2.7, 0, l, 4.8, sand); k.box('solid', f, 0, 2.62, 0.1, l, 0.18, 0.36, dark); k.box('solid', f, 0, 7.42, 0, l + 0.1, 0.55, 0.24, clay, { back: true })
-      const n = Math.floor(l / 2.4); for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * (l / n); windowAt(k, f, x, 0.25, l / n - 0.5, 2.05, { trim: dark, lit: true, cols: 2, rows: 2 }); windowAt(k, f, x, 3.4, l / n - 0.8, 2.9, { trim: dark, lit: i % 3 === 0, cols: 2, rows: 2 }) }
-    })
-    edges([hall], (f0, l) => { const f = { ...f0, oy: ground + 7.4 }; k.panel('solid', f, 0, 0, 0, l, podium - 7.4, 0xdfceb2); k.box('solid', f, 0, podium - 7.5, 0, l, 0.3, 0.3, clay, { back: true }); const n = Math.floor(l / 1.8); for (let i = 0; i < n; i++) k.box('solid', f, (i - (n - 1) / 2) * (l / n), 0.3, 0.1, 0.16, podium - 8, 0.22, i % 5 ? 0xcab594 : clay) })
-    edges([tower], (f0, l) => {
-      const f = { ...f0, oy: ground + 7.4 }, floors = 12, h = H - 7.4, F = h / floors, n = Math.max(1, Math.round(l / 2.2)); k.panel('solid', f, 0, 0, 0, l, h, sand)
-      for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * (l / n), w = l / n
-        if (l > 4 && i % 4 === 3) k.box('solid', f, x + w / 2, 0, 0.12, 0.5, h + 0.4, 0.26, clay, { under: false })
-        for (let j = 0; j < floors; j++) if (w > 1.2) windowAt(k, f, x + (j % 2 ? 0.12 : -0.12), j * F + 0.35, w * 0.6, F * 0.72, { trim: dark, lit: (i * 5 + j * 3) % 7 < 2, cols: 2 }) }
-      k.box('solid', f, 0, h - 0.05, 0, l + 0.1, 0.5, 0.26, clay, { back: true })
-    })
-    for (let i = 0; i < 5; i++) prop.unit(k, turned(474 + i * 5.4, ground + H, 968, 0), 2.4, 1.6, 1.3)
-    for (let i = 0; i < 6; i++) prop.unit(k, turned(476 + (i % 2) * 14, ground + podium, 978 + (i >> 1) * 12, 0), 1.4, 1, 0.8)
   }
   k.flush()
   const list = fine.flush(['solid', 'roof']), far = []

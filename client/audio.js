@@ -1,11 +1,12 @@
 let ac,
-  enabled = true,
+  enabled = !new URLSearchParams(globalThis.location?.search).has('muted'),
   effectsPaused = false
 // A room can send a phone notification before the last shot has faded.
 // Keep the player's sound preference intact while the movie owns the speakers.
 export function pauseEffects(paused) {
   effectsPaused = paused
 }
+export const held = () => effectsPaused
 const canPlay = () => enabled && !effectsPaused && !!window.AudioContext
 export function sound() {
   return enabled
@@ -14,12 +15,52 @@ export function toggle() {
   enabled = !enabled
   return enabled
 }
+// One master level: every sound in the game ends at the context's destination.
+let level = 1, master
+export function volume(v) {
+  level = v
+  if (master) master.gain.value = v
+}
+// Under the master, one bus for each slider. Voices set their own level in dialogue.js.
+const mix = { effects: 1, ambience: 1, music: 1 }, buses = new Map()
+let ducked = 1
+const under = (name) => mix[name] * (name === 'effects' ? 1 : ducked)
+export function bus(name) {
+  const ctx = context()
+  if (!globalThis.GainNode) return ctx.destination
+  let node = buses.get(name)
+  if (!node) {
+    node = new GainNode(ctx, { gain: under(name) })
+    node.connect(ctx.destination)
+    buses.set(name, node)
+  }
+  return node
+}
+export function busVolume(name, v) {
+  mix[name] = v
+  const node = buses.get(name)
+  if (node) node.gain.value = under(name)
+}
+// Ambience and music make room while somebody is talking.
+export function duck(on) {
+  const next = on ? 0.45 : 1
+  if (next === ducked) return
+  ducked = next
+  for (const name of ['ambience', 'music']) buses.get(name)?.gain.setTargetAtTime(under(name), ac.currentTime, 0.25)
+}
 export function context() {
-  if (!ac) ac = new AudioContext()
+  if (!ac) {
+    ac = new AudioContext()
+    if (globalThis.GainNode) {
+      master = new GainNode(ac, { gain: level })
+      master.connect(ac.destination)
+      Object.defineProperty(ac, 'destination', { value: master })
+    }
+  }
   if (ac.state === 'suspended') ac.resume().catch(() => {})
   return ac
 }
-export function beep(hz = 550, delay = 0, d = 0.1, volume = 0.035, type = 'square') {
+export function beep(hz = 550, delay = 0, d = 0.1, volume = 0.035, type = 'square', on = 'effects') {
   if (!canPlay()) return
   const ctx = context(),
     osc = ctx.createOscillator(),
@@ -27,7 +68,7 @@ export function beep(hz = 550, delay = 0, d = 0.1, volume = 0.035, type = 'squar
     t = ctx.currentTime + delay
   osc.type = type
   osc.frequency.value = hz
-  osc.connect(gain).connect(ctx.destination)
+  osc.connect(gain).connect(bus(on))
   gain.gain.setValueAtTime(0.0001, t)
   gain.gain.exponentialRampToValueAtTime(volume, t + 0.008)
   gain.gain.exponentialRampToValueAtTime(0.0001, t + d)
@@ -45,7 +86,7 @@ export function bonk(volume = 1) {
     osc.frequency.exponentialRampToValueAtTime(to, t + at + long)
     gain.gain.setValueAtTime(loud * volume + 0.0001, t + at)
     gain.gain.exponentialRampToValueAtTime(0.0001, t + at + long)
-    osc.connect(gain).connect(ctx.destination)
+    osc.connect(gain).connect(bus('effects'))
     osc.start(t + at)
     osc.stop(t + at + long + 0.02)
   }
@@ -61,7 +102,7 @@ export function shh(stage = 1) {
   band.frequency.value = 5200
   band.Q.value = 0.8
   gain.gain.value = 0.05 + stage * 0.03
-  source.connect(band).connect(gain).connect(ctx.destination)
+  source.connect(band).connect(gain).connect(bus('effects'))
   source.start()
 }
 export function win() {
@@ -74,8 +115,8 @@ export function music(station, time) {
   if (tick === beat) return
   beat = tick
   const n = [0, 7, 12, 5, 10, 5, 7, 3][(tick * station + Math.floor(tick / 8)) % 8]
-  beep([0, 110, 147, 98][station] * 2 ** (n / 12), 0, 0.25, 0.032, 'triangle')
-  if (tick % 2 === 0) beep(64, 0.01, 0.17, 0.045, 'sine')
+  beep([0, 110, 147, 98][station] * 2 ** (n / 12), 0, 0.25, 0.032, 'triangle', 'music')
+  if (tick % 2 === 0) beep(64, 0.01, 0.17, 0.045, 'sine', 'music')
 }
 const banter = [
   [],
@@ -120,7 +161,7 @@ function powertrain() {
   rumble.connect(tone)
   whine.connect(tone)
   tone.connect(throttle).connect(output)
-  output.connect(ac.destination)
+  output.connect(bus('effects'))
   tire.start()
   rumble.start()
   whine.start()

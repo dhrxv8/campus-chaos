@@ -1,3 +1,5 @@
+import './no-errand.js'
+import { question } from '../client/core/exam.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Game } from '../client/core/game.js'
@@ -92,7 +94,7 @@ test('scooter checkpoints in order and live ranking', () => {
   assert.equal(a.vehicle, 0)
 })
 test('finals revive, three rounds, exam ends', () => {
-  const { a, b, act, tick, results } = setup(5)
+  const { a, b, act, tick, results, g } = setup(5)
   tick()
   b.task.hp = 0
   act(a, 'action')
@@ -102,8 +104,9 @@ test('finals revive, three rounds, exam ends', () => {
   tick(1.59)
   for (const p of [a, b]) act(p, 'input', { x: 0, y: 0 })
   for (let round = 0; round < 3; round++) {
-    for (const p of [a, b]) act(p, 'answer', { value: round !== 2 })
-    tick([5.9, 5.65, 0.05][round])
+    const r = g.runs.get(a.task.id)
+    for (const p of [a, b]) act(p, 'answer', { value: question(r.seed, r.round).answer })
+    tick([9.9, 9.45, 0.05][round])
   }
   assert.equal(results().length, 2)
   assert.equal(results()[0].reward, 150)
@@ -145,8 +148,72 @@ test('vehicle transfer, attention loss, gigs, studying, event and disconnect', (
   act(b, 'joinTask', { id: a.task.id })
   go(a, 'taco')
   tick()
+  go(b, 'taco') // Close enough to take over if the carrier disconnects.
   g.remove(a)
   go(b, 'dorm')
   tick()
   assert.equal(b.cash, 155)
+})
+
+test('a departing taco carrier cannot relay the bag to a remote finish camper', () => {
+  const { a, b, g, act, tick, go, results } = setup(2)
+  go(a, 'taco')
+  go(b, 'dorm')
+  tick()
+  const run = g.runs.get(b.task.id)
+  assert.equal(run.carrier, a.id)
+  const before = b.score
+  act(a, 'leaveTask')
+  tick()
+  assert.equal(run.carrier, undefined)
+  assert.equal(b.score, before)
+  assert.equal(results().length, 0)
+  assert.equal(b.task.objective, 'Pick up the tacos')
+  go(b, 'taco')
+  tick()
+  assert.equal(run.carrier, b.id)
+  go(b, 'dorm')
+  tick()
+  assert.equal(results()[0].reward, 80)
+})
+test('a failed mission gives the plain reason and a line of its own, a new one on the retry', () => {
+  const { a, g, tick, act, results } = setup(0, 1)
+  a.task.left = 0.01
+  g.runs.get(a.task.id).left = 0.01
+  tick()
+  act(a, 'retryTask')
+  g.runs.get(a.task.id).left = 0.01
+  tick()
+  const [first, second] = results()
+  assert.equal(first.note, 'Time ran out.')
+  assert.ok(first.quip && second.quip && first.quip !== second.quip)
+})
+test('an exam question can be read standing still, and the Fs fly only between questions', () => {
+  const { a, act, tick, g } = setup(5, 1)
+  tick()
+  const r = g.runs.get(a.task.id)
+  tick(10)
+  assert.equal(a.task.hp, 3)
+  assert.equal(r.notes.length, 0)
+  act(a, 'answer', { value: question(r.seed, r.round).answer })
+  tick(0.5)
+  assert.ok(r.notes.some((note) => !note.coffee))
+  assert.equal(a.task.answers, false)
+  const asked = r.round
+  act(a, 'answer', { value: true })
+  assert.equal(r.round, asked)
+  tick(4)
+  assert.equal(a.task.answers, true)
+  assert.equal(r.notes.length, 0)
+})
+test('the answer that clears a phase costs nobody a heart, even on the last tick of the clock', () => {
+  for (const before of [1, 3, 5]) {
+    const { a, b, act, tick, g } = setup(5)
+    tick()
+    const r = g.runs.get(a.task.id), mine = b.task
+    Object.assign(r, { correct: before, phase: Math.floor(before / 2), newRound: r.elapsed })
+    act(a, 'answer', { value: question(r.seed, r.round).answer })
+    tick()
+    assert.equal(mine.hp, 3, before + 1 + ' correct')
+  }
 })

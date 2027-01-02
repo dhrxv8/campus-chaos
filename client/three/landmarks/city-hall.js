@@ -5,7 +5,7 @@ import { finish, lettering } from '../materials.js'
 import { Sheet } from './kit.js'
 // Tempe Municipal Building: an inverted pyramid of bronze solar glass at 45 degrees, standing on
 // a small base in the middle of a square court. Plan numbers are shared with the collision map.
-const steel = 0x5a4334, slabs = 0xb9ab98, green = 0x5d7146
+const steel = 0x3a2e27, slabs = 0xb9ab98, green = 0x5d7146
 export function cityHall(root, height, m, name) {
   const { x: X, y: Z, half, foot, rise: H, tower, margin } = plan
   const base = height(X, Z)
@@ -88,8 +88,8 @@ export function cityHall(root, height, m, name) {
   // One pane of reflective glass per face. Faces point outwards only: a camera that swings
   // under the overhang and ends up inside looks straight through to the player.
   const glass = new Sheet(new T.MeshStandardMaterial({
-    color: 0x57483a, metalness: 0.8, roughness: 0.13, transparent: true, opacity: 0.8,
-    emissive: 0x2a1c10, emissiveIntensity: 0.25,
+    color: 0x2f2620, metalness: 0.8, roughness: 0.13, transparent: true, opacity: 0.8,
+    emissive: 0x140d08, emissiveIntensity: 0.25,
   }))
   for (let k = 0; k < 4; k++) {
     const c = Math.cos((k * Math.PI) / 2), s = Math.sin((k * Math.PI) / 2)

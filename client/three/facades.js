@@ -1,7 +1,8 @@
 import * as T from 'three'
 import { texture } from './geometry.js'
-import { imagePart } from './surfaces.js'
-import { surfaces } from './atlas.js'
+import { glazed, imagePart, weathered } from './surfaces.js'
+import { settle } from './slim.js'
+import { fine } from './detail.js'
 import { rng } from '../core/config.js'
 // One sheet is four bays by four storeys, about 11.5 by 14.7 metres. Wall areas keep
 // full alpha and take the building's own colour. Openings are half alpha and do not.
@@ -123,7 +124,10 @@ function relief(c, style) {
     }
   }
 }
-export function facade(style) {
+// The city and the halls ask for the same sheets. Paint each once.
+const painted = new Map()
+function sheet(style) {
+  if (painted.has(style)) return painted.get(style)
   const rand = rng(style.length * 91 + style.charCodeAt(1)), holes = openings(style, rand)
   function paint(c, img) {
     c.globalCompositeOperation = 'source-over'
@@ -147,8 +151,8 @@ export function facade(style) {
     for (const [x, y, w, h] of holes) c.fillRect(x, y, w, h)
     c.globalCompositeOperation = 'source-over'
   }
-  const map = texture(N, N, (c) => paint(c))
-  imagePart(surfaces, (img) => { paint(map.image.getContext('2d'), img); map.needsUpdate = true })
+  const map = texture(N, N, (c) => paint(c), fine())
+  imagePart('surfaces', (img) => { paint(map.image.getContext('2d'), img); settle(map).needsUpdate = true })
   const night = texture(256, 256, (c) => {
     c.fillStyle = '#000'; c.fillRect(0, 0, 256, 256)
     if (style === 'garage') { c.fillStyle = '#5d5545'; for (const [x, y, w, h] of holes) c.fillRect(x / 4, y / 4, w / 4, h / 4); return }
@@ -165,6 +169,12 @@ export function facade(style) {
     }
   })
   for (const t of [map, night]) { t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8 }
+  night.userData.final = true
+  painted.set(style, { map, night })
+  return painted.get(style)
+}
+export function facade(style) {
+  const { map, night } = sheet(style)
   const m = new T.MeshStandardMaterial({
     map, emissiveMap: night, emissive: 0xffe0ab, emissiveIntensity: 0, vertexColors: true, side: T.DoubleSide,
     roughness: style === 'curtain' ? 0.32 : 0.82, metalness: style === 'curtain' ? 0.12 : 0,
@@ -176,5 +186,5 @@ export function facade(style) {
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(.16,max(.4,roughnessFactor),clamp(diffuseColor.a*2.-1.,0.,1.));')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor=mix(.38,metalnessFactor,clamp(diffuseColor.a*2.-1.,0.,1.));')
   }
-  return m
+  return glazed(weathered(m, 0.65), '(1.-clamp(diffuseColor.a*2.-1.,0.,1.))')
 }

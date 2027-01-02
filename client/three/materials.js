@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { texture, mesh, bake } from './geometry.js'
+import { glazed, weathered } from './surfaces.js'
 import { rng } from '../core/config.js'
 
 // Surfaces repeat in campus units. Generate the detail once, including the
@@ -15,7 +16,8 @@ export function surface(name, color, span, painter, params = {}) {
   })
   map.wrapS = map.wrapT = T.RepeatWrapping
   map.anisotropy = 8
-  const mat = new T.MeshStandardMaterial({ map, roughness: 0.9, ...params })
+  const plain = new T.MeshStandardMaterial({ map, roughness: 0.9, ...params })
+  const mat = name === 'glazing' ? glazed(plain) : weathered(plain)
   mat.name = name
   mat.userData.span = span
   cache.set(name, mat)
@@ -129,46 +131,6 @@ export function materials() {
     noise(c, r, 12000, 6)
     noise(c, r, 52000, 2)
   })
-  // Relief tiles on the exterior of Hayden. The voids reveal glazing behind.
-  const screen = surface(
-    'cast screen',
-    '#d2c8bb',
-    1.54,
-    (c, r) => {
-      for (let i = 0; i < 4; i++)
-        for (let j = 0; j < 5; j++) {
-          const x = i * 128,
-            y = j * 102.4
-          c.fillStyle = '#b0a599'
-          c.fillRect(x, y, 128, 102.4)
-          c.fillStyle = '#9c948d'
-          c.fillRect(x + 62, y, 66, 102.4)
-          c.clearRect(x + 16, y + 34, 96, 38)
-          c.fillStyle = '#6a615e'
-          c.fillRect(x + 17, y + 14, 82, 18)
-          for (const [col, dy] of [
-            ['#645953', 25],
-            ['#c7beb3', 12],
-            ['#fff1db', 0],
-          ]) {
-            c.fillStyle = col
-            c.beginPath()
-            c.moveTo(x + 8, y + 54 + dy)
-            c.lineTo(x + 73, y + 54 + dy)
-            c.lineTo(x + 117, y + 17 + dy)
-            c.lineTo(x + 117, y + 34 + dy)
-            c.lineTo(x + 74, y + 74 + dy)
-            c.lineTo(x + 8, y + 74 + dy)
-            c.fill()
-          }
-          c.fillStyle = '#f4ead8'
-          c.fillRect(x, y, 6, 102.4)
-          c.fillRect(x, y, 128, 4)
-        }
-      noise(c, r, 10500)
-    },
-    { alphaTest: 0.44, side: T.DoubleSide },
-  )
   const glass = surface(
     'glazing',
     '#32444a',
@@ -232,7 +194,6 @@ export function materials() {
     desert,
     glass,
     lit,
-    screen,
   }
 }
 
@@ -295,6 +256,7 @@ export function lettering(o, text, x, y, z, w, h, col = '#f8f0e0', background = 
     c.font = serif ? 'bold 109px Georgia, serif' : 'bold 104px Arial, sans-serif'
     c.fillText(text, W / 2, 85, W - 34)
   })
+  map.userData.final = true
   const mat = new T.MeshBasicMaterial({
     map,
     transparent: true,

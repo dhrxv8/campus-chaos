@@ -2,13 +2,13 @@ import {courtyards} from './courtyards.js'
 import {masonry,dusk} from './surfaces.js'
 import { group, box, cyl, bake, white, maroon, gold, metal, unit } from './geometry.js'
 import { materials } from './materials.js'
-import { architecture } from './architecture.js'
+import { landmarks } from './landmarks.js'
 import { groves } from './groves.js'
 import {geo} from '../geo/tempe.js'
 import {elevation,tram} from '../geo/navigation.js'
 import {blocks,furnishing,lake} from './district.js'
 import {terrain} from './terrain.js'
-import {court,panes} from './old-main.js'
+import {court} from './fountain.js'
 import {places as detail} from './places/index.js'
 export {elevation}
 const glass=0x385468
@@ -18,19 +18,19 @@ export function buildCampus(scene){
  masonry(m)
  const ground=terrain(root),facades=blocks(root),waves=lake(root)
  ground(...geo.spawn)
- architecture(root,geo,elevation,m)
+ landmarks(root,elevation,m)
  const basin=group(root,0,elevation(geo.fountain[0],geo.fountain[1]),0)
- const fountain=court(basin,m)
+ const fountain=court(basin)
  groves(root,elevation)
- furnishing(root)
+ const directories=furnishing(root)
  const gardens=courtyards(root)
  const nearby=detail(root,{geo,elevation,m})
- function update(t,day,focus,clock=t){
+ function update(t,day,focus,clock=t,detail,eye){
+   directories(eye,focus)
    const x=focus.x/unit,z=focus.z/unit
-   gardens(x,z);ground(x,z);facades(day);waves(t);nearby(t,day,x,z)
+   gardens(x,z);ground(x,z,detail);facades(day);waves(t);nearby(t,day,x,z)
    m.lit.emissiveIntensity=.018+(1-day)*1.36
    dusk.value=(1-day)*(1-.84*Math.min(1,Math.max(0,(.16-day)/.12)))
-   if(panes.material)panes.material.emissiveIntensity=(1-day)*.85
    if(Math.hypot(geo.fountain[0]-x,geo.fountain[1]-z)<65)fountain(t)
    const q=tram(clock)
    train.position.set(q.x,elevation(q.x,q.y)+.12,q.y)

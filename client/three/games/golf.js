@@ -421,7 +421,7 @@ export function create(kit) {
     focus.copy(root.localToWorld(v.copy(look).lerp(target, 0.5)))
     if (b && lively && !shot) label(tag, seat)
     people.forEach((p, i) => { if (i !== seat && lively && play.phase !== 'intro' && !over && match.seats.length > 2) return; if (i !== seat && !over) label(tag, i) })
-    const lone = match.seats[seat], note = !lively ? '' : aiming ? (touched ? 'Drag back anywhere, let go to putt' : 'Drag back and let go. Or arrows and hold Space.') : play.phase === 'aim' && lone ? lone.name + ' is lining it up' : ''
+    const lone = match.seats[seat], note = !lively ? '' : aiming ? (touched || globalThis.matchMedia?.('(pointer:coarse)').matches ? 'Drag back anywhere, let go to putt' : 'Drag back and let go. Or arrows and hold Space.') : play.phase === 'aim' && lone ? lone.name + ' is lining it up' : ''
     panel.frame({ match, play, me, touch: touched, aiming: aiming && (power > 0 || drag), power, note })
   }
   const spin = new T.Quaternion()

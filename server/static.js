@@ -1,19 +1,28 @@
 import { issue } from './identity.js'
+import { security, refuse, policy } from './headers.js'
 import { weather } from './weather.js'
 import { createReadStream } from 'node:fs'
-import { readFile, stat } from 'node:fs/promises'
+import { stat } from 'node:fs/promises'
 import { pipeline } from 'node:stream/promises'
-import { resolve, extname } from 'node:path'
-import { fileURLToPath } from 'node:url'
-const root = fileURLToPath(new URL('../client/', import.meta.url))
+import { locate, load, packed, build, page } from './files.js'
 
-// Safari probes a video with a two-byte range before requesting the movie.
-async function video(file, req, res) {
-  const { size } = await stat(file)
-  let start = 0, end = size - 1
-  res.setHeader('Content-Type', 'video/mp4')
+// Safari probes a video with a two-byte range before requesting the movie. Video is already
+// compressed, so it is streamed from disk as it is, never packed or held in memory.
+async function video({ file, type }, req, res) {
+  const { size, mtimeMs } = await stat(file), tag = '"' + size + '-' + Math.floor(mtimeMs) + '"'
+  res.setHeader('Content-Type', type)
   res.setHeader('Accept-Ranges', 'bytes')
-  const range = req.headers?.range
+  // The film is not part of the build name, so the browser checks its copy each time.
+  res.setHeader('Cache-Control', 'no-cache')
+  res.setHeader('ETag', tag)
+  if ((req.headers?.['if-none-match'] || '').includes(tag)) {
+    res.writeHead(304)
+    return res.end()
+  }
+  let start = 0, end = size - 1
+  // A range asked of an older copy gets the whole new one.
+  const held = req.headers?.['if-range']
+  const range = !held || held === tag ? req.headers?.range : undefined
   if (range) {
     const [, from, to] = /^bytes=(\d*)-(\d*)$/.exec(range) || []
     if (from) {
@@ -34,10 +43,15 @@ async function video(file, req, res) {
   await pipeline(createReadStream(file, { start, end }), res)
 }
 
+// Where saved guests are looked up, once the game server is running.
+let book
+export const setBook = (b) => (book = b)
 // Extra pages, added once the game server is running.
 export const extra = []
 export async function respond(req, res) {
   try {
+    security(req, res)
+    if (refuse(req, res)) return
     const path = new URL(req.url, 'http://localhost').pathname
     if (path === '/health') return res.end('ok')
     if (extra.some((page) => page(req, res))) return
@@ -51,27 +65,37 @@ export async function respond(req, res) {
       res.setHeader('Content-Type', 'application/json')
       return res.end(JSON.stringify(weather.now()))
     }
-    const vendor = /^\/vendor\/three\.(core|module)\.min\.js$/.test(path)
-    const file = vendor
-      ? resolve(root, '../node_modules/three/build/', path.split('/').at(-1))
-      : resolve(root, '.' + (path === '/' ? '/index.html' : path))
-    const mime = {
-      '.html': 'text/html',
-      '.css': 'text/css',
-      '.js': 'text/javascript',
-      '.svg': 'image/svg+xml',
-      '.mp4': 'video/mp4',
-    }[extname(file)]
-    if ((!vendor && !file.startsWith(root)) || !mime) throw Error()
-    res.setHeader('Permissions-Policy', 'microphone=(self), camera=()')
-    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
-    res.setHeader('X-Content-Type-Options', 'nosniff')
-    if (mime === 'video/mp4') return await video(file, req, res)
-    const data = await readFile(file)
-    if(path==='/'||path==='/index.html') issue(req,res)
-    res.setHeader('Content-Type', mime + '; charset=utf-8')
-    res.end(data)
+    // Scripts and styles are asked for by build, and a browser may keep those for good.
+    const [, name, rest] = /^\/v\/([0-9a-f]{12})(\/.+)$/.exec(path) || [], home = path === '/' || path === '/index.html'
+    const at = locate(home ? '/index.html' : rest || path)
+    if (!at) throw Error()
+    if (at.stream) return await video(at, req, res)
+    let entry = await load(at.file)
+    // An SVG opened on its own is a document, so it gets no script.
+    if (at.type === 'image/svg+xml') res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'")
+    res.setHeader('Content-Type', at.type + '; charset=utf-8')
+    res.setHeader('Vary', 'Accept-Encoding')
+    if (home) {
+      entry = { data: Buffer.from(await page(entry.data.toString())), packed: {} }
+      res.setHeader('Cache-Control', 'no-cache')
+      issue(req, res, book)
+    } else {
+      const current = rest && name === (await build()).name
+      res.setHeader('Cache-Control', current ? 'public, max-age=31536000, immutable' : 'no-cache')
+      res.setHeader('ETag', '"' + entry.tag + '"')
+      if ((req.headers?.['if-none-match'] || '').includes('"' + entry.tag + '"')) {
+        res.writeHead(304)
+        return res.end()
+      }
+    }
+    if (at.type === 'text/html') res.setHeader('Content-Security-Policy', policy(entry.data.toString()))
+    const { how, body } = await packed(entry, req.headers?.['accept-encoding'])
+    if (how) res.setHeader('Content-Encoding', how)
+    res.setHeader('Content-Length', body.length)
+    res.end(body)
   } catch {
+    // A half-sent answer can't be turned into an error, so the line is cut instead of left hanging.
+    if (res.headersSent && !res.writableEnded) return res.destroy()
     if (res.destroyed || res.headersSent) return
     res.writeHead(404)
     res.end()

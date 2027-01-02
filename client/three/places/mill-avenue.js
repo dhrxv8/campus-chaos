@@ -11,19 +11,12 @@ import * as prop from './town-props.js'
 const bronze = 0x332d2b, cream = 0xeee2cc, teal = 0x3f8385, sage = 0x9fb39c
 // up: window type of the upper floors. top: crown. h: height override in units above ground.
 const styles = {
-  297781687: { brick: 0, wall: 0xdcc39c, trim: 0x8a4a34, up: 'pair', top: 'band' },
   257051831: { brick: 1, wall: 0xe7c9ba, trim: cream, up: 'sash', top: 'cornice' },
-  257051830: { brick: 1, wall: 0xc9aea3, trim: 0xd9c3a0, up: 'sash', top: 'step' },
-  14415844: { brick: 1, wall: 0xeed7c0, trim: 0xe9dcc2, up: 'arch', top: 'step' },
   938426893: { brick: 0, wall: 0xf0e7d6, trim: 0x6f7f74, up: 'sash', top: 'cornice', stamp: '1899', h: 7.9 },
-  543997791: { brick: 0, wall: 0xdcc6a6, trim: 0xb5735a, up: 'pair', top: 'hip', roof: teal },
-  543997790: { brick: 0, wall: 0xe0cbab, trim: 0xb5735a, up: 'pair', top: 'hip', roof: teal },
   543997789: { brick: 0, wall: 0xdcc6a6, trim: 0xb5735a, up: 'pair', top: 'hip', roof: teal },
-  543997793: { brick: 0, wall: 0xe3cfb0, trim: 0xb5735a, up: 'pair', top: 'band', roof: 0xe9e5da },
   483744071: { brick: 1, wall: 0xe9d3c0, trim: 0xe4d6b8, up: 'pair', top: 'step' },
   1318590845: { brick: 0, wall: 0xc98f67, trim: 0x59352c, up: 'pair', top: 'step' },
   1318590846: { brick: 0, wall: 0xd9b98c, trim: 0x2f6262, up: 'pair', top: 'band' },
-  256984971: { brick: 0, wall: 0xe6dac5, trim: 0x8c2f2a, up: 'pair', top: 'band' },
   490800918: { brick: 0, wall: 0xe9e6df, trim: 0xb9b6ae, up: 'glass', top: 'band' },
   // The scan caught a construction crane here and read it as an 85 metre roof.
   1019787158: { brick: 0, wall: 0xd7c3a2, trim: 0x7a5a48, up: 'pair', top: 'band', h: 4.7 },

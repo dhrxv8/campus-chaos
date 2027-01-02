@@ -1,5 +1,6 @@
 import { blocked } from '../geo/navigation.js'
 import { dist, TIMERS } from './config.js'
+import { passerBy } from './bodies.js'
 import { move, sites, students } from './world.js'
 import { couch } from './couch.js'
 import { project } from './project.js'
@@ -20,7 +21,7 @@ export const team = (g, r) => r.members.map((id) => g.players.get(id))
 export function classmate(r, x, y, zone = '') {
   const n = r.hired = (r.hired || 0) + 1, i = Number(r.id) * 3 + n * 5
   const bot = {
-    id: 'mate' + r.id + '-' + n, name: students[i % students.length], look: i % 6, outfit: (i + 2) % 8,
+    id: 'mate' + r.id + '-' + n, name: students[i % students.length], look: i % 6, body: passerBy(i & 1, i >> 1), outfit: (i + 2) % 8,
     npc: true, kind: 'classmate', x, y, zone, vx: 0, vy: 0, face: 1, energy: 100, hunger: 100,
     emote: 0, input: { x: 0, y: 0, run: false },
   }
@@ -80,6 +81,10 @@ export function enrollCrew(g, p, r, slot) {
   const { x, y } = kind(r.i).spawn(r, slot)
   Object.assign(p, { x, y, vx: 0, vy: 0, following: null })
   if (r.stage !== 'lobby') kind(r.i).enter?.(g, r, p)
+  else Object.assign(p.task, {
+    objective: slot ? 'Join the crew' : 'Get the crew ready',
+    hint: slot ? 'Wait for the host to start.' : kind(r.i).meet,
+  })
 }
 export function begin(g, r) {
   const { min, fill = min, spawn, begin } = kind(r.i)
@@ -105,7 +110,7 @@ export function crewTick(g, r, dt) {
     const crew = team(g, r), { min, fill = min, meet } = kind(r.i), short = fill - crew.length
     for (const p of crew) {
       p.task.left = LOBBY - r.opened
-      Object.assign(p.task, { goal: null, hint: p === crew[0] ? meet : 'Waiting for ' + crew[0].name + ' to start' })
+      Object.assign(p.task, { goal: null, objective: p === crew[0] ? 'Get the crew ready' : 'Join the crew', hint: p === crew[0] ? meet : 'Waiting for ' + crew[0].name + ' to start' })
     }
     r.short = Math.max(0, short)
     if (r.opened >= LOBBY || crew.length >= kind(r.i).max) begin(g, r)

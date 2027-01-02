@@ -1,22 +1,26 @@
 // Mini game sounds, all synthesized. Every voice honours the sound button.
-import { context, sound } from './audio.js'
-let bus, noise
-function out() {
+import { context, sound, bus as channel } from './audio.js'
+// One compressor for each volume slider that mini games play under: 'effects' and 'music'.
+const buses = {}
+let noise
+function out(on) {
   const ac = context()
-  if (!bus) {
-    bus = ac.createDynamicsCompressor()
-    bus.connect(ac.destination)
+  if (!noise) {
     noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate)
     const d = noise.getChannelData(0)
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
   }
-  return ac
+  if (!buses[on]) {
+    buses[on] = ac.createDynamicsCompressor()
+    buses[on].connect(channel(on))
+  }
+  return { ac, bus: buses[on] }
 }
 const ready = () => sound() && !!globalThis.AudioContext
 // "at" is seconds from now. Frequency glides from hz to "to".
-export function tone(hz, { to = hz, at = 0, d = 0.15, v = 0.08, type = 'sine', attack = 0.004 } = {}) {
+export function tone(hz, { to = hz, at = 0, d = 0.15, v = 0.08, type = 'sine', attack = 0.004, on = 'effects' } = {}) {
   if (!ready()) return
-  const ac = out(), t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain()
+  const { ac, bus } = out(on), t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain()
   o.type = type
   o.frequency.setValueAtTime(hz, t)
   o.frequency.exponentialRampToValueAtTime(Math.max(1, to), t + d)
@@ -27,9 +31,9 @@ export function tone(hz, { to = hz, at = 0, d = 0.15, v = 0.08, type = 'sine', a
   o.start(t)
   o.stop(t + d + 0.02)
 }
-export function hiss({ hz = 1200, to = hz, q = 0.8, at = 0, d = 0.2, v = 0.1, type = 'bandpass', attack = 0.004 } = {}) {
+export function hiss({ hz = 1200, to = hz, q = 0.8, at = 0, d = 0.2, v = 0.1, type = 'bandpass', attack = 0.004, on = 'effects' } = {}) {
   if (!ready()) return
-  const ac = out(), t = ac.currentTime + at, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain()
+  const { ac, bus } = out(on), t = ac.currentTime + at, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain()
   s.buffer = noise
   s.loop = true
   f.type = type
@@ -46,8 +50,10 @@ export function hiss({ hz = 1200, to = hz, q = 0.8, at = 0, d = 0.2, v = 0.1, ty
 const many = (n, f) => { for (let i = 0; i < n; i++) f(i, Math.random()) }
 export const sfx = {
   tone, hiss,
+  // The same two for songs, which the Music slider turns down.
+  music: { tone: (hz, o) => tone(hz, { ...o, on: 'music' }), hiss: (o) => hiss({ ...o, on: 'music' }) },
   // Seconds on the audio clock, for scheduling music against.
-  time: () => (ready() ? out().currentTime : 0),
+  time: () => (ready() ? out('effects').ac.currentTime : 0),
   putt: (p = 0.5) => { hiss({ hz: 2400, d: 0.035, v: 0.1 + p * 0.2 }); tone(720 + p * 300, { to: 300, d: 0.07, v: 0.09 + p * 0.1, type: 'triangle' }) },
   bounce: (p = 0.5) => { tone(1150, { to: 760, d: 0.05, v: 0.03 + p * 0.08, type: 'triangle' }); hiss({ hz: 3200, d: 0.02, v: 0.05 * p }) },
   thud: (p = 1) => { tone(130, { to: 42, d: 0.28, v: 0.3 * p }); hiss({ hz: 320, d: 0.14, v: 0.16 * p, type: 'lowpass' }) },

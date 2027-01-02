@@ -1,10 +1,11 @@
 import { cast, chapters, mod } from './story.js'
-import {blocked,benches} from '../geo/navigation.js'
+import {blocked,benches,seatSide} from '../geo/navigation.js'
+import { takeSeat, seatWalk } from './campus-life.js'
 import { community, socialTick, initSocial, leaveRoom, socialState, daily } from './community.js'
 import { nickname, visible, chat } from './social.js'
 import { VIEW, DAY, SPAWN, LAWN, clamp, dist } from './config.js'
 import { initNpcs, npcTick, npcsFor, talk } from './npcs.js'
-import { shove } from './shove.js'
+import { bump, shove } from './shove.js'
 import { down } from './falls.js'
 import { sites, move, closest, shaded } from './world.js'
 import { garage, interact, activity, traffic, drop, study } from './streets.js'
@@ -15,6 +16,7 @@ import {
   missionAction,
   join,
   leave,
+  retry,
   eventAction,
   missionState,
 } from './missions.js'
@@ -22,9 +24,19 @@ import { crewAction, walkers } from './crew.js'
 import { freshList, glance, acted, listTick, listState } from './bucket.js'
 import { weatherTick, heatRate } from './weather.js'
 import { initPhone, openHandset, closeHandset, phoneAction, phoneTick, crewState, patrol } from './phone.js'
-import { initAura, aura, auraTick } from './aura.js'
+import { initAura, restoreAura, unbindAura, aura, auraAction, auraState, auraTick } from './aura.js'
 import { initArcade, matchAction, arcadeTick, arcadeState, leaveMatch } from './arcade.js'
+import { discardSummon, summon, summonState, summonTick, useSummon } from './summon.js'
 export const idle = () => ({ x: 0, y: 0, run: false })
+// A stick position. Anything that is not a number counts as centred.
+const axis = (v) => (typeof v === 'number' && v ? clamp(v, -1, 1) : 0)
+function jump(g, p) {
+  if (p.carrying || p.ride || p.vehicle || p.seated != null || p.energy <= 3 || g.time - (p.jumpAt ?? -1) <= 0.8) return false
+  p.jumpAt = g.time
+  p.energy -= 2
+  delete p.hop
+  return true
+}
 export class Game {
   constructor(send) {
     this.players = new Map()
@@ -38,6 +50,8 @@ export class Game {
     daily(this)
     initMissions(this)
     this.parked = garage()
+    this.summons = new Map()
+    this.summonSequence = 0
     initPhone(this)
     initArcade(this)
     initAura(this)
@@ -58,6 +72,7 @@ export class Game {
       chase: [],
       look,
       outfit: look,
+      dye: 0,
       ...cast[look].style,
       chapter: 0,
       energy: 95,
@@ -75,8 +90,8 @@ export class Game {
       vehicle: 0,
       score: 0,
       list: freshList(),
-      aura: 0,
     }
+    restoreAura(p)
     if (this.players.size) {
       const a = this.players.size * 2.4,
         r = 0.94 + this.players.size * 0.047
@@ -90,8 +105,10 @@ export class Game {
   remove(p) {
     closeHandset(this, p)
     leaveMatch(this, p)
-    leave(this, p)
+    leave(this, p, true)
     drop(this, p)
+    discardSummon(this, p)
+    unbindAura(p)
     leaveRoom(this, p)
     this.players.delete(p.id)
     for (const q of this.players.values())
@@ -111,24 +128,31 @@ export class Game {
     if (a.t === 'match') return matchAction(this, p, a)
     // Seated or watching, only social actions pass. Everything else belongs to the campus.
     if (p.match && !['chat', 'emote', 'friend', 'scores', 'input'].includes(a.t)) return
+    if (a.t === 'aura') return auraAction(this, p, a)
+    if (a.t === 'summon') return summon(this, p, a)
     // Flat on the floor. Steering and talking still work, the rest waits.
     if(down(p,this.time)&&['jump','sit','use','action','emote'].includes(a.t))return
     if(a.t==='shove')return shove(this,p,typeof a.look==='number'?a.look:undefined)
-    if(a.t==='jump' && !p.carrying&&!p.ride&&!p.vehicle&&p.seated==null&&p.energy>3&&this.time-(p.jumpAt??-1)>.8){p.jumpAt=this.time;p.energy-=2}
+    // A press just before landing is remembered, so the next hop is not swallowed.
+    if(a.t==='jump'&&!jump(this,p)&&this.time-(p.jumpAt??-1)>.5)p.hop=this.time+.35
     if(a.t==='sit'){
       if(p.seated!=null){p.seated=null;return}
+      if(p.toSeat){delete p.toSeat;delete p.heading;return}
       if(p.zone||p.ride||p.vehicle||p.task||this.time-(p.jumpAt??-1)<.75)return
       const seat=closest(p,benches)
       if(!seat||dist(p,seat)>1.62)return this.tip(p,'Stand beside a bench to sit.')
-      if([...this.players.values()].some(a=>a.seated===seat.index))return this.tip(p,'That seat is taken.')
-      const side=p.y<seat.y?-1:1
-      if(blocked({x:seat.x,y:seat.y+side*.392}))return this.tip(p,'Try the other side.')
-      Object.assign(p,{x:seat.x,y:seat.y+side*.392,vx:0,vy:0,seated:seat.index,sitSide:side,following:null})
+      if([...this.players.values(),...this.npcs].some(a=>a.seated===seat.index))return this.tip(p,'That seat is taken.')
+      const side=seatSide(seat)
+      if(!side)return this.tip(p,'No legroom here. Try the next bench.')
+      if(!takeSeat(this,p,seat,side))return this.tip(p,'Walk round to the front of the bench.')
       return
     }
-    if(a.t==='use')p.seated=null
+    if(a.t==='use'){
+      p.seated=null
+      if(useSummon(this,p))return
+    }
     if (a.t === 'input')
-      p.input = { x: clamp(+a.x || 0, -1, 1), y: clamp(+a.y || 0, -1, 1), run: !!a.run, up: clamp(+a.up || 0, -1, 1) }
+      p.input = { x: axis(a.x), y: axis(a.y), run: !!a.run, up: axis(a.up) }
     if (a.t !== 'input') community(this, p, a)
     if (a.t === 'chat') chat(this, p, a)
     if (a.t === 'story' && !p.task) {
@@ -138,7 +162,8 @@ export class Game {
     }
     if (a.t === 'start') start(this, p, a.i)
     if (a.t === 'joinTask') join(this, p, a.id)
-    if (a.t === 'leaveTask') leave(this, p)
+    if (a.t === 'leaveTask') leave(this, p, true)
+    if (a.t === 'retryTask') retry(this, p)
     if (crewAction(this, p, a)) return
     if (a.t === 'use' && p.task?.i !== 5) interact(this, p)
     if (a.t === 'study') study(this, p, a)
@@ -157,11 +182,18 @@ export class Game {
   }
   tick(dt) {
     this.time += dt
+    summonTick(this)
     daily(this)
     this.hour = (7.2 + (this.time * 24) / DAY) % 24
     for (const p of this.players.values()) {
       const locked = (p.task?.i === 4 && this.runs.get(p.task.id)?.elapsed < 9) || p.task?.hp === 0 || down(p, this.time)
-      move(p, locked ? idle() : socialTick(this, p), dt)
+      if (locked && p.toSeat) { delete p.toSeat; delete p.heading }
+      const input = locked ? idle() : seatWalk(this, p, socialTick(this, p))
+      // A turn given on arrival lasts until they move off or sit down.
+      if (p.heading != null && !p.toSeat && (input.x || input.y || p.seated != null || p.vehicle)) delete p.heading
+      move(p, input, dt)
+      bump(this, p)
+      if (p.hop && (this.time > p.hop || down(p, this.time) || jump(this, p))) delete p.hop
       p.heat = clamp(
         p.heat + dt * (shaded(p) ? -4 : this.hour > 7 && this.hour < 19 ? 0.48 * heatRate(this.weather) : -1),
         0,
@@ -224,23 +256,26 @@ export class Game {
         speaking,
         aura: q.npc ? undefined : Math.round(q.aura / 100) * 100,
         alt: q.alt > 0 ? +q.alt.toFixed(2) : undefined, seat: q.seat,
-        jumpAt:q.jumpAt,seated:q.seated,sitSide:q.sitSide,skin:q.skin,features:q.features,shoes:q.shoes,pack:q.pack,
+        jumpAt:q.jumpAt,seated:q.seated,sitSide:q.sitSide,body:q.body,dye:q.dye,shoes:q.shoes,pack:q.pack,
         fellAt:q.fellAt,fellDir:q.fellDir,shoveAt:q.shoveAt,shoveDir:q.shoveDir,
+        summonRide:q.summonRide,scooterHeading:q.scooterHeading,scooterStep:q.scooterStep,
         x: +q.x.toFixed(2),
         y: +q.y.toFixed(2),
         vx: +q.vx.toFixed(1),
         vy: +q.vy.toFixed(1),
       }
+      // A player turning round to sit.
+      if (q.heading != null) actor.heading = q.heading
       if (q.npc) {
         actor.npc = true
         actor.kind = q.kind
-        actor.heading = q.heading
         Object.assign(actor, { line: q.line, lineAt: q.lineAt, lineTo: q.lineTo })
       }
       publicActors?.set(q, actor)
       return actor
     }
-    const { blocks, input, hiddenPins, chase, rental, list, ...me } = p
+    const { blocks, input, hiddenPins, chase, rental, list, auraLog, scooterBlocked, ...me } = p
+    const summoned = summonState(this, p, near)
     return {
       t: 'state',
       me,
@@ -248,7 +283,8 @@ export class Game {
       ...missionState(this, p),
       crew: crewState(this, p),
       ...arcadeState(this, p),
-      parked: p.zone ? [] : this.parked.filter(near),
+      parked: p.zone ? [] : [...this.parked.filter(near), ...summoned.parked],
+      summons: summoned.summons,
       players: [...this.players.values()].filter((q) => p !== q && near(q) && visible(p, q)).map(pub),
       npcs: [
         ...npcsFor(this, p, near),
@@ -258,6 +294,7 @@ export class Game {
       time: this.time,
       hour: this.hour,
       bucket: listState(p),
+      auraProgress: auraState(this, p),
       weather: this.weather,
     }
   }

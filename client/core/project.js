@@ -23,6 +23,19 @@ const deck = (r) => r.stations.reduce((n, s) => n + s.done, 0)
 const seatOf = (r, q) => r.seat.get(q.id)
 const sit = (r, q) => r.seat.set(q.id, { busy: 0, station: null, vote: null, scrolls: 0, idle: 0, think: 2 + r.seat.size * 0.7 })
 const nearest = (r, q) => r.stations.find((s) => dist(s, q) < 1.15)
+// Why this desk would refuse Space, so the card never asks for something the desk turns down.
+const closed = (s, q) => s.busy && s.busy !== q.id ? 'Someone is typing here.' : s.done >= NEED ? s.name + ' is finished.' : s.last === q.id ? 'Fresh eyes rule here.' : ''
+function advice(r, p, seat, secret) {
+  if (seat.busy) return seat.station ? 'Typing… stay put, ' + Math.max(1, Math.ceil(seat.busy - r.elapsed)) + ' s' : 'Scrolling… act natural'
+  const s = nearest(r, p), why = s && closed(s, p)
+  const what = why ? why + ' Try another station.'
+    : s ? s.name + ' ' + s.done + '/' + NEED + ' · Press Space, then stay put.'
+    : r.warned ? 'Get to a station and press Space.'
+    : secret ? 'Press Space away from a desk to scroll, or at a desk to fake work.'
+    : 'Walk to a station with slides left and press Space.'
+  // The warning also sits in the crew log, which nobody reads while walking.
+  return r.warned ? 'Professor incoming! ' + what : what
+}
 function finishWork(g, r, q, seat) {
   const s = seat.station
   seat.busy = 0
@@ -204,13 +217,13 @@ export const project = {
       return
     }
     for (const p of team(g, r)) {
-      const seat = seatOf(r, p), s = nearest(r, p)
+      const seat = seatOf(r, p)
+      const secret = p.id === r.secret, done = r.stage === 'work' ? 0 : r.stage === 'vote' ? 1 : 2
       Object.assign(p.task, {
-        goal: null,
-        hint: r.stage === 'vote' ? 'Who did nothing? Vote.' : r.stage === 'reveal' ? 'The truth comes out'
-          : seat.busy ? (seat.station ? 'Typing… stay put' : 'Scrolling… act natural')
-          : s ? s.name + ' ' + s.done + '/' + NEED + ' · Space to work'
-          : 'Walk to a station',
+        goal: null, done, total: 3, milestone: done === 1 ? 'Time to vote' : 'Votes counted',
+        objective: r.stage === 'vote' ? 'Vote for the freeloader' : r.stage === 'reveal' ? 'See the vote results' : secret ? 'Blend in with the group' : 'Finish the slide deck',
+        status: r.stage === 'work' ? deck(r) + '/' + total + ' slides' : '',
+        hint: r.stage === 'vote' ? 'Pick a name in the crew panel.' : r.stage === 'reveal' ? 'Check the crew panel for the reveal.' : advice(r, p, seat, secret),
       })
     }
   },

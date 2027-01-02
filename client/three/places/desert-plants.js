@@ -6,6 +6,7 @@ import { rng } from '../../core/config.js'
 import { coverAt, onPath } from '../../geo/cartography.js'
 import { blocked, court } from '../../geo/navigation.js'
 import { inBed, gammage } from '../../geo/plazas.js'
+import { rowAt } from '../../geo/levels.js'
 import { medianAt } from './medians.js'
 import { palmCourt } from '../../geo/navigation.js'
 import { garden } from './old-main-garden.js'
@@ -160,14 +161,16 @@ export function build(root, { elevation }) {
     for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) {
       const x = i * CELL + (a + 0.15 + rand() * 0.7) * step, z = j * CELL + (b + 0.15 + rand() * 0.7) * step
       const pick = rand(), what = rand(), s = 0.8 + rand() * 0.55, turn = rand() * 6.283
-      const planter = inBed(x, z, 0.28), median = medianAt(x, z), kind = planter || median ? 2 : coverAt(x, z)
+      const planter = inBed(x, z, 0.28), median = medianAt(x, z), r = rowAt(x, z), terrace = r?.[4] === 'bed' && x > r[0] + 0.28 && x < r[2] - 0.28 && z > r[1] + 0.28 && z < r[3] - 0.28, kind = planter || median || terrace ? 2 : coverAt(x, z)
       // Beds are planted thickly, open gravel only here and there.
       if (pick > (kind === 2 ? 0.8 : kind === 0 ? 0.24 : 0)) continue
-      if (!planter && (blocked({ x, y: z }) || (x > court.x0 - 1 && x < court.x1 + 1 && z > court.z0 - 1 && z < court.z1 + 3) || (!median && onPath(x, z, 0.55)))) continue
+      if (!planter && !terrace && (blocked({ x, y: z }) || (x > court.x0 - 1 && x < court.x1 + 1 && z > court.z0 - 1 && z < court.z1 + 3) || (!median && onPath(x, z, 0.55)))) continue
       // Neighbours tend to match, as planted beds do.
       const drift = Math.floor(3 * Math.sin(x * 0.19 + 1) + 3 * Math.cos(z * 0.23) + 6 + what * 2.2)
-      const tall = !median && !planter && what > 0.93 && !onPath(x, z, 1.6)
-      out.push([x, elevation(x, z) + (planter ? gammage.lift : median ? 0.1 : 0) - 0.02, z, turn, s, tall ? index.saguaro : bed[((drift % 12) + 12) % 12]])
+      const paseo = x > 1060 && x < 1090 && z > 1335 && z < 1372 // benches on open gravel here, no cactus
+      const grasses = x > 854 && x < 875 && z > 1289 && z < 1338 // grass clumps and spoons beside McCord Hall
+      const tall = !paseo && !grasses && !median && !planter && !terrace && what > 0.93 && !onPath(x, z, 1.6)
+      out.push([x, elevation(x, z) + (planter ? gammage.lift : median ? 0.1 : 0) - 0.02, z, turn, s, tall ? index.saguaro : grasses ? index[what < 0.72 ? 'grass' : what < 0.86 ? 'spoon' : 'lantana'] : bed[((drift % 12) + 12) % 12]])
     }
     for (const q of walk) if (Math.floor(q[0] / CELL) === i && Math.floor(q[2] / CELL) === j) out.push(q)
     cells.set(key, out)

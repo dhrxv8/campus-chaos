@@ -106,31 +106,39 @@ function cowden(k, rows) {
 
 // ---- Center for Family Studies: plain pink stucco with small white sash windows and a thin flat hood ----
 function family(k, rows) {
-  const row = rows[28822952][0], pink = 0xddb9a2, white = 0xf1ede2
-  const b = k.tower(row, (e) => e.l < 4.5 ? [{ mat: 'stucco', hex: pink }] : [{ type: 'open', mat: 'stucco', hex: pink, storey: 3.1, bay: 3.6, margin: 0.8, win: { w: 1.25, h: 1.45, sill: 0.95, in: 0.1, cols: 2, rows: [0.5], frame: white, reveal: 0xcaa58f, tint: 0xa9b3ae } }], { roof: 0xe6ded2, parapet: { h: 0.25, w: 0.3, out: 0.05, hex: 0xe6cbb8 } })
+  const id = 28822952, base = ground(rows[id][0][1][0]), pink = 0xddb9a2, white = 0xf1ede2, plain = [{ mat: 'stucco', hex: pink }]
+  const wall = (rowsN) => (e) => e.l < 3 ? plain : [{ type: 'open', mat: 'stucco', hex: pink, rows: rowsN, bay: 3.6, margin: 0.8, win: { w: 1.25, h: 1.45, sill: 0.95, in: 0.1, cols: 2, rows: [0.5], frame: white, reveal: 0xcaa58f, tint: 0xa9b3ae } }], cap = { base, roof: 0xe6ded2, parapet: { h: 0.2, w: 0.3, out: 0.05, hex: 0xe6cbb8 } }
+  // Two storeys at the corner, a taller hall behind, and low strips along the court and the east side.
+  k.block(id, [[659.5, 1000], [665.4, 1000], [665.4, 1009], [659.5, 1009]], 7.9, wall(2), cap); k.block(id, [[665.4, 999.3], [673.1, 999.3], [673.1, 1003.4], [665.4, 1003.4]], 4.05, wall(1), cap)
+  const b = k.block(id, [[662.8, 1009], [666.2, 1009], [666.2, 1020.6], [662.8, 1020.6]], 5, wall(1), cap)
+  k.block(id, [[666.2, 1010.8], [677, 1010.8], [677, 1021], [666.2, 1021.1]], 6.05, wall(1), cap); k.block(id, [[677, 1010.8], [679.1, 1010.8], [679.1, 1021], [677, 1021]], 4, wall(1), cap)
   const e = b.edges.filter((e) => faces(e) === 'W').sort((p, q) => q.l - p.l)[0], u = e.l * 0.35
   k.on(e, u, b.high + 1.62, 0.5, 2.3, 0.1, 1, white, 'frltu'); for (const v of [-1.02, 1.02]) k.on(e, u + v, b.high + 0.8, 0.92, 0.08, 1.6, 0.08, white, 'frl')
   k.on(e, u, b.high + 0.72, 0.03, 0.7, 1.44, 0.05, white, 'f'); k.on(e, u, b.high + 0.95, 0.06, 0.4, 0.6, 0.03, 0x6d7a7c, 'f')
 }
 
-// ---- McClintock Hall: the old buff brick court with paired sashes, and a plain later wing along Forest Mall ----
+// ---- McClintock Hall: the old buff brick court with paired sashes, and a plain, lower wing along Forest Mall ----
 function mcclintock(k, rows) {
-  const row = rows[56414][0], buff = 0xd9bc8c, white = 0xeae5d8
-  const later = (e) => e.mid[0] < 668 && (faces(e) === 'W' || faces(e) === 'S') && !e.ring
-  const b = k.tower(row, (e) => later(e) ? [{ type: 'none' }] : [{ type: 'open', mat: 'brick', hex: buff, rows: 2, bay: 3.4, margin: 1, win: { w: 1.35, h: 1.75, sill: 0.85, in: 0.12, cols: 2, rows: [0.5], frame: 0x8b7a66, reveal: 0xcdb288, tint: 0x9ba39f } }], { tiers: [], roof: 0xe3ddd1, parapet: { h: 0.4, w: 0.35, out: 0.05, hex: buff } })
-  for (const e of b.edges) {
-    if (!later(e)) { k.on(e, e.l / 2, b.main - 0.12, 0.09, e.l + 0.1, 0.16, 0.2, 0xe0cfae, 'frltu'); continue }
-    const lo = b.high, hi = b.main, mid = (lo + hi) / 2
-    k.zone(e, lo, hi, { mat: 'brick', hex: buff })
+  const id = 56414, base = ground(rows[id][0][1][0]), buff = 0xd9bc8c, white = 0xeae5d8, cap = { base, roof: 0xe9e4da, parapet: { h: 0.3, w: 0.35, out: 0.05, hex: 0xe0cfae } }
+  const sash = [{ type: 'open', mat: 'brick', hex: buff, rows: 2, bay: 3.4, margin: 1, win: { w: 1.35, h: 1.75, sill: 1.35, in: 0.12, cols: 2, rows: [0.5], frame: 0x8b7a66, reveal: 0xcdb288, tint: 0x9ba39f }, bands: { at: 'top', h: 0.3, out: 0.12, hex: 0xe0cfae } }]
+  k.block(id, [[665.7, 1086.7], [686.1, 1086.6], [686.1, 1085.5], [692.1, 1085.5], [692.1, 1091.6], [665.7, 1091.7]], 9.4, () => sash, cap)
+  k.block(id, [[692.1, 1085.5], [698.2, 1085.4], [698.4, 1118.2], [692.2, 1118.2]], 9, () => sash, cap)
+  k.block(id, [[667.7, 1114], [692.2, 1113.9], [691.8, 1120.2], [667.7, 1120.3]], 10.2, () => sash, cap)
+  k.block(id, [[692, 1081], [698.2, 1081], [698.2, 1085.4], [692, 1085.4]], 3.7, () => [{ mat: 'brick', hex: buff }], { ...cap, base: undefined })
+  const west = k.block(id, [[662.1, 1090.3], [667.2, 1090.3], [667.3, 1122.2], [662.3, 1122.2]], 6.6, () => [{ mat: 'brick', hex: buff }], { ...cap, parapet: { h: 0.12, w: 0.3, out: 0.02, hex: white } })
+  for (const e of west.edges.filter((e) => faces(e) === 'W' || faces(e) === 'S')) {
+    const lo = west.high, hi = west.main, end = faces(e) === 'W' ? e.l - 3.6 : e.l
     // Continuous glass under the white roof edge, and a shorter strip low on the ground floor.
-    for (const [y0, y1, a, c] of [[hi - 0.85, hi - 0.05, 0.02, 0.98], [lo + 0.75, lo + 1.4, 0.06, e.l > 9 ? 0.94 : 0.8]]) {
-      const u0 = a * e.l, u1 = c * e.l, n = Math.max(2, Math.round((u1 - u0) / 0.85))
+    for (const [y0, y1, u0, u1] of [[hi - 0.85, hi - 0.05, 0.1, e.l - 0.1], ...(e.l > 9 ? [[lo + 0.75, lo + 1.4, 1.2, end - 0.6]] : [])]) {
+      const n = Math.max(2, Math.round((u1 - u0) / 0.85))
       for (let i = 0; i < n; i++) k.glazed(e, u0 + i * (u1 - u0) / n, u0 + (i + 1) * (u1 - u0) / n, y0, y1, 0.03, 0x8fa3b0, i, 3)
       for (let i = 0; i <= n; i++) k.on(e, u0 + i * (u1 - u0) / n, (y0 + y1) / 2, 0.05, 0.05, y1 - y0, 0.05, 0x9a9a94, 'f')
     }
     k.on(e, e.l / 2, hi + 0.12, 0.25, e.l + 0.6, 0.26, 0.6, white, 'frltu')
+    // Shaded doorway at the south end of the front, three steps up from the mall.
+    if (e.l > 9) { const u = e.l - 2.5; k.on(e, u, lo + 0.85, 0.02, 1.5, 1.7, 0.05, 0xb79c74, 'f'); k.on(e, u + 0.2, lo + 0.72, 0.05, 0.75, 1.44, 0.04, 0x5d5348, 'f'); k.on(e, u - 0.72, lo + 0.85, 0.2, 0.12, 1.7, 0.4, buff, 'frl'); for (let i = 0; i < 3; i++) k.on(e, u, lo - 0.08 - i * 0.1, 0.35 + i * 0.22, 2.4, 0.1, 0.7 + i * 0.44, 0xcfc4b4, 'frltu') }
   }
-  const s = place('MCL'), f = k.facing([56414], s.x, s.y); if (f) k.entrance(...f, { name: nameOf('MCL'), wide: 3, frame: 0x6b5a48, canopy: 0xe0cfae, deep: 0.9 })
+  const s = place('MCL'), f = k.facing([id], s.x, s.y); if (f) k.entrance(...f, { name: nameOf('MCL'), wide: 3, frame: 0x6b5a48, canopy: 0xe0cfae, deep: 0.9 })
 }
 
 export const buildings = [

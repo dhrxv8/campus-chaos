@@ -1,5 +1,7 @@
+import { fine } from '../detail.js'
 import * as T from 'three'
 import { texture } from '../geometry.js'
+import { glazed, weathered } from '../surfaces.js'
 import { contains } from '../../geo/navigation.js'
 import { rng } from '../../core/config.js'
 // A small mesh writer for street-level detail. Parts go straight into one buffer per material
@@ -46,6 +48,8 @@ function sheets(m) {
     glow: new T.MeshBasicMaterial({ vertexColors: true }),
   }
   for (const [k, v] of Object.entries(shared)) v.name = 'town ' + k
+  for (const k of ['solid', 'brick', 'roof']) weathered(shared[k], 0.75)
+  for (const k of ['pane', 'lit']) glazed(shared[k])
   return shared
 }
 export function night(day) {
@@ -163,6 +167,7 @@ export class Atlas {
       if (y + e.h > size) throw new Error('Sign sheet is full at ' + e.id)
       this.cells.set(e.id, { ...e, x, y }); x += e.w; row = Math.max(row, e.h)
     }
+    // What glows at night is blurred by the air anyway, so it gets half the dots.
     const draw = (glow) => texture(size, size, (c) => {
       c.fillStyle = '#000'; c.fillRect(0, 0, size, size)
       for (const e of this.cells.values()) {
@@ -171,10 +176,11 @@ export class Atlas {
         if (glow) c.globalAlpha = e.glow
         e.paint(c, e.w, e.h); c.restore()
       }
-    })
+    }, fine() * (glow ? 0.5 : 1))
     this.size = size
     const map = draw(false), lamp = draw(true)
     map.anisotropy = 8
+    map.userData.final = lamp.userData.final = true
     this.mat = new T.MeshStandardMaterial({ map, emissiveMap: lamp, emissive: 0xffffff, emissiveIntensity: 0, vertexColors: true, roughness: 0.7 })
     this.mat.name = 'town signs'
   }

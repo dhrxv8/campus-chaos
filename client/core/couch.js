@@ -64,7 +64,7 @@ function traffic(g, r, dt) {
     r.nextRider = r.elapsed + 4.2
     const n = r.riders = (r.riders || 0) + 1
     r.walkers.push({
-      id: 'rider' + r.id + '-' + n, name: 'Scooter', npc: true, kind: 'rider', look: n % 6, outfit: (n * 3) % 8, vehicle: 1,
+      id: 'rider' + r.id + '-' + n, name: 'Scooter', npc: true, kind: 'rider', look: n % 6, body: 7 + (n * 4) % 15, outfit: (n * 3) % 8, vehicle: 1,
       x: lane(o.y - 24), y: o.y - 24, off: [-0.95, 0.15, 0.95][n % 3], vx: 0, vy: 5.6, face: 1, emote: 0, zone: '',
     })
   }
@@ -119,16 +119,20 @@ function helpers(g, r, dt) {
 }
 function guideCrew(g, r) {
   const o = r.couch
+  const done = r.stage === 'in' ? 3 : r.past ? 2 : r.stage === 'steps' ? 1 : 0
   for (const p of team(g, r)) {
-    const here = p.carrying ? { id: 'door' + r.id, name: 'Move-in door', x: lane(door()), y: door() } : { id: 'couch' + r.id, name: 'The couch', x: o.x, y: o.y }
+    const next = r.past ? door() : steps()
+    const here = p.carrying ? { id: 'delivery' + r.id, name: r.past ? 'Move-in door' : 'Palm Walk stairs', x: lane(next), y: next } : { id: 'couch' + r.id, name: 'The couch', x: o.x, y: o.y }
     Object.assign(p.task, {
-      goal: null, mark: here,
-      hint: !p.carrying ? 'Press E at a corner of the couch'
-        : !lifted(o) ? 'Someone needs to take the other end'
-        : r.stage === 'steps' ? 'Lift together · Space · ' + r.done + '/' + heaves
-        : r.stage === 'door' ? 'Shove when it tips · Space · ' + r.done + '/' + shoves
+      goal: null, mark: here, done, total: 4,
+      objective: !p.carrying ? 'Pick up the couch' : r.stage === 'steps' ? 'Lift the couch up the stairs' : r.stage === 'door' ? 'Squeeze the couch through the door' : 'Carry the couch north',
+      milestone: ['', 'Stairs reached', 'Couch made it up the stairs', 'Couch delivered'][done],
+      hint: !p.carrying ? 'Press E at a corner of the couch.'
+        : !lifted(o) ? 'Wait for a teammate to grab the other end.'
+        : r.stage === 'steps' ? 'Press Space together to lift · ' + r.done + '/' + heaves
+        : r.stage === 'door' ? 'Press Space when it tips into the opening · ' + r.done + '/' + shoves
         : r.stage === 'in' ? 'It fits. Nobody breathe.'
-        : 'Carry it north along Palm Walk',
+        : 'Walk together toward the gold ring on Palm Walk.',
     })
   }
 }
@@ -166,7 +170,7 @@ export const couch = {
     const o = r.couch, find = finder(g, r)
     if (r.left <= 0) {
       dropAll(o, find)
-      return settle(g, r, () => ({ ok: false, grade: 'D', reward: 0, title: 'Outdoor Living Room', note: 'The couch lives on Palm Walk now. It has a better social life than you.' }))
+      return settle(g, r, () => ({ ok: false, grade: 'D', reward: 0, title: 'Outdoor Living Room', note: 'Time ran out with the couch still outside.' }))
     }
     helpers(g, r, dt)
     const crew = team(g, r), held = lifted(o)

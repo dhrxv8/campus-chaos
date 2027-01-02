@@ -2,6 +2,7 @@
 // site ids from tempe.js, so missions, saves and multiplayer do not care about names.
 // Chapter houses use invented names. No real fraternity or sorority is depicted.
 export const names = {
+  190: 'Tempe District Utility Plant', HLMK: 'Paul C. Helmick Center',
   GLV01: 'Theta Thigh Day', GLV02: 'Alpha Chai Latte', GLV03: 'Delta Snooza', GLV04: 'Alpha Omega Fry',
   GLV05: 'Alpha Sigma Flop', GLV06: 'Sigma Brew', GLV07: 'Delta Taco Delta', GLV08: 'Delta Airfryer',
   GLV09: 'Zeta Beta Bro', GLV10: 'Alpha Delta Pie', GLV11: 'Phi Kappa Nap', GLV12: 'Phi Kappa Sigh',
@@ -12,6 +13,11 @@ export const names = {
   GLVA: 'Greek Village · Building A', GLVB: 'Greek Village · Building B', GLVC: 'Greek Village · Building C',
   GLVD: 'Greek Village · Building D', GLVCC: 'Greek Village Community Center',
   w28740161: 'Palm Walk Bridge',
+  // Shops and bars on Mill Avenue. Invented names: no real business name or logo goes on a sign.
+  pizza: 'Cheesy Excuses Pizza', taco: 'Nacho Professor', bar: 'Redshirt Tavern',
+  n2391078492: 'Burger Extension', n2391078487: 'Brain Freeze Slushies', n9669616460: 'Crust Issues Pies',
+  n2391080287: 'Brunch O’Clock', n1698683461: 'Off Key Piano Bar', n1698683411: 'Scratch & Sink Billiards',
+  n1698683429: 'Thin Crust Fund',
 }
 // The short sign over each chapter's door. A Greek capital or two plus a plain word, so that
 // no mark can be read as the letters of a real chapter.

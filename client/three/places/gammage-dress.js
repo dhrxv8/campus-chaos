@@ -81,7 +81,7 @@ export function build(root, { elevation }) {
   const y0 = elevation(X, Z) - 0.1, o = group(root, X, y0, Z)
   o.name = 'Gammage evening'
   const ramp = (stops) => texture(8, 128, (c) => { const g = c.createLinearGradient(0, 0, 0, 128); stops.forEach(([a, h]) => g.addColorStop(a, h)); c.clearRect(0, 0, 8, 128); c.fillStyle = g; c.fillRect(0, 0, 8, 128) })
-  const lit = (map, color) => new T.MeshBasicMaterial({ map, color, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false })
+  const lit = (map, color) => new T.MeshBasicMaterial({ map, color, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false, toneMapped: false })
   const parts = []
   // Part of a cylinder centred on the south-west front.
   const wrap = (r, a, b, half, mat, k) => {
@@ -92,7 +92,7 @@ export function build(root, { elevation }) {
   wrap(15.75, 4.5, 9.7, 1.13, lit(ramp([[0, '#ffc27c'], [0.5, '#a8602c'], [1, '#4a2a16']]), 0xffb870), 0.6)
   // Wash of light rising from the foot of the columns, fading before the arches.
   wrap(22.35, 0.4, 8.6, 1.36, lit(ramp([[0, '#00000000'], [0.45, '#ffb46a26'], [1, '#ffc98ab0']]), 0xffb27a), 0.3)
-  const halo = new T.SpriteMaterial({ map: texture(64, 64, (c) => { c.clearRect(0, 0, 64, 64); const g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, '#ffe9c2'); g.addColorStop(0.3, '#ffcf8f70'); g.addColorStop(1, '#ffcf8f00'); c.fillStyle = g; c.fillRect(0, 0, 64, 64) }), blending: T.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0, fog: false })
+  const halo = new T.SpriteMaterial({ map: texture(64, 64, (c) => { c.clearRect(0, 0, 64, 64); const g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, '#ffe9c2'); g.addColorStop(0.3, '#ffcf8f70'); g.addColorStop(1, '#ffcf8f00'); c.fillStyle = g; c.fillRect(0, 0, 64, 64) }), blending: T.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0, fog: false, toneMapped: false })
   for (const path of [
     [[552, 1324, 6.1], [550.6, 1321.4, 6], [548.3, 1316, 5.4], [546.2, 1311.4, 4.7], [543.3, 1305, 4], [541.6, 1299, 3.2], [540.5, 1293, 2.6], [540.4, 1289.2, 2.3]],
     [[585.8, 1358, 6.3], [588.4, 1359.4, 6.2], [594, 1361.7, 5.4], [598.6, 1363.4, 4.9], [602.6, 1365, 4.4], [607, 1366.3, 3.8], [611, 1367.3, 3.3], [619.6, 1367.8, 2.4]],
@@ -105,7 +105,7 @@ export function build(root, { elevation }) {
   const time = { value: 0 }, court = group(root), flow = pools(court, elevation, time), { glass, bulbs } = forecourt(court, elevation, time)
   court.name = 'Gammage forecourt'
   const spots = new T.BufferGeometry(); spots.setAttribute('position', new T.Float32BufferAttribute(bulbs.flat(), 3))
-  const shine = new T.PointsMaterial({ map: halo.map, color: 0xffc27a, size: 0.6, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, fog: false }), dots = new T.Points(spots, shine)
+  const shine = new T.PointsMaterial({ map: halo.map, color: 0xffc27a, size: 0.6, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, fog: false, toneMapped: false }), dots = new T.Points(spots, shine)
   dots.frustumCulled = false; court.add(dots)
   return (t, day, px, pz) => {
     const near = Math.hypot(px - X, pz - Z) < 200

@@ -14,7 +14,7 @@ const shots = process.env.SHOTS, step = (...t) => console.log('·', ...t)
 const session = (name) => [...hub.rooms.values()].flatMap((r) => [...r.clients.values()].map((s) => ({ ...s, g: r.g }))).find((s) => s.p.name === name)
 let browser, code = 1
 try {
-  browser = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required', '--use-angle=metal', '--ignore-gpu-blocklist'] })
+  browser = await chromium.launch({ args: ['--mute-audio', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required', '--use-angle=metal', '--ignore-gpu-blocklist'] })
   const errors = []
   const join = async (name, link, flat) => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } })
@@ -54,7 +54,7 @@ try {
     const page = await ctx.newPage()
     page.setDefaultTimeout(30000)
     page.on('pageerror', (e) => errors.push(name + ': ' + e.stack))
-    await page.goto(link)
+    await page.goto(link + (link.includes('?') ? '&' : '?') + 'muted')
     if (await page.locator('#bypass').isVisible()) await page.click('#bypass')
     await page.fill('#nick', name)
     await page.click('#play')

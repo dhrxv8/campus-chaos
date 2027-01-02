@@ -344,34 +344,15 @@ input::placeholder {
   min-height: 34px;
   color: var(--cream);
 }
-footer {
-  position: fixed;
-  bottom: 7px;
-  left: 0;
-  right: 0;
-  pointer-events: none;
-  text-align: center;
-  font:
-    500 12px/1.3 Arial,
-    sans-serif;
-  color: #fff1de;
-  text-shadow: 0 1px 4px #1a0d27;
-}
-#game:not([hidden]) ~ footer {
-  background: #24162bc4;
-  bottom: 0;
-  padding: 2px;
-}
 dialog {
   width: min(490px, 94vw);
-  max-height: 86dvh;
+  max-height: calc(100dvh - 2 * var(--strip) - 8px);
   padding: 25px;
   color: var(--cream);
   overscroll-behavior: contain;
 }
 dialog::backdrop {
   background: #170d2788;
-  backdrop-filter: blur(3px);
 }
 dialog > [data-do='close'] {
   float: right;
@@ -422,85 +403,6 @@ kbd {
   color: var(--cream);
   box-shadow: 0 2px var(--edge);
   font: 700 14px monospace;
-}
-#game header {
-  inset: 16px 18px auto;
-}
-#stats {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px 14px;
-  padding: 12px 15px;
-  min-width: 230px;
-  font-size: 14px;
-}
-#stats strong {
-  color: var(--gold);
-  font: 900 18px monospace;
-}
-#stats span {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 5px;
-}
-.track {
-  width: 38px;
-  height: 7px;
-  background: #594461;
-  display: inline-flex;
-}
-.track i {
-  height: 100%;
-}
-#quest,
-#mini,
-#hint,
-#feed,
-#toast {
-  position: absolute;
-}
-#quest {
-  top: 152px;
-  left: 18px;
-  max-width: 320px;
-  padding: 11px 15px;
-  font-size: 15px;
-}
-#mini {
-  bottom: 35px;
-  right: 18px;
-  display: grid;
-  padding: 6px;
-  font-size: 14px;
-  gap: 5px;
-}
-#radar {
-  width: 158px;
-  border-radius: 4px;
-}
-#hint,
-#toast {
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 9px 17px;
-  border-radius: 8px;
-  text-align: center;
-  background: #22152ff2;
-  font-size: 15px;
-  box-shadow: 0 3px var(--edge);
-  max-width: 50%;
-}
-#hint {
-  bottom: 37px;
-}
-#toast {
-  top: 15%;
-  color: var(--gold);
-  z-index: 8;
-}
-#hint:empty {
-  display: none;
 }
 #content canvas {
   width: 100%;
@@ -579,134 +481,12 @@ kbd {
     padding: 8px 10px;
     gap: 5px;
   }
-  footer {
-    font-size: 10px;
-    padding: 0 5px;
-  }
-}
-@media (max-width: 760px) {
-  #game header {
-    inset: 7px;
-  }
-  #tools {
-    justify-content: flex-end;
-    gap: 4px;
-    max-width: 46vw;
-  }
-  #tools button {
-    padding: 6px;
-    min-height: 36px;
-  }
-  #tools span {
-    display: none;
-  }
-  #stats {
-    min-width: 172px;
-    gap: 4px 6px;
-    padding: 7px;
-    font-size: 11px;
-  }
-  #stats strong {
-    font-size: 14px;
-  }
-  #quest {
-    left: 6px;
-    top: 108px;
-    max-width: 65vw;
-    font-size: 12px;
-    padding: 7px;
-  }
-  #mini {
-    right: 6px;
-    bottom: 154px;
-    font-size: 11px;
-  }
-  #radar {
-    width: 94px;
-  }
-  #hint {
-    bottom: 97px;
-    font-size: 12px;
-    padding: 6px;
-  }
-  #toast {
-    max-width: 89vw;
-    width: max-content;
-    top: 32%;
-  }
-}
-#comms,
-#feed,
-#chatbox {
-  position: absolute;
-  left: 18px;
-  bottom: 35px;
-}
-#chatbox {
-  width: min(380px, 95vw);
-  display: flex;
-  gap: 5px;
-  z-index: 3;
-}
-#chatbox[hidden] {
-  display: none;
-}
-#feed {
-  bottom: 95px;
-  max-width: min(38vw, 340px);
-  pointer-events: none;
-}
-#feed p {
-  background: #180f27cf;
-  border-radius: 5px;
-  padding: 5px 10px;
-  color: var(--cream);
-  font-size: 14px;
-  margin-top: 4px;
-  overflow-wrap: anywhere;
-}
-@media (max-width: 1040px) {
-  #hint {
-    bottom: 91px;
-    max-width: 45%;
-  }
-  #comms button {
-    font-size: 13px;
-  }
-}
-@media (max-width: 760px) {
-  #comms {
-    left: 5px;
-    bottom: 26px;
-    gap: 4px;
-  }
-  #comms span {
-    display: none;
-  }
-  #comms button {
-    padding: 6px;
-    min-height: 35px;
-  }
-  #chatbox {
-    left: 2%;
-  }
 }
 #voice.live {
   background: #166555;
 }
 #voice.live svg {
   color: #7effd2;
-}
-#comms {
-  gap: 5px;
-}
-#comms button {
-  padding: 7px 10px;
-}
-@media (max-width: 1250px) {
-  #hint {
-    bottom: 100px;
-  }
 }
 #perspective,
 #labels {
@@ -921,16 +701,6 @@ kbd {
   padding-left: 0.88em;
   letter-spacing: 0.1em;
 }
-.three footer {
-  z-index: 5;
-  bottom: 13px;
-  font-size: 12px;
-}
-.three #game:not([hidden]) ~ footer {
-  bottom: 0;
-  font-size: 11px;
-  background: #0909129c;
-}
 @media (max-width: 990px) and (orientation: landscape) {
   .three #join {
     width: 36vw;
@@ -998,143 +768,9 @@ kbd {
     inset: 12px 3% auto;
   }
 }
-#event {
-  position: absolute;
-  top: 78px;
-  right: 18px;
-  font-size: 13px;
-  color: var(--gold);
-  pointer-events: auto;
-}
-#quest {
-  overflow-wrap: anywhere;
-}
 #content p {
   overflow-wrap: anywhere;
 }
-@media (max-width: 760px) {
-  #event {
-    top: auto;
-    bottom: 265px;
-    right: 4px;
-    max-width: 120px;
-    font-size: 11px;
-  }
-}
-#touch {
-  display: none;
-}
-#stick,
-#actions,
-#answers {
-  position: absolute;
-  bottom: 86px;
-  touch-action: none;
-  pointer-events: auto;
-}
-#stick {
-  left: 22px;
-  display: grid;
-  place-items: center;
-  border: 2px solid #ffffff80;
-  background: #0a0c1866;
-  border-radius: 50%;
-  width: 106px;
-  height: 106px;
-}
-#stick span {
-  width: 42px;
-  height: 42px;
-  border: 2px solid #ffffffab;
-  border-radius: 50%;
-  background: #ffffff6b;
-}
-#actions,
-#answers {
-  right: 13px;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-#answers {
-  bottom: 145px;
-}
-#touch button {
-  min-height: 45px;
-  width: 45px;
-  padding: 3px;
-  border-radius: 50%;
-  background: #231c2edb;
-  color: #ffd361;
-  touch-action: none;
-}
-#touch [data-touch='Shove'] {
-  position: absolute;
-  right: 4px;
-  bottom: 66px;
-  width: 58px;
-  font-size: 12px;
-}
-#touch [data-touch='Space'] {
-  width: 58px;
-  height: 58px;
-  color: #211931;
-  background: #ffc43f;
-}
-@media (pointer: coarse) {
-  #touch {
-    display: block;
-  }
-  #hint {
-    bottom: 29%;
-    max-width: 37%;
-    pointer-events: none;
-  }
-  #mini {
-    bottom: 211px;
-  }
-  #event {
-    top: auto;
-    bottom: 318px;
-  }
-  #chatbox {
-    bottom: 28px;
-  }
-}
-@media (pointer: coarse) and (max-height: 520px) {
-  #stick,
-  #actions {
-    bottom: 59px;
-  }
-  #stick {
-    width: 88px;
-    height: 88px;
-  }
-  #answers {
-    bottom: 117px;
-  }
-  #mini {
-    bottom: 146px;
-    padding: 2px;
-    max-width: 106px;
-  }
-  #location {
-    font-size: 10px;
-  }
-  #radar {
-    width: 75px;
-  }
-  #hint {
-    bottom: 53px;
-  }
-  #event {
-    bottom: 241px;
-  }
-  #comms {
-    bottom: 17px;
-  }
-}
-
 .flat #tour {
   display: none;
 }
@@ -1216,67 +852,39 @@ kbd {
   }
 }
 
-#credit{position:fixed;right:8px;bottom:4px;z-index:11;color:white;background:#1a1225d9;font:11px Arial;padding:4px 6px;border-radius:4px}
+#credit{position:fixed;right:0;bottom:0;z-index:11;color:#fff;font:11px/20px Arial,sans-serif;padding:0 8px;white-space:nowrap}
 #credit a{color:white}
 #big{display:block;max-height:52vh;max-width:100%;width:auto!important;height:auto!important;margin:12px auto}
 #finder{width:100%;padding:10px}
 #matches{max-height:175px;overflow:auto}#matches button{width:100%;text-align:left;margin-top:4px}
-@media(max-width:850px){#credit{bottom:20px;font-size:10px}}
 
-#map-provider{position:fixed;z-index:15;right:5px;bottom:24px;max-width:54vw;color:white;background:#151515;padding:10px;font:12px/1.3 Arial;text-align:right}
+#map-provider{position:fixed;z-index:15;right:5px;bottom:calc(var(--strip) + 4px);max-width:54vw;color:white;background:#151515;padding:10px;font:12px/1.3 Arial;text-align:right}
 #map-provider img{display:block;margin:0 0 6px auto;height:18px;width:auto}
 .photo #mini,.photo #credit{display:none}
-.photo #comms{bottom:35px}
-@media(max-width:700px){#map-provider{max-width:68vw;bottom:76px}}
+@media(max-width:700px){#map-provider{max-width:68vw;bottom:96px}}
 
 #channel {color:#fff5e6;font:600 13px Arial;background:#39273c;border:1px solid #80617c;border-radius:6px;padding:5px}
 #message{min-width:0}
 
-#performance{position:fixed;bottom:21px;left:50%;transform:translateX(-50%);font:600 12px monospace;background:#120e16bb;color:#f1faff;padding:4px 10px;z-index:9;border-radius:4px}.flat [data-do="graphics"]{display:none}
-
-/* The moving scene stays sharp underneath the in-game display. */
-.three #game { font-family: ui-rounded,'SF Pro Rounded','Arial Rounded MT Bold',Nunito,'Segoe UI',Arial,sans-serif; }
-.three #game :is(.dark,nav button,#hint) {
-  backdrop-filter: none;
-  background: #351327e6;
-  border: 0;
-  border-radius: 18px;
-  box-shadow: 0 5px 16px #1c08143d;
-  color:#fff8ea;
+#performance{position:fixed;bottom:21px;left:50%;transform:translateX(-50%);font:600 12px monospace;background:#120e16bb;color:#f1faff;padding:4px 10px;z-index:9;border-radius:4px}
+#performance.detailed{white-space:pre;text-align:left;line-height:1.5;left:8px;bottom:auto;top:64px;transform:none;cursor:copy}
+.camera-setting {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 6px 0;
 }
-.three #game nav button { border-radius:999px; transition:transform .16s cubic-bezier(.3,1.7,.5,1),background .16s }
-.three #game nav button:hover,.three #game #voice.live { background:#8c1d40; filter:none }
-.three #game nav button { font-size:14px; font-weight:700; padding:10px 14px; gap:8px }
-.three #game nav{gap:5px}
-.three #hint kbd { background:#fff3dc; color:#5a1630; box-shadow:0 2px 0 #cda878; border-radius:7px; font:800 13px ui-rounded,'SF Pro Rounded','Arial Rounded MT Bold',Nunito,'Segoe UI',Arial,sans-serif; }
-.three #game #stats{font-size:12px;gap:7px 18px;padding:13px 16px;font-weight:600;font-variant-numeric:tabular-nums}
-.three #stats strong{font:800 18px ui-rounded,'SF Pro Rounded','Arial Rounded MT Bold',Nunito,'Segoe UI',Arial,sans-serif}
-.three #stats strong:first-child{color:#fff}
-.three #stats b{color:#ffd360;font-size:15px;letter-spacing:.055em;text-align:right}
-.three #stats .track{width:55px;height:8px;border-radius:9px;overflow:hidden;background:#fff2}
-.three #location { font-size:12px; letter-spacing:.015em; font-weight:600; line-height:1.35 }
-.three #radar{image-rendering:auto}
-.three #game #quest{border-left:5px solid #ffc446;font-size:14px}
-.three #quest b{color:#ffd360}
-#speed{position:absolute;right:24px;bottom:96px;font:italic 800 45px/1 -apple-system,Arial,sans-serif;text-shadow:0 1px 8px #000a;color:white;font-variant-numeric:tabular-nums}
-#speed small{font:800 14px Arial;color:#ffe3a2}
-@media (min-width:1060px) and (min-height:560px) and (pointer:fine) {
-  .three #game header{inset:22px 24px auto}
-  .three #game #mini{bottom:36px;left:24px;right:auto;max-width:234px;padding:7px 7px 9px;gap:8px}
-  .three #radar{width:220px;height:141px;border-radius:13px}
-  .three #game #hint{bottom:36px;width:max-content;max-width:min(40vw,calc(100vw - 820px));font-size:14px;line-height:1.7}
-  .three #game #quest{top:165px;left:24px}
-  .three #comms,.three #chatbox,.three #feed{right:24px;left:auto}
-  .three #chatbox, .three #comms{bottom:36px}
-  .three #feed{bottom:150px;text-align:right}
-  .three #feed p{background:#351327de;color:#fff8ea;border-radius:14px}
-  .three #game #event{right:24px;top:82px;color:#ffdf91}
+.camera-setting output {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
-@media(max-width:1059px),(pointer:coarse){
-  #speed{right:14px;top:130px;bottom:auto;font-size:25px}
-  .three #game #stats{font-size:11px;gap:4px 8px;padding:7px}
-  .three #game nav button{padding:6px;font-size:12px}
-  .three #game #hint{font-size:12px;line-height:1.5}
+.camera-setting input {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin: 0;
+  min-height: 30px;
+  accent-color: var(--gold);
 }
 
 /* Story: title poster, Sterling's broadcast, character select, tutorial */
@@ -1317,15 +925,6 @@ body[data-stage=cinema] #lobby{background:none}
 .arc{display:grid;gap:9px}
 .arc b{font-size:19px}
 .arc.tile{border-color:#ffc33780}
-.chapter-tag{color:#ffd360;font-size:12px;font-weight:800;margin-bottom:4px}
-.guidance{color:#f4e9d8;font-size:12px;margin-bottom:5px}
-#stats .rank{grid-column:1/-1;color:#ffd360;font-size:12px;font-style:normal;font-weight:700}
-#lesson{position:absolute;left:50%;top:17%;transform:translateX(-50%);width:min(370px,88vw);padding:17px 20px;display:grid;gap:9px;justify-items:center;text-align:center;pointer-events:auto}
-#lesson b{font-size:21px;line-height:1.2;color:#ffd360}
-#lesson small{font-size:12px}
-#lesson p{color:#fff;font-size:15px}
-#lesson kbd{margin:0 2px}
-#lesson button{min-height:32px;padding:4px 12px;font-size:13px;background:none}
 .pips{display:flex;gap:6px}
 .pips i{width:26px;height:4px;border-radius:2px;background:#ffffff33}
 .pips .done{background:#68ebbd}
@@ -1337,7 +936,6 @@ body[data-stage=cinema] #lobby{background:none}
  #quip{font-size:13px;min-height:2.6em}
  #join #swatches button{min-height:36px;font-size:11px;padding:4px 6px}
  .premiere{margin-top:1em}
- #lesson{top:6%;padding:10px 14px;gap:5px}
  #captions{bottom:13vh}
 }
 @media(max-aspect-ratio:1/1){
@@ -1357,78 +955,41 @@ body[data-stage=cinema] #lobby{background:none}
  #bio h2{font-size:34px}
  #perk{font-size:14px;max-width:62vw}
  #quip{max-width:52vw;font-size:14px}
- #lesson{top:24%}
  #captions{bottom:17vh}
 }
 @media(max-width:760px){#lobby header .status{display:none}}
 /* Keep story cards clear of the stats, toasts and touch controls */
-body:has(#lesson:not([hidden])) #toast{top:40%}
-.flat #join{top:54%;padding:18px 24px}
+.flat #join{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:8px;top:calc(50% + 18px);max-height:calc(100dvh - 128px);overflow:auto;padding:16px 20px}
+.flat #join>*{grid-column:1/-1}
+.flat #join h2{margin:0 0 10px}
+.flat #join #swatches{padding:10px 0;gap:5px}
+.flat #join #swatches button{min-height:36px;padding:4px 8px}
+.flat #play{background:var(--gold);color:var(--edge);font-weight:900}
+.flat #join :is(#startStory,#code){grid-column:auto;padding:6px;margin:14px 0 0;font-size:14px;min-height:42px}
+.flat #quip:empty{display:none}
 .flat #bio{background:#1c1229d9;border-radius:10px;padding:14px 18px}
-@media (min-width:1060px) and (min-height:560px) and (pointer:fine){.three #game #quest{top:186px}}
-@media(max-width:760px){
- .three #game #quest{top:142px}
- .three footer{bottom:3px}
- .three #lobby ~ #credit{bottom:20px}
- body[data-stage=cinema] #onair{top:3.2vh}
- #bio #perk{max-width:42vw}
- #bio #quip{max-width:42vw}
+@media(max-height:780px){
+ .flat #join h2{display:none}
 }
-@media(max-width:760px) and (pointer:coarse){
- .three #game #hint{left:6px;transform:none;max-width:38vw}
+@media(max-aspect-ratio:1/1){
+ .flat #brand{top:15%;width:min(60vw,29vh)}
+ .flat #bio{top:22%;left:5%;bottom:auto;display:block;padding:6px;text-align:center}
+ .flat #bio>:not(#perk){display:none}
+ .flat #bio #perk{max-width:none;font-size:13px;margin:0}
+ .flat #join{top:auto;bottom:50px;max-height:calc(71dvh - 54px);transform:translateX(-50%);padding:12px}
+ .flat #join h2{display:none}
 }
-/* The card never blocks dragging the camera; only its button takes taps */
-.three #game #lesson{pointer-events:none}
-.three #game #lesson button{pointer-events:auto}
-@media(max-aspect-ratio:1/1){#lesson{top:17.5%}}
-
-/* Missions with friends: one panel, filled in by the server */
-#crew{position:absolute;left:50%;bottom:36px;transform:translateX(-50%);width:min(480px,calc(100vw - 660px));min-width:350px;padding:10px 14px;display:grid;gap:6px;text-align:center;justify-items:center;pointer-events:none}
-#crew header{display:contents}
-#crew strong{font-size:18px;line-height:1.2;color:#ffd360}
-#crew p{color:#fff;font-size:14px;line-height:1.4;overflow-wrap:anywhere}
-#crew .role{background:#1c6b57;color:#fff;border-radius:5px;padding:4px 11px;font-size:15px;font-weight:800}
-#crew .role.bad{background:#a3163a}
-.three #game #crew.ready{border-color:#68ebbd;box-shadow:0 0 0 3px #68ebbd66;background:#0f3a30f2}
-#crew .meters,#crew .roster,#crew .choices{display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:center;width:100%}
-#crew .meters span{display:flex;align-items:center;gap:7px;font-size:12px}
-#crew .meters i{display:block;width:84px;height:7px;border-radius:4px;overflow:hidden;background:#fff2}
-#crew .meters i b{display:block;height:100%;background:#68ebbd}
-#crew .meters i b.low{background:#ff5d5d}
-#crew .roster span{font-size:12px;background:#ffffff16;border-radius:5px;padding:3px 8px}
-#crew .roster .me{outline:1px solid #ffd36099}
-#crew .roster .bad{background:#a3163a}
-#crew .roster em{color:#ffd9a0;font-style:normal;margin-left:5px}
-#crew button{pointer-events:auto;min-height:36px;padding:6px 9px;font-size:13px;line-height:1.25}
-#crew .stack{flex-direction:column}
-#crew .stack button{width:100%;justify-content:flex-start;text-align:left}
-.three #game #crew .on{background:#ffc337;color:#201622}
-#crew .choices{gap:6px}
-#crew .log{font-size:12px;color:#d9d3dd}
-body:has(#crew:not([hidden])) #toast{top:23%}
-@media(max-width:1059px),(pointer:coarse){#crew{bottom:auto;top:132px;width:min(400px,calc(100vw - 230px));min-width:0;padding:9px 11px;gap:6px}}
-@media(max-width:760px){
- #crew{top:206px;left:6px;right:6px;transform:none;width:auto;gap:5px}
- #crew strong{font-size:15px}
- #crew p{font-size:13px}
- #crew .meters i{width:52px}
- #crew .log p:nth-child(n+2){display:none}
- body:has(#crew:not([hidden])) #toast{top:47%}
+@media(max-aspect-ratio:1/1) and (max-height:680px){
+ .flat #brand{display:none}
+ .flat #bio{top:66px}
+ .flat #join{max-height:calc(100dvh - 174px)}
 }
-@media(pointer:coarse) and (max-height:520px){#crew{top:8px}}
-
-/* Bucket list, arrival cards and weather */
-#card{position:absolute;left:50%;top:92px;transform:translateX(-50%);width:min(370px,calc(100vw - 660px));min-width:310px;padding:13px 18px 14px;display:grid;gap:5px;pointer-events:none;text-align:left;animation:card .32s cubic-bezier(.2,1.3,.5,1)}
-#card[hidden]{display:none}
-@keyframes card{from{opacity:0;transform:translate(-50%,-14px)}}
-#card small{font-size:12px;font-weight:700;color:#d9d3dd}
-#card b{font-size:21px;line-height:1.15;color:#ffd360;text-wrap:balance}
-#card p{color:#fff;font-size:15px;line-height:1.4;text-wrap:pretty}
-#card em{font-style:normal;font-size:12px;color:#d9d3dd}
-.three #game #card{background:#351327f5}
-.three #game #card.bucket{background:#0f3a30f5;border-color:#68ebbd}
-.three #game #card.bucket b{color:#a5f5d5}
-body:has(#card:not([hidden])) #toast{top:300px}
+@media(max-height:620px) and (orientation:landscape){
+ .flat #join{width:min(46vw,420px);left:74%;padding:12px}
+ .flat #brand{width:min(42vw,56vh);left:25%;top:32%}
+ .flat #bio{bottom:12%;width:42vw;padding:10px}
+ .flat #bio h2{font-size:24px}
+}
 .level{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:baseline}
 .level strong{font-size:27px;color:#ffd360}
 .level span{font-size:14px;text-align:right}
@@ -1448,26 +1009,315 @@ body:has(#card:not([hidden])) #toast{top:300px}
 .tabs .on{background:#ffc337;color:#201622}
 .tabs small,.goal small{color:inherit}
 .tabs small{opacity:.8}
-@media(max-width:1059px),(pointer:coarse){#card{top:132px;width:min(360px,calc(100vw - 230px));min-width:0;padding:9px 13px}#card b{font-size:18px}#card p{font-size:14px}body:has(#card:not([hidden])) #toast{top:47%}}
-@media(max-width:760px){#card{top:142px;left:8px;right:8px;width:auto;transform:none;animation:none}}
-@media(pointer:coarse) and (max-height:520px){#card{top:10px;left:256px;width:228px;transform:none;animation:none;padding:7px 11px}#card b{font-size:16px}#card p{font-size:13px}}
-@media(max-width:1059px),(pointer:coarse){.three #location{max-width:158px}}
-@media(prefers-reduced-motion:reduce){#card{animation:none}}
-@media(max-width:430px){.three #game #tools{gap:4px}.three #game #tools button{padding:0;width:33px;min-width:33px;height:36px;justify-content:center}}
+/* The line dropped: the picture stays, this says why nobody moves */
+#signal{position:absolute;z-index:9;top:18px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;max-width:calc(100vw - 32px);padding:10px 18px;border-radius:8px;background:#22152ff2;box-shadow:0 3px var(--edge);color:var(--gold);font-size:15px}
+#signal[hidden]{display:none}
+#signal i{width:14px;height:14px;border:3px solid #ffffff33;border-top-color:var(--gold);border-radius:50%;animation:signal .9s linear infinite}
+@keyframes signal{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){#signal i{animation-duration:3s}}
 
-/* Everything on one screen: stats, then aura, then the goal, and the mission panel above the phone row */
-@media (min-width:1060px) and (min-height:560px) and (pointer:fine){
- #game #aura{top:178px}
- .three #game #quest{top:234px}
+/* ---- One legal strip along the bottom. Nothing tappable sits in it, so the map credit and the
+   disclaimer stay readable over the campus, menus and mini games. ---- */
+:root{--strip:20px;--pad:16px;--wine:#351327ee;--paper:#fff8ea}
+footer{position:fixed;left:0;right:0;bottom:0;height:var(--strip);padding:0 8px;pointer-events:none;background:#24101cd9;color:#fff1de;font:11px/20px Arial,sans-serif;white-space:nowrap;overflow:hidden;z-index:10}
+@media(min-width:1100px){footer{text-align:center}}
+@media(max-width:760px){
+ :root{--strip:30px;--pad:8px}
+ footer{padding:15px 4px 0;font:10px/15px Arial,sans-serif;text-align:center}
+ #credit{left:0;bottom:15px;padding:0 4px;font:10px/15px Arial,sans-serif;text-align:center}
 }
-@media (min-width:1060px) and (max-width:1640px) and (pointer:fine){#crew{bottom:92px}}
+
+/* ---- In game. A short status card, the objective, the minimap and one menu; the rest waits
+   behind Menu or opens up when it changes. ---- */
+.three #game,#game{font-family:ui-rounded,'SF Pro Rounded','Arial Rounded MT Bold',Nunito,'Segoe UI',Arial,sans-serif}
+#game :is(.dark,#tools button,#comms button,#hint){background:var(--wine);color:var(--paper);border:1px solid #ffffff1f;border-radius:16px;box-shadow:0 4px 14px #1c08143d;backdrop-filter:none}
+#game header{position:absolute;inset:var(--pad) var(--pad) auto;display:block;pointer-events:none}
+#game button:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 6px #7d1532}
+#quest,#mini,#hint,#feed,#toast{position:absolute}
+
+#stats{position:absolute;left:0;top:0;z-index:4;display:grid;justify-content:stretch;grid-template-columns:100%;gap:7px;width:224px;min-height:58px;padding:9px 13px;justify-items:stretch;align-content:center;text-align:left;font-size:12px;font-weight:700;line-height:1.2;pointer-events:auto;transform:none}
+#stats .st-top{display:flex;align-items:baseline;gap:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#stats strong{font-size:18px;font-weight:800;color:#fff}
+#stats .st-gpa{color:#ffd360}
+#stats .st-gpa small{font-size:11px;color:#ffe3a2;font-weight:800}
+#stats .st-stars{margin-left:auto;color:#ffd360;font-size:13px;letter-spacing:1px}
+#stats .st-bars{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+#stats .st-bars>span{display:flex;align-items:center;gap:3px}
+#stats svg{width:13px;height:13px;color:var(--c)}
+#stats .track{display:block;flex:1;height:6px;border-radius:9px;overflow:hidden;background:#ffffff2b}
+#stats .track i{display:block;height:100%;background:var(--c)}
+#stats .st-more{display:none;grid-template-columns:auto 1fr auto;gap:6px 9px;align-items:center}
+#stats .st-more .rank{grid-column:1/-1;font-style:normal;color:#ffd360}
+#stats .st-more>span:not(.track),#stats .st-more output{font-size:12px}
+#stats .st-more output{text-align:right;font-variant-numeric:tabular-nums;min-width:2ch}
+#stats .st-more b{grid-column:2/-1;color:#ffd360;text-align:right;letter-spacing:.08em}
+#stats.open .st-more{display:grid}
+#stats.open .st-bars{display:none}
+/* The card below makes room while the status card is open. */
+#game:has(#stats.open) #quest{translate:0 112px}
+#quest{transition:translate .18s}
+
+#tools{position:absolute;right:0;top:0;display:flex;flex-wrap:nowrap;gap:6px;pointer-events:none}
+#game #tools button{min-height:44px;min-width:44px;padding:8px 14px;gap:8px;font-size:14px;font-weight:700;border-radius:999px;transition:transform .16s cubic-bezier(.3,1.7,.5,1),background .16s}
+#game #tools button:hover,#game #comms button:hover,#game #voice.live{background:#8c1d40;filter:none}
+#event{position:absolute;right:var(--pad);top:calc(var(--pad) + 54px);max-width:min(320px,40vw);min-height:44px;padding:7px 12px;font-size:12px;line-height:1.3;pointer-events:auto}
+#game #event{color:#ffdf91}
+#game #aura{position:absolute;left:calc(var(--pad) + 232px);right:auto;top:var(--pad);bottom:auto}
+
+#quest{left:var(--pad);top:calc(var(--pad) + 68px);z-index:3;width:min(310px,74vw);padding:11px 15px;overflow-wrap:anywhere;line-height:1.3;font-size:14px}
+#game #quest{border-left:5px solid #ffc446}
+#quest b{color:#ffd360}
+#quest .quest-meta{display:flex;align-items:start;justify-content:space-between;gap:9px;color:#ffe19a;font-size:12px;font-weight:750}
+#quest time{color:#fff1c4;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap;flex:none}
+#quest h2{margin:4px 0;color:#fff7e8;font-size:clamp(16px,2.1vw,21px);line-height:1.16}
+#quest p{margin:4px 0 0;font-size:13px;color:#f9f3ea}
+#quest p:empty{display:none}
+#quest #questWhere{color:#ffe198;font-weight:750}
+#quest #questStatus,#quest #questRace{color:#ffd77a;font-size:12px;font-weight:750}
+#quest #questHelp{color:#e1d6e4;font-size:11px}
+#quest #questCue{color:#a2f5cf;font-weight:800}
+#questSteps{margin-top:8px}
+#game #quest button{display:inline-flex;gap:9px;align-items:center;justify-content:center;min-height:38px;margin-top:7px;padding:4px 12px;color:#2c1f30;background:#ffdb7d;border:1px solid #ffe3a3;border-radius:999px;box-shadow:none;font-size:13px;font-weight:800;pointer-events:auto}
+#game #quest button:is(:hover,:focus-visible){background:#fff0be}
+#questAnswers{display:flex;gap:7px}
+#questAnswers button{min-width:70px}
+
+#mini{left:var(--pad);bottom:calc(var(--strip) + 10px);display:grid;gap:7px;padding:7px 7px 8px;font-size:12px;line-height:1.35;max-width:236px}
+#radar{width:220px;height:141px;border-radius:11px;image-rendering:auto}
+#location{font-weight:600}
+
+#comms,#feed,#chatbox{position:absolute;right:var(--pad);bottom:calc(var(--strip) + 10px)}
+#comms{display:flex;gap:6px;flex-wrap:nowrap}
+#game #comms button{min-height:44px;min-width:44px;padding:8px 13px;gap:7px;font-size:13px;font-weight:700;border-radius:999px;white-space:nowrap}
+#voice.live{background:#166555}
+#voice.live svg{color:#7effd2}
+#chatbox{width:min(380px,calc(100vw - 2 * var(--pad)));display:flex;gap:5px;z-index:5}
+#chatbox[hidden]{display:none}
+#chatbox :is(input,select,button){min-height:44px}
+#game #channel{min-width:92px}
+#message{min-width:0;flex:1}
+#feed{bottom:calc(var(--strip) + 64px);max-width:min(38vw,340px);pointer-events:none;text-align:right}
+#feed p{background:#351327de;color:var(--paper);border-radius:14px;padding:5px 12px;font-size:14px;margin-top:4px;overflow-wrap:anywhere}
+
+#hint,#toast{left:50%;transform:translateX(-50%);padding:8px 15px;border-radius:14px;text-align:center;font-size:14px;width:max-content}
+#toast{text-wrap:balance}
+#hint{bottom:calc(var(--strip) + 66px);max-width:min(560px,calc(100vw - 580px));min-width:220px;line-height:1.7;pointer-events:none}
+#hint:empty{display:none}
+#hint b{color:#ffd360}
+#hint kbd{background:#fff3dc;color:#5a1630;box-shadow:0 2px 0 #cda878;border-radius:7px;font:800 13px ui-rounded,'SF Pro Rounded','Arial Rounded MT Bold',Nunito,'Segoe UI',Arial,sans-serif}
+#toast{position:fixed;top:92px;z-index:8;max-width:min(460px,calc(100vw - 2 * var(--pad)))}
+body:has(#card:not([hidden])) #toast{top:250px}
+body:has(#crew:not([hidden])) #toast{top:23%}
+body:has(#lesson:not([hidden])) #toast{top:46%}
+#speed{position:absolute;right:var(--pad);bottom:calc(var(--strip) + 72px);font:italic 800 45px/1 -apple-system,Arial,sans-serif;text-shadow:0 1px 8px #000a;color:#fff;font-variant-numeric:tabular-nums}
+#speed small{font:800 14px Arial;color:#ffe3a2}
+
+#summon{position:absolute;left:calc(var(--pad) + 250px);bottom:calc(var(--strip) + 10px);display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 13px;border:1px solid #76e3e6;border-radius:999px;background:#153942ed;color:#edfffa;font-size:14px;font-weight:800;line-height:1.15;white-space:nowrap;box-shadow:0 4px 16px #10212b63;pointer-events:auto}
+#summon i{font:800 22px/1 Arial,sans-serif;color:#9df7fa}
+#summon kbd{background:#24535b;color:#f4ffff;box-shadow:none}
+#summon:disabled{cursor:default;opacity:.75}
+#summon:is(:focus-visible,:hover:not(:disabled)){background:#245362}
+.phone-up #summon{visibility:hidden}
+
+#lesson{position:absolute;left:50%;top:17%;transform:translateX(-50%);z-index:5;width:min(370px,88vw);padding:17px 20px;display:grid;gap:9px;justify-items:center;text-align:center}
+#lesson b{font-size:21px;line-height:1.2;color:#ffd360}
+#lesson small{font-size:12px}
+#lesson p{color:#fff;font-size:15px}
+#lesson kbd{margin:0 2px}
+#game #lesson{pointer-events:none}
+#game #lesson button{pointer-events:auto;min-height:38px;padding:4px 12px;font-size:13px;background:none;box-shadow:none}
+#game #lesson button.primary{background:var(--gold);color:#201622;font-weight:800;min-height:44px}
+/* With room between the top corners the lesson sits up there, clear of the student and what people say. */
+
+/* Missions with friends: one panel, filled in by the server */
+#crew{position:absolute;left:50%;bottom:calc(var(--strip) + 64px);transform:translateX(-50%);z-index:4;width:min(480px,calc(100vw - 32px));max-height:52vh;overflow:auto;padding:10px 14px;display:grid;gap:6px;text-align:center;justify-items:center;pointer-events:none}
+#crew header{display:contents}
+#crew strong{font-size:18px;line-height:1.2;color:#ffd360}
+#crew p{color:#fff;font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+#crew .role{background:#1c6b57;color:#fff;border-radius:5px;padding:4px 11px;font-size:15px;font-weight:800}
+#crew .role.bad{background:#a3163a}
+#game #crew.ready{border-color:#68ebbd;box-shadow:0 0 0 3px #68ebbd66;background:#0f3a30f2}
+#crew .meters,#crew .roster,#crew .choices{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;width:100%}
+#crew .meters span{display:flex;align-items:center;gap:7px;font-size:12px}
+#crew .meters i{display:block;width:84px;height:7px;border-radius:4px;overflow:hidden;background:#fff2}
+#crew .meters i b{display:block;height:100%;background:#68ebbd}
+#crew .meters i b.low{background:#ff5d5d}
+#crew .roster span{font-size:12px;background:#ffffff16;border-radius:5px;padding:3px 8px}
+#crew .roster .me{outline:1px solid #ffd36099}
+#crew .roster .bad{background:#a3163a}
+#crew .roster em{color:#ffd9a0;font-style:normal;margin-left:5px}
+#crew button{pointer-events:auto;min-height:38px;padding:6px 10px;font-size:13px;line-height:1.25}
+#crew .stack{flex-direction:column}
+#crew .stack button{width:100%;justify-content:flex-start;text-align:left}
+#game #crew .on{background:#ffc337;color:#201622}
+#crew .log{font-size:12px;color:#d9d3dd}
+/* With room between the top corners the lesson sits up there, clear of the student and what people say. */
+@media(min-width:1100px){#lesson{top:var(--pad)}body:has(#lesson:not([hidden])) #toast{top:250px}
+ /* The crew panel goes to the corner: the middle is where you and the couch are. */
+ #crew{left:auto;right:var(--pad);transform:none;width:360px}body:has(#crew:not([hidden])) #toast{top:92px}}
+
+/* Arrival cards, bucket list and weather */
+#card{position:absolute;left:50%;top:var(--pad);transform:translateX(-50%);z-index:4;width:clamp(280px,calc(100vw - 740px),370px);padding:12px 17px 13px;display:grid;gap:5px;pointer-events:none;text-align:left;animation:card .32s cubic-bezier(.2,1.3,.5,1)}
+#card[hidden]{display:none}
+@keyframes card{from{opacity:0;transform:translate(-50%,-14px)}}
+#card small{font-size:12px;font-weight:700;color:#d9d3dd}
+#card b{font-size:20px;line-height:1.15;color:#ffd360;text-wrap:balance}
+#card p{color:#fff;font-size:14px;line-height:1.4;text-wrap:pretty}
+#card em{font-style:normal;font-size:12px;color:#d9d3dd}
+#game #card.bucket{background:#0f3a30f5;border-color:#68ebbd}
+#game #card.bucket b{color:#a5f5d5}
+
+#touch{display:none}
+#stick,#actions{position:absolute;bottom:calc(var(--strip) + 10px);touch-action:none;pointer-events:auto}
+#stick{left:14px;display:grid;place-items:center;border:2px solid #ffffff99;background:#0a0c1866;border-radius:50%;width:104px;height:104px}
+#stick span{width:42px;height:42px;border:2px solid #ffffffab;border-radius:50%;background:#ffffff6b}
+#actions{right:10px;display:grid;grid-template-columns:repeat(3,50px);gap:7px;align-items:end;justify-items:center}
+#touch button{width:50px;height:50px;min-height:50px;padding:0;border-radius:50%;border:1px solid #ffffff38;background:var(--wine);color:#ffd361;font-size:12px;font-weight:800;touch-action:none}
+#touch [data-touch=Space]{background:#ffc43f;color:#211931;font-size:14px}
+
+/* Narrower windows: the comms row keeps its icons, the corner panels shrink. */
+@media(max-width:1200px){
+ #game #comms button>span{display:none}
+ #radar{width:170px;height:109px}
+ #mini{max-width:186px}
+ #summon{left:calc(var(--pad) + 198px)}
+ #hint{max-width:calc(100vw - 500px)}
+}
+
+@media(pointer:coarse){
+ #touch{display:block}
+ #game :is(button,select,input:not([type=range])){min-height:44px;min-width:44px}
+ #summon kbd,#quest kbd,#crew kbd{display:none}
+ #game #quest button,#crew button,#game #lesson button{min-height:44px}
+ #game #comms button>span{display:none}
+ #game #campus{font-size:12px;padding:8px 10px}
+ #radar{width:84px;height:54px;border-radius:9px}
+ #mini{left:auto;right:var(--pad);bottom:auto;top:calc(var(--pad) + 58px);width:98px;padding:6px;gap:4px;font-size:10px;text-align:center}
+ #event{right:calc(var(--pad) + 106px);font-size:11px}
+ #summon{left:auto;right:10px;bottom:calc(var(--strip) + 124px)}
+ #feed{left:var(--pad);right:auto;text-align:left}
+ #hint{font-size:12px;max-width:min(80vw,420px);padding:6px 12px}
+ #speed{top:calc(var(--pad) + 190px);bottom:auto;font-size:24px}
+}
+
+/* Phones held upright */
+@media(max-width:760px){
+ #game #tools{gap:5px}
+ #game #tools button{flex-direction:column;justify-content:center;gap:1px;width:52px;height:50px;padding:2px;border-radius:16px;font-size:10px}
+ #tools .long{display:none}
+ #stats{width:calc(100vw - 2 * var(--pad) - 174px);max-width:220px;padding:7px 10px;gap:5px}
+ #stats strong{font-size:16px}
+ #stats .st-top{gap:9px}
+ #stats .st-bars{gap:6px}
+ #game #aura{left:var(--pad);top:calc(var(--pad) + 66px);transition:translate .18s}
+ #game:has(#stats.open) #aura{translate:0 112px}
+ #quest{top:calc(var(--pad) + 118px);width:calc(100vw - 2 * var(--pad) - 106px);max-width:300px;padding:8px 11px}
+ #quest h2{font-size:17px}
+ #quest p{font-size:12px}
+ #mini{top:calc(var(--pad) + 58px)}
+ #event{right:var(--pad);top:calc(var(--pad) + 176px);max-width:98px}
+ #stick,#actions{bottom:calc(var(--strip) + 60px)}
+ #comms{left:0;right:0;bottom:calc(var(--strip) + 6px);justify-content:center}
+ #summon{bottom:calc(var(--strip) + 174px)}
+ #hint{bottom:calc(var(--strip) + 228px)}
+ #feed{bottom:calc(var(--strip) + 270px);max-width:70vw}
+ #chatbox{left:var(--pad);bottom:calc(var(--strip) + 6px)}
+ #toast{top:42%;width:max-content}
+ body:has(#quest:not([hidden]) #questAnswers:not([hidden])) #toast{top:62%}
+ body:has(#crew:not([hidden])) #toast{top:58%}
+ #card{left:var(--pad);right:var(--pad);top:calc(var(--pad) + 118px);width:auto;transform:none;animation:none}
+ #crew{top:calc(var(--pad) + 250px);bottom:auto;max-height:calc(100dvh - 530px);min-height:120px;gap:5px}
+ #crew strong{font-size:15px}
+ #crew p{font-size:13px}
+ #crew .meters i{width:52px}
+ #crew .log p:nth-child(n+2){display:none}
+ #lesson{top:24%}
+}
+
+/* Phones held sideways */
 @media(pointer:coarse) and (max-height:520px){
- #game #crew{top:64px;left:256px;transform:none;width:min(440px,calc(100vw - 400px))}
- .three #game #quest{top:186px;max-width:230px}
- .three #game #mini{transform:translateY(-20px)}
- body:has(#crew:not([hidden])) #toast{top:66%}
+ #stats{width:204px;min-height:52px;padding:7px 11px}
+ #game #aura{left:calc(var(--pad) + 212px);top:var(--pad);bottom:auto}
+ #game #tools button{flex-direction:column;justify-content:center;gap:1px;width:60px;height:48px;padding:2px;border-radius:15px;font-size:10px}
+ #tools .long{display:none}
+ #quest{top:calc(var(--pad) + 58px);width:250px;padding:7px 11px;max-height:calc(100dvh - var(--strip) - 198px);overflow:auto}
+ #quest h2{font-size:16px;margin:2px 0}
+ #quest p{font-size:12px;margin-top:2px}
+ #quest #questHelp{display:none}
+ #mini{top:calc(var(--pad) + 56px)}
+ #event{top:calc(var(--pad) + 56px);max-width:200px}
+ #stick{width:96px;height:96px}
+ #actions{grid-template-columns:repeat(3,48px);gap:6px;bottom:calc(var(--strip) + 8px)}
+ #touch #actions button{width:48px;height:48px;min-height:48px}
+ #comms{left:50%;right:auto;transform:translateX(-50%);bottom:calc(var(--strip) + 8px)}
+ #summon{bottom:calc(var(--strip) + 118px)}
+ #hint{bottom:calc(var(--strip) + 62px);max-width:44vw}
+ #feed{left:128px;bottom:calc(var(--strip) + 100px);max-width:34vw}
+ #chatbox{left:50%;right:auto;transform:translateX(-50%);bottom:calc(var(--strip) + 8px)}
+ #toast{top:66px}
+ body:has(#crew:not([hidden])) #toast{top:64%}
+ #card{top:var(--pad);left:336px;width:min(290px,calc(100vw - 560px));min-width:0;transform:none;animation:none;padding:7px 11px}
+ #card b{font-size:15px}
+ #card p{font-size:12px}
+ #crew{top:calc(var(--pad) + 56px);bottom:auto;left:276px;transform:none;width:calc(100vw - 408px);max-height:calc(100dvh - var(--strip) - 132px)}
+ #lesson{top:calc(var(--pad) + 56px);width:320px;padding:10px 14px;gap:5px}
+ .three #game #captions{bottom:13vh}
 }
-@media(max-width:760px){.three #game #comms{transform:translateY(-15px)}}
-@media(max-width:760px){.three #stats .track{width:32px;height:6px}.three #stats b{font-size:11px;letter-spacing:0}}
-/* The hint only informs. It never takes a click meant for the buttons under it. */
-#hint{pointer-events:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+body.pad :focus{outline:3px solid #ffda64!important;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){#card{animation:none}#quest,#game button,body.three #dialog button{transition:none}}
+
+/* ---- Menus ---- */
+.menu{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.menu h3{grid-column:1/-1;margin:4px 0 -3px;font-size:13px;letter-spacing:.04em}
+.menu button{justify-content:flex-start;text-align:left;line-height:1.2;min-height:46px}
+.menu .primary,.menu .wide{grid-column:1/-1;justify-content:center}
+.settings{display:grid;gap:12px}
+.settings h3{margin:0;font-size:17px}
+.settings .seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.settings .seg.three-way{grid-template-columns:repeat(3,1fr)}
+.settings .seg button{padding:7px 4px;min-height:44px}
+.settings .camera-setting{padding:0}
+.settings .camera-setting input{min-height:44px}
+.controls-list{display:grid;grid-template-columns:auto 1fr;gap:7px 12px;margin:2px 0 0;font-size:14px;align-items:baseline}
+.controls-list dt{font-weight:800}
+.controls-list dd{margin:0}
+body.three #dialog :is(.menu h3,.settings h3){color:#7d1532}
+body.three #dialog .seg button[aria-pressed=true]{background:#7d1532;color:#fff6e2;box-shadow:0 3px 0 #4a0d22}
+body.three #dialog :focus-visible{outline:3px solid #7d1532;outline-offset:2px}
+body.three #dialog:focus-visible{outline:none}
+body.three #dialog input[type=range]{accent-color:#9c2342}
+@media(pointer:coarse){
+ #dialog button,#dialog select,#dialog input:not([type=checkbox],[type=radio]),#tourbar button{min-height:44px;min-width:44px}
+ #dialog>[data-do=close],body.three #dialog>[data-do=close]{width:44px;height:44px}
+}
+
+/* ---- Story and results inside menus. Cream needs dark ink. ---- */
+.chapter-list{margin:3px 0 0;padding-left:1.5em;color:#e7dde8;font-size:.9em;line-height:1.65}
+.chapter-list [aria-current=step]{color:#ffdc87;font-weight:800}
+.chapter-list .done span{margin-left:.25em;color:#a2f5cf}
+.mission-result{display:flex;align-items:center;gap:13px;color:#fff8e6}
+.mission-result strong{min-width:1.55em;color:var(--gold);font-size:44px;line-height:1;text-align:center}
+.mission-result p{margin:3px 0 0}
+.checkpoint{color:#a2f5cf;font-weight:750}
+.quip{font-style:italic}
+.chapter-result{border-top:1px solid #fff3;padding-top:10px}
+body.three #dialog .chapter-list{color:#6b4450}
+body.three #dialog .chapter-list [aria-current=step]{color:#7d1532}
+body.three #dialog .chapter-list .done span{color:#1c6b4a}
+body.three #dialog .mission-result{color:#4a1024}
+body.three #dialog .checkpoint{color:#1c6b4a}
+body.three #dialog .chapter-result{border-color:#ecd8b6}
+body.three #dialog .aura-journal .aura-loss{color:#3a47a8}
+body.three #dialog .aura-journal li.locked strong{color:#76505a}
+/* A live microphone always says so, even where the other labels are hidden. */
+#game #comms #voice.on>span{display:inline}
+/* Sideways phones have width to spare and no height: wider menus, more columns. */
+@media(max-height:520px) and (orientation:landscape){
+ dialog{width:min(660px,94vw);padding:14px 18px}
+ body.three #dialog{padding:14px 18px}
+ .menu{grid-template-columns:repeat(4,1fr);gap:8px}
+ .menu button{gap:7px;padding:8px 10px}
+ .menu h3{margin:0 0 -3px}
+}
+@media(max-width:420px){.menu{gap:8px}.menu button{padding:8px 10px;gap:7px;font-size:14px}}

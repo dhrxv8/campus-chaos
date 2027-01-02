@@ -4,7 +4,7 @@ import * as village from './greek-village.js'
 import * as street from './mill-avenue.js'
 import * as town from './town-homes.js'
 // OSM building ids whose walls and roof this file draws itself. blocks() skips them.
-export const owns = [...village.ids, ...street.ids, ...town.ids]
+export const owns = [...village.ids, ...street.ids]
 // [name pattern, facade style, wall colour, roof colour?, shop?] tried before finishes.js.
 export const looks = town.looks
 export function build(root, tools) {

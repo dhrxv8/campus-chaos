@@ -7,12 +7,12 @@ function outside(id,dx,dz,h,aim,fov,hour){
 export const views=[
  outside('main',-6,-34,2.1,4.9,55,14.74),
  outside('palm',-.52,6.5,1.18,1.43,62,10.59),
- outside('hayden',20,50,3.8,4,66,9.66),
+ outside('hayden',-60,-35,16,5,60,9.66),
  {name:'Hayden Reading Room',zone:'hayden',eye:[6.79,1.129,1.266],target:[-5.9,1.072,.37],fov:64,hour:10.66},
- outside('mu',-41,0,1.72,4.7,65,15.33),
+ outside('mu',-55,0,16,4,60,15.33),
  outside('stadium',63,113,82,0,66,16.5),
  outside('gammage',-33,36,3.4,6.2,62,15.4),
- outside('lake',9,98,4,4,58,17.61),
+ outside('lake',45,-78,10,2,58,17.61),
  outside('hill',-88,89,48,-6,58,16.15),
  outside('mill',1.4,25,1.38,3,66,19.18)
 ]

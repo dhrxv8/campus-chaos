@@ -1,7 +1,10 @@
+import './no-errand.js'
 import { sites } from '../client/core/world.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Game } from '../client/core/game.js'
+// The tick counts below were measured at one tile a second: a stick pushed a little past half way.
+const stroll = 0.561
 test('walk the actual tutorial and earn flex dollars', () => {
   const out = [],
     g = new Game((p, m) => out.push(m)),
@@ -10,7 +13,7 @@ test('walk the actual tutorial and earn flex dollars', () => {
   for (const [x, y, n] of [
     [0, 1, 126],[-1,0,517],[0,-1,213],
   ]) {
-    g.action(p, { t: 'input', x, y })
+    g.action(p, { t: 'input', x: x * stroll, y: y * stroll })
     for (let j = 0; j < n; j++) g.tick(0.05)
   }
   assert.equal(out.findLast((m) => m.t === 'result').grade, 'A+')
@@ -26,13 +29,17 @@ test('walk from the plaza to Hayden, study inside and exit on the steps', () => 
     g = new Game((p, m) => out.push(m)),
     p = g.add('solo', {})
   function walk(x, y, n) {
-    g.action(p, { t: 'input', x, y })
+    const push = p.zone ? 1 : stroll
+    g.action(p, { t: 'input', x: x * push, y: y * push })
     for (let i = 0; i < n; i++) g.tick(0.05)
     g.action(p, { t: 'input', x: 0, y: 0 })
   }
+  // West along the plaza, into Orange Mall under its solar roof, then up the library's main steps.
   walk(0,1,126)
- walk(-1,0,2175)
- walk(0,-1,287)
+ walk(-1,0,1540)
+ walk(0,-1,101)
+ walk(-1,0,635)
+ walk(0,-1,186)
   g.action(p, { t: 'use' })
   assert.equal(p.zone, 'hayden')
   walk(0,-1,49)

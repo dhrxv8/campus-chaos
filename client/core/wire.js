@@ -1,6 +1,6 @@
 // WebSocket ordering lets each recipient reuse the last copy of slow fields.
 const fields = [
-  'zone','jumpAt','seated','sitSide','skin','features','shoes','pack',
+  'zone','jumpAt','seated','sitSide','body','dye','shoes','pack',
   'name',
   'look',
   'outfit',
@@ -16,9 +16,11 @@ const fields = [
   'line','lineAt','lineTo',
   'fellAt','fellDir','shoveAt','shoveDir',
   'aura',
+  'summonRide','scooterHeading','scooterStep',
 ]
 const cached = [
   'parked',
+  'summons',
   'runs',
   'event',
   'friends',
@@ -33,6 +35,7 @@ const cached = [
   'crew',
   'team',
   'bucket',
+  'auraProgress',
   'weather',
   'private',
   'match',
