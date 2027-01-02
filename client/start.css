@@ -112,11 +112,25 @@ body.three #lobby:not([hidden]) ~ :is(footer,#credit){text-shadow:0 1px 4px #000
  body.three #lobby #join #startStory:not(.primary){background:#f3e2c9}
  body.three #bio{width:32vw;left:18px;bottom:calc(var(--strip) + 8px)}
 }
+/* Narrow phones held sideways: two names abreast only fit with their icons above them. */
+@media(max-width:740px) and (max-height:520px) and (orientation:landscape){
+ body.three #lobby #join{width:min(66vw,520px)}
+ body.three #lobby #swatches{gap:4px}
+ body.three #lobby #swatches button{flex-direction:column;justify-content:center;text-align:center;gap:2px;padding:2px;font-size:11px;min-width:0;min-height:48px}
+ body.three #lobby #swatches svg{width:16px;height:16px}
+ body.three #lobby #join :is(#nick,#room){font-size:14px;padding-left:10px}
+ body.three #lobby #join :is(#play,#startStory){font-size:14px;padding:0 6px;min-height:44px}
+ body.three #bio{width:28vw}
+ body.three #bio h2{font-size:24px}
+ body.three #perk{font-size:12px}
+}
 /* The shortest phones: drop the explanations so Join a friend stays on screen. */
 @media(max-height:400px) and (orientation:landscape){
  body.three #lobby #join{padding:8px 10px}
  body.three #lobby #campusPick small{display:none}
- body.three #lobby #campusPick label{min-height:44px;padding-block:6px}
+ body.three #lobby #campusPick label{min-height:44px;margin:0;padding-block:2px;font-size:13px;line-height:1.2}
+ body.three #lobby #join #inviteField{margin-top:0}
+ body.three #lobby #join label[for=room]{display:none}
  body.three #lobby #join > :is(.field,#inviteField,#campusPick,#orientationField,#play,#startStory){margin-bottom:4px}
 }
 @media(pointer:coarse){
