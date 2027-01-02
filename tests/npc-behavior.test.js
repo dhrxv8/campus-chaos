@@ -8,7 +8,6 @@ import { studentDialogue, studentVoiceSlot, chats } from '../client/core/npc-cas
 import { npcTick, pick, readingTime, recall, relocate } from '../client/core/npcs.js'
 import { movePedestrian, npcPose, roomWalk } from '../client/core/npc-motion.js'
 import { pack, unpack } from '../client/core/wire.js'
-import { applyNpcGesture, restoreNpcGesture } from '../client/three/npc-gestures.js'
 
 const dt = 0.05
 function advance(g, seconds, each) {
@@ -159,17 +158,3 @@ test('a shuffled conversation bank does not repeat a line at the refill boundary
   for (let i = 1; i < heard.length; i++) assert.notEqual(heard[i], heard[i - 1])
 })
 
-test('NPC gesture animation applies and restores the ordinary rig pose frame by frame', () => {
-  const person = new Group(), neck = new Bone()
-  neck.name = 'neck'
-  person.add(neck)
-  const neutral = neck.quaternion.clone()
-  for (let i = 1; i < 42; i++) {
-    restoreNpcGesture(person)
-    assert.ok(neck.quaternion.equals(neutral))
-    applyNpcGesture(person, 'npc1', npcPose.nod, i / 60, 0)
-  }
-  assert.ok(neck.quaternion.angleTo(neutral) > 0.1)
-  restoreNpcGesture(person)
-  assert.ok(neck.quaternion.equals(neutral))
-})

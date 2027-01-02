@@ -2,6 +2,8 @@ import { bones as order, clips as index, data } from './people/motion-data.js'
 import { seatHeight } from './geometry.js'
 import { pose as gag } from './emotes.js'
 import { emotes } from '../core/emotes.js'
+import { npcPose } from '../core/npc-motion.js'
+import { poses } from './npc-gestures.js'
 // Movement for one skinned person. Recorded clips drive walking, idling, sitting and dancing.
 // Riding, jumping and most emotes are drawn from targets: feet and hands go where they are put.
 //
@@ -195,7 +197,8 @@ export function motion(root, options = {}) {
   const both = [1, -1], creep = new Float32Array(2), spot = new Float32Array(6), now3 = new Float32Array(3)
   // Nobody hangs their arms evenly: each side keeps its own air beside the leg and its own bend.
   const slack = { 1: random(11), '-1': random(12) }
-  let hanging = 0
+  const busier = random(13) < 0.8 ? -1 : 1 // most people wave and point with the right
+  let hanging = 0, poseWas = 0, poseAt = 0
   let tracked = false, mixed = false
   let last, v = 0, phase = random(1), key = 0, began = 0, emoteWas = 0, fade = 0, span = 0.28, yawWas, lean = 0, push = 0, frame = floor(random(2) * 8), wait = 0
   let glance = 4 + random(3) * 9, glances = 0, fidget = 'look', texting = 0, chat = 0, gazeYaw = 0, gazePitch = 0, stepping = 0, satAt = -9, rose = -9, seated = false, landed = -9, air = 0, liftWas = 0, rolling = random(4) * 6, crank = 0, steer = 0
@@ -225,9 +228,10 @@ export function motion(root, options = {}) {
     mul(W, A * 4, W, p, Q, A * 4); mul(W, C * 4, W, A * 4, Q, C * 4)
   }
   // Foot at x, z with its sole at height y, pitched about the ball (up on the toes) or the heel.
-  function step(k, x, y, z, yaw = 0, pitch = 0, knee = 0.12) {
+  // knee turns it outward; up lifts it, for legs that lie along the ground.
+  function step(k, x, y, z, yaw = 0, pitch = 0, knee = 0.12, up = 0) {
     const pivot = pitch > 0 ? rest[TOE[1] * 3 + 2] : -0.06, f = pivot - pivot * cos(pitch) + sole * sin(pitch), h = sole * cos(pitch) + pivot * sin(pitch)
-    solve(HIP[k], KNEE[k], 1, thigh, shin, x + sin(yaw) * f, y + h, z + cos(yaw) * f, k * knee + sin(yaw), 0, 1)
+    solve(HIP[k], KNEE[k], 1, thigh, shin, x + sin(yaw) * f, y + h, z + cos(yaw) * f, k * knee + sin(yaw), up, 1)
     euler(a4, 0, yaw, 0); euler(b4, pitch, 0, 0); mul(c4, 0, a4, 0, b4, 0); invmul(Q, ANKLE[k] * 4, W, KNEE[k] * 4, c4, 0)
     set(Q, TOE[k], pitch > 0 ? -pitch * 0.8 : 0, 0, 0)
   }
@@ -366,7 +370,9 @@ export function motion(root, options = {}) {
     return y
   }
 
+  let standing = false // whether this frame drew the standing idle, with its glances at the phone
   function idle(t) {
+    standing = true
     read(idleClip, ((t + seed * 3.1) / idleClip.dur) % 1, Q, H)
     // Now and then: look about, shift the weight, or check the phone.
     const c = clips[fidget + cast], long = c.loop ? c.dur * 2 : c.dur, g = t - glance
@@ -515,6 +521,20 @@ export function motion(root, options = {}) {
   }
 
   const X = across, S = shoulderY
+  // What the passers-by's poses (npc-gestures.js) are drawn with.
+  const kit = {
+    bone: { HIPS, SPINE, CHEST, NECK, HEAD, CLAVICLE, HIP, KNEE }, H, X, S, waist, tall, leg,
+    swing: (b, x, y, z) => swing(Q, b, x, y, z), forward, plant, keep, step, arm, hand, curl,
+    at: (b) => [P[b * 3], P[b * 3 + 1], P[b * 3 + 2]],
+    thumb: (k, press) => swing(Q, THUMB[k], -0.16 * press, 0, -k * 0.1 * press),
+  }
+  function draw(pose, e, moving, sitting) {
+    if (moving) { B.set(Q); BH.set(H) }
+    pose.draw(kit, e, busier, sitting)
+    if (!moving) return
+    for (let b = 0; b < N * 4; b++) if (!upper[b >> 2]) Q[b] = B[b]
+    H.set(BH)
+  }
   // Emotes 3, 5, 6 and 7, drawn over the idle with the feet left where they stand.
   function gesture(emote, look, t) {
     plant()
@@ -681,6 +701,11 @@ export function motion(root, options = {}) {
     const look = clamp(state.look ?? options.look ?? 0, 0, 5), s = styles[clamp(state.style ?? options.style ?? look, 0, 5)]
     let emote = state.cheer ? 99 : state.emote || 0
     if (mode || sitting || lift || !((emote >= 1 && emote <= emotes.length) || emote === 99) || (emote >= 8 && emote < 99 && speed > 2.56)) emote = 0
+    // A passer-by's pose, set by the view on the person or on the wrapper around a stand-in.
+    const posing = mode || emote ? 0 : (root.userData.pose ?? root.parent?.userData.pose ?? 0), pose = poses[posing]
+    const switched = posing !== poseWas && last !== undefined
+    const easing = (poses[posing] || poses[poseWas])?.ease
+    if (posing !== poseWas) { poseAt = t; poseWas = posing }
 
     // Turning speed comes from where the person was facing in the frames already drawn.
     const m = root.matrixWorld.elements, yaw = atan2(m[8], m[10])
@@ -694,7 +719,7 @@ export function motion(root, options = {}) {
     push += (clamp(gap * 0.09, -0.16, 0.2) - push) * (1 - exp(-dt * 14))
 
     const moving = v > 0.06 || speed > 0.06
-    texting += ((state.phone ? 1 : 0) - texting) * (1 - exp(-dt * 4))
+    texting += ((state.phone || posing === npcPose.check ? 1 : 0) - texting) * (1 - exp(-dt * 4))
     const bench = sitting && state.sitting !== 'grass'
     if (bench !== seated) { if (!first) { if (bench) satAt = t; else rose = t } seated = bench }
     if (emote !== emoteWas) { began = t; emoteWas = emote }
@@ -708,6 +733,7 @@ export function motion(root, options = {}) {
     air = lift
 
     let jog = 0, floorY = 0, ground = true, rising = false
+    standing = false
     const e = t - began
     if (mode) { ride(t, dt, mode, speed, state); ground = false }
     else if (sitting) { sit(t, state.sitting === 'grass'); ground = false }
@@ -768,9 +794,11 @@ export function motion(root, options = {}) {
       }
     }
     liftWas = lift
+    if (pose) draw(pose, t - poseAt, moving && !sitting, sitting)
+    if (texting > 0.5 && posing !== npcPose.check) kit.thumb(-1, max(0, sin((t + seed) * 9)) * (sin((t + seed) * 1.3) > -0.3 ? 1 : 0))
 
     // The eyes lead and the head follows: towards whoever is talking, or where the camera looks.
-    const gaze = !mode && !emote && state.gaze
+    const gaze = !mode && !emote && !pose?.away && state.gaze
     gazeYaw += ((gaze ? clamp(gaze.yaw, -1.1, 1.1) : 0) - gazeYaw) * (1 - exp(-dt * 5))
     gazePitch += ((gaze ? clamp(gaze.pitch, -0.35, 0.35) : 0) - gazePitch) * (1 - exp(-dt * 5))
     if (abs(gazeYaw) + abs(gazePitch) > 0.005) {
@@ -782,8 +810,8 @@ export function motion(root, options = {}) {
     if (now === was && emote > 7 && emote < 99 && dt < 0.05) // a drawn arm can flip over in one frame when it passes its elbow's pole
       for (let b = 0; b < N * 4; b += 4) if (upper[b >> 2] && abs(Q[b] * drawn[b] + Q[b + 1] * drawn[b + 1] + Q[b + 2] * drawn[b + 2] + Q[b + 3] * drawn[b + 3]) < 0.88) snap = true
     drawn.set(Q)
-    if (change || snap) {
-      span = snap ? 0.13 : hop ? 0.12 : now === 4 || was === 4 ? 0.63 : mode || sitting ? 0.4 : was > 20 ? 0.42 : 0.3; fade = 1
+    if (change || snap || switched) {
+      span = snap ? 0.13 : hop ? 0.12 : switched && !change ? easing : now === 4 || was === 4 ? 0.63 : mode || sitting ? 0.4 : was > 20 ? 0.42 : 0.3; fade = 1
       for (let b = 0; b < N * 4; b += 4) {
         invmul(off, b, Q, b, cur, b)
         if (off[b + 3] < 0) for (let n = 0; n < 4; n++) off[b + n] *= -1
@@ -801,7 +829,7 @@ export function motion(root, options = {}) {
       for (let n = 0; n < 3; n++) H[n] += offH[n] * f
       fade = max(0, fade - dt / span)
     }
-    hang(first ? 1 : dt, now === 1, s, moving)
+    hang(first ? 1 : dt, now === 1 && !pose?.own, s, moving)
     if (now === 1 && moving && way > 0 && speed > 0.05 && (mixed || abs(creep[0]) + abs(creep[1]) > 1e-3)) pace(dt, mixed ? speed : -1, jog)
     else { tracked = false; creep[0] *= 0.8; creep[1] *= 0.8 }
     // Soles meet the ground: never below it, and not above it either unless running or airborne.
@@ -832,5 +860,5 @@ export function motion(root, options = {}) {
     cur.set(Q); curH.set(H); shown.set(H)
     write()
   }
-  return { update, size, get phase() { return phase }, get pace() { return v }, get onPhone() { return texting > 0.6 || fidget === 'phone' && last > glance + 0.4 && last < glance + clips['phone' + cast].dur * 2 - 0.5 } }
+  return { update, size, get phase() { return phase }, get pace() { return v }, get onPhone() { return texting > 0.6 || standing && fidget === 'phone' && last > glance + 0.4 && last < glance + clips['phone' + cast].dur * 2 - 0.5 } }
 }

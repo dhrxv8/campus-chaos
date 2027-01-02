@@ -6,6 +6,7 @@ import { cast } from '../client/core/story.js'
 import { bodies } from '../client/core/bodies.js'
 import { auraOutfits } from '../client/core/aura-rewards.js'
 import { load, ready, person, lens } from '../client/three/people.js'
+import { npcPose } from '../client/core/npc-motion.js'
 import { clips, SIT, STAND, BACK } from '../client/three/motion.js'
 import { bones as order } from '../client/three/people/motion-data.js'
 import { release, seatHeight } from '../client/three/geometry.js'
@@ -313,6 +314,75 @@ test('resting hands hang beside the legs, never far out like a shop dummy and ne
       const curl = (bones['fingers' + k].quaternion.angleTo(q.identity()) + bones['tips' + k].quaternion.angleTo(q)) / DEG
       assert.ok(curl > 20 && curl < 65, `${name} curls fingers ${k} by ${curl.toFixed(0)} degrees at rest`)
     }
+    release(root)
+  }
+})
+
+const still = (t) => {
+  const random = Math.random
+  Math.random = () => 0.37
+  t.after(() => { Math.random = random })
+}
+const at = (root, name) => root.userData.bones[name].getWorldPosition(new T.Vector3())
+
+test('a passer-by pose comes and goes without a snap and leaves the ordinary stance behind', (t) => {
+  still(t)
+  const posed = person(who(1, { npc: true })), plain = person(who(1, { npc: true }))
+  const was = {}, quat = new T.Quaternion()
+  let nodded = 0, worst = 0
+  for (let f = 0; f < 60 * 7; f++) {
+    const s = f / 60
+    posed.userData.pose = s < 1 ? 0 : s < 2 ? npcPose.nod : s < 3 ? npcPose.explain : s < 4 ? npcPose.wave : s < 5 ? npcPose.recover : 0
+    posed.userData.animate(s, 0, 0, 0)
+    plain.userData.animate(s, 0, 0, 0)
+    for (const b of Object.values(posed.userData.bones)) {
+      if (was[b.name]) worst = Math.max(worst, b.quaternion.angleTo(was[b.name]) / DEG)
+      else was[b.name] = quat.clone()
+      was[b.name].copy(b.quaternion)
+    }
+    if (s > 1 && s < 2) nodded = Math.max(nodded, posed.userData.bones.head.quaternion.angleTo(plain.userData.bones.head.quaternion) / DEG)
+  }
+  assert.ok(nodded > 6, `the nod is only ${nodded.toFixed(0)} degrees`)
+  assert.ok(worst < 20, `a joint jumps ${worst.toFixed(0)} degrees in one frame`)
+  for (const b of Object.values(posed.userData.bones))
+    assert.ok(b.quaternion.angleTo(plain.userData.bones[b.name].quaternion) < 2 * DEG, `${b.name} is still posed after the pose ended`)
+  release(posed)
+  release(plain)
+})
+
+test('every passer-by pose is a thing a person does: human joints, feet down, hands where they belong', (t) => {
+  still(t)
+  const names = Object.fromEntries(Object.entries(npcPose).map(([n, i]) => [i, n]))
+  for (const i of [1, 2, 4, 14]) for (const pose of Object.values(npcPose)) {
+    const root = person(who(i, { npc: true })), points = soles(root, models[i]), grass = pose === npcPose.lounge
+    const label = `${bodies[i][0]} ${names[pose]}`
+    for (let f = 0; f <= 30 * 2; f++) {
+      root.userData.pose = pose
+      root.userData.animate(f / 30, 0, 0, 0, grass && 'grass')
+      for (const b of Object.values(root.userData.bones)) human(b.quaternion, b.name, `${label} at ${(f / 30).toFixed(2)} s`)
+    }
+    root.updateMatrixWorld(true)
+    for (const k of [1, -1]) {
+      const low = Math.min(...points(k).map((p) => p.y))
+      assert.ok(low > -0.02 && low < 0.04, `${label}: a shoe is ${(low * 100).toFixed(1)} cm off the ground`)
+    }
+    const wrists = [at(root, 'wrist1'), at(root, 'wrist-1')], up = wrists[0].y > wrists[1].y ? wrists[0] : wrists[1]
+    const head = at(root, 'head'), chest = at(root, 'chest'), hips = at(root, 'hips'), shoulder = at(root, 'shoulder1').y
+    if (pose === npcPose.explain) assert.ok(up.y > hips.y - 0.02 && up.y < shoulder - 0.15 && up.z > chest.z + 0.1, `${label}: forearm not up at the waist`)
+    if (pose === npcPose.check) {
+      const eyes = new T.Vector3(0, 0, 1).applyQuaternion(root.userData.bones.head.getWorldQuaternion(new T.Quaternion()))
+      assert.ok(wrists[1].z > chest.z + 0.12 && wrists[1].y > hips.y && wrists[1].y < shoulder, `${label}: no phone in front of the chest`)
+      assert.ok(eyes.y < -0.25, `${label}: not looking down at it`)
+    }
+    if (pose === npcPose.wave) assert.ok(Math.abs(up.y - shoulder) < 0.14, `${label}: the hand is ${((up.y - shoulder) * 100).toFixed(0)} cm from shoulder height`)
+    if (pose === npcPose.stretch) for (const w of wrists) assert.ok(w.y > head.y + 0.12, `${label}: arms not overhead`)
+    if (pose === npcPose.brace) for (const w of wrists) assert.ok(w.y > hips.y + 0.1 && w.z > chest.z + 0.1, `${label}: guard not up`)
+    if (pose === npcPose.recover) for (const [n, k] of [1, -1].entries()) {
+      const thigh = new T.Line3(at(root, 'hip' + k), at(root, 'knee' + k))
+      const near = thigh.closestPointToPoint(wrists[n], true, new T.Vector3())
+      assert.ok(wrists[n].distanceTo(near) < 0.2, `${label}: hand ${k} is ${(wrists[n].distanceTo(near) * 100).toFixed(0)} cm from its thigh`)
+    }
+    if (grass) for (const w of wrists) assert.ok(w.y < 0.16 && w.z < hips.z - 0.15, `${label}: not leaning back on the hands`)
     release(root)
   }
 })
