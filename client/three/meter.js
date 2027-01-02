@@ -45,7 +45,7 @@ export function meter(renderer, scene) {
   // A frame is several passes. Count them together, from the start of one frame to the next.
   if (renderer.info) renderer.info.autoReset = false
   const gaps = []
-  let last = 0, began = 0, script = 0, calls = 0, triangles = 0
+  let last = 0, began = 0, script = 0, calls = 0, triangles = 0, frames = 0
   return {
     begin(t) {
       if (last && t > last && t - last < 1) {
@@ -57,6 +57,7 @@ export function meter(renderer, scene) {
       renderer.info?.reset()
     },
     end() {
+      frames++
       script += (performance.now() - began - script) * 0.1
       calls = renderer.info?.render.calls || 0
       triangles = renderer.info?.render.triangles || 0
@@ -68,6 +69,7 @@ export function meter(renderer, scene) {
         frame: +mean.toFixed(1),
         slowest: +(sorted[Math.floor(sorted.length * 0.95)] || 0).toFixed(1),
         script: +script.toFixed(1),
+        frames,
         calls,
         triangles,
         heap: performance.memory ? performance.memory.usedJSHeapSize / MB : null,

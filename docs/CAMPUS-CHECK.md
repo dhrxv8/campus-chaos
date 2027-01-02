@@ -1,11 +1,13 @@
 # Campus check, building by building
 
+See the [campus photo review](../QA_REPORT.md#campus-photo-review) for source links and remaining work.
+
 This checklist covers the named buildings on the map. Matching means the main visible features agree with the references.
 Surveyed means a custom model is present and the plan or survey has been reviewed. Individual faces may be unconfirmed.
 Shape only means the outline and height come from public map and survey data and no photo has been compared.
 The [ASU register](ASU-FACILITIES.md) also covers unnamed footprints and the [model list](BUILDINGS.md) includes sources.
 Photos served as visual references only. The survey includes the public-domain USDA aerial
-photo of June 2025 and USGS lidar from 2020–21. Of 360 buildings, 133 match, 120 are surveyed, 29 need work and 78 have only their shape checked.
+photo of June 2025 and USGS lidar from 2020–21. Of 360 buildings, 133 match, 122 are surveyed, 27 need work and 78 have only their shape checked.
 
 ## 1 Rural Road and Greek Village
 
@@ -84,7 +86,7 @@ photo of June 2025 and USGS lidar from 2020–21. Of 360 buildings, 133 match, 1
 | ThaiTini | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
 | The Carmin | needs work | undated, blurry | No sharp photo of any side. Drawn height agrees with the 2020–21 survey (checked 1 Jan 2027) |
 | The District on Apache | matching | Nov 2025 | Only the Apache side seen |
-| The Marshall | needs work | undated, under construction | Finished front not seen in any photo yet. Built after the survey, height not confirmed (checked 1 Jan 2027) |
+| The Marshall | surveyed | A.R. Mays, Jul 2026 | Seven storeys, Apache frontage and west side compared. Height, rear and parking layout unconfirmed |
 | University Gardens | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
 | University Services | matching | Feb 2019 | Only the north side seen |
 | University Valley Apartments | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey; OpenStreetMap records 4 floors. Walls, colours, roof finish and door not compared: no photo yet |
@@ -172,7 +174,7 @@ photo of June 2025 and USGS lidar from 2020–21. Of 360 buildings, 133 match, 1
 | The Bodhi | surveyed | See model references | Manzy Cafe model. Individual faces not confirmed |
 | The Piedmont | needs work | undated, blurry | South-west corner compared; other sides follow it. Drawn height agrees with the 2020–21 survey (checked 1 Jan 2027) |
 | Tooker House C | matching | undated, blurry | East end; south front from published photos only |
-| Tooker House Dining | matching | Apr 2025 | East side only |
+| Tooker House Dining | matching | Apr 2025 and ASU News | East side, louvres and glazing compared. Individual panels inferred |
 | Tooker House Service Block | surveyed | Jun 2025 aerial | Separate north block checked. Roller doors and glazing not confirmed |
 | University Center A | matching | Mar 2018 | Only the west side seen |
 | University Center B | matching | Jul 2018 | North side hidden by solar roofs |
@@ -202,7 +204,7 @@ photo of June 2025 and USGS lidar from 2020–21. Of 360 buildings, 133 match, 1
 | Marina Heights Building #4 | matching | undated, blurry | Street side |
 | Marina Heights Building #5 | needs work | undated, blurry | Same system as its neighbours, own sides only partly seen. Drawn height agrees with the 2020–21 survey (checked 1 Jan 2027) |
 | Mira Tempe | needs work | undated, blurry | Rural Road side compared; other sides follow it. Built after the survey, height not confirmed (checked 1 Jan 2027) |
-| Mountain America Stadium | surveyed | Map and survey | Mountain America Stadium model. Individual faces not confirmed |
+| Mountain America Stadium | surveyed | ASU News 2024 | South approach compared obliquely. Southwest portal and upper window bands need a closer match |
 | Mullett Arena | matching | Oct 2022 | Only the south side seen in a photo |
 | Norte Town Lake Apartments | matching | undated, blurry | Scottsdale Road side |
 | North Italia | surveyed | Novus Place and Dig Studio | Patio, roof and lawn. Post-survey heights inferred |
@@ -250,7 +252,7 @@ photo of June 2025 and USGS lidar from 2020–21. Of 360 buildings, 133 match, 1
 | Hayden Hall East | surveyed | See model references | Hayden Hall model. Individual faces not confirmed |
 | Hayden Hall West | surveyed | See model references | Hayden Hall model. Individual faces not confirmed |
 | Hayden Hall | surveyed | See model references | Hayden Hall model. Individual faces not confirmed |
-| Hayden Library | matching | published photos | West court and terraces checked. Underground rooms outside the survey |
+| Hayden Library | matching | ASU News 2020, architect | Screens, overhang, glazing and west court compared. Underground rooms outside the survey |
 | Interdisciplinary A Outdoor Room | surveyed | ASU News 2020, Jun 2025 aerial | Roof panels and heights checked. Desk, chair and fan positions inferred |
 | Interdisciplinary A Wing | surveyed | See model references | Interdisciplinary A model. Individual faces not confirmed |
 | Interdisciplinary B Wing | surveyed | See model references | Interdisciplinary B model. Individual faces not confirmed |
@@ -265,7 +267,7 @@ photo of June 2025 and USGS lidar from 2020–21. Of 360 buildings, 133 match, 1
 | Matthews Hall | surveyed | See model references | Matthews Hall model. Individual faces not confirmed |
 | McClintock Hall | surveyed | See model references | McClintock Hall model. Individual faces not confirmed |
 | McCord Hall | matching | Mar 2017, aerial Jun 2025 | Exact place of each window; court side |
-| Memorial Union | surveyed | See model references | Memorial Union model. Individual faces not confirmed |
+| Memorial Union | surveyed | ASU News 2025 | Compared the north canopy and glazed entrance. Panel spacing and door count inferred |
 | Moeur Building | surveyed | See model references | Moeur Building model. Individual faces not confirmed |
 | Murdock Lecture Hall | surveyed | Jun 2025 aerial and 3DEP | Decks compared with the survey. Street-level details not confirmed |
 | Physical Education West | surveyed | See model references | Sun Devil Hall model. Individual faces not confirmed |
@@ -297,7 +299,7 @@ photo of June 2025 and USGS lidar from 2020–21. Of 360 buildings, 133 match, 1
 | Lyceum Theatre | surveyed | See model references | Lyceum Theatre model. Individual faces not confirmed |
 | Mary College | surveyed | See model references | Old St. Mary's Church model. Individual faces not confirmed |
 | Mona Plummer Aquatic Center | surveyed | See model references | Mona Plummer Aquatic Center model. Individual faces not confirmed |
-| Old Main | matching | published photos | North entrance, stairs and fountain checked. Rear service details inferred |
+| Old Main | matching | ASU News 2025 | Broad stairs, porch and north entrance compared. Directory moved off the stairs. Rear service details inferred |
 | Palo Verde West | matching | Apr 2013 | North side |
 | Postino Annex | surveyed | See model references | The Annex model. Individual faces not confirmed |
 | Stadium Parking Structure | matching | Apr 2013 |  |
@@ -360,7 +362,7 @@ photo of June 2025 and USGS lidar from 2020–21. Of 360 buildings, 133 match, 1
 | College of Design North | surveyed | See model references | College of Design model. Individual faces not confirmed |
 | College of Design South | surveyed | See model references | College of Design model. Individual faces not confirmed |
 | Cox James Architects | shape only | OpenStreetMap, USGS; 1 Jan 2027 | Drawn height agrees with the 2020–21 survey. Walls, colours, roof finish and door not compared: no photo yet |
-| Culinary Dropout | needs work | June 2025 aerial, blurry street photo | White metal sheds; street front not seen up close. Drawn height agrees with the 2020–21 survey (checked 1 Jan 2027) |
+| Culinary Dropout | surveyed | Trademark Visual, DTR and Jun 2025 aerial | South entrance, paired canopies and high windows compared. Perimeter detailing approximate |
 | Edgewater at Hayden Ferry Lakeside | needs work | undated, blurry | Same style as its neighbour, own walls not seen. Drawn height agrees with the 2020–21 survey; OpenStreetMap records 7 floors (checked 1 Jan 2027) |
 | Emerson Mill Avenue | matching | undated, blurry | Maple Avenue side |
 | Encore On Farmer | matching | undated, blurry | Farmer Avenue side |

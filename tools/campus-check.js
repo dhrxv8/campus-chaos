@@ -28,8 +28,10 @@ const checked = [
   ...['Flower Child', 'North Italia', 'Blanco'].map((n) => [n, 'surveyed', 'Novus Place and Dig Studio', 'Patio, roof and lawn. Post-survey heights inferred']),
   // Campus core. The earlier building passes and the new courtyards were also
   // compared against the 2020–21 laser survey with tools/check-roofs.js.
-  ['Old Main', 'matching', 'published photos', 'North entrance, stairs and fountain checked. Rear service details inferred'],
-  ['Hayden Library', 'matching', 'published photos', 'West court and terraces checked. Underground rooms outside the survey'],
+  ['Old Main', 'matching', 'ASU News 2025', 'Broad stairs, porch and north entrance compared. Directory moved off the stairs. Rear service details inferred'],
+  ['Memorial Union', 'surveyed', 'ASU News 2025', 'Compared the north canopy and glazed entrance. Panel spacing and door count inferred'],
+  ['Mountain America Stadium', 'surveyed', 'ASU News 2024', 'South approach compared obliquely. Southwest portal and upper window bands need a closer match'],
+  ['Hayden Library', 'matching', 'ASU News 2020, architect', 'Screens, overhang, glazing and west court compared. Underground rooms outside the survey'],
   ['Dixie Gammage Hall', 'matching', 'ASU tour, undated', 'Rear windows unconfirmed'],
   ['West Hall', 'matching', 'ASU tour, undated', 'Rear windows unconfirmed'],
   ['Discovery Hall', 'matching', 'ASU tour, undated', 'Round entrance and terrace checked. Rear openings unconfirmed'],
@@ -87,7 +89,7 @@ const checked = [
   ['Tooker House A', 'matching', 'Feb 2019', 'South front from published photos only'],
   ['Tooker House B', 'matching', 'Feb 2019, and undated', 'North side and east end; south front from published photos only'],
   ['Tooker House C', 'matching', 'undated, blurry', 'East end; south front from published photos only'],
-  ['Tooker House Dining', 'matching', 'Apr 2025', 'East side only'],
+  ['Tooker House Dining', 'matching', 'Apr 2025 and ASU News', 'East side, louvres and glazing compared. Individual panels inferred'],
   ['San Pablo Residence Hall', 'matching', 'Apr 2013', 'North and west sides'],
   ['Noble Science', 'matching', 'Apr 2025', ''], ['Goldwater', 'matching', 'Mar 2017 and Apr 2025', 'West side'],
   ['Physical Science F', 'matching', 'Apr 2025', ''], ['(ISTB) 5', 'matching', 'Apr 2025', 'Real door not found'],
@@ -126,10 +128,10 @@ const checked = [
   ['Union Tempe South Tower', 'matching', 'undated, blurry', 'Forest Avenue side; other sides from older photos'], ['Union Tempe North Tower', 'matching', 'undated, blurry', 'Seen from Forest Avenue'], ['Emerson Mill Avenue', 'matching', 'undated, blurry', 'Maple Avenue side'],
   ['West 6 Apartments', 'needs work', 'undated, from a distance', 'Glass and white bands read from one far photo'], ['Sonesta Select Tempe Downtown', 'matching', 'undated, blurry', 'Ash Avenue side and roof'], ['Tempe Towne Centre', 'matching', 'undated, blurry', 'University Drive side; may be an older photo'],
   ['Aiden Tempe', 'needs work', 'undated, blurry', 'Newer than the laser survey, height by eye'], ["McDonald's", 'matching', 'undated, may be old', 'Rural Road side'], ["Raising Cane's", 'matching', 'undated, from a distance', 'University Drive side'],
-  ['Culinary Dropout', 'needs work', 'June 2025 aerial, blurry street photo', 'White metal sheds; street front not seen up close'],
+  ['Culinary Dropout', 'surveyed', 'Trademark Visual, DTR and Jun 2025 aerial', 'South entrance, paired canopies and high windows compared. Perimeter detailing approximate'],
   ['Tempe Police Department', 'needs work', 'undated, blurry', '5th Street side only'], ['University Inn', 'matching', 'undated, blurry', 'Mill Avenue side'], ['Jack in the Box', 'matching', 'undated, blurry', 'Mill Avenue side'],
   ['Chick-fil-A', 'needs work', 'undated, from a distance', 'University Drive side'], ['Encore On Farmer', 'matching', 'undated, blurry', 'Farmer Avenue side'], ['Residences on Farmer', 'needs work', 'undated, blurry', 'North end of the front only'],
-  ['The Marshall', 'needs work', 'undated, under construction', 'Finished front not seen in any photo yet'],
+  ['The Marshall', 'surveyed', 'A.R. Mays, Jul 2026', 'Seven storeys, Apache frontage and west side compared. Height, rear and parking layout unconfirmed'],
   ['Mission Palms', 'matching', 'Jan 2021', 'Only the 5th Street side seen; other sides from the aerial'],
   ['Westin Tempe', 'needs work', 'undated, blurry', 'West end and south side compared; north and east sides not seen'],
   ['Tempe City Hall', 'matching', 'Nov 2025', 'Fenced building work beside it is not in the map'],
@@ -140,7 +142,7 @@ const recorded = { Canvas: 7, 'Rosewood Hall': 6, 'Willow Hall': 4, 'San Pablo H
 // The drawn height of every footprint then unchecked or needing work was compared with the raw laser points on
 // 1 January 2027. These are the exceptions: bare ground in 2020–21, or the survey reads differently.
 const unsurveyed = { Vero: 'Built after the survey, height not confirmed', 'Mira Tempe': 'Built after the survey, height not confirmed',
-  'The Marshall': 'Built after the survey, height not confirmed', 'Aiden Tempe': 'Built after the survey, height not confirmed',
+  'Aiden Tempe': 'Built after the survey, height not confirmed',
   'CVS Pharmacy': 'Survey reads about 2 m higher than drawn' }
 // What can be said without a photo: the height and any floor count on record.
 function shape(name) {
@@ -176,6 +178,8 @@ for (const [id, rings, , name] of geo.buildings) {
 const all = out.flatMap((m) => [...m.values()]), n = (s) => all.filter((r) => r.includes(`| ${s} |`)).length
 writeFileSync('docs/CAMPUS-CHECK.md', `# Campus check, building by building
 
+See the [campus photo review](../QA_REPORT.md#campus-photo-review) for source links and remaining work.
+
 This checklist covers the named buildings on the map. Matching means the main visible features agree with the references.
 Surveyed means a custom model is present and the plan or survey has been reviewed. Individual faces may be unconfirmed.
 Shape only means the outline and height come from public map and survey data and no photo has been compared.
@@ -185,4 +189,4 @@ photo of June 2025 and USGS lidar from 2020–21. Of ${all.length} buildings, ${
 
 ${zones.map(([t], i) => `## ${t}\n\n| Building | State | Reference | Scope and outstanding checks |\n| --- | --- | --- | --- |\n${[...out[i].values()].sort().join('\n')}`).join('\n\n')}
 `)
-console.log(all.length, 'buildings', n('matching'), n('surveyed'), n('needs work'), n('to check'))
+console.log(all.length, 'buildings', n('matching'), n('surveyed'), n('needs work'), n('shape only'))

@@ -1,0 +1,72 @@
+# Campus Chaos verification
+
+The integrated game is on [codex/next](https://github.com/dhrxv8/campus-chaos/tree/codex/next). This report distinguishes the game tests, an instrumented software browser and local native renders. No public release was made.
+
+## Test coverage
+
+- [First integrated browser run](https://github.com/dhrxv8/campus-chaos/actions/runs/53214336221) passed 546 unit tests after the route and offline fixes. Before those fixes, the combined map and simulation left student trips blocked and the old offline check failed.
+- [Second graphics run](https://github.com/dhrxv8/campus-chaos/actions/runs/53230909462) passed all 549 unit tests, the offline harness, two-player browser checks and the audio checks. A previous attempt to time painted frames on software rendering timed out. The replacement sample suppresses rasterization and omits FPS on that runner.
+- [Integrated map and performance run](https://github.com/dhrxv8/campus-chaos/actions/runs/53232397567) at `63af1d1` passed all 552 unit tests with zero skipped. The production server probe used two guests on loopback and verified saved progress through a restart. Offline play, the two-client browser test, audio levels and both scene samples passed. The subsequent changes refine brow fit and jaw shading, simplify subpixel trim in coarse shadows and measure multiple frames. See [branch checks](https://github.com/dhrxv8/campus-chaos/actions/workflows/checks.yml?query=branch%3Acodex%2Fnext) for the latest revision.
+- Local Node 26.7 ran 542 checks successfully. Four failures were caused by the sandbox denying loopback listeners with `EPERM`. An affected test file exited before all its cases could register. The same restriction prevented starting a local server. Local offline startup, menu, movement, tutorial and reload passed. All 23 focused geometry, door, mesh and motion checks passed.
+- Browser checks launch Chromium with `--mute-audio`. Two separate sessions exercise a room join, chat, remote voice tracks with fake microphones, push-to-talk, mute and movement through the first mission. The separate in-memory client test covers both directions of chat and disconnection. Real microphones, a TURN relay on two networks, prolonged voice quality and real-device group play still need a playtest.
+- The audio test measures samples generated in an offline audio context. The fountain gain was reduced from 0.11 to 0.089. In the 549-test run, the fountain measured −27.8 dB RMS, the lawn at noon −32.7 dB and the lawn during speech −39.6 dB. The Music slider silenced the mini-game cue at zero. These measurements leave the Mac speaker and headphone listening check open.
+
+## Students
+
+[The cast on Palm Walk](docs/screens/students.jpg) is a staged native render of the six playable rigs in their actual walking poses, with cinematic lighting. It is separate from browser screenshots and the pre-rendered opening movie. The native comparison also covered faces, casual students and seated poses. Inspect the live picker and moving shoulders, hands, hair and backpacks before approving the look. The rigs are still visibly game models.
+
+The bench surface is 0.318 map units, or 0.5088 metres at the campus scale. The rig accounts for that height once. The old extra downward translation is gone. A separate pose rests on grass. The tests deform the actual jeans and shoes and require seat and sole contact within two centimetres for each student. The geometry check covers the settled poses. Sliding during transitions still merits visual review.
+
+## Performance
+
+Run these checks in sequence on an otherwise idle 8 GB MacBook Air. Set graphics explicitly, open [the stats overlay](http://localhost:3210/?stats&muted) in free roam and repeat the same view after a cold start and a long walk. Use the same 1920 × 1080 viewport. Compare normal frames and shadow refresh frames separately.
+
+```sh
+BUDGET=1 node tests/budget.test.js
+node tests/measure.js medium high
+```
+
+**Static Medium camera** counts the campus main pass. The updated spawn view fell from 314 calls and 1,401,997 triangles in the pre-optimization comparison to 298 and 974,027 with the latest entrances. Actors, shadow passes and post-processing are excluded. The tests also exercise near and far detail after moving the camera in both directions.
+
+| Static camera | Draw calls | Triangles |
+| --- | ---: | ---: |
+| Spawn | 298 | 974,027 |
+| Old Main | 313 | 1,132,185 |
+| Palm Walk | 328 | 1,247,278 |
+| Hayden | 329 | 1,025,027 |
+| Memorial Union | 311 | 1,064,272 |
+| Stadium | 250 | 955,606 |
+| Gammage | 251 | 2,136,208 |
+
+**Browser scene sample** uses a fresh 1080p context for each level. The Linux software runner uses `SCENE_ONLY=1 SETTLE=12000 node tests/measure.js medium high`. It builds the WebGL scene and counts submitted work including actors and any other passes in that frame. It throttles the connection to 20 Mbit/s with 40 ms latency. Counts vary with activity, shadow updates and view. The first successful sample at `376291c` recorded 342 calls and 1,330,455 triangles on Medium, before the scaled-block correction and palm detail change.
+
+The next run at `63af1d1` caught a heavier Medium frame. The two snapshots below illustrate the cost of different passes. Neither represents a sustained rate.
+
+| Level | Calls | Triangles | Estimated geometry | Estimated textures | To menu | Play click to world |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Medium | 494 | 2,083,916 | 230.1 MiB | 212.2 MiB | 15.85 s | 5.60 s |
+| High | 665 | 2,031,610 | 227.3 MiB | 245.0 MiB | 15.48 s | 5.65 s |
+
+To account for shadow refreshes, the revised measurement script collects up to 48 distinct frames after settling and reports mean, median, 95th percentile and maximum. A successful sample means it returned valid data without page errors. It does not certify the performance targets. Compare both median and peak submissions with 400 calls and 1.2 million triangles. The measured loader missed ten seconds on the throttled software runner. High textures alone were below 300 MB. High textures and geometry combined exceeded 300 MB, before render targets or process overhead. The meter estimates storage from the scene. Heap, process memory and GPU storage overlap on some platforms and should not be added together. Painted frame rate, local load time and device memory pressure remain unverified on Mac.
+
+## Campus photo review
+
+The comparisons used native game views and public reference images. The sources were consulted for appearance only. The existing road layout, footprints and player collision boundaries were retained for the façade edits.
+
+| Site and reference | Comparison and limits |
+| --- | --- |
+| [Old Main](https://news.asu.edu/20251022-university-news-4-asu-faculty-earn-prestigious-presidents-professor-designation) | Compared gables, broad stair and porch. Moved the directory clear of the approach. Rear service details remain inferred. |
+| [Palm Walk](https://news.asu.edu/20190116-sun-devil-life-best-selfie-spots-around-campus) | Compared the parallel palms, beds and open centre. The game’s pennants are decorative. |
+| [Memorial Union](https://news.asu.edu/sites/default/files/styles/asu_news_gallery_image/public/2025-12/20251022%20MemorialUnion_277.jpg?itok=ipiUmKxv) | Refined the glazed entrance and folded canopy ribs. The five door pairs are an estimate. |
+| [Hayden Library](https://news.asu.edu/20200110-sun-devil-life-new-doors-open-hayden-library) and [architect](https://ayerssaintgross.com/work/project/asu-hayden-library-reinvention/) | Compared screens, roof projection, glazed ground storey and angled porch supports. Underground rooms are outside this check. |
+| [Tooker](https://news.asu.edu/20190821-sun-devil-life-asu-vintage-photos-then-now) | Compared the dining-side shading and glass. Other elevations and exact louvre spacing are only partly visible. |
+| [Stadium](https://news.asu.edu/20240523-university-news-rossini-be-named-asu-athletic-director) | The oblique southern approach does not establish the exact southwest gate or upper window bands. A matched viewpoint remains open. |
+| [Mill Avenue](https://www.downtowntempe.com/go/mill-avenue-shops) | Compared broad brick frontage, shade and awnings. Individual storefronts and thresholds still need verification. |
+| [The Marshall](https://www.armays.com/the-marshall-tempe) | Compared the finished front and west side with the July 2026 gallery. Replaced generic walls with pale panels, rust accents, blue trim, six residential floors above the lobby and parking piers. Roof height, internal parking and rear layout remain approximate. |
+| [Farmer Arts District](https://www.trademarkvisual.com/projects/farmer-arts-district) and [side view](https://www.dtrlandscapedevelopment.com/project/culinary-dropout) | Refined the south entry, clerestory glazing and paired canopies. The name on the sign is fictional. |
+
+The [regenerated register](docs/CAMPUS-CHECK.md) counts 360 named buildings. Of these, 133 match the primary references and 122 have surveyed models. There are 27 remaining in need of work and 78 with outlines and heights only. Those totals include earlier work. The review above did not independently recheck all 360 buildings.
+
+The entrance data contains 52 mapped points. The latest map update adds 32 door panels, leaving existing doors and open garages alone. The geometric check verifies the wall and outward clearance. It does not guarantee a walkable route or an enterable interior.
+
+The 31 retained infill outlines were previously compared with 2023 imagery according to their source file. This pass did not establish a newer, correctly aligned image for every site. No building was removed on that basis. Some props still require an in-game walk around all sides. See the [roadmap](ROADMAP.md) for follow-up checks and the [asset register](ASSET_LICENSES.md) for the unresolved recording sources.

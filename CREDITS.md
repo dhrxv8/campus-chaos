@@ -1,6 +1,6 @@
 # Credits
 
-Everything in the game is either made for it or used under a licence that allows a public game.
+The [asset register](ASSET_LICENSES.md) records the known sources and terms. Four dialogue packs and the palm ambience still lack a documented origin and licence.
 
 ## Characters
 - Body shapes, clothes, shoes, hair and skin sources: [MakeHuman](http://www.makehumancommunity.org/) and its community asset packs, CC0. Reshaped, repainted and retextured for this game with the scripts in `tools/people`.

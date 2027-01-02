@@ -161,6 +161,7 @@ test('a block drops subpixel trim, restores it up close and keeps every triangle
   g.setIndex(indices)
   const o = new T.Mesh(g, new T.MeshStandardMaterial())
   o.name = 'Hall paint'
+  o.castShadow = true
   root.add(o)
   batch(root)
   slim(root)
@@ -173,6 +174,14 @@ test('a block drops subpixel trim, restores it up close and keeps every triangle
   cull(sun, 2.5, 1080)
   assert.deepEqual(frame(root, camera), [1, 640])
   assert.deepEqual([...g.index.array].sort((a,b) => a-b), indices)
+  const renderer = { getRenderTarget: () => ({ width: 768 }) }
+  for (const [halfWidth, count] of [[82, 320], [13, 640]]) {
+    const light = new T.OrthographicCamera(-halfWidth, halfWidth, halfWidth, -halfWidth)
+    o.onBeforeShadow(renderer, o, camera, light, g)
+    assert.deepEqual(frame(root, camera), [1, count])
+    o.onAfterShadow()
+    assert.deepEqual(frame(root, camera), [1, 640])
+  }
   camera.position.z = -300
   cull(sun, 2.5, 1080)
   assert.ok(!o.layers.test(camera.layers))

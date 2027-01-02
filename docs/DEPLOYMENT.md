@@ -1,5 +1,7 @@
 # Deploying Campus Chaos
 
+The integration branch is for review. A push to GitHub does not authorize a public deployment. Obtain explicit approval before creating a reachable preview or promoting a release. Resolve the five [recording provenance gaps](../ASSET_LICENSES.md) or replace those recordings first. Review [the test evidence](../QA_REPORT.md) for remaining hardware and network checks.
+
 Run the game as one Render Node web service in Oregon for the initial Tempe playtest. The Node process serves the game and accepts the browser’s `/play` WebSocket on the same hostname. It also runs the room simulation and writes guest saves. Render terminates HTTPS and WSS at its edge and assigns the port the Node process listens on. [Render web services](https://render.com/docs/web-services) · [Render WebSockets](https://render.com/docs/websocket)
 
 ## Preview and persistent beta
@@ -54,8 +56,15 @@ npm ci
 npm test
 npm run smoke
 node tests/staging-probe.js
+./node_modules/.bin/playwright-core install chromium
+npm run browser
+node tests/sound-browser.js
+BUDGET=1 node tests/budget.test.js
+node tests/measure.js medium high
 npm run load -- 100 360
 ```
+
+Run one heavy job at a time. The browser scripts launch muted Chromium. Use a graphics-capable Mac for painted frame timing. The automated scene sample on Linux omits frame timing.
 
 The staging probe starts the production entry point on a temporary loopback port. It checks health, the versioned entry script, secure guest cookies, origin rejection, two guests in a private campus, chat and input, and a wardrobe purchase restored after `SIGTERM` and restart. It uses temporary data and runs without a browser, microphone or TURN. The load command measures simulation and serialization in memory. The 20 Hz simulation has a 50 ms tick budget. Review its p95, p99 and over-budget tick count before choosing a hosted player count.
 

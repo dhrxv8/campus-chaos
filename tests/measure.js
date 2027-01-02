@@ -76,7 +76,29 @@ for (const quality of levels) {
   const playing = Date.now() - began
   console.log('Joined', quality, 'free roam')
   await page.waitForTimeout(+(process.env.SETTLE || 20000))
-  const stats = await page.evaluate(() => window.ccStats?.())
+  // One snapshot can be a cached frame or an expensive cascade refresh.
+  // Observe whole cycles after settling. Skip duplicate animation callbacks
+  // and only do a full memory walk at the end.
+  const stats = await page.evaluate(async () => {
+    const values = [], deadline = performance.now() + 20000
+    let last = window.ccView.stats({ held: false }).frames
+    while (values.length < 48 && performance.now() < deadline) {
+      await new Promise(resolve => requestAnimationFrame(resolve))
+      const current = window.ccView.stats({ held: false })
+      if (current.frames === last) continue
+      last = current.frames
+      values.push(current)
+    }
+    if (values.length < 16) throw Error('Too few rendered frames to measure scene work')
+    const sample = window.ccStats()
+    sample.samples = values.length
+    for (const key of ['calls', 'triangles']) {
+      const list = values.map(v => v[key]).sort((a, b) => a - b)
+      for (const pct of [50, 95, 100]) sample[key + 'P' + pct] = list[Math.ceil(list.length * pct / 100) - 1]
+      sample[key + 'Mean'] = Math.round(list.reduce((sum, n) => sum + n) / list.length)
+    }
+    return sample
+  })
   if (!stats?.calls || !stats?.triangles || errors.length) throw Error('Invalid rendering sample ' + JSON.stringify({ stats, errors }))
   if (sceneOnly) for (const field of ['fps', 'frame', 'slowest', 'script']) delete stats[field]
   const memory = await heap()

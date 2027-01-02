@@ -94,6 +94,7 @@ function faceDetail(g, { eye: [ex, ey, ez] }, look) {
   const { position, tint } = g.attributes
   const a = new Uint8Array(position.count).fill(255)
   const [jaw, chin, cheek, bridge, brow] = profiles[look]
+  const stubble = [0.22, 0.1, 0.38, 0, 0, 0, 0.16][look]
   const lip = [0.070, 0.072, 0.073, 0.063, 0.066, 0.063, 0.073][look]
   for (let i = 0; i < a.length; ++i) {
     if (tint.getX(i) !== 2) continue
@@ -105,7 +106,13 @@ function faceDetail(g, { eye: [ex, ey, ez] }, look) {
       + 0.57 * patch(0.008, -lip, 0.017, 0.0022) + 0.24 * patch(0.022, -lip, 0.004, 0.004)
       + 0.22 * patch(0, -lip - 0.013, 0.018, 0.005) + 0.15 * patch(ex, -0.01, 0.019, 0.006)
       + 0.36 * patch(0, -0.123, 0.062, 0.026) + 0.19 * patch(0.048, -0.054, 0.015, 0.023)
-    a[i] = Math.round(255 * Math.max(0.17, 1 - front * shade))
+    // Beard shadow wraps around the jaw and fades before the lower lip.
+    // Use bind-space distances so the tone stays attached during speech.
+    const beard = stubble && (patch(0.042, -0.089, 0.027, 0.023) +
+      0.78 * patch(0.006, -lip - 0.029, 0.031, 0.014) +
+      0.8 * patch(0.012, -lip + 0.013, 0.015, 0.0048) +
+      0.8 * patch(0.062, -0.056, 0.012, 0.029))
+    a[i] = Math.round(255 * Math.max(0.17, 1 - front * (shade + beard * stubble)))
     const jawline = patch(0.052, -0.079, 0.027, 0.029)
     const cheekbone = patch(0.044, -0.031, 0.023, 0.018)
     const profile = chin * patch(0, -0.104, 0.026, 0.02) + cheek * cheekbone
@@ -148,20 +155,29 @@ function fitShirt(g, bones, look) {
 // inner ends and keep the lash strips attached to the blinking eyelids.
 function relaxBrows(g, { eye: [, ey] }, look) {
   const { position: pos, uv } = g.attributes
+  const thick = [0.55, 0.85, 1, 0, 0.15, 0, 0.4][look]
   // Facial hair uses its own pigment even on dyed hairstyles.
   g.attributes.tint.array.fill(7)
   for (let i = 0; i < pos.count; i++) {
     if (uv.getX(i) >= 0.6) {
       // Tuck the lash strips closer to the lids, with shorter lashes on the first three rigs.
-      const length = look < 3 || look === 6 ? 0.76 : 0.9
+      const length = look < 3 || look === 6 ? 0.63 : 0.9
       pos.setY(i, ey + (pos.getY(i) - ey) * length)
       continue
+    }
+    if (look === 1) {
+      // Use the fuller brow in the first column with this rig's own arch.
+      uv.setXY(i, 0.003 + (uv.getX(i) - 0.204) * 1.045, 0.829 + (uv.getY(i) - 0.822) * 0.81)
     }
     const x = Math.abs(pos.getX(i))
     const inside = 1 - T.MathUtils.smoothstep(x, 0.013, 0.046)
     const lift = [0.003, 0.004, 0.006, 0.001, 0.005, 0.007, 0.004][look] * inside
-    pos.setY(i, ey + (pos.getY(i) - ey) * 0.9 + 0.002 + lift)
-    pos.setZ(i, pos.getZ(i) + 0.0006)
+    // Fill out the brow over the ridge and let it narrow towards the temple.
+    const weight = thick * (1 - T.MathUtils.smoothstep(x, 0.033, 0.057))
+    const offset = (pos.getY(i) - ey) * 0.9 + 0.002 + lift
+    const arch = look === 1 ? 0.003 * Math.exp(-(((x - 0.035) / 0.012) ** 2)) : 0
+    pos.setY(i, ey + offset + weight * (offset - 0.017) * 0.65 - 0.002 * thick - arch)
+    pos.setZ(i, pos.getZ(i) + 0.0006 + weight * 0.0018)
   }
 }
 // Add tiny left/right and up/down rotations of the textured eyeballs. Only

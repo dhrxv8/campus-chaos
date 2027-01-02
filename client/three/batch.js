@@ -59,6 +59,20 @@ function orderTrim(g) {
   if (core && end) g.userData.core = core
 }
 
+// A far cascade texel may cover the full width of the trim. Reuse the
+// existing solid index range for that pass, keeping the near shadow intact.
+function trimShadow(o) {
+  let previous
+  o.onBeforeShadow = (renderer, object, camera, shadowCamera, geometry) => {
+    previous = geometry.drawRange.count
+    const width = renderer.getRenderTarget()?.width
+    if (!width || !shadowCamera.isOrthographicCamera) return
+    const texel = (shadowCamera.right - shadowCamera.left) / (width * shadowCamera.zoom)
+    if (texel > trimWidth * object.matrixWorld.getMaxScaleOnAxis()) geometry.drawRange.count = geometry.userData.core
+  }
+  o.onAfterShadow = () => { o.geometry.drawRange.count = previous }
+}
+
 export function batch(root) {
   root.updateMatrixWorld(true)
   const blocks = new Map()
@@ -91,7 +105,11 @@ export function batch(root) {
     o.userData.block = true
     const g = o.geometry
     if (!g.boundingBox) g.computeBoundingBox()
-    if (o.name.endsWith(' paint') && g.index.count > 1800 && !g.groups.length && !o.material.transparent) orderTrim(g)
+    if (o.name.endsWith(' paint') && g.index.count > 1800 && !g.groups.length && !o.material.transparent) {
+      orderTrim(g)
+      if (o.castShadow && g.userData.core && o.onBeforeShadow === T.Object3D.prototype.onBeforeShadow &&
+          o.onAfterShadow === T.Object3D.prototype.onAfterShadow) trimShadow(o)
+    }
   })
   return joined
 }
