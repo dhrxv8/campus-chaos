@@ -80,7 +80,9 @@ export function returnFocus() {
   }
 }
 let giveBack, watching
-export function show(heading, html) {
+// A popup is a panel nobody asked for, such as a result landing over a mission. Whoever is still
+// pressing Space to dance must not press it away unread, so the panel takes the focus, not a button.
+export function show(heading, html, popup) {
   const box = $('#dialog'), content = $('#content')
   if (!watching) {
     watching = true
@@ -94,6 +96,7 @@ export function show(heading, html) {
   content.innerHTML = html
   if (!box.open) box.showModal()
   else if (at) content.querySelector(`[data-do="${at}"]`)?.focus()
+  if (popup && !same) box.focus()
   if (!same) box.scrollTop = 0
 }
 export function close() {

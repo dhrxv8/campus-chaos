@@ -1280,6 +1280,7 @@ body.pad :focus{outline:3px solid #ffda64!important;outline-offset:2px}
 body.three #dialog :is(.menu h3,.settings h3){color:#7d1532}
 body.three #dialog .seg button[aria-pressed=true]{background:#7d1532;color:#fff6e2;box-shadow:0 3px 0 #4a0d22}
 body.three #dialog :focus-visible{outline:3px solid #7d1532;outline-offset:2px}
+body.three #dialog:focus-visible{outline:none}
 body.three #dialog input[type=range]{accent-color:#9c2342}
 @media(pointer:coarse){
  #dialog button,#dialog select,#dialog input:not([type=checkbox],[type=radio]),#tourbar button{min-height:44px;min-width:44px}
