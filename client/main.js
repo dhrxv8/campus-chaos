@@ -395,6 +395,7 @@ function receive(m) {
         (m.again === undefined ? '' : btn('start:' + m.again, 'Play again', 'primary')) +
         chapterResult(m) + (m.ok ? btn('brag', 'Share') : '') + btn('missions', 'More missions') +
         btn('close', 'Back to campus'),
+      true,
     )
   }
 }
