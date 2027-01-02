@@ -1,4 +1,4 @@
-import { bones as order, hold, clips as index, data } from './people/motion-data.js'
+import { bones as order, clips as index, data } from './people/motion-data.js'
 import { seatHeight } from './geometry.js'
 import { pose as gag } from './emotes.js'
 import { emotes } from '../core/emotes.js'
@@ -81,6 +81,12 @@ function basis(o, yx, yy, yz, zx, zy, zz) {
 const swing = (q, b, x, y, z) => { euler(a4, x, y, z); mul(q, b * 4, a4, 0, q, b * 4) } // in the parent's axes
 const twist = (q, b, x, y, z) => { euler(a4, x, y, z); mul(q, b * 4, q, b * 4, a4, 0) } // in its own axes
 const set = (q, b, x, y, z) => { euler(a4, x, y, z); q.set(a4, b * 4) }
+function aim(q, b, x, y, z, tx, ty, tz) { // shortest turn from one direction to another, in the parent's axes
+  const s = 1 / hypot(x, y, z), t = 1 / hypot(tx, ty, tz)
+  x *= s; y *= s; z *= s; tx *= t; ty *= t; tz *= t
+  const o = b * 4, w = 1 + x * tx + y * ty + z * tz, cx = y * tz - z * ty, cy = z * tx - x * tz, cz = x * ty - y * tx, n = 1 / hypot(cx, cy, cz, w)
+  q[o] = cx * n; q[o + 1] = cy * n; q[o + 2] = cz * n; q[o + 3] = w * n
+}
 
 function read(c, phase, q, h) {
   const last = c.loop ? c.n : c.n - 1, f = clamp(phase, 0, 1) * last, i = min(floor(f), c.n - 1), j = c.loop ? (i + 1) % c.n : min(i + 1, c.n - 1), u = f - i
@@ -102,6 +108,33 @@ function over(c, phase, u, mask) { // lay a clip over the pose so far
   read(c, phase, B, BH)
   mixInto(Q, Q, 0, B, 0, u, mask)
   if (!mask) for (let n = 0; n < 3; n++) H[n] += (BH[n] - H[n]) * u
+}
+
+// ---- Where the body is wide, so that hanging hands rest beside it and never in it. Measured once
+// per mesh in the rest pose, every 2 cm of height: the trunk's half width, and how far the leg
+// reaches outward from its hip joint.
+const SLICE = 0.02, SLICES = 90
+const widths = new WeakMap()
+function girth(mesh, names, world, hipX) {
+  let found = widths.get(mesh.geometry)
+  if (found) return found
+  const { position, skinIndex } = mesh.geometry.attributes, inverse = mesh.skeleton.boneInverses
+  const trunk = new Float32Array(SLICES), thigh = new Float32Array(SLICES), v = mesh.position.clone()
+  for (let i = 0; i < position.count; i++) {
+    const b = skinIndex.getX(i), name = names[b], leg = /^(hip|knee)-?1$/.test(name)
+    if (!leg && name !== 'hips' && name !== 'spine' && name !== 'chest') continue
+    v.fromBufferAttribute(position, i).applyMatrix4(inverse[b])
+    const x = v.x + world[b * 3], n = floor((v.y + world[b * 3 + 1]) / SLICE)
+    if (n < 0 || n >= SLICES) continue
+    if (leg) thigh[n] = max(thigh[n], x * (name.endsWith('-1') ? -1 : 1) - hipX)
+    else trunk[n] = max(trunk[n], abs(x))
+  }
+  widths.set(mesh.geometry, (found = { trunk, thigh }))
+  return found
+}
+const slice = (a, y) => { // the widest of the slices a hand's breadth covers
+  const n = floor(y / SLICE)
+  return max(a[n - 1] || 0, a[n] || 0, a[n + 1] || 0)
 }
 
 // ---- Characters. walk names a man's and a woman's clip, short trims the stride so steps come quicker.
@@ -148,7 +181,11 @@ export function motion(root, options = {}) {
   const joint = Object.fromEntries(['hips', 'spine', 'chest', 'neck', 'shoulder1', 'elbow1', 'wrist1', 'hip1', 'knee1', 'ankle1', 'shoulder-1', 'elbow-1', 'wrist-1', 'hip-1', 'knee-1', 'ankle-1'].map((n) => [n, { x: 0, y: 0, z: 0 }]))
   Object.assign(joint.hips, { px: 0, py: 0, pz: 0 })
   const joints = Object.keys(joint).map((n) => [at[n], joint[n]])
-  const holds = [1, -1].flatMap((k) => ['fingers', 'tips', 'thumb'].map((n) => [at[n + k], hold[n + k]]))
+  // The skin in the rest pose, for the width of the trunk and legs at any height.
+  const world = new Float32Array(N * 3)
+  for (let b = 0; b < N; b++) for (let n = 0; n < 3; n++) world[b * 3 + n] = rest[b * 3 + n] + (up[b] < 0 ? 0 : world[up[b] * 3 + n])
+  const skin = root.children?.find((o) => o.userData.person)
+  const wide = skin && girth(skin, order.map((_, i) => list[i].name), world, abs(world[HIP[1] * 3]))
   const seed = options.seed ?? Math.random() * 100, cast = options.cast ?? 0 // 0 or 1: which performer's idles
   const random = (n) => { const s = sin(n * 91.7 + seed * 47.3) * 43758.5453; return s - floor(s) }
   const idleClip = clips['idle' + cast], sitClip = clips['sit' + cast], downClip = clips['down' + cast], upClip = clips['up' + cast], talkClip = clips['talk' + cast], waveClip = clips['wave' + cast], shrugClip = clips['shrug' + cast]
@@ -156,6 +193,9 @@ export function motion(root, options = {}) {
   // Memory of this person. cur is the last pose shown, off the fading difference to it.
   const cur = new Float32Array(N * 4), curH = new Float32Array(3), off = new Float32Array(N * 4), offH = new Float32Array(3), danced = new Float32Array(N * 4), drawn = new Float32Array(N * 4), shown = new Float32Array(3)
   const both = [1, -1], creep = new Float32Array(2), spot = new Float32Array(6), now3 = new Float32Array(3)
+  // Nobody hangs their arms evenly: each side keeps its own air beside the leg and its own bend.
+  const slack = { 1: random(11), '-1': random(12) }
+  let hanging = 0
   let tracked = false, mixed = false
   let last, v = 0, phase = random(1), key = 0, began = 0, emoteWas = 0, fade = 0, span = 0.28, yawWas, lean = 0, push = 0, frame = floor(random(2) * 8), wait = 0
   let glance = 4 + random(3) * 9, glances = 0, fidget = 'look', texting = 0, chat = 0, gazeYaw = 0, gazePitch = 0, stepping = 0, satAt = -9, rose = -9, seated = false, landed = -9, air = 0, liftWas = 0, rolling = random(4) * 6, crank = 0, steer = 0
@@ -206,11 +246,50 @@ export function motion(root, options = {}) {
     twist(Q, ELBOW[k], 0, roll * 0.55, 0); twist(W, ELBOW[k], 0, roll * 0.55, 0)
     invmul(Q, WRIST[k] * 4, W, e, b4, 0)
   }
-  // Curl from 0 flat to 1 fist. thumb folds in over the palm.
+  // Curl from 0 flat to 1 fist. thumb goes from beside the first finger (0) to across the palm (1).
+  // The scans carry the thumb spread out in front, so it is aimed rather than turned from there.
   function curl(k, a, thumb = a) {
-    for (let n = 0; n < 6; n++) if ((holds[n][0] === FINGERS[k]) || (holds[n][0] === TIPS[k]) || (holds[n][0] === THUMB[k])) { const q = holds[n][1], o = holds[n][0] * 4; for (let i = 0; i < 4; i++) Q[o + i] = q[i] }
-    swing(Q, FINGERS[k], 0, 0, -k * (0.12 + 1.35 * a)); swing(Q, TIPS[k], 0, 0, -k * (0.18 + 1.5 * a))
-    swing(Q, THUMB[k], -0.35 * thumb, 0, -k * 0.55 * thumb)
+    set(Q, FINGERS[k], 0, 0, -k * (0.12 + 1.35 * a)); set(Q, TIPS[k], 0, 0, -k * (0.18 + 1.5 * a))
+    const f = clamp(thumb, 0, 1.3)
+    aim(Q, THUMB[k], k * 0.06, -0.84, 0.54, -k * (0.1 + 0.5 * f), -0.97 + 0.25 * f, 0.22 - 0.16 * f)
+  }
+  // How far in or out a hanging arm has to swing for the hand to rest just beside the body.
+  function beside(k, clear) {
+    const s = SHOULDER[k] * 3, sy = P[s + 1], w = WRIST[k] * 3, drop = sy - P[w + 1]
+    const low = smooth(drop, reachArm * 0.62, reachArm * 0.78) * (1 - smooth(abs(P[w + 2] - P[s + 2]), 0.2, 0.36))
+    if (low <= 0) return 0
+    const h = HIP[k] * 3, n = KNEE[k] * 3, dx = P[HIPS * 3], dy = P[HIPS * 3 + 1] - rest[HIPS * 3 + 1]
+    const edge = (y) => {
+      let e = dx * k + slice(wide.trunk, y - dy)
+      if (y < P[h + 1] + 0.05) {
+        const f = clamp((P[h + 1] - y) / (P[h + 1] - P[n + 1] || 1), 0, 1)
+        e = max(e, (P[h] + (P[n] - P[h]) * f) * k + slice(wide.thigh, y - (P[h + 1] - world[HIP[k] * 3 + 1])))
+      }
+      return e
+    }
+    let turnOut = -9
+    const touch = (b, along, thick) => { // a point of the hand, this far along the skin of bone b
+      if (b === THUMB[k]) turn(v3, W, b * 4, k * 0.06 * along, -0.84 * along, 0.54 * along)
+      else turn(v3, W, b * 4, 0, -along, 0)
+      const x = P[b * 3] + v3[0], y = P[b * 3 + 1] + v3[1]
+      turnOut = max(turnOut, (edge(y) + thick + clear - x * k) / max(0.2, sy - y))
+    }
+    touch(WRIST[k], 0, 0.027); touch(FINGERS[k], 0, 0.018); touch(TIPS[k], 0, 0.012); touch(TIPS[k], 0.055, 0.008); touch(THUMB[k], 0.06, 0.01)
+    // The elbow must not sink into the ribs either.
+    const e = ELBOW[k] * 3
+    turnOut = max(turnOut, (dx * k + slice(wide.trunk, P[e + 1] - dy) + 0.022 - P[e] * k) / max(0.2, sy - P[e + 1]))
+    return clamp(turnOut, -0.4, 0.3) * low
+  }
+  function hang(dt, on, style, moving) { // standing and walking arms hang close; gestures are left alone
+    hanging += ((on ? 1 : 0) - hanging) * (1 - exp(-dt * 8))
+    if (!wide || hanging < 0.01) return
+    forward()
+    for (const k of both) {
+      // Big shoulders and a swagger keep a little more room.
+      const out = beside(k, 0.008 + style.arms * 0.16 + 0.012 * slack[k] + (moving ? 0.006 : 0))
+      swing(Q, SHOULDER[k], 0, 0, k * out * hanging)
+      twist(Q, ELBOW[k], -0.09 * slack[k] * hanging, 0, 0)
+    }
   }
   function upright() { // a plain stance to draw on
     for (let b = 0; b < N * 4; b++) Q[b] = (b & 3) === 3 ? 1 : 0
@@ -560,7 +639,7 @@ export function motion(root, options = {}) {
     // the bottom of each swing and close a little on the way into a run.
     if (!emote) for (const k of both) {
       const swingPhase = moving ? k * sin(phase * PI * 2 - 0.5) : 0.25 * sin(t * 1.75 + seed + k)
-      curl(k, 0.16 + 0.32 * jog + 0.04 * swingPhase, 0.42 + 0.21 * jog)
+      curl(k, 0.17 + 0.05 * slack[k] + 0.32 * jog + 0.04 * swingPhase, 0.1 + 0.42 * jog)
       swing(Q, WRIST[k], 0.055 * swingPhase, 0, 0)
     }
     plant()
@@ -722,6 +801,7 @@ export function motion(root, options = {}) {
       for (let n = 0; n < 3; n++) H[n] += offH[n] * f
       fade = max(0, fade - dt / span)
     }
+    hang(first ? 1 : dt, now === 1, s, moving)
     if (now === 1 && moving && way > 0 && speed > 0.05 && (mixed || abs(creep[0]) + abs(creep[1]) > 1e-3)) pace(dt, mixed ? speed : -1, jog)
     else { tracked = false; creep[0] *= 0.8; creep[1] *= 0.8 }
     // Soles meet the ground: never below it, and not above it either unless running or airborne.
