@@ -745,6 +745,8 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
         }
         person.userData.gaze = gaze
         person.userData.pose = flat || poseMode ? 0 : npcGesture
+        // Hands reach as far as whatever they are on.
+        person.userData.far = prop ? Math.hypot(prop.x - q.x, prop.y - q.y) * unit : null
         person.userData.animate(t + (q.look || 0) * 0.472, backing ? -speed : speed, npcGesture ? 0 : q.emote, poseMode, seated, mode === 6 ? (q.alt || 0) * unit : lift, couch ? (prop.up ? 'carry' : 'reach') : prop ? 'type' : '')
         if (q.seated != null) root.rotation.y = q.sitSide === -1 ? Math.PI : 0
         if (!mode) person.position.y = lift

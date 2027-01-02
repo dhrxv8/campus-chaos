@@ -255,8 +255,6 @@ export function person(p) {
   const state = { speed: 0, emote: 0, mode: 0, sitting: false, lift: 0, look: 0, style: look }, ground = [0, 0], slope = [0, 0], at = new T.Vector3()
   const face = near.morphTargetInfluences
   const eased = new T.Vector2()
-  // Arms busy with something outside the emotes: carrying, reaching for it, or typing on it.
-  const busy = { grip: 0, what: '', e: new T.Euler(), q: new T.Quaternion() }, arms = [-1, 1].map((k) => [k, root.userData.bones['shoulder' + k], root.userData.bones['elbow' + k]])
   let last = 0, smile = 0, mouth = 0, brow = 0, level = 0, tick = Math.floor(seed)
   root.userData.animate = (t, speed, emote, mode, sitting = false, lift = 0, hands = '') => {
     root.getWorldPosition(at)
@@ -291,16 +289,9 @@ export function person(p) {
     state.gaze = root.userData.gaze || own?.gaze
     state.talk = !!(root.userData.talking || own?.talking)
     state.phone = !!(root.userData.phone || own?.phone)
-    Object.assign(state, { speed: speed * 1.6, emote, mode: mode || 0, sitting, lift, look })
+    Object.assign(state, { speed: speed * 1.6, emote, mode: mode || 0, sitting, lift, look, hands })
     move.update(t, state)
     handset.visible = !level && !speed && !emote && !mode && !hands && move.onPhone
-    busy.grip += ((hands ? 1 : 0) - busy.grip) * (1 - Math.exp(-dt * 13))
-    if (hands) busy.what = hands
-    if (busy.grip > 0.01) for (const [k, shoulder, elbow] of arms) {
-      const type = busy.what === 'type'
-      shoulder.quaternion.slerp(busy.q.setFromEuler(busy.e.set(type ? -0.72 + 0.05 * Math.sin(t * 19 + k) : busy.what === 'carry' ? -0.62 : -0.9, 0, k * (type ? -0.08 : 0.04))), busy.grip)
-      elbow.quaternion.slerp(busy.q.setFromEuler(busy.e.set(type ? -0.95 : busy.what === 'carry' ? -0.9 : -0.25, 0, 0)), busy.grip)
-    }
     if (level) return
     const ease = 1 - Math.exp(-dt * 9), talk = state.talk
     // A quicker downstroke, slower recovery and slightly different cadence per actor.

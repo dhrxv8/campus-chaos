@@ -10,6 +10,8 @@ import { npcPose } from '../client/core/npc-motion.js'
 import { clips, SIT, STAND, BACK } from '../client/three/motion.js'
 import { bones as order } from '../client/three/people/motion-data.js'
 import { release, seatHeight } from '../client/three/geometry.js'
+import { vehicle } from '../client/three/vehicles.js'
+import { propStage } from '../client/three/props.js'
 
 // The real packed bodies and the real animation, replacing only the browser's image decoder.
 // Render checks in a browser decode the same WebP data.
@@ -229,6 +231,7 @@ test('riding, jumping, sitting and emotes stay within human joints', () => {
   }
   for (let mode = 1; mode <= 8; mode++) run('mode ' + mode, () => [3, 0, mode, false, mode === 6 ? 1 : 0])
   for (let emote = 1; emote <= 15; emote++) run('emote ' + emote, () => [0, emote, 0])
+  for (const hands of ['carry', 'reach', 'type']) run(hands, () => [0, 0, 0, false, 0, hands])
   run('sit', (t) => [0, 0, 0, t > 0.5 && t < 2.5])
   run('jump', (t) => [2, 0, 0, false, Math.max(0, 4.905 * (t - 1) * (1.74 - t))])
 })
@@ -384,5 +387,73 @@ test('every passer-by pose is a thing a person does: human joints, feet down, ha
     }
     if (grass) for (const w of wrists) assert.ok(w.y < 0.16 && w.z < hips.z - 0.15, `${label}: not leaning back on the hands`)
     release(root)
+  }
+})
+
+// How far a point is from the nearest surface of a drawn thing.
+const tri = new T.Triangle(), near = new T.Vector3()
+function from(thing, point) {
+  let best = Infinity
+  thing.traverse((o) => {
+    if (!o.isMesh || o.isSkinnedMesh) return
+    const { position } = o.geometry.attributes, { index } = o.geometry, n = index ? index.count : position.count
+    for (let i = 0; i < n; i += 3) {
+      for (const [j, corner] of [tri.a, tri.b, tri.c].entries()) corner.fromBufferAttribute(position, index ? index.getX(i + j) : i + j).applyMatrix4(o.matrixWorld)
+      const d = tri.closestPointToPoint(point, near).distanceTo(point)
+      if (d < best) best = d // a flat triangle gives NaN, which is never nearer
+    }
+  })
+  return best
+}
+
+// Where view.js's rig() puts the driver of each vehicle.
+const saddle = { 1: [0, 0.23, 0], 3: [0, 0.07, -0.216], 4: [-0.336, -0.016, 0], 6: [0, 0, 0], 7: [0.36, 0, 0.2], 8: [0.36, 0, -0.1] }
+
+test('every rider has their hands on the handlebar, the wheel or the stick that is drawn', (t) => {
+  still(t)
+  for (const [mode, place] of Object.entries(saddle)) {
+    const ride = vehicle(+mode)
+    ride.updateMatrixWorld(true)
+    for (const [i, [name]] of bodies.entries()) {
+      const root = person(who(i)), hold = new T.Group()
+      hold.add(root)
+      root.position.set(...place)
+      for (let f = 0; f <= 60; f++) root.userData.animate(f / 30, 0, 0, +mode, false, +mode === 6 ? 0.5 : 0)
+      hold.updateMatrixWorld(true)
+      for (const k of [1, -1]) {
+        const gap = from(ride, at(root, 'fingers' + k))
+        assert.ok(gap < 0.025, `${name} on vehicle ${mode}: hand ${k} is ${(gap * 100).toFixed(1)} cm off what it holds`)
+      }
+      release(root)
+    }
+  }
+})
+
+test('carriers and typists have their hands on the couch and over the keys', (t) => {
+  still(t)
+  for (const hands of ['carry', 'reach', 'type']) {
+    const desk = hands === 'type', stage = new T.Group(), props = propStage(stage)
+    const prop = desk ? { id: 'd', kind: 'desk', x: 0, y: 0, angle: 0, n: 1 } : { id: 'c', kind: 'couch', x: 0, y: 0, angle: 0, up: hands === 'carry', condition: 100 }
+    props.draw({ props: [prop] }, '', () => 0, 0, 1, () => {})
+    stage.updateMatrixWorld(true)
+    // A classmate stands where project.js sends them, a carrier on a grip from carry.js.
+    const [x, z] = desk ? [0, 0.88] : [1.856, 0.384]
+    for (const i of [0, 2, 3, 4, 14, 22]) {
+      const root = person(who(i)), hold = new T.Group(), points = soles(root, models[i]), name = `${bodies[i][0]} ${hands}`
+      hold.add(root)
+      hold.position.set(x, 0, z)
+      hold.rotation.y = Math.atan2(-x, -z)
+      root.userData.far = Math.hypot(x, z)
+      for (let f = 0; f <= 60; f++) root.userData.animate(f / 30, 0, 0, 0, false, 0, hands)
+      hold.updateMatrixWorld(true)
+      for (const k of [1, -1]) {
+        const gap = from(stage, at(root, 'tips' + k))
+        assert.ok(gap < (desk ? 0.07 : 0.05), `${name}: fingertips ${k} are ${(gap * 100).toFixed(1)} cm from it`)
+        const low = Math.min(...points(k).map((p) => p.y))
+        assert.ok(low > -0.02 && low < 0.04, `${name}: a shoe is ${(low * 100).toFixed(1)} cm off the ground`)
+      }
+      release(root)
+    }
+    props.clear()
   }
 })
