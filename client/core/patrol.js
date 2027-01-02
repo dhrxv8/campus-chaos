@@ -14,8 +14,8 @@ const stay = { escort: 60, scooter: 16, noise: 22, squirrel: 20, lost: 16 }
 
 function officer(unit, i, name, at) {
   return {
-    id: 'patrol' + unit + (i ? 'b' : 'a'), name, npc: true, kind: 'security', look: i ? 4 : 2, outfit: 4, hat: 1, hair: 0,
-    skin: i ? 3 : 1, pack: 4, zone: '', face: 1, vx: 0, vy: 0, energy: 100, emote: 0, ...at,
+    id: 'patrol' + unit + (i ? 'b' : 'a'), name, npc: true, kind: 'security', look: i ? 4 : 2, outfit: 4, hat: 0, hair: 0,
+    pack: 4, zone: '', face: 1, vx: 0, vy: 0, energy: 100, emote: 0, ...at,
   }
 }
 const outside = (p) => (p.zone ? { x: door(p.zone).x, y: door(p.zone).y } : { x: p.x, y: p.y })

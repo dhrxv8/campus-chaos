@@ -117,7 +117,7 @@ export const tour = {
     Object.assign(r, { stop: 0, used: [], belief: 50, hits: 0, stage: 'walk' })
     r.spot = place(r)
     r.walkers = parents.map((name, i) => ({
-      id: 'visitor' + r.id + '-' + i, name, npc: true, kind: 'visitor', look: (i * 2 + 1) % 6, outfit: [3, 5, 0, 7, 2][i], hat: i % 2, extra: 1, hair: [0, 6, 5, 7, 2][i], pack: 4,
+      id: 'visitor' + r.id + '-' + i, name, npc: true, kind: 'visitor', look: (i * 2 + 1) % 6, body: [13, 14, 11, 16, 10][i], outfit: [3, 5, 0, 7, 2][i], hat: i % 2, extra: 1, hair: [0, 6, 5, 7, 2][i], pack: 4,
       x: crowdSpot(r, i).x, y: r.spot.y + 12 + (i % 2) * 0.7, vx: 0, vy: 0, face: 1, emote: 0, zone: '', energy: 100, heading: Math.PI,
     }))
     r.props = [{ id: 'ring' + r.id, kind: 'ring', angle: 0, ...r.spot }]

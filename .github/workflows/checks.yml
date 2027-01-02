@@ -11,7 +11,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
         with:
@@ -21,6 +21,10 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - name: Check that every script parses
+        run: npm run check
+      - name: Audit the packages the server ships with
+        run: npm audit --omit=dev --audit-level=high
       - run: npm test
       - name: Build and test offline play
         run: npm run smoke

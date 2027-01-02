@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
+import { BACK } from '../client/three/motion.js'
 import { emotes } from '../client/core/emotes.js'
 import { EMOTES } from '../client/core/config.js'
 import { Game } from '../client/core/game.js'
@@ -104,7 +105,7 @@ test('feet stay on the ground on the real body, through a cancel as well', () =>
     for (const args of [[0, i, 1], [0, i, 0, true], [0, i, 0, 'grass'], [4, i, 0]]) {
       for (let n = 0; n < 20; n++) run((t += 1 / 60), ...args)
       const y = args[3] === 'grass' ? 0.104 : args[3] ? seatHeight + 0.104 : 0.925
-      assert.ok(hip.position.distanceTo(new T.Vector3(0.092, y, 0)) < 1e-6, id + ' yields to riding, sitting and running')
+      assert.ok(hip.position.distanceTo(new T.Vector3(0.092, y, args[3] === true ? -BACK : 0)) < 1e-6, id + ' yields to riding, sitting and running')
     }
   }
 })

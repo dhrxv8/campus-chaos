@@ -1,7 +1,8 @@
 import * as T from 'three'
 export { vehicle } from './vehicles.js'
 import { perform } from './emotes.js'
-import { load, person, ready } from './people.js'
+import { load, person, ready, bodyOf, standIn } from './people.js'
+import { BACK } from './motion.js'
 import { box, ball, cyl, group, mesh, rod, bake, metal, white, gold, maroon, seatHeight } from './geometry.js'
 export const colors = [0xa4143c, 0xf5ad2e, 0x1a887c, 0x7552b3, 0x305585, 0xea563e, 0x222031, 0xffeacc]
 const skinTones = [0xc97646, 0x985433, 0xe5a77a, 0x653822, 0xb97241, 0xf5b088]
@@ -172,24 +173,37 @@ function head(root, p, skin, shirt) {
     for (const k of [-1, 1]) rod(a, [k * 0.1, 0.3, 0], [k * 0.23, 0.5, 0], 0.08, maroon, 0.003)
   }
 }
-// Browser actors share loaded geometry. Headless scenes can still use the untextured rig.
+// The scanned person when their body is in, else someone who already is, who changes into it as
+// soon as it arrives. The simple figure is for scenes without a page (tests, the server) and for
+// bodies that fail to load: a cartoon double must never flash up while a model decodes.
 export function student(p) {
-  if (ready(p.look)) return person(p)
-  if (typeof document === 'undefined' || typeof Image === 'undefined') return simple(p)
+  const want = bodyOf(p)
+  if (ready(want)) return person(p)
+  const page = typeof document !== 'undefined' && typeof Image !== 'undefined'
+  if (!page) return standIn(want) === undefined ? simple(p) : person(p)
   const root = group()
   root.userData.animate = () => {}
-  let over = false
-  // Avoid a cartoon double while the model decodes. Only build the emergency
-  // rig when loading really fails, and never after a room change.
-  root.userData.free = () => (over = true)
-  load(p.look).then(() => {
-    if (over) return
-    const next = ready(p.look) ? person(p) : simple(p)
-    root.add(next)
+  let over = false, shown
+  const show = (next) => {
+    if (shown) {
+      shown.userData.free?.()
+      shown.traverse((n) => { if (n.isSkinnedMesh) { if (n.userData.gear) n.geometry.dispose(); n.skeleton.dispose() } })
+      root.remove(shown)
+    }
+    root.add((shown = next))
     root.userData.animate = next.userData.animate
     root.userData.bones = next.userData.bones
     delete root.userData.joints // falls look the arms and legs up again
-    delete root.userData.free
+  }
+  root.userData.free = () => {
+    over = true
+    shown?.userData.free?.()
+  }
+  if (standIn(want) !== undefined) show(person(p))
+  load(want).then(() => {
+    if (over) return
+    if (ready(want)) show(person(p))
+    else if (!shown) show(standIn(want) === undefined ? simple(p) : person(p))
   })
   return root
 }
@@ -380,6 +394,8 @@ function simple(p) {
     // Rotate about the waist while the feet remain grounded.
     torso.position.z = -0.915 * torso.rotation.x
     torso.position.x = 0.918 * torso.rotation.z
+    const back = sitting && !grass ? -BACK : 0
+    torso.position.z += back
     neck.rotation.x = -torso.rotation.x * 0.78 + 0.019 * Math.sin(2.7 * t)
     neck.rotation.y = -torso.rotation.y * 0.65 + 0.09 * (1 - run) * Math.sin(t * 1.15)
     neck.rotation.z = -torso.rotation.z * 0.5
@@ -388,6 +404,7 @@ function simple(p) {
       shoulder.rotation.set(step * 0.76 - 0.1, 0, k * (0.105 + 0.019 * Math.sin(3 * t)))
       elbow.rotation.x = -0.3 - run * 0.83
       hip.position.y = 0.925 + drop
+      hip.position.z = back
       hip.rotation.z = k * 0.058 * (1 - run)
       hip.rotation.x = -step * 0.88 - 0.11 * run
       knee.rotation.x = 0.05 + Math.max(0, k * Math.cos(phase)) * run * (1 + run * 0.56)

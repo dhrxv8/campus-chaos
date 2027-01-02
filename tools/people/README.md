@@ -1,9 +1,20 @@
 # Building the people
 
-The live game loads six MakeHuman student rigs in `client/three/people/p0.js` through `p5.js` and eight hairstyles from `hair.js`. These are the original CC0 packs from the parent of commit `b75f4b6`. The wire-format character IDs and skeleton names stay the same. Sterling uses the suit, hands and skeleton from `t6.js` with a separately fitted head. The older `t0.js` through `t5.js` are unused in live 3D play.
+The 23 bodies in `client/three/people/b_*.js` are [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) avatars (MIT). `client/core/bodies.js` gives each its number: 0 to 5 are the playable students, 6 is President Sterling, 7 to 21 are other students and 22 is campus security. `ASSET_LICENSES.md` lists the source of each file.
 
-The packed assets are ready to run. To work from the original student packs, run `node tools/people/mend.mjs` once after restoring them. It repairs the split trouser seams on p1 and p2 at both detail levels. It checks for a completed repair and skips those files. Its edge indices are specific to that revision of the meshes.
+## Rebuilding a body
 
-For new geometry, `run.sh` builds a body with Blender from `specs` and `pack.py` packs it. The MakeHuman packs, Blender Python module and Rocketbox clips are external build inputs. New meshes can change vertex order, so inspect seams and clothing before packing them. Keep the entire denim pattern attached to the leg weights.
+    pip install bpy numpy pillow
+    python tools/people/rocketbox.py <rocketbox clone> client/three/people m04
 
-Change the face and hair fitting in `client/three/people.js`, props in `gear.js` and playable defaults in `client/core/story.js`. Run `node --test tests/people.test.js tests/motion.test.js` to check the packed meshes and animation. See `cinematic/README.md` for rendering the comparison page.
+The clone is read as data only: fetch each avatar's `*_facial.fbx` and its colour and normal textures. Run it from a scratch folder, since it also writes `review/<name>-atlas.jpg` and `-mask.png` there. Look at both before committing: the mask decides what the wardrobe recolours (red shirt, green trousers, yellow shoes, blue skin, magenta hair), and the options beside each name in the script repair what it gets wrong. Proportions are the avatar's own.
+
+Each file holds three levels of detail, a colour atlas (body and head side by side), a half-size normal map, the mask, cut-out hair and six face morphs. Keep a file under 730 KB.
+
+## Movement
+
+`motion.py` retargets Rocketbox clips to the game's skeleton and writes `motion-data.js` (keep it under 1 MB). Step length comes from the recording, so re-run the tests after adding a gait.
+
+## Fitting and checks
+
+Hats, glasses and bags are shaped to each head and back in `client/three/gear.js`. Playable defaults are in `client/core/story.js`. Run `node --test tests/people.test.js tests/motion.test.js`.

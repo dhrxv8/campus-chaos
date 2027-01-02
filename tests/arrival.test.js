@@ -19,7 +19,7 @@ const bundle = await build({
     name: 'headless-campus',
     setup(b) {
       b.onLoad({ filter: /three\/view\.js$/ }, () => ({ contents: 'export const view = () => window.scene, cameraSensitivity = { min: 50, max: 175 }' }))
-      b.onLoad({ filter: /three\/people\.js$/ }, () => ({ contents: 'export const load = async () => {}, person = null, ready = () => false' }))
+      b.onLoad({ filter: /three\/people\.js$/ }, () => ({ contents: 'export const load = async () => {}, person = null, ready = () => false, bodyOf = () => 0, standIn = () => {}' }))
     },
   }],
 })
