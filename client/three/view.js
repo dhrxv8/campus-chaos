@@ -93,6 +93,7 @@ export function fade(root, alpha) {
 }
 // Big things on wheels or rotors, as posts the camera stops short of. Girth and height by ride.
 const bulk = [, , , , [0.95, 2], [1.35, 1.9], , [1.7, 3], [1.35, 1.5]]
+const STANDING_TURN = 3.8 // radians a second: half way round in just under a second
 function obstacles(state, p, height) {
   const out = [], add = (q, r, h) => out.push({ x: q.x * unit, y: height(q.x, q.y, q), z: q.y * unit, r, h })
   for (const list of [state.players, state.npcs, state.chasers || [], state.parked || []])
@@ -695,12 +696,23 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
           if (root.visible) fade(root, solid)
         } else root.visible = !(q.npc && dist(p, q) < 0.4) && Math.hypot(root.position.x - camera.position.x, root.position.z - camera.position.z) > 0.85
         const facingWas = root.rotation.y
+        // Someone going down turns as they go, to land forwards or backwards, whichever is nearer.
+        if (flat) {
+          if (model.fellAt !== q.fellAt) { model.fellAt = q.fellAt; model.back = Math.cos(q.fellDir - root.rotation.y) < 0 }
+          const delta = q.fellDir + (model.back ? Math.PI : 0) - root.rotation.y
+          root.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 22))
+        }
+        person.userData.fall = flat ? { age: state.time - q.fellAt, back: model.back, pack: q.pack !== 4 } : null
+        const shoved = state.time - (q.shoveAt ?? -9)
+        person.userData.shove = shoved >= 0 && shoved < 0.5 ? shoved : null
         const prop = held.get(q.id), couch = prop?.kind === 'couch'
         if (!flat && (speed > 0.21 || prop || q.heading != null || q.scooterHeading != null)) {
           const facing = q.scooterHeading ?? (prop ? Math.atan2(prop.x - q.x, prop.y - q.y) : speed > 0.21 ? Math.atan2(q.vx, q.vy) : q.heading)
           const delta = facing - root.rotation.y
           // Bodies come round at a limited rate, so a flick of the stick is a turn and not a snap.
-          root.rotation.y += clamp(Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 16)), -12 * dt, 12 * dt)
+          // Someone standing takes their time, and their feet step round.
+          const most = (speed > 0.21 || prop || q.scooterHeading != null ? 12 : STANDING_TURN) * dt
+          root.rotation.y += clamp(Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 16)), -most, most)
         }
         // People you are talking to turn to face you.
         const chat = q.npc && speed <= 0.21 && !flat && state.bubbles.get(q.id)
@@ -708,7 +720,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
           const a = [p, ...state.players, ...state.npcs].find((o) => o.id === chat.to)
           if (a) {
             const delta = Math.atan2(a.x - q.x, a.y - q.y) - root.rotation.y
-            root.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 9))
+            root.rotation.y += clamp(Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-dt * 9)), -STANDING_TURN * dt, STANDING_TURN * dt)
           }
         }
         if (state.time - (q.shoveAt ?? -9) < 0.45 && !flat) {
@@ -734,7 +746,8 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
         // Feet find steps and slopes under them, and a body moving against its facing walks backwards.
         const afoot = !poseMode && !seated && !flat && !q.zone
         person.userData.ground = afoot && (q === p || dist(p, q) < 10) ? (x, z) => height(x / unit, z / unit, q) - root.position.y : null
-        const backing = speed > 0.21 && Math.cos(Math.atan2(q.vx, q.vy) - root.rotation.y) < -0.5
+        // Only a couch carrier walks backwards. Anyone else doubling back is just mid-turn.
+        const backing = !!prop && speed > 0.21 && Math.cos(Math.atan2(q.vx, q.vy) - root.rotation.y) < -0.5
         // Heads turn: to the person being spoken with or nearby and speaking, yours to where the camera looks.
         let gaze = null
         const other = chat?.to ? [p, ...state.players, ...state.npcs].find((o) => o.id === chat.to) : q !== p && speed <= 0.21 && (person.userData.talking || dist(p, q) < 2.2) ? p : null

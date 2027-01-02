@@ -529,3 +529,76 @@ test('emotes are what they say on every body: a palm over the eyes, a shrug you 
     for (const root of [facepalm, shrug, rest, cooked]) release(root)
   }
 })
+
+// A person driven about as view.js drives them: the body goes where the speed says, and comes
+// round quickly on the move and at an easy rate when standing.
+function drive(body, seconds, script, each) {
+  const random = Math.random
+  Math.random = () => 0.35
+  const root = person(who(body))
+  Math.random = random
+  for (let f = 0; f <= seconds * 60; f++) {
+    const t = f / 60, { speed = 0, way = 0, jump } = script(t)
+    const turn = Math.atan2(Math.sin(way - root.rotation.y), Math.cos(way - root.rotation.y)), most = (speed > 0.21 ? 12 : 3.8) / 60
+    root.rotation.y += Math.max(-most, Math.min(most, turn * (1 - Math.exp(-16 / 60))))
+    root.position.x += Math.sin(way) * speed * 1.6 / 60
+    root.position.z += Math.cos(way) * speed * 1.6 / 60
+    const age = jump == null ? -1 : t - jump, lift = age >= 0 && age < 0.74 ? 4.905 * age * (0.74 - age) : 0
+    root.updateMatrixWorld(true)
+    root.userData.animate(t, speed, 0, 0, false, lift)
+    root.position.y = lift
+    root.updateMatrixWorld(true)
+    each?.(t, root)
+  }
+  release(root)
+}
+test('starting, stopping, turning and jumping leave a planted shoe where it is', (t) => {
+  still(t)
+  const changes = {
+    walk: [0.08, (t) => ({ speed: t > 1 && t < 3 ? 0.875 : 0 })],
+    jog: [0.08, (t) => ({ speed: t > 1 && t < 3 ? 1.9 : 0 })],
+    sprint: [0.08, (t) => ({ speed: t > 1 && t < 3 ? 4.1 : 0 })],
+    corner: [0.08, (t) => ({ speed: 1.9, way: t > 2 ? Math.PI / 2 : 0 })],
+    'about turn': [0.3, (t) => ({ way: t > 1 ? Math.PI : 0 })],
+    'running jump': [0.08, (t) => ({ speed: t > 0.5 && t < 3 ? 1.9 : 0, jump: 1.5 })],
+  }
+  for (const body of [0, 2, 4, 15]) for (const [name, [most, script]] of Object.entries(changes)) {
+    let points, was, slid = 0
+    drive(body, 4.5, script, (t, root) => {
+      points ||= soles(root, models[body])
+      const now = [1, -1].flatMap(points)
+      // Anything a grounded point of a shoe covers faster than a creep is sliding.
+      if (was && t > 0.4) now.forEach((p, i) => { const d = Math.hypot(p.x - was[i].x, p.z - was[i].z); if (p.y < 0.012 && was[i].y < 0.012 && d > 0.25 / 60) slid += d / 2 })
+      was = now
+    })
+    assert.ok(slid < most, `${bodies[body][0]} slides ${(slid * 100).toFixed(0)} cm in the ${name}`)
+  }
+})
+test('a shove puts them on the ground and they get up again like a person', (t) => {
+  still(t)
+  for (const [i, [name]] of bodies.entries()) for (const back of [true, false]) {
+    const root = person(who(i)), spot = (bone) => at(root, bone)
+    for (let f = 0; f < 60; f++) { root.userData.animate(f / 60, 0, 0, 0); root.updateMatrixWorld(true) }
+    const stood = spot('hips').y
+    let was, lowest = Infinity, most = 0, where
+    for (let f = 0; f <= 200; f++) {
+      const age = f / 60
+      root.userData.fall = age < 2.6 ? { age, back, pack: false } : null
+      root.userData.animate(1 + age, 0, 0, 0)
+      root.updateMatrixWorld(true)
+      const now = need.map((n) => root.userData.bones[n].quaternion.clone())
+      now.forEach((a, b) => {
+        human(a, need[b], `${name} ${back ? 'on their back' : 'on their face'} at ${age.toFixed(2)}`)
+        const deg = was ? 2 * Math.acos(Math.min(1, Math.abs(a.dot(was[b])))) / DEG : 0
+        if (deg > most && !/fingers|tips|thumb|wrist/.test(need[b])) { most = deg; where = `${need[b]} at ${age.toFixed(2)}` }
+      })
+      was = now
+      for (const bone of ['head', 'hips', 'knee1', 'knee-1', 'ankle1', 'ankle-1', 'wrist1', 'wrist-1']) lowest = Math.min(lowest, spot(bone).y)
+      if (age > 0.86 && age < 0.9) assert.ok(spot('hips').y < 0.25 && spot('head').y < 0.65, `${name} is not down: hips ${spot('hips').y.toFixed(2)}, head ${spot('head').y.toFixed(2)}`)
+    }
+    assert.ok(lowest > 0.02, `${name} ${back} goes ${(-lowest * 100).toFixed(0)} cm into the ground`)
+    assert.ok(most < 40, `${name} ${back}: ${where} jumps ${most.toFixed(0)} degrees in a frame`)
+    assert.ok(Math.abs(spot('hips').y - stood) < 0.04, `${name} does not stand up again`)
+    release(root)
+  }
+})
