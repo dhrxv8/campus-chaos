@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { coverAt } from '../client/geo/cartography.js'
+import { coverAt, drawDistrict } from '../client/geo/cartography.js'
 import { standing } from '../client/geo/trunks.js'
 
 // Ground that was compared with the USGS aerial photo of September 2023. Each point is well inside the
@@ -116,4 +116,40 @@ test('feet and wheels stand on the raised medians and islands, not in them', asy
   assert.equal(lift(448, 893), 0, 'the road beside it')
   const [a, b] = medians.find((run) => run.length > 4).slice(2, 4)
   assert.equal(lift((a.x + b.x) / 2, (a.z + b.z) / 2), 0.1, 'an older planted median')
+})
+
+test('the back alleys south of Apache are dirt with no kerbs, and drawn under the streets', () => {
+  const strokes = []
+  let path = []
+  const own = { beginPath() { path = [] }, moveTo(x, y) { path.push([x, y]) }, lineTo(x, y) { path.push([x, y]) }, stroke() { strokes.push([this.strokeStyle, path]) } }
+  drawDistrict(new Proxy(own, { get: (t, k) => (k in t ? t[k] : () => {}) }), 0, 1420, 260, 300)
+  const off = (p, a, b) => { const u = b[0] - a[0], v = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * u + (p[1] - a[1]) * v) / (u * u + v * v || 1))); return Math.hypot(p[0] - a[0] - t * u, p[1] - a[1] - t * v) }
+  const over = (p) => strokes.flatMap(([colour, line], i) => (line.some((b, j) => j && off(p, line[j - 1], b) < 0.5) ? [[colour, i]] : []))
+  const alley = over([90, 1479.1]).map(([colour]) => colour)
+  assert.ok(alley.includes('#a08a70'), 'the alley is painted as dirt')
+  assert.ok(!alley.includes('#6b6764') && !alley.includes('#b3aaa0'), 'with neither asphalt nor a kerb')
+  const paved = strokes.findIndex(([colour]) => colour === '#6b6764'), dirt = strokes.map(([colour]) => colour).lastIndexOf('#a08a70')
+  assert.ok(dirt < paved, 'streets are painted over the alleys where they meet')
+})
+
+test('feet follow the treads of the front stairs at Old Main from the lowest one', async () => {
+  const { approach, oldMain } = await import('../client/geo/landmark-plans.js')
+  const { elevation } = await import('../client/geo/navigation.js')
+  const { x, run } = oldMain.stair
+  // The height of the tread drawn at z in a flight of ten.
+  const tread = (z, [a, low], [b, high]) => low + ((high - low) * (Math.floor((10 * (z - a)) / (b - a)) + 1)) / 10
+  for (const [from, to] of [[run[0], run[1]], [run[2], run[3]]]) for (let z = from[0] + 0.01; z < to[0]; z += 0.03) {
+    const feet = approach(x, z, elevation) * 1.6 - oldMain.lawn
+    assert.ok(Math.abs(feet - tread(z, from, to)) < 0.085, `${Math.round((feet - tread(z, from, to)) * 100)} cm off at ${z.toFixed(2)}`)
+  }
+})
+
+test('the school fields south of campus are turf, grass and courts, with no asphalt and no desert plants', () => {
+  assert.equal(coverAt(290, 1695), 3, 'nothing grows on the artificial turf')
+  assert.equal(coverAt(340, 1700), 1, 'the ball field is grass')
+  assert.equal(coverAt(366, 1770), 5, 'the tennis pad is concrete')
+  const fills = []
+  const own = { fill() { fills.push(this.fillStyle) } }
+  drawDistrict(new Proxy(own, { get: (t, k) => (k in t ? t[k] : () => {}) }), 250, 1630, 200, 220)
+  for (const [colour, what] of [['#a4584a', 'the running track'], ['#2d3c52', 'the end zones'], ['#b67a58', 'the infields'], ['#647a8b', 'the tennis courts']]) assert.ok(fills.includes(colour), what + ' painted')
 })

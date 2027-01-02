@@ -3,18 +3,20 @@ import {geo as g} from './tempe.js'
 import {Grid,within,palmCourt} from './navigation.js'
 import {ground} from './landscape.js'
 import {plazas} from './plazas.js'
+import {drawFields,fieldCover} from './school-fields.js'
 import {raisedWays} from './lake-bridges.js'
+import {unpaved} from './unpaved.js'
 // One drawing pass serves both the draped terrain and the north-up maps.
 const shapes=new Grid(), all=[]
 // Modelled in client/three/places/bridges.js, so only the flat maps draw them.
 const raised=new Set([28740161,1123501297,...raisedWays])
-const collect=(kind,rings,width=0,name='',above=false)=>{
- const feature={kind,rings,width,name,above}
+const collect=(kind,rings,width=0,name='',above=false,dirt=false)=>{
+ const feature={kind,rings,width,name,above,dirt}
  shapes.add(feature,rings[0],width/2+.5);all.push(feature)
 }
 for(const [kind,rings,name] of g.land)collect(kind,rings,0,name)
 for(const kind of ['road','walk','steps','rail'])
- for(const [type,w,name,points,bridge] of g.lines)if(kind===type&&!bridge)collect(kind,[points],w,name)
+ for(const [type,w,name,points,bridge,id] of g.lines)if(kind===type&&!bridge)collect(kind,[points],w,name,false,unpaved.has(id))
 for(const [kind,w,name,points,bridge,id] of g.lines)if(bridge)collect(kind,[points],w,name,raised.has(id))
 for(const [,p,,name] of g.buildings)collect('house',p,0,name)
 for(const [p] of g.walls)collect('wall',[p],.2)
@@ -36,7 +38,7 @@ for(const [traced,rows] of ground)for(const rings of rows){
   layers.push(f);cover.add(f,f.rings[0],.5)
  }
 }
-for(const [kind,ring] of plazas){const f={kind,rings:[ring],order:layers.length,own:true};layers.push(f);cover.add(f,ring,.5)}
+for(const [kind,ring] of [...plazas,...fieldCover]){const f={kind,rings:[ring],order:layers.length,own:true};layers.push(f);cover.add(f,ring,.5)}
 // Palm Walk: loose gravel runs flush to the concrete under the palms, except where there is lawn and at
 // the open crossing by the mall, as photographed in 2025.
 for(const {x,y,side} of palmCourt.filter(t=>t.y<1047||t.y>1066).filter(t=>coverAt(t.x,t.y)!==1)){
@@ -95,10 +97,11 @@ export function drawDistrict(c,x,y,w,h,map=false){
  }
  c.lineCap='butt';c.lineJoin='round'
  const order={road:1,rail:2}
- const rows=[...(overview?all:list)];if(!map)rows.sort((a,b)=>(order[a.kind]||0)-(order[b.kind]||0))
+ const rank=f=>f.dirt?.5:order[f.kind]||0
+ const rows=[...(overview?all:list)];if(!map)rows.sort((a,b)=>rank(a)-rank(b))
  // All kerb edges first, so junctions stay open.
- if(!map)for(const {kind,rings,width,above} of rows)if(kind==='road'&&!above){c.beginPath();rings[0].forEach((q,i)=>i?c.lineTo(...q):c.moveTo(...q));c.lineWidth=width+.65;c.strokeStyle='#b3aaa0';c.stroke()}
- for(const {kind,rings,width,name,above} of rows){
+ if(!map)for(const {kind,rings,width,above,dirt} of rows)if(kind==='road'&&!above&&!dirt){c.beginPath();rings[0].forEach((q,i)=>i?c.lineTo(...q):c.moveTo(...q));c.lineWidth=width+.65;c.strokeStyle='#b3aaa0';c.stroke()}
+ for(const {kind,rings,width,name,above,dirt} of rows){
    if(!map&&(above||kind==='house'||kind==='park'))continue
    c.beginPath()
    for(const ring of rings){c.moveTo(...ring[0]);for(let j=1;j<ring.length;j++)c.lineTo(...ring[j]);if(!width)c.closePath()}
@@ -106,7 +109,7 @@ export function drawDistrict(c,x,y,w,h,map=false){
    if(!width){c.fillStyle=!map&&kind==='water'&&name==='Tempe Town Lake'?'#b3aa9b':palette[kind];c.fill('evenodd');continue}
    function stroke(s,col){c.lineWidth=s;c.strokeStyle=col;c.stroke()}
    if(!map&&kind==='walk')stroke(width+.16,'#b4a797')
-   stroke(width,palette[kind])
+   stroke(width,dirt&&!map?'#a08a70':palette[kind])
    if(!map&&kind==='walk'){
      c.setLineDash([.027,1.07]);stroke(width,'#78574466');c.setLineDash([])
      // Two long joints run the length of the concrete.
@@ -128,5 +131,6 @@ export function drawDistrict(c,x,y,w,h,map=false){
    c.stroke();c.restore()
   }
  }
+ if(!map)drawFields(c,x,y,w,h)
  courtLines(c,x,y,w,h)
 }
