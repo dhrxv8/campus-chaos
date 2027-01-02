@@ -8,7 +8,7 @@
 export const characters = [
   {
     id: 'moonwalk', name: 'Moonwalk Guy', mood: 'funny', role: 'dancer', home: 'palm',
-    style: { look: 0, outfit: 2, hat: 1, hair: 3, pack: 4, shoes: 0, extra: 2 },
+    style: { body: 0, look: 0, outfit: 2, hat: 1, hair: 3, pack: 4, shoes: 0, extra: 2 },
     lines: {
       shoved: ['Thank you for the momentum.', 'You can’t push a man who’s already leaving.', 'Free glide! Do it again!', 'That’s not a shove. That’s choreography.'],
       greet: ['You called?', 'I sensed a lack of moonwalking.', 'Nobody asked. That’s why I’m here.', 'Is this floor taken?'],
@@ -22,7 +22,7 @@ export const characters = [
   },
   {
     id: 'pete', name: 'Permit Pete', mood: 'rude', role: 'warden', home: 'dorm',
-    style: { look: 1, outfit: 6, hat: 1, hair: 4, pack: 4, shoes: 3, extra: 1 },
+    style: { body: 13, look: 1, outfit: 6, hat: 1, hair: 4, pack: 4, shoes: 0, extra: 1 },
     lines: {
       shoved: ['ASSAULT ON A CLIPBOARD! THAT’S A TOW!', 'I’m writing this ticket from DOWN HERE!', 'You shoved me in Zone B! That’s Zone D behavior!', 'Horizontal parking! I just fined MYSELF!'],
       greet: ['Do you have a permit for that walk?', 'I can smell an expired permit.', 'Keep it moving. This sidewalk is Zone B.', 'I ticketed a statue today. You’re next.'],
@@ -38,7 +38,7 @@ export const characters = [
   },
   {
     id: 'larry', name: 'Let’s Connect Larry', mood: 'funny', role: 'clingy', home: 'main',
-    style: { look: 4, outfit: 7, hat: 0, hair: 1, pack: 0, shoes: 3, extra: 3 },
+    style: { body: 10, look: 4, outfit: 7, hat: 0, hair: 1, pack: 0, shoes: 0, extra: 3 },
     lines: {
       shoved: ['Great initiative! I’m bleeding synergy!', 'I’m humbled to announce I’m on the ground.', 'Love the pushback! Literally!', 'Falling is just networking with the floor.'],
       greet: ['Hi! Let’s connect!', 'I saw you walking. Huge leadership energy.', 'Quick coffee chat? I don’t drink coffee. Or chat.', 'I’d love to pick your brain. Hold still.'],
@@ -54,7 +54,7 @@ export const characters = [
   },
   {
     id: 'casey', name: 'Content Major Casey', mood: 'rude', role: 'filmer', home: 'mu',
-    style: { look: 5, outfit: 3, hat: 0, hair: 7, pack: 4, shoes: 0, extra: 1 },
+    style: { body: 18, look: 5, outfit: 3, hat: 0, hair: 7, pack: 4, shoes: 0, extra: 1 },
     lines: {
       shoved: ['DID ANYONE GET THAT? DO IT AGAIN! LANDSCAPE!', 'My good side! You shoved my GOOD SIDE!', 'That’s going up with a sad piano.', 'The floor has better lighting. Leave me.'],
       greet: ['You’re in my shot. Actually, stay. You’re the before.', 'Don’t look at the camera. Don’t look at anything.', 'Can you walk again, but interesting?', 'Three hundred followers. So, yes. I’m kind of a doctor.'],
@@ -70,7 +70,7 @@ export const characters = [
   },
   {
     id: 'huss', name: 'Huss Guy', mood: 'funny', role: 'runner', home: 'gym',
-    style: { look: 2, outfit: 5, hat: 2, hair: 0, pack: 4, shoes: 4, extra: 0 },
+    style: { body: 9, look: 2, outfit: 5, hat: 2, hair: 0, pack: 4, shoes: 0, extra: 0 },
     lines: {
       shoved: ['GROUND REPS! LET’S GO!', 'THE FLOOR SHOVED BACK! HUSS!', 'REST DAY! AGAINST MY WILL!', 'I MEANT TO DO THAT! PLANK!'],
       greet: ['HUSS HUSS HUSS.', 'CAN’T TALK. GRINDING. ALSO LOST.', 'THEY’RE PARTYING. I’M HUSSING.', 'LAP FORTY! OF WHAT? NOBODY KNOWS!'],
@@ -86,7 +86,7 @@ export const characters = [
   },
   {
     id: 'nate', name: 'Nonchalant Nate', mood: 'funny', role: 'loiter', home: 'plaza',
-    style: { look: 3, outfit: 6, hat: 3, hair: 2, pack: 0, shoes: 3, extra: 1 },
+    style: { body: 12, look: 3, outfit: 6, hat: 3, hair: 2, pack: 0, shoes: 0, extra: 1 },
     lines: {
       shoved: ['I was gonna lie down anyway.', 'AAAAH! ...Whatever. AAAAH!', 'Didn’t hurt. Tell my knee it didn’t hurt.', 'This is just how I sit now. By choice.'],
       greet: ['Oh. You’re here. Didn’t notice. Been here an hour.', 'I don’t even care. About what? Exactly.', 'I’m so unbothered. Ask me. Ask me how unbothered.'],
@@ -102,7 +102,7 @@ export const characters = [
   },
   {
     id: 'prophet', name: 'Pilates Prophet', mood: 'funny', role: 'loiter', home: 'lake',
-    style: { look: 0, outfit: 2, hat: 2, hair: 6, pack: 4, shoes: 0, extra: 2 },
+    style: { body: 21, look: 0, outfit: 2, hat: 2, hair: 6, pack: 4, shoes: 0, extra: 2 },
     lines: {
       shoved: ['And we call this one: betrayed pigeon.', 'My chakras are in the BUSHES!', 'I forgive you. My lawyer is less flexible.', 'Savasana. Unscheduled.'],
       greet: ['Your aura is tight. It’s your hamstrings.', 'Breathe in. Now hold it until graduation.', 'I sense tension. And a breakfast burrito.', 'Your spine is telling me secrets.'],
@@ -118,7 +118,7 @@ export const characters = [
   },
   {
     id: 'ethan', name: 'Eighth-Year Ethan', mood: 'rude', role: 'loiter', home: 'mill',
-    style: { look: 1, outfit: 0, hat: 0, hair: 2, pack: 1, shoes: 1, extra: 1 },
+    style: { body: 7, look: 1, outfit: 0, hat: 0, hair: 2, pack: 1, shoes: 0, extra: 1 },
     lines: {
       shoved: ['I had a good knee. ONE. It was that one.', 'Eight years and THIS is what takes me out.', 'I’m too senior for the ground!', 'That’s it. I’m taking a ninth year.'],
       greet: ['Freshman. I can hear the lanyard.', 'Back in my day this was a parking lot. So was that.', 'You look lost. And I mean academically.', 'Move. You’re blocking my nostalgia.', 'Oh good. Another main character.'],
@@ -134,7 +134,7 @@ export const characters = [
   },
   {
     id: 'quinn', name: 'Crying Quinn', mood: 'crying', role: 'weeper', home: 'hayden',
-    style: { look: 3, outfit: 4, hat: 0, hair: 1, pack: 2, shoes: 2, extra: 0 },
+    style: { body: 19, look: 3, outfit: 4, hat: 0, hair: 1, pack: 2, shoes: 0, extra: 0 },
     lines: {
       shoved: ['WHY WOULD YOU DO THAT? *sob* RIGHT! I DESERVED THAT ON THE EXAM!', 'I WAS ALREADY DOWN! EMOTIONALLY!', 'Even the sidewalk failed me! WAAAH!', '*sob* The ground is so warm. Leave me here.'],
       greet: ['*sob* It was open book. I opened the WRONG BOOK.', 'I’m fine! This is just how my face graduates!', '*sniff* The curve curved away from me.', 'Don’t look at me! Okay, look at me! Hold my notes!'],
@@ -150,7 +150,7 @@ export const characters = [
   },
   {
     id: 'unc', name: 'Professor Unc', mood: 'funny', role: 'loiter', home: 'hall',
-    style: { look: 5, outfit: 1, hat: 0, hair: 6, pack: 3, shoes: 3, extra: 3 },
+    style: { body: 6, look: 5, outfit: 1, hat: 0, hair: 6, pack: 3, shoes: 0, extra: 3 },
     lines: {
       shoved: ['Oof! As you youths say: I am so back on the floor.', 'My hip! It has tenure!', 'I have been this low before. It was a sabbatical.', 'This will be on the final. YOU will be on the final.'],
       greet: ['Greetings, fellow youths. Is it still the same semester?', 'Your essay had negative rizz. My wife taught me that.', 'I was young once. It was a Tuesday.', 'Ah! A student! In sunlight!'],
@@ -166,7 +166,7 @@ export const characters = [
   },
   {
     id: 'chloe', name: 'Clipboard Chloe', mood: 'rude', role: 'clingy', home: 'plaza',
-    style: { look: 4, outfit: 1, hat: 0, hair: 4, pack: 3, shoes: 1, extra: 2 },
+    style: { body: 14, look: 4, outfit: 1, hat: 0, hair: 4, pack: 3, shoes: 0, extra: 2 },
     lines: {
       shoved: ['That’s contact! CONTACT IS A SIGNATURE!', 'MY PAMPHLETS! Four hundred of them! IN ORDER!', 'The turtles SAW that.', 'You’re banned from the club. You’re also still president.'],
       greet: ['Do you have ONE minute? It’s nineteen minutes.', 'Sign this! Don’t read it! Nobody reads it!', 'You made eye contact. That’s a membership.', 'Free pizza! There’s no pizza! Sign!'],
@@ -183,7 +183,7 @@ export const characters = [
   },
   {
     id: 'gary', name: 'Group Project Gary', mood: 'funny', role: 'loiter', home: 'eng',
-    style: { look: 2, outfit: 4, hat: 3, hair: 5, pack: 1, shoes: 2, extra: 0 },
+    style: { body: 8, look: 2, outfit: 4, hat: 3, hair: 5, pack: 1, shoes: 0, extra: 0 },
     lines: {
       shoved: ['Put that down as my contribution.', 'I can’t present now. Look at me. What a shame.', 'My laptop! Oh wait. I never brought it.', 'I’m injured. You do slides two through forty.'],
       greet: ['Hey partner! I did the title slide.', 'Wait, that was due TODAY? In this time zone?', 'I’ve been so busy. With what? Wow. Hostile.', 'Send me the doc. I’ll add my name.'],
@@ -199,7 +199,7 @@ export const characters = [
   },
   {
     id: 'bailey', name: 'Backwards Bailey', mood: 'funny', role: 'guide', home: 'mu',
-    style: { look: 5, outfit: 0, hat: 0, hair: 5, pack: 4, shoes: 0, extra: 0 },
+    style: { body: 17, look: 5, outfit: 0, hat: 0, hair: 5, pack: 4, shoes: 0, extra: 0 },
     lines: {
       shoved: ['And on your left: the SKY!', 'Eleven years walking backwards and I NEVER saw that coming!', 'TOUR DOWN! TOUR DOWN!', 'Questions? Anyone? Besides “are you okay”?'],
       greet: ['Join the tour! We’ve been out here since Tuesday!', 'Are you with my group? Please be with my group.', 'Do you know where we are? Asking as the guide.'],

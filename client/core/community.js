@@ -13,23 +13,25 @@ export const prompts = [
   'Where would you hide from a group project?',
   'Where can you get the best nap?',
 ]
+// Faces, skin and hair styles are part of each photographed body, so the wardrobe only sells what
+// can change honestly: cloth, shoes, bag, hat, glasses and a dye for the hair.
 export const closet = {
- skin:['Copper','Umber','Sand','Ebony','Amber','Peach'],
- features:['Classic','Round','Narrow','Freckles'],
- shoes:['Ivory','Maroon','Gold','Onyx','Blue'],
- pack:['Navy','Red','Mustard','Jade','None'],
   outfit: ['Maroon', 'Gold', 'Lagoon', 'Lilac', 'Cobalt', 'Coral', 'Midnight', 'Pearl', ...auraOutfits.map((a) => a.name)],
+  dye: ['Natural', 'Jet', 'Espresso', 'Auburn', 'Ginger', 'Honey', 'Silver', 'Plum'],
   hat: ['None', 'Cap', 'Gold band', 'Beanie', 'Mascot'],
-  hair: ['Espresso', 'Curls', 'Auburn', 'Coils', 'Jet', 'Ginger', 'Honey', 'Plum'],
   extra: ['None', 'Shades', 'Earrings', 'Ocean glasses'],
+  pack: ['Navy', 'Red', 'Mustard', 'Jade', 'None'],
+  shoes: ['Original', 'Maroon', 'Gold', 'Onyx', 'Blue'],
 }
 export const price = (key, i) =>
   (key === 'outfit' && i > 5 && !outfitReward(key, i)) ||
   (key === 'hat' && i === 4) ||
   (key === 'extra' && i === 3) ||
-  (key === 'hair' && i > 5)
+  (key === 'dye' && i > 5)
     ? 45
     : 0
+// Silver and Plum were once sold as the sixth and seventh hair styles, and stay bought.
+export const owns = (owned, key, i) => !price(key, i) || owned.includes(key + '-' + i) || (key === 'dye' && owned.includes('hair-' + i))
 export function initSocial(g) {
   g.pins = []
   g.pinCount = 0
@@ -178,7 +180,7 @@ export function community(g, p, a) {
     if (auraItem && auraPeak(p) < auraItem.peak)
       return g.tip(p, auraItem.name + ' unlocks at ' + auraItem.peak.toLocaleString('en-US') + ' Aura.')
     const key = a.key + '-' + a.i,
-      cost = p.owned.includes(key) ? 0 : price(a.key, a.i)
+      cost = owns(p.owned, a.key, a.i) ? 0 : price(a.key, a.i)
     if (p.cash < cost) return g.tip(p, 'Earn $45 to unlock that look.')
     if (cost) {
       p.owned.push(key)

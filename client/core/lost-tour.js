@@ -12,7 +12,7 @@ const lines = gags.tour
 
 export function visitors() {
   return Array.from({ length: VISITORS }, (_, i) => ({
-    id: 'tour' + i, name: 'Tour visitor', kind: 'tour', mood: 'tour', look: (i * 5 + 1) % 6, skin: (i * 2 + 1) % 6, outfit: 1, hat: i % 3 ? 1 : 2,
+    id: 'tour' + i, name: 'Tour visitor', kind: 'tour', mood: 'tour', look: (i * 5 + 1) % 6, body: 7 + (i * 4) % 15, outfit: 1, hat: i % 3 ? 1 : 2,
     hair: (i * 3) % 8, shoes: i % 5, pack: i % 2 ? 4 : 3, extra: i % 4, x: 0, y: 0, home: { x: 0, y: 0 }, face: 1, vx: 0, vy: 0, energy: 100, npc: true, zone: '',
   }))
 }
