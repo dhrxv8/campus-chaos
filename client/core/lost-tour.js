@@ -102,8 +102,6 @@ function arrive(g, t) {
   const p = outdoors(g).filter((p) => due(g, p) && g.time - recall(g, p).born > 22)[0]
   if (!p) return
   const at = entry(g, p)
-  // The guide is always the same person, so she waits while a student with her face is in view.
-  if (g.npcs.some((n) => n !== t.guide && !n.zone && n.body === t.guide.body && !unseen(g, n))) return
   const goal = at && spot(g, p, 2.5, 5, (q) => clear(q, p))
   const route = goal ? findWay(at, goal) : []
   if (!route.length) return

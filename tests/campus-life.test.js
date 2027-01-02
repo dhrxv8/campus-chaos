@@ -8,7 +8,7 @@ import { walkRoute, searched } from '../client/geo/walks.js'
 import { npcTick, relocate, recall } from '../client/core/npcs.js'
 import { deckAt } from '../client/geo/bridge-decks.js'
 import { npcPose } from '../client/core/npc-motion.js'
-import { band, localTrip, live, head, release, route, queueSpots, seatSide, freeBench, crowdTarget, reason, inWave, onlookers, PACE } from '../client/core/campus-life.js'
+import { band, company, localTrip, live, head, release, route, queueSpots, seatSide, freeBench, crowdTarget, reason, inWave, onlookers, PACE } from '../client/core/campus-life.js'
 import { topple } from '../client/core/falls.js'
 import { lifeLines } from '../client/core/npc-cast.js'
 
@@ -346,8 +346,7 @@ test('everything somebody was holding is given back when they leave', () => {
 })
 
 test('over a few minutes people are seen doing things, and the first look is never a crowd', () => {
-  const seen = new Set(), kinds = ['group', 'bench', 'jog'], all = () => kinds.every((kind) => seen.has(kind))
-  // Only a few people in a hundred jog, so after three places keep looking a little longer for them.
+  const seen = new Set(), kinds = ['group', 'bench'], all = () => kinds.every((kind) => seen.has(kind))
   for (const [n, id] of ['palm', 'mu', 'hayden', 'main', 'gym', 'dorm', 'mill', 'plaza', 'cafe', 'stadium'].entries()) {
     if (n > 2 && all()) break
     const g = new Game(() => {}), p = g.add('a', {})
@@ -366,6 +365,24 @@ test('over a few minutes people are seen doing things, and the first look is nev
     }
   }
   for (const kind of kinds) assert.ok(seen.has(kind), kind + ' never seen, only ' + [...seen])
+})
+
+// Too few people jog to count on meeting one in a few minutes, so the share is measured at the source.
+test('a few newcomers in a hundred jog, more of them early, and some ride', () => {
+  const { g } = scene(), share = (hour) => {
+    g.hour = hour
+    const count = { jog: 0, bike: 0, scooter: 0, '': 0 }
+    for (let i = 0; i < 2000; i++) {
+      const n = { ...pool(g)[0], kind: 'student', mount: '' }
+      company(g, n, [], () => {})
+      count[n.mount]++
+    }
+    return Object.fromEntries(Object.entries(count).map(([k, v]) => [k, v / 2000]))
+  }
+  const noon = share(12), early = share(8)
+  assert.ok(noon.jog > 0.02 && noon.jog < 0.06, `${noon.jog} jog at noon`)
+  assert.ok(early.jog > noon.jog * 1.4 && early.jog < 0.13, `${early.jog} jog at 8`)
+  for (const ride of ['bike', 'scooter']) assert.ok(noon[ride] > 0.02 && noon[ride] < 0.09, `${noon[ride]} on a ${ride}`)
 })
 
 test('somebody sitting on the grass is on their feet before they walk off', () => {

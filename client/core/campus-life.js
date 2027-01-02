@@ -322,7 +322,8 @@ export function band(g, members) {
   return group
 }
 // The bodies to be seen around a spot. Two students with one face side by side give the crowd away.
-export const facesNear = (g, at, but) => new Set(g.npcs.filter((n) => n !== but && !n.zone && dist(n, at) < 80).map((n) => n.body))
+// The tour guide's is always taken, since she turns up anywhere and can't have another.
+export const facesNear = (g, at, but) => new Set(g.npcs.filter((n) => n !== but && (n === g.npc.tour.guide || (!n.zone && dist(n, at) < 80))).map((n) => n.body))
 const freshen = (n, worn) => { if (worn.has(n.body)) n.body = standIns(n.body).find((b) => !worn.has(b)) ?? n.body }
 // Takes somebody out of `pool` at random, passing over faces already to be seen around `at`.
 export function newFace(g, pool, at) {
