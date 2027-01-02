@@ -35,3 +35,12 @@ test('Palm Walk has its plaza at Tyler Mall, the marked crossing and sandy groun
   for (const [x, y] of [[871.1, 1050.8], [883.7, 1053.6]]) assert.equal(near(x, y, 0.5).length, 1, 'a ring tree')
   assert.ok(near(864, 1053, 2).every(([, , , r]) => r < 3), 'no giant crown over the lawn')
 })
+
+test('Cady Mall has its paved court, planter and the round paving at Tyler Mall', () => {
+  for (const [what, x, y, kind] of [
+    ['the paved court', 745, 968, 5],
+    ['its planter', 745, 975, GRAVEL],
+    ['the round brick paving at Tyler Mall', 748.5, 1060, BRICK],
+    ['the planter north of it', 744, 1056, GRAVEL],
+  ]) assert.equal(coverAt(x, y), kind, what)
+})
