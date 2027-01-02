@@ -122,6 +122,14 @@ test('the camera is never inside one of the big bushes, with the player standing
   }
   assert.ok(shots > 100 && total / shots > 1.2, shots + ' shots, mean arm ' + total / shots)
 })
+test('the camera is not inside the mulberry by the front steps of Old Main', () => {
+  // Walking east along the top of the steps, where the whole screen used to be leaves.
+  const p = { x: 802.1, y: 1027.4 }, boom = createBoom()
+  let arm
+  for (let i = 0; i < 60; i++) arm = boom.place({ focus: { x: p.x * unit, y: floor(p.x * unit, p.y * unit), z: p.y * unit }, eye: 1.18, shoulder: 0.347, yaw: -Math.PI / 2, pitch: 0.125, wanted: 4.4, dt })
+  const out = Math.hypot(arm.x / unit - 799.35, arm.z / unit - 1028.4)
+  assert.ok(out > 1.3 || arm.y - floor(arm.x, arm.z) > 3.65, 'in the leaves, ' + out.toFixed(2) + ' from the trunk and ' + (arm.y - floor(arm.x, arm.z)).toFixed(2) + ' up')
+})
 test('coming past a corner, the arm comes in by degrees and not in one picture', () => {
   // Three walks on which the arm used to snap in by two and a half metres or more.
   for (const [x0, y0, heading, yaw] of [[1068.5, 1588.9, 2.356, 3.928], [1082.5, 1357.2, 0.785, 5.497], [671.2, 954.6, 3.142, 4.713]]) {

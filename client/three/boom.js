@@ -2,7 +2,7 @@
 // person or a big vehicle: it pulls in at once and eases back out. Points are in game units.
 // Nothing is read from the drawn scene, so a test can send it all over the map.
 import { Grid, blocked, elevation, roofAt, trees } from '../geo/navigation.js'
-import { approach } from '../geo/landmark-plans.js'
+import { approach, oldMain } from '../geo/landmark-plans.js'
 import { canopy } from '../geo/planting.js'
 import { vines } from '../geo/additions.js'
 import { door, hitsFurniture, library } from '../core/world.js'
@@ -25,10 +25,12 @@ for (const t of trees) trunks.add([t.x, t.y, 6], [[t.x, t.y]], 1)
 // through, so they only count for the camera when the player is outside them.
 const bushes = new Grid()
 for (const [x, y, h, r, kind] of canopy) if (kind === 2) bushes.add({ x: x * unit, z: y * unit, r: r * unit * 0.95, h: h * unit * 0.84 }, [[x, y]], r + 0.3)
+// The two weeping mulberries at Old Main's stair hang to the ground and are modelled by hand, so the survey lacks them.
+for (const [x, y] of oldMain.mulberries) bushes.add({ x: x * unit, z: y * unit, r: 1.4 * unit, h: 2.3 * unit, sag: 0.15 }, [[x, y]], 1.7)
 function inBush(x, y, z, player) {
   for (const b of bushes.at(x / unit, z / unit)) {
     const d = Math.hypot(x - b.x, z - b.z) / b.r
-    if (d < 1 && y - floor(x, z) < b.h * (1 - 0.4 * d * d) && Math.hypot(player.x - b.x, player.z - b.z) >= b.r) return true
+    if (d < 1 && y - floor(x, z) < b.h * (1 - (b.sag ?? 0.4) * d * d) && Math.hypot(player.x - b.x, player.z - b.z) >= b.r) return true
   }
   return false
 }
