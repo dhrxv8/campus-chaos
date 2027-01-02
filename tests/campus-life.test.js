@@ -346,8 +346,10 @@ test('everything somebody was holding is given back when they leave', () => {
 })
 
 test('over a few minutes people are seen doing things, and the first look is never a crowd', () => {
-  const seen = new Set()
-  for (const id of ['palm', 'mu', 'hayden']) {
+  const seen = new Set(), kinds = ['group', 'bench', 'jog'], all = () => kinds.every((kind) => seen.has(kind))
+  // Only a few people in a hundred jog, so after three places keep looking a little longer for them.
+  for (const [n, id] of ['palm', 'mu', 'hayden', 'main', 'gym', 'dorm'].entries()) {
+    if (n > 2 && all()) break
     const g = new Game(() => {}), p = g.add('a', {})
     Object.assign(p, { x: sites[id].x + 2, y: sites[id].y + 2 })
     for (let i = 0; i < 20 * 200; i++) {
@@ -363,7 +365,7 @@ test('over a few minutes people are seen doing things, and the first look is nev
       }
     }
   }
-  for (const kind of ['group', 'bench', 'jog']) assert.ok(seen.has(kind), kind + ' never seen, only ' + [...seen])
+  for (const kind of kinds) assert.ok(seen.has(kind), kind + ' never seen, only ' + [...seen])
 })
 
 test('somebody sitting on the grass is on their feet before they walk off', () => {

@@ -2,7 +2,7 @@
 
 Explore a 3D version of Arizona State University’s Tempe campus. Walk, drive, complete missions, play arcade games, and meet friends in shared or private campuses. Campus Chaos is an unofficial fan project, not affiliated with Arizona State University.
 
-[Student render](docs/screens/students.jpg) · [QA report](QA_REPORT.md) · [Handover](HANDOVER.md) · [Campus comparison](docs/screens/real-vs-game.jpg) · [Controls](#controls) · [Deployment](docs/DEPLOYMENT.md) · [Credits](CREDITS.md)
+[QA report](QA_REPORT.md) · [Handover](HANDOVER.md) · [Campus comparison](docs/screens/real-vs-game.jpg) · [Controls](#controls) · [Deployment](DEPLOYMENT.md) · [Credits](CREDITS.md)
 
 ## Play locally
 
@@ -34,7 +34,7 @@ The fictional President Max Sterling’s runaway orientation scooter sets off th
 | Accidental headliner | **Throw The Party** · Collect food, regroup at Union Tempe and keep the 30-second party going. |
 | The extra final | **Finals Week Boss** · Pass a six-question pop quiz, dodge flying Fs, collect coffee and revive teammates. |
 
-Other missions include Late Night Delivery, Scooter Rampage, Couch Commute, Group Project and Totally Real Campus Tour. Friend missions use shared objectives, with classmates filling eligible empty seats. Play golf, Pong, 8-ball pool, hoops and Mog Off from **G**. Matches support invitations, spectators and bots where available. Use the phone for messages, events, crews, camera and photos. The camera saves game images and silent clips locally in the browser.
+Other missions include Late Night Delivery, Scooter Rampage, Couch Commute, Group Project and Totally Real Campus Tour. Friend missions use shared objectives, with classmates filling eligible empty seats. Play golf, Pong, 8-ball pool, hoops and Frame Check from **G**. Matches support invitations, spectators and bots where available. Use the phone for messages, events, crews, camera and photos. The camera saves game images and silent clips locally in the browser.
 
 Eat, rest, study, work shifts and manage energy, hunger and vibes. Fast driving can attract patrol attention. Characters react to nearby actions, and the lost tour and campus surprises can interrupt free roam.
 
@@ -114,22 +114,22 @@ Player voice uses WebRTC with server-authorized signaling and browser microphone
 - Building finishes, entrances, vegetation and some newer structures are approximations. See [building references](docs/BUILDINGS.md), [central exterior review](docs/TEMPE-CENTRAL.md), [Tempe support review](docs/TEMPE-SUPPORT.md), [Tempe 52](docs/TEMPE-52.md) and [extended QA](docs/ULTRA-QA.md). This map is unsuitable for real-world directions.
 - Optional Google 3D Tiles require an eligible account, restricted key and [provider attribution](https://developers.google.com/maps/documentation/tile/policies). The bundled offline map uses open-data geometry.
 
-See the [asset register](ASSET_LICENSES.md) for components, attribution and five recording packs that still need source and permission records. See [CREDITS.md](CREDITS.md) and [LICENSE-THREE.txt](LICENSE-THREE.txt) for MakeHuman, Rocketbox, Three.js and other credits. The photos in the campus comparison retain the Creative Commons licences printed beneath them. Retain required attribution when redistributing.
+See the [asset register](ASSET_LICENSES.md) for components, attribution and five recording packs that still need source and permission records. See [CREDITS.md](CREDITS.md) and [LICENSE-THREE.txt](LICENSE-THREE.txt) for Rocketbox, Three.js and other credits. The photos in the campus comparison retain the Creative Commons licences printed beneath them. Retain required attribution when redistributing.
 
 ## Verification and deployment
 
 ```sh
+npm run check
 npm test
+npm run test:browser
 npm run smoke
 node tests/staging-probe.js
-./node_modules/.bin/playwright-core install chromium
-npm run browser
 node tests/sound-browser.js
 BUDGET=1 node tests/budget.test.js
 node tests/measure.js medium high
 npm run load -- 100 360
 ```
 
-Use one heavy job at a time on an 8 GB Mac. Automated browsers stay muted. The unit suite covers simulation, missions, profiles, rendering geometry and server behavior. Smoke builds and exercises the offline bundle. The staging probe checks the production server on a temporary loopback port. The load harness measures in-memory simulation and serialization. Optional browser checks use Playwright and may require Chromium and a graphics-capable environment.
+The unit suite covers simulation, missions, profiles, rendering geometry and server behavior. Smoke builds and exercises the offline bundle. The staging probe checks the production server on a temporary loopback port. The load harness measures in-memory simulation and serialization. Use one heavy job at a time on an 8 GB Mac. Automated browsers stay muted. Browser checks use Playwright and need Chromium; set `PLAYWRIGHT_CHROMIUM` to use one that is already installed. New here? Start with [CLAUDE.md](CLAUDE.md), [ARCHITECTURE.md](ARCHITECTURE.md) and [HANDOVER.md](HANDOVER.md).
 
-See the [playtest and development guide](docs/PLAYTEST.md) for mission walkthroughs, privacy checks, review commands and tuning. See [Deployment](docs/DEPLOYMENT.md) for Render settings, persistent saves, HTTPS, TURN, release checks and rollback. Copy [`.env.example`](.env.example) to `.env` for optional local settings. Keep credentials and player data out of Git.
+See the [playtest and development guide](docs/PLAYTEST.md) for mission walkthroughs, privacy checks, review commands and tuning. See [Deployment](DEPLOYMENT.md) for Render settings, persistent saves, HTTPS, TURN, release checks and rollback. Copy [`.env.example`](.env.example) to `.env` for optional local settings. Keep credentials and player data out of Git.

@@ -64,7 +64,7 @@ function traffic(g, r, dt) {
     r.nextRider = r.elapsed + 4.2
     const n = r.riders = (r.riders || 0) + 1
     r.walkers.push({
-      id: 'rider' + r.id + '-' + n, name: 'Scooter', npc: true, kind: 'rider', look: n % 6, outfit: (n * 3) % 8, vehicle: 1,
+      id: 'rider' + r.id + '-' + n, name: 'Scooter', npc: true, kind: 'rider', look: n % 6, body: 7 + (n * 4) % 15, outfit: (n * 3) % 8, vehicle: 1,
       x: lane(o.y - 24), y: o.y - 24, off: [-0.95, 0.15, 0.95][n % 3], vx: 0, vy: 5.6, face: 1, emote: 0, zone: '',
     })
   }
