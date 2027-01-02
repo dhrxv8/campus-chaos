@@ -13,6 +13,7 @@
 | File | Source | Author | Licence |
 | --- | --- | --- | --- |
 | Base map and `client/geo/doors.js` | [OpenStreetMap](https://www.openstreetmap.org/copyright) | OpenStreetMap contributors | ODbL 1.0 |
+| Infill review and corrected roof bounds | [USDA NAIP](https://planetarycomputer.microsoft.com/dataset/naip), June 7, 2025 | USDA | Public domain imagery used for comparison. The underlying footprint data remain ODbL. |
 | Terrain heights | [USGS 3DEP](https://registry.opendata.aws/usgs-lidar/) | US Geological Survey | Public domain |
 | `client/geo/infill.js` (building outlines) | [Microsoft ML Building Footprints](https://github.com/microsoft/GlobalMLBuildingFootprints), Overture Maps release 2026-12-16 | Microsoft | ODbL 1.0 |
 | `client/geo/infill.js` (building heights) | [USGS 3DEP lidar](https://registry.opendata.aws/usgs-lidar/), 2020–21 | US Geological Survey | Public domain |

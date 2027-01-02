@@ -26,4 +26,6 @@ Open [the game with stats](http://localhost:3210/?stats&muted&quality=medium). F
 2. Cross Palm Walk, approach the Memorial Union from Orange Mall and follow the route back to Hayden. Watch for students stopping along Cady Mall and reacting to light rail. Try the lake bridges and the summit with a second player.
 3. Use [QA_REPORT.md](QA_REPORT.md) for what the automation established and [ROADMAP.md](ROADMAP.md) for open work. The next hardware check is a full, painted Mac session. The next asset check is the origin of the existing dialogue and palm recordings.
 
+The [aerial review](QA_REPORT.md#aerial-review) covers the 31 inherited outlines. The map now has 30 infill buildings. Keep the parcel and yard collision checks in `tests/infill.test.js`.
+
 Keep character selection IDs, guest saves and movement messages compatible. A new tour camera or a staged render alone cannot verify a collision or an entrance. Confirm both travel directions in play.

@@ -44,6 +44,15 @@ test('no added building stands where a newer block already is', () => {
   }
 })
 
+test('the cleared parcel and open yards stay walkable beside the surviving roofs', () => {
+  for (const [x, y] of [[547, 912], [231, 406], [478, 1037]]) {
+    assert.equal(blocked({ x, y }), false, 'open ground at ' + x + ',' + y)
+  }
+  for (const [x, y] of [[232, 412], [486, 1039]]) {
+    assert.equal(blocked({ x, y }), true, 'roof at ' + x + ',' + y)
+  }
+})
+
 test('the pool courtyard is open in the middle of its block', () => {
   const [, rings] = infill.find((b) => b[0] === 900001021)
   assert.equal(contains(1562, 1145, rings), false)

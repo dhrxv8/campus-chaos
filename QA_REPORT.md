@@ -36,7 +36,7 @@ node tests/measure.js medium high
 | Hayden | 329 | 1,025,027 |
 | Memorial Union | 311 | 1,064,272 |
 | Stadium | 250 | 955,606 |
-| Gammage | 251 | 2,136,208 |
+| Gammage | 251 | 2,136,158 |
 
 **Browser scene sample** uses a fresh 1080p context for each level. The Linux software runner uses `SCENE_ONLY=1 SETTLE=12000 node tests/measure.js medium high`. It builds the WebGL scene and counts submitted work including actors and any other passes in that frame. It throttles the connection to 20 Mbit/s with 40 ms latency. Counts vary with activity, shadow updates and view. The first successful sample at `376291c` recorded 342 calls and 1,330,455 triangles on Medium, before the scaled-block correction and palm detail change.
 
@@ -69,4 +69,16 @@ The [regenerated register](docs/CAMPUS-CHECK.md) counts 360 named buildings. Of 
 
 The entrance data contains 52 mapped points. The latest map update adds 32 door panels, leaving existing doors and open garages alone. The geometric check verifies the wall and outward clearance. It does not guarantee a walkable route or an enterable interior.
 
-The 31 retained infill outlines were previously compared with 2023 imagery according to their source file. This pass did not establish a newer, correctly aligned image for every site. No building was removed on that basis. Some props still require an in-game walk around all sides. See the [roadmap](ROADMAP.md) for follow-up checks and the [asset register](ASSET_LICENSES.md) for the unresolved recording sources.
+## Aerial review
+
+Compared all 31 inherited infill outlines with the June 7, 2025 USDA NAIP survey cached in the format produced by [fetch_aerial.py](tools/fetch_aerial.py). At two pixels per map unit, align each vertex to the original image at (2x + 1, 2y), including the one-pixel eastward sample offset used by [build_landscape.py](tools/build_landscape.py). Reviewed both the unmarked RGB image and the projected outline. No aerial photography is included in the new assets.
+
+| Infill ID | Observation and change |
+| --- | --- |
+| `900001013` | Bare ground continuous with the surrounding parcel. Removed the obsolete outline and its collision. |
+| `900001001` | The white roof covers only the south part of the former outline. Reduced the footprint from about 187 to 82 square metres. |
+| `900001018` | Parking and open ground occupy much of the former west and north extent. Retained the light roof, about 148 square metres of the former 480. |
+| Ending in 006, 010, 011, 016, 022 or 024 | A dark roof, cover or vegetation obscures part of the site. Retained these for a ground-level check. |
+| Other 22 | Visible roof or structure remains consistent with the outline at this scale. No edits. |
+
+This leaves 30 infill buildings. The [collision tests](tests/infill.test.js) check that the three cleared areas are walkable, the remaining roof centres are solid and the separate courtyard stays open. All 33 focused map, campus-life and render tests passed after the edits. The survey does not establish changes after June 2025. Some props still require an in-game walk around all sides. See the [roadmap](ROADMAP.md) for follow-up checks and the [asset register](ASSET_LICENSES.md) for the unresolved recording sources.
