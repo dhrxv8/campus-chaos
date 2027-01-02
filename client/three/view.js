@@ -30,6 +30,7 @@ import { culler } from './cull.js'
 import { slim } from './slim.js'
 import { student, vehicle } from './actors.js'
 import { lens as sight } from './people.js'
+import { lampsNear } from './people-light.js'
 import { cat } from './cat.js'
 import { flag } from './flag.js'
 import { sprawl, straighten } from './flop.js'
@@ -325,6 +326,7 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
     mounted = 0
   const boom = createBoom(), followed = new T.Vector3()
   const lightPools = nightLights(campus)
+  const posts = lights.map(([x, z]) => [x * unit, (elevation(x, z) + 3.24) * unit, z * unit])
   const contactMap = glowMap()
   const contact = new T.Mesh(
     new T.PlaneGeometry(1.6, 1.06),
@@ -875,6 +877,8 @@ export function view(canvas, overlay, createRenderer = (options) => new T.WebGLR
     contact.position.y += 0.023 - (p?.alt || 0) * unit
     contact.scale.setScalar(p?.vehicle >= 4 ? 2.1 : 1)
     lightPools(brightness, t)
+    // Lamps light the students near them, outdoors only.
+    lampsNear(insideRoom || playing ? [] : posts, focus, brightness, renderer.toneMappingExposure)
     if (!insideRoom) update(t, brightness, focus, state?.time, presets[quality].terrain, p && !playing ? camera.position : null)
     shake *= Math.exp(-dt * 9)
     for (let i = fx.length - 1; i >= 0; i--) {

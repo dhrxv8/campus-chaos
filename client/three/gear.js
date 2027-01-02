@@ -1,11 +1,20 @@
 import * as T from 'three'
 import { group, mesh, ball, box, rod, bake, metal, white, gold, maroon } from './geometry.js'
+import { light, pars, glow } from './people-light.js'
 
 // Hats, glasses, bags and the characters' own things. Everything is modelled in the bind pose, in
 // metres from the ground, fitted to this body's head and clothes, then baked into one matte and
 // one shiny piece that follow the head and the chest.
 const matte = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, side: T.DoubleSide })
 const shiny = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.2, envMapIntensity: 0.9, side: T.DoubleSide })
+// Hats and bags are lit as the person under them is, or they would sit darker than the face.
+for (const mat of [matte, shiny]) {
+  mat.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, light)
+    s.fragmentShader = pars + s.fragmentShader.replace('#include <opaque_fragment>', glow() + '#include <opaque_fragment>')
+  }
+  mat.customProgramCacheKey = () => 'gear'
+}
 const v = (x, y, z) => new T.Vector3(x, y, z)
 const shade = (hex, k) => new T.Color(hex).multiplyScalar(k).getHex()
 const clamp = T.MathUtils.clamp
