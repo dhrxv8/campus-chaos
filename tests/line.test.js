@@ -228,3 +228,15 @@ test('remote mount and dismount animation anchors stay at the latest endpoint', 
     assert.equal(playback.place(q).x, x)
   }
 })
+test('a crew is told why a dropped friend is standing still', async (t) => {
+  const w = world(t), a = await w.join(), b = await w.join({ name: 'Bo' }), line = b.line()
+  await w.run(1)
+  const [sa] = w.hub.sessions.values()
+  a.net.send({ t: 'start', i: 6 })
+  await w.run(0.5)
+  b.net.send({ t: 'joinTask', id: sa.p.task.id })
+  await w.run(0.5)
+  line.end(1006)
+  await w.run(0.5)
+  assert.ok(said(a.heard, 'tip').some((m) => m.text === 'Bo lost the signal. Holding their spot.'))
+})
