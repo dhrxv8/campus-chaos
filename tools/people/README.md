@@ -7,7 +7,7 @@ The 23 bodies in `client/three/people/b_*.js` are [Microsoft Rocketbox](https://
     pip install bpy numpy pillow
     python tools/people/rocketbox.py <rocketbox clone> client/three/people m04
 
-The middle and far bodies come from `thin.py`, which the build runs first. They are shorter lists of triangles over the near body's own vertices (edges collapsed one end onto the other), so they share its colours, textures and skinning and only carry a second set of normals. Each part of the body keeps a set share of the triangles, and far off, hem linings and tiny pieces go. It can be run alone on the packed files, and running it again changes nothing:
+The middle and far bodies come from `thin.py`, which the build runs first. They are shorter lists of triangles over the near body's own vertices (edges collapsed one end onto the other), so they share its colours, textures and skinning and only carry normals of their own. Each part of the body keeps a set share of the triangles, and far off, hem linings and tiny pieces go. It can be run alone on the packed files, and running it again changes nothing:
 
     python tools/people/thin.py client/three/people
 

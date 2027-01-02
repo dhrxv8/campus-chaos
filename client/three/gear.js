@@ -18,6 +18,10 @@ for (const mat of [matte, shiny]) {
 const v = (x, y, z) => new T.Vector3(x, y, z)
 const shade = (hex, k) => new T.Color(hex).multiplyScalar(k).getHex()
 const clamp = T.MathUtils.clamp
+// Gear seen from further off is the same shapes in fewer segments, so nothing changes outline when
+// it takes over. wear() sets this before it builds.
+let grain = 1
+const steps = (n, least = 1) => Math.max(least, Math.round(n * grain))
 // What passers-by pull on their heads, whatever else they are wearing.
 const knits = [0x2b2d33, 0x8d8d92, 0x27344f, 0x35503f, 0x93492b, 0xb58a34, 0xcfc6b4, 0x5d2433]
 
@@ -46,7 +50,9 @@ function domePoint(d, S, a, q, fat = 1) { // q: 0 at the lower edge, 1 at the cr
   const low = edge(d, S, a), t = (q * Math.PI) / 2, out = Math.cos(t) ** 0.75
   return v(Math.sin(a) * out * (S.rx + d.off) * fat, low + (S.top + d.lift - low) * Math.sin(t) ** 0.9, S.mid + Math.cos(a) * out * (S.rz + d.off) * fat)
 }
-function surfaceOf(pts, around, up, closed = true) {
+function surfaceOf(pts, around, up) {
+  around = steps(around, 8)
+  up = steps(up)
   const pos = [], ix = []
   for (let r = 0; r <= up; r++) for (let k = 0; k <= around; k++) {
     const p = pts(k / around, r / up)
@@ -210,7 +216,7 @@ function strapPath(model, k) {
 }
 // A flat strap along a curve. `out` gives the outward direction at each point.
 function ribbon(pts, wide, thick, out, fine = 6) {
-  const curve = new T.CatmullRomCurve3(pts), n = (pts.length - 1) * fine, pos = [], ix = []
+  const curve = new T.CatmullRomCurve3(pts), n = (pts.length - 1) * steps(fine), pos = [], ix = []
   for (let i = 0; i <= n; i++) {
     const c = curve.getPoint(i / n), d = curve.getTangent(i / n), up = out(c, i / n).normalize(), across = v(0, 0, 0).crossVectors(d, up).normalize()
     up.crossVectors(across, d).normalize()
@@ -267,10 +273,12 @@ function pillow(o, x, y, z, w, h, d, col, square = 0.45) {
     return v((p(Math.cos(b)) * p(Math.sin(a)) * w) / 2, (Math.sign(Math.sin(b)) * Math.abs(Math.sin(b)) ** square * h) / 2, (p(Math.cos(b)) * p(Math.cos(a)) * d) / 2)
   }, 28, 16), col, x, y, z)
 }
-const line = (o, pts, r, col, seg = 24) => mesh(o, new T.TubeGeometry(new T.CatmullRomCurve3(pts), seg, r, 5), col, 0, 0, 0)
-const ring = (o, x, y, z, r, tube, col, seg = 24) => mesh(o, new T.TorusGeometry(r, tube, 6, seg), col, x, y, z)
+const tube = (pts, r, seg) => new T.TubeGeometry(new T.CatmullRomCurve3(pts), steps(seg, 4), r, grain < 1 ? 3 : 5)
+const line = (o, pts, r, col, seg = 24) => mesh(o, tube(pts, r, seg), col, 0, 0, 0)
+const ring = (o, x, y, z, r, thick, col, seg = 24) => mesh(o, new T.TorusGeometry(r, thick, grain < 1 ? 3 : 6, steps(seg, 8)), col, x, y, z)
 
-export function wear(model, p) {
+export function wear(model, p, far = false) {
+  grain = far ? 0.5 : 1
   const i = p.look, own = !p.kind && !p.npc, [ex, ey, ez] = model.eye, S = skull(model)
   // Passers-by keep to the things that fit anyone.
   const hat = p.hat ?? 0, extra = p.extra ?? 0, kind = headwear(p, model), col = p.shirt, bare = !covered.has(model.name)
@@ -290,7 +298,7 @@ export function wear(model, p) {
     const d = domes[kind]
     const colour = kind === 'helmet' ? 0x24405c : p.npc && !p.kind ? knits[(parseInt(String(p.id).replace(/\D/g, '')) || 0) % knits.length] : shade(col, 0.9)
     // A beanie is soft: ribbed, close to the head, with a little spare cloth falling back.
-    const rib = (a) => 1 + 0.012 * Math.cos(a * 28)
+    const rib = (a) => (grain < 1 ? 1 : 1 + 0.012 * Math.cos(a * 28))
     const knit = (a, q, more = 0) => {
       // The creases knitting takes on when it is pulled on.
       const crease = 0.014 * Math.sin(3 * a + q * 9) * Math.sin(Math.PI * q)
@@ -365,7 +373,7 @@ export function wear(model, p) {
       if (round) ring(o, cx, y, z, 0.021, 0.0016, frame, 30).rotation.y = k * 0.12
       else {
         const s = new T.Shape(); s.moveTo(-0.025, 0.012); s.quadraticCurveTo(0, 0.017, 0.026, 0.013); s.quadraticCurveTo(0.028, -0.01, 0.01, -0.017); s.quadraticCurveTo(-0.018, -0.019, -0.023, -0.003); s.closePath()
-        const lens = mesh(o, new T.ExtrudeGeometry(s, { depth: 0.0012, bevelThickness: 0.001, bevelSize: 0.0016, bevelSegments: 2, curveSegments: 10 }), extra === 3 ? 0x1c5a7e : 0x17191f, cx, y, z)
+        const lens = mesh(o, new T.ExtrudeGeometry(s, { depth: 0.0012, bevelThickness: 0.001, bevelSize: 0.0016, bevelSegments: steps(2), curveSegments: steps(10) }), extra === 3 ? 0x1c5a7e : 0x17191f, cx, y, z)
         lens.scale.x = k
         lens.rotation.y = k * 0.14
       }
@@ -373,7 +381,7 @@ export function wear(model, p) {
       line(o, [v(cx + k * far, y + 0.008, z - 0.005), v(k * (earX - 0.006), y + 0.008, z - 0.035), v(k * earX, ey - 0.002, earZ + 0.012), v(k * (earX - 0.003), ey - 0.018, earZ - 0.014)], 0.0017, frame)
     }
     line(o, [v(-(ex - 0.018), y + 0.007, z + 0.001), v(0, y + 0.012, z + 0.006), v(ex - 0.018, y + 0.007, z + 0.001)], 0.0015, frame, 10)
-  } else if (extra === 2 && bare) for (const k of [-1, 1]) ring(gloss.head, k * (earX + 0.001), earY - 0.032, earZ + 0.004, 0.008, 0.0012, 0xd8b064, 20).rotation.y = Math.PI / 2 - k * 0.25
+  } else if (extra === 2 && bare && !far) for (const k of [-1, 1]) ring(gloss.head, k * (earX + 0.001), earY - 0.032, earZ + 0.004, 0.008, 0.0012, 0xd8b064, 20).rotation.y = Math.PI / 2 - k * 0.25
   // ---- What each character carries
   const neck = body.neck
   if (own && i === 0) { // headphones and a fine chain
@@ -405,7 +413,7 @@ export function wear(model, p) {
       if (front[k] && front[a] && front[b]) pts[k].z = Math.max(pts[k].z, (pts[a].z + pts[b].z) / 2)
     }
     pts.push(pts[0].clone())
-    lay(list, flat ? ribbon(pts, r, 0.0018, (c) => v(c.x * 2, 0.15, c.z > 0 ? 1 : -1), 2) : new T.TubeGeometry(new T.CatmullRomCurve3(pts), 60, r, 5), colour)
+    lay(list, flat ? ribbon(pts, r, 0.0018, (c) => v(c.x * 2, 0.15, c.z > 0 ? 1 : -1), 2) : tube(pts, r, 60), colour)
   }
   if (own && i === 0) loop('gloss', 0.11, 0.0019, 0xcaa65c, 0.004)
   if (own && i === 4) { // lanyard and committee badge
@@ -450,7 +458,7 @@ export function wear(model, p) {
     if (!pieces.length) continue
     const g = join(pieces)
     g.boundingSphere = new T.Sphere(new T.Vector3(0, 1, 0), 1.7)
-    parts.push([g, mat])
+    parts.push([g, mat, s === gloss])
   }
   return { parts }
 }
