@@ -305,6 +305,8 @@ clearance = unary_union([t.line.buffer(.93) for t in tracks])
 stations = [(xy(e), re.sub(r'\s*/\s*', ' / ', tags(e)['name'])) for e in osm if e['type'] == 'node' and
             tags(e).get('railway') in ('station', 'tram_stop', 'stop') and tags(e).get('name')]
 platform_data = []
+# Shelters seen on the USGS aerial of 2023 where the check below finds no room beside the kerb.
+SEEN_SHELTERS = {'3rd St / Mill Ave': [(456.1, 530.8, -1.57, 1.6)]}
 for e in osm:
     t = tags(e)
     if e['type'] != 'way' or t.get('railway') != 'platform' or not e.get('geometry'): continue
@@ -339,7 +341,8 @@ for e in osm:
             if not free(foot, path_gap=.12, road_gap=.05, site_gap=1.6, on_platform=True): continue
             shelters.append((m.x, m.y, yaw(face), min(1.9, wide-.1)))
             claim(foot)
-        platform_data.append((poly, name[1] if math.dist(name[0], poly.centroid.coords[0]) < 45 else '', shelters, t.get('tram') == 'yes' or 'Streetcar' in t.get('network', '')))
+        station = name[1] if math.dist(name[0], poly.centroid.coords[0]) < 45 else ''
+        platform_data.append((poly, station, shelters or SEEN_SHELTERS.get(station, []), t.get('tram') == 'yes' or 'Streetcar' in t.get('network', '')))
 wires = []
 for t in wired:
     # Contact wire follows the chords between masts closely enough at this spacing.
