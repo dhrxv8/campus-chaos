@@ -158,6 +158,37 @@ test('with your back to a wall the lens comes up over your head, not into your b
     assert.ok(!solid(arm.x, arm.y, arm.z, 0.05), 'in the wall ' + d + ' from it')
   }
 })
+test('walking past somebody does not snap the camera, and it still settles short of one who stays', () => {
+  // An open lawn with nothing else for the arm to mind.
+  const at = { x: 802.2, y: 985 }, y = floor(at.x * unit, at.y * unit)
+  const someone = { x: (at.x + 0.19) * unit, y, z: (at.y - 2) * unit, r: 0.36, h: 1.9, soft: true }
+  const boom = createBoom()
+  let last = null, worst = 0, nearest = 9
+  for (let i = 0; i < 300; i++) {
+    const arm = boom.place({ focus: { x: at.x * unit, y, z: (at.y + 3 - i * dt * 1.9) * unit }, eye: 1.18, shoulder: 0.347, yaw: 0, pitch: 0.125, wanted: 4.4, dt, extras: [someone] })
+    if (last != null) worst = Math.max(worst, Math.abs(last - arm.back))
+    last = arm.back
+    nearest = Math.min(nearest, arm.back)
+  }
+  assert.ok(worst < 0.25, 'moved ' + worst.toFixed(2) + ' m in one frame')
+  assert.ok(nearest < 4.2, 'never gave way at all')
+  // Standing, with somebody standing where the camera would be.
+  let arm
+  const still = createBoom(), me = { x: at.x * unit, y, z: at.y * unit }
+  const here = () => (arm = still.place({ focus: me, eye: 1.18, shoulder: 0.347, yaw: 0, pitch: 0.125, wanted: 4.4, dt, extras: [guest] }))
+  let guest = { x: 0, y: 0, z: 0, r: 0.36, h: 1.9, soft: true }
+  for (let i = 0; i < 30; i++) here()
+  guest = { x: arm.x, y, z: arm.z, r: 0.36, h: 1.9, soft: true }
+  for (let i = 0; i < 90; i++) here()
+  assert.ok(Math.hypot(arm.x - guest.x, arm.z - guest.z) > 0.36, 'still inside them')
+})
+test('in a narrow way the offset to the shoulder does not put the lens in your back', () => {
+  // A way a pace wide, where the line from the right shoulder runs into its side and the middle does not.
+  const at = { x: 1494.44 * unit, z: 1692.44 * unit }, boom = createBoom()
+  let arm
+  for (let i = 0; i < 90; i++) arm = boom.place({ focus: { x: at.x, y: floor(at.x, at.z), z: at.z }, eye: 1.18, shoulder: 0.347, yaw: Math.PI, pitch: 0.125, wanted: 4.4, dt })
+  assert.ok(arm.back > 3, 'only ' + arm.back.toFixed(2) + ' m back')
+})
 test('it stops short of a person or a truck standing where it would go', () => {
   const p = { x: 802.2, y: 985 }, y = floor(p.x * unit, p.y * unit), free = settle(p, 0, 0.125, 4.4, null, y)
   assert.equal(free.back, 4.4)

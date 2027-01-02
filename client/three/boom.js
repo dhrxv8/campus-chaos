@@ -131,12 +131,26 @@ export function createBoom() {
       let across = shoulder
       while (across > 0.02 && solid(pivot.x + rx * across, pivot.y, pivot.z + rz * across, 0.16, room)) across *= 0.6
       if (across <= 0.02) across = 0
-      side = across < side ? across : ease(side, across, 3, dt)
+      // In a narrow way the offset to the shoulder can run the arm into a wall that the middle clears.
+      const level = Math.tan(pitch)
+      const beside = (a) => clear({ x: pivot.x + rx * a, y: pivot.y, z: pivot.z + rz * a }, yaw, level, wanted, room)
+      let there = null
+      if (across) {
+        there = beside(across)
+        if (there < wanted * 0.75 && beside(0) > there + 0.6) {
+          across = 0
+          there = null
+        }
+      }
+      // Over to the middle quickly, and at once if the shoulder itself is about to be in a wall.
+      side = across >= side ? ease(side, across, 3, dt) : solid(pivot.x + rx * side, pivot.y, pivot.z + rz * side, 0.16, room) ? across : ease(side, across, 8, dt)
+      // Once it has arrived, what was just measured there need not be measured again.
+      if (Math.abs(side - across) < 0.005) side = across
+      else there = null
       pivot.x += rx * side
       pivot.z += rz * side
       // On a slope or before a low wall, look over it from higher up rather than crowd the player.
-      const level = Math.tan(pitch)
-      let up = 0, far = clear(pivot, yaw, level, wanted, room)
+      let up = 0, far = there ?? clear(pivot, yaw, level, wanted, room)
       for (let i = 1; i <= 4 && far < wanted * 0.75; i++) {
         const more = clear(pivot, yaw, level + i * 0.16, wanted, room)
         if (more > far + 0.6) {
@@ -151,12 +165,15 @@ export function createBoom() {
         if (!room) back = cameraReach({ x: from.x, y: from.y - eye, z: from.z }, eye, turn, Math.atan(tan), back)
         return back
       }
-      // The lens itself must stay out of trunks, people and parked trucks: stop short of them.
+      // The lens itself must stay out of trunks, people and parked trucks: stop short of them. People
+      // are forever crossing behind you, though, so for them (soft) the arm only eases in: the lens may pass
+      // through one on the way, and view.js draws nobody that close.
       let eyePoint
-      const short = (from, turn, k) => {
+      const firm = extras.filter((o) => !o.soft)
+      const short = (from, turn, k, around = extras) => {
         const at = () => ({ x: from.x + Math.sin(turn) * k, y: from.y + tan * k, z: from.z + Math.cos(turn) * k })
         eyePoint = at()
-        while (k > 0 && hit(eyePoint.x, eyePoint.y, eyePoint.z, Math.min(RADIUS, 0.05 + k * 0.25), extras, room)) {
+        while (k > 0 && hit(eyePoint.x, eyePoint.y, eyePoint.z, Math.min(RADIUS, 0.05 + k * 0.25), around, room)) {
           k = Math.max(0, k - 0.12)
           eyePoint = at()
         }
@@ -173,7 +190,7 @@ export function createBoom() {
       // and by degrees, so that it does not snap when the moment comes. One of the moments ahead is
       // looked at in each picture, which is soon enough and a quarter of the work.
       const now = arm(pivot, yaw)
-      let soft = now
+      let soft = short(pivot, yaw, now)
       if (Math.hypot(vx, vz) > 0.3 || Math.abs(spin) > 0.3) {
         const i = turns++ % AHEAD.length, ahead = AHEAD[i], from = { x: pivot.x + vx * ahead, y: pivot.y, z: pivot.z + vz * ahead }
         const turn = yaw + spin * ahead
@@ -182,14 +199,14 @@ export function createBoom() {
         seen.forEach((then, j) => (soft = Math.min(soft, then + (wanted - then) * (AHEAD[j] / UNHURRIED))))
       } else seen.length = 0
       boom = boom == null ? soft : Math.min(now, ease(boom, soft, soft < boom ? 8 : 4, dt))
-      let k = short(pivot, yaw, boom)
+      let k = short(pivot, yaw, boom, firm)
       boom = k
       // Short of room behind, as with your back to a wall: come up over your own head and look past
       // your shoulder, rather than into your back.
       let rise = Math.max(0, Math.min(1, (Math.min(CLOSE, wanted) - k) / 1.5)) * Math.max(0, focus.y + head + 0.28 - eyePoint.y)
-      while (rise > 0 && hit(eyePoint.x, eyePoint.y + rise, eyePoint.z, Math.min(RADIUS, 0.05 + k * 0.25), extras, room)) rise -= 0.2
+      while (rise > 0 && hit(eyePoint.x, eyePoint.y + rise, eyePoint.z, Math.min(RADIUS, 0.05 + k * 0.25), firm, room)) rise -= 0.2
       climb = ease(climb, Math.max(0, rise), 8, dt)
-      const lifted = climb > 0.01 && !hit(eyePoint.x, eyePoint.y + climb, eyePoint.z, Math.min(RADIUS, 0.05 + k * 0.25), extras, room) ? climb : 0
+      const lifted = climb > 0.01 && !hit(eyePoint.x, eyePoint.y + climb, eyePoint.z, Math.min(RADIUS, 0.05 + k * 0.25), firm, room) ? climb : 0
       eyePoint.y += lifted
       return { ...eyePoint, pivot, back: k, tan, up: lifted }
     },
