@@ -168,6 +168,8 @@ export function move(p, input, dt) {
   if (p.ride || p.carrying || p.zone?.startsWith('game:')) return
   if (p.scooterStep) return
  if(p.seated!=null){if(!input.x&&!input.y)return; p.seated=null}
+  // Walking to a seat, the server does the steering. A key takes it back.
+  if(p.toSeat&&!input.x&&!input.y)return
   const mag = Math.max(1, Math.hypot(input.x, input.y))
   // Students, cats and patrol keep their steady pace. Players have weight.
   const player = !!p.input && !p.npc

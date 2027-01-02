@@ -75,13 +75,66 @@ export function queueSpots(site) {
   return spots
 }
 export { seatSide }
-const taken = (g, i) => g.npc.life.seats.has(i) || [...g.players.values()].some((p) => p.seated === i)
+const taken = (g, i) => g.npc.life.seats.has(i) || [...g.players.values()].some((p) => p.seated === i || p.toSeat?.bench === i)
 export function freeBench(g, at, far, near = 0) {
   const list = benches.filter((b) => dist(b, at) < far && dist(b, at) >= near && !taken(g, b.index) && seatSide(b))
   return list[g.npc.int(list.length)]
 }
 function lawnSpot(g, at) {
   return spot(g, at, 3, 16, (q) => coverAt(q.x, q.y) === 1 && coverAt(q.x + 0.8, q.y) === 1 && coverAt(q.x - 0.8, q.y) === 1)
+}
+
+// ---- A player taking a seat -------------------------------------------------------------
+// A player who asks for a bench walks the last steps to its front, turns round and sits, so
+// nobody is seen to jump onto it. Any movement key calls it off.
+const TURN = 0.4
+const onIt = (g, p, bench, side) => {
+  Object.assign(p, { ...seatAt(bench, side), vx: 0, vy: 0, seated: bench.index, sitSide: side, following: null })
+  delete p.toSeat
+  delete p.heading
+}
+export function takeSeat(g, p, bench, side) {
+  const spot = seatAt(bench, side)
+  // Already standing there.
+  if (dist(p, spot) < 0.15) return onIt(g, p, bench, side), true
+  let path = pedestrianClear(p, spot) ? [spot] : null
+  // From behind: round whichever end is nearer.
+  for (const end of p.x < bench.x ? [-1, 1] : [1, -1]) {
+    if (path) break
+    const x = bench.x + end * 0.95, way = [{ x, y: p.y }, { x, y: spot.y + side * 0.15 }, spot]
+    if (way.every((q, i) => pedestrianClear(way[i - 1] || p, q))) path = way
+  }
+  if (!path) return false
+  p.toSeat = { bench: bench.index, path, since: g.time, until: g.time + 6 }
+  p.following = null
+  return true
+}
+// The steering for this tick: the player's own, unless they are on their way to a seat.
+export function seatWalk(g, p, input) {
+  const walk = p.toSeat
+  if (!walk) return input
+  const bench = benches[walk.bench], side = seatSide(bench)
+  if (input.x || input.y || p.zone || p.ride || p.vehicle || p.task || p.carrying || p.seated != null || p.jumpAt > walk.since || g.time > walk.until || dist(p, bench) > 3 || [...g.players.values(), ...g.npcs].some((a) => a !== p && a.seated === walk.bench)) {
+    delete p.toSeat
+    delete p.heading
+    return input
+  }
+  const still = { x: 0, y: 0, run: false }
+  if (walk.turned != null) {
+    if (g.time >= walk.turned) onIt(g, p, bench, side)
+    return still
+  }
+  while (walk.path.length > 1 && dist(p, walk.path[0]) < 0.25) walk.path.shift()
+  const goal = walk.path[0], d = dist(p, goal)
+  if (walk.path.length === 1 && d < 0.06) {
+    walk.turned = g.time + TURN
+    p.heading = side === 1 ? 0 : 3.14
+    p.vx = p.vy = 0
+    return still
+  }
+  // Eases off over the last step so as not to walk past.
+  const pace = walk.path.length > 1 ? 1 : Math.min(1, Math.max(0.3, d * 1.6))
+  return { x: ((goal.x - p.x) / d) * pace, y: ((goal.y - p.y) / d) * pace, run: false }
 }
 
 // ---- Getting there ------------------------------------------------------------------
