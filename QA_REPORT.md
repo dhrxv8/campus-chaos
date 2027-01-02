@@ -90,6 +90,8 @@ The next run at `63af1d1` caught a heavier Medium frame. The two snapshots below
 
 To account for shadow refreshes, the revised measurement script collects up to 48 distinct frames after settling and reports mean, median, 95th percentile and maximum. A successful sample means it returned valid data without page errors. It does not certify the performance targets. Compare both median and peak submissions with 400 calls and 1.2 million triangles. The measured loader missed ten seconds on the throttled software runner. High textures alone were below 300 MB. High textures and geometry combined exceeded 300 MB, before render targets or process overhead. The meter estimates storage from the scene. Heap, process memory and GPU storage overlap on some platforms and should not be added together. Painted frame rate, local load time and device memory pressure remain unverified on Mac.
 
+Tried and dropped on January 2: making the roughly 96 buildings beyond the camera's reach only after the menu showed brought the menu 0.7 s sooner at 20 Mbit on the software runner (12.8 to 12.1 s, median of three), but Play took about 1 s longer for anyone who pressed it at once, and the budget views drew 6 to 11 more calls for the second set of batches. Leave loading alone until there is a reading from a real computer.
+
 ### Repeated measurements
 
 The [48-frame run](https://github.com/dhrxv8/campus-chaos/actions/runs/53234030110) at `ecba44b` captured the following variation after the shadow and palm changes. Each sample includes the simulation and the render submission path with painting suppressed.
