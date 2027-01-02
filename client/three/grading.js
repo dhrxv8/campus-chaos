@@ -162,7 +162,7 @@ if(airWet.x>.004){
   vec3 wetAt=cameraPosition+vAir,wetUp=inverseTransformDirection(normal,viewMatrix),wetWay=normalize(vAir);
   float level=smoothstep(.5,.95,wetUp.y),wetFar=length(vAir),soak=airWet.x*(.1+.9*level),puddle=0.;
   float green=smoothstep(.0,.04,diffuseColor.g-diffuseColor.r);
-  if(wetUp.y>.96)puddle=smoothstep(.55,.63,wetNoise(wetAt.xz*.5)*.72+wetNoise(wetAt.xz*1.9)*.28)*smoothstep(.96,.99,wetUp.y)*(1.-green)*airWet.x;
+  if(wetUp.y>.96)puddle=smoothstep(.52,.68,wetNoise(wetAt.xz*.5)*.8+wetNoise(wetAt.xz*1.9)*.2)*smoothstep(.96,.99,wetUp.y)*(1.-green)*airWet.x;
   if(puddle>.02){
     vec2 ring=vec2(0.);
     if(wetFar<20.*airWet.w&&airWet.z>.05)for(int k=0;k<2;k++){
@@ -170,14 +170,16 @@ if(airWet.x>.004){
       float seed=wetHash(cell),beat=fract(airWet.y*(.9+seed*.5)+seed*9.),r=length(o)+1e-4;
       ring+=o/r*sin((r-beat*.5)*46.)*smoothstep(.1,.0,abs(r-beat*.5))*(1.-beat)*step(seed,.75);
     }
-    normal=normalize((viewMatrix*vec4(normalize(vec3(ring.x*.22,1.,ring.y*.22)),0.)).xyz);
+    normal=normalize((viewMatrix*vec4(normalize(vec3(ring.x*.12,1.,ring.y*.12)),0.)).xyz);
     wetUp=inverseTransformDirection(normal,viewMatrix);
   }
-  diffuseColor.rgb*=1.-soak*.42-puddle*.3;
-  roughnessFactor=mix(roughnessFactor,mix(.42,.05,puddle),soak*level);
-  float skim=pow(1.-clamp(dot(-wetWay,wetUp),0.,1.),3.);
+  // Water is darker than the wet paving round it and gives the sky back only at a low angle. A
+  // glossy puddle and a bright one on top of that read as a patch of snow.
+  diffuseColor.rgb*=1.-soak*.42-puddle*.42;
+  roughnessFactor=mix(roughnessFactor,mix(.42,.6,puddle),soak*level);
+  float skim=pow(1.-clamp(dot(-wetWay,wetUp),0.,1.),5.);
   vec3 up=reflect(wetWay,wetUp);up.y=abs(up.y);
-  totalEmissiveRadiance+=airColor(up)*(puddle*(.04+.55*skim)+soak*level*(1.-green*.7)*.16*skim);
+  totalEmissiveRadiance+=airColor(up)*(puddle*(.01+.22*skim)+soak*level*(1.-green*.7)*.12*skim);
 }
 #endif`
 chunk.tonemapping_fragment =
