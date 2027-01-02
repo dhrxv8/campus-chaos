@@ -44,3 +44,8 @@ test('Cady Mall has its paved court, planter and the round paving at Tyler Mall'
     ['the planter north of it', 744, 1056, GRAVEL],
   ]) assert.equal(coverAt(x, y), kind, what)
 })
+
+test('the court north of Orange Mall is bare granite with two rows of trees', () => {
+  for (const [x, y] of [[842, 1187], [860, 1187], [848, 1196.5], [861, 1196.5], [852, 1201]]) assert.equal(coverAt(x, y), GRAVEL, `${x},${y}`)
+  for (const z of [1193.1, 1200.4]) assert.ok(standing.filter((t) => t[4] === 0 && t[0] > 834 && t[0] < 865 && Math.abs(t[1] - z) < 0.6).length >= 7, `row at ${z}`)
+})

@@ -82,6 +82,9 @@ export const plazas=[
  [4,Array.from({length:24},(_,i)=>[745+6*Math.cos(i*Math.PI/12),1059.4+3.1*Math.sin(i*Math.PI/12)])],
  [3,[[741.2,1056.6],[743.5,1055.3],[746.6,1055.2],[746.9,1056.8],[744,1056.9],[742,1058.3]]],
  [3,[[742.2,1062.4],[744.4,1061.8],[744.8,1067.6],[742.8,1067.8]]],
+ // The sandy granite court north of Orange Mall, with its two rows of trees, drawn as lawn, brick
+ // and paving. It is one surface from the palm court to the service lane.
+ [3,[[833.5,1193.8],[836.8,1193.8],[836.8,1185],[865,1185],[865,1201.8],[833.5,1201.8]]],
  // Four lawns round the fountain, from the reflectance of the laser survey: the corner by the fountain follows the brick circle.
  ...[[792.7,1003.1,800.75,1013.75],[811.1,1003.1,803.05,1013.75],[792.7,1024.4,800.9,1015.95],[811.1,1024.4,803.1,1015.95]].map(([x,z,u,v])=>{const cx=802,cz=1015.72,r=4.9,a=Math.sign(u-cx),b=Math.sign(v-cz),A=Math.asin(Math.abs(u-cx)/r),B=Math.acos(Math.abs(v-cz)/r)
   return[1,[[x,z],[u,z],...Array.from({length:9},(_,i)=>{const t=A+(B-A)*i/8;return[cx+a*r*Math.sin(t),cz+b*r*Math.cos(t)]}),[x,v]]]}),
