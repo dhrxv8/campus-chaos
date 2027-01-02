@@ -11,6 +11,8 @@ People
 - The wardrobe sells clothes, shoes, bags, hats, glasses and hair dye. Faces and skin belong to the body.
 
 Map, graphics and campus life
+- Plain buildings take the roof colours seen on 2023 aerial photography (`tools/sample_roofs.py`). Outline-only buildings were compared with the same photo.
+- Replaced the two texture sheets of unrecorded origin with sheets drawn in code (`tools/draw_sheets.py`), keeping their layout and average colours.
 - Integrated the shared game with the map, graphics and campus-life branches. Preserved both asset lists and the existing wire protocol.
 - Matched the seated pose to the rendered bench, placed hands on thighs and added a separate grass pose. Fixed rear approaches so seated players face away from the backrest on both clients. Added contact tests using the deformed jeans and shoes of all six students.
 - Repaired blocked student routes, corrected first-tick movement and added brief local activities at Cady Mall, bridge crossings, rail stops and the summit.

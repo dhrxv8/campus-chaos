@@ -8,7 +8,6 @@ Software libraries and the credits shown to players are in [CREDITS.md](CREDITS.
 
 | Asset | Problem |
 | --- | --- |
-| `client/assets/surfaces.jpg`, `windows.jpg` (also embedded in `client/three/atlas.js`) | Origin unknown, replace before launch. |
 | Recorded voices, `client/voices/{casey,drew,moonwalk,riley}.js` | Origin unknown, replace before launch. |
 | Campus ambience, `client/voices/palms.js` | Origin unknown, replace before launch. |
 | Sound track of `client/assets/arrival.mp4` | Not proven; see Film. |
@@ -50,7 +49,7 @@ Every body and every recorded movement comes from [Microsoft Rocketbox](https://
 
 | Asset | Source and author | Licence |
 | --- | --- | --- |
-| `client/assets/surfaces.jpg`, `windows.jpg`, packed into `client/three/atlas.js` by `tools/pack-assets.js` | Photo-like brick, palm bark, paving, grass and window sheets. Earlier notes call them original; no tool, photographer or terms are recorded. | Origin unknown, replace before launch |
+| `client/assets/surfaces.jpg`, `windows.jpg`, packed into `client/three/atlas.js` by `tools/pack-assets.js` | Brick, palm bark, paving, grass and window sheets drawn in code by `tools/draw_sheets.py`, no outside source. They replace earlier sheets of unrecorded origin, which remain in the Git history. | Original work of this project |
 | `client/assets/share.jpg` | Link preview picture taken from the game | Made for this game (shows the assets listed here) |
 | All other textures, signs, posters, sprites and icons | Drawn in code (`client/art/`, `client/three/`, `client/ui.js`) | Made for this game |
 | `client/geo/google.svg` | Google Maps logo, shown only with Google's map tiles | Google trademark, used under the Map Tiles attribution rules |
