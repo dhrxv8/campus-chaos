@@ -7,6 +7,7 @@ import {finish,onMill} from '../geo/finishes.js'
 import {facade} from './facades.js'
 import {owned,looks} from './places/index.js'
 import {doors,doorOn} from '../geo/doors.js'
+import {roofColours,upperRoofColours} from '../geo/roof-colours.js'
 import {sites,places} from '../core/world.js'
 import {box,group,cyl,mesh,bake,sign,maroon,metal,gold,bench} from './geometry.js'
 import {floors} from '../geo/floors.js'
@@ -23,18 +24,18 @@ export function blocks(root){
   if(!bins.has(key))bins.set(key,{pos:[],uv:[],color:[],mat})
   return bins.get(key)
  }
- function paint(b,n,hex,shade=1){tint.setHex(hex).lerp(dust,.2).multiplyScalar(shade);for(let i=0;i<n;i++)b.color.push(tint.r,tint.g,tint.b)}
+ function paint(b,n,hex,shade=1,haze=.2){tint.setHex(hex).lerp(dust,haze).multiplyScalar(shade);for(let i=0;i<n;i++)b.color.push(tint.r,tint.g,tint.b)}
  function panel(b,a,d,base,top,u,v0,v1,hex,shade){
   b.pos.push(a[0],base,a[1],d[0],base,d[1],a[0],top,a[1],d[0],base,d[1],d[0],top,d[1],a[0],top,a[1])
   b.uv.push(0,v0,u,v0,0,v1,u,v0,u,v1,0,v1)
   paint(b,6,hex,shade)
  }
- function cap(b,rings,y,hex){
+ function cap(b,rings,y,hex,shade,haze){
    const contours=rings.map(ring=>ring.map(([x,y])=>new T.Vector2(x,y))),all=contours.flat()
    for(const tri of T.ShapeUtils.triangulateShape(contours[0],contours.slice(1)))for(const i of tri){
      b.pos.push(all[i].x,y,all[i].y);b.uv.push(0,0)
    }
-   paint(b,b.pos.length/3-b.color.length/3,hex)
+   paint(b,b.pos.length/3-b.color.length/3,hex,shade,haze)
  }
  const edges=(rings,fn)=>{for(const ring of rings)for(let i=0;i<ring.length;i++){
    const a=ring[i],d=ring[(i+1)%ring.length];fn(a,d,Math.max(1,Math.round(Math.hypot(a[0]-d[0],a[1]-d[1])/1.79))/4)
@@ -44,7 +45,9 @@ export function blocks(root){
    const [x,y]=rings[0][0],floor=rings.flat().map(([x,y])=>elevation(x,y))
    const low=Math.min(...floor),high=Math.max(...floor),size=area(rings[0])
    const [main,tiers]=massing[index]||[high+height,[]]
-   const look=finish(id,name,size,(main-low)*1.6,x,y,rings[0].some(([x,y])=>onMill(x,y)),looks)
+   const look=finish(id,name,size,(main-low)*1.6,x,y,rings[0].some(([x,y])=>onMill(x,y)),looks),roof=roofColours[id]??look.roof
+   // A roof read from a photo keeps its own colour, a little darker because it faces the sun squarely.
+   const tone=id in roofColours?[.82,0]:[]
    const b=batch(x,y,skin(look.style)),r=batch(x,y,flat)
    const storeys=floors[id]??Math.max(1,Math.round((main-high)/2.3)),floorHeight=Math.max(1.5,(main-high)/storeys)
    let base=high
@@ -68,13 +71,14 @@ export function blocks(root){
    const row=h=>(h-high)/floorHeight/4
    if(main>base)edges(rings,(a,d,u)=>panel(b,a,d,base,main,u,row(base),row(main),look.wall))
    edges(rings,(a,d)=>panel(r,a,d,main,main+(size>330?.4:.08),0,0,0,look.wall,.93))
-   cap(r,rings,main,look.roof)
+   cap(r,rings,main,roof,...tone)
    const levels=[main,...new Set(tiers.map(t=>t[0]))]
-   for(const [top,shape] of tiers){
+   for(const [tier,[top,shape]] of tiers.entries()){
+     const own=upperRoofColours[id]?.[tier],lid=own??roof,finishAs=own!==undefined?[.82,0]:tone
      const from=levels[levels.indexOf(top)-1],cover=area(shape[0])/size,plant=cover<.16||(cover<.5&&top-from<2)
-     edges(shape,(a,d,u)=>panel(plant?r:b,a,d,from,top,plant?0:u,plant?0:row(from),plant?0:row(top),plant?look.roof:look.wall,plant?.82:1))
+     edges(shape,(a,d,u)=>panel(plant?r:b,a,d,from,top,plant?0:u,plant?0:row(from),plant?0:row(top),plant?lid:look.wall,plant?.82:1))
      if(!plant)edges(shape,(a,d)=>panel(r,a,d,top,top+.3,0,0,0,look.wall,.93))
-     cap(r,shape,top,look.roof)
+     cap(r,shape,top,lid,...finishAs)
    }
  })
  // Doors at the surveyed entrances, on plain blocks and on models that show a blank wall there.
