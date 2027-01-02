@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url'
 const checks = [
   { name: 'browser' }, { name: 'story', file: 'story-browser' }, { name: 'summon', file: 'summon-browser' },
   { name: 'couch', file: 'couch-browser' }, { name: 'layout', file: 'layout-browser' }, { name: 'bridge', file: 'bridge-browser' },
-  { name: 'aura', file: 'aura-browser' }, { name: 'voice', file: 'voice-live' }, { name: 'phone', file: 'phone-live' },
+  { name: 'aura', file: 'aura-browser' }, { name: 'errors', file: 'errors-browser' }, { name: 'voice', file: 'voice-live' }, { name: 'phone', file: 'phone-live' },
   { name: 'phone-games', file: 'phone-games-live' }, { name: 'challenge', file: 'challenge-browser' },
   { name: 'arcade', file: 'arcade-browser' }, { name: 'duo-golf', file: 'duo-browser', args: ['golf'] },
   { name: 'duo-pong', file: 'duo-browser', args: ['pong'] }, { name: 'pong', file: 'pong-browser' }, { name: 'pong-pair', file: 'pong-browser', args: ['pair'] },

@@ -35,6 +35,11 @@ export function squeaker(ctx) {
     },
   }
 }
+// What stopped the microphone, and what the player can do about it.
+const micTrouble = (why) => why === 'NotAllowedError' ? 'The browser blocked it. Allow the microphone from the address bar, then press Voice again.'
+  : why === 'NotFoundError' ? 'No microphone was found. Plug one in, then press Voice again.'
+  : why === 'NotReadableError' ? 'Another app is holding the microphone. Close it, then press Voice again.'
+  : 'This page can’t open a microphone. Voice needs an https address and a current browser.'
 export class Voice {
   constructor(send) {
     this.send = send
@@ -138,11 +143,11 @@ export class Voice {
       this.refresh = setInterval(() => this.send('voice', { on: true }), 10800000)
       close()
       toast('Voice ready. Hold V to talk.')
-    } catch {
+    } catch (e) {
       this.stop()
       show(
-        'Text chat is ready',
-        '<p>Microphone unavailable. Use HTTPS or localhost and allow microphone access to try again. Enter opens nearby text chat.</p>' +
+        'Your mic is off',
+        '<p>' + micTrouble(e?.name) + '</p><p>Press Enter to type to the people near you instead.</p>' +
           btn('chat', 'Open chat', 'primary') +
           btn('close', 'Keep exploring'),
       )

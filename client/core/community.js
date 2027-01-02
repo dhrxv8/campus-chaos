@@ -39,10 +39,10 @@ export function initSocial(g) {
   g.votes = new Map()
   g.day = -1
   g.announcements = []
-  g.announce = (text) => {
+  g.announce = (text, except) => {
     g.announcements.unshift(text)
     g.announcements.length = Math.min(8, g.announcements.length)
-    for (const p of g.players.values()) g.send(p, { t: 'news', text })
+    for (const p of g.players.values()) if (p !== except) g.send(p, { t: 'news', text })
   }
 }
 export function joinParty(g, p, code) {
